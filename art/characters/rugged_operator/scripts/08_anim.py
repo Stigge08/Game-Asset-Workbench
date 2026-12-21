@@ -34,7 +34,7 @@ import common as C  # noqa: E402
 
 R = importlib.import_module("06_rig")
 
-PASS = "08g"
+PASS = "08h"
 FPS = 30
 SIDES = (("l", 1), ("r", -1))
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -389,7 +389,7 @@ def pose_idle(rig, f, N):
     P = rig.pose.bones
     ph = f / N
     w = 2 * math.pi * ph
-    breath = math.sin(w * 4)                                 # 4 breaths per 4 s loop = 15 / min
+    breath = math.sin(w * 3)                                 # 3 breaths per 6.7 s loop = 27 / min, settling after exertion
     for s, sx in SIDES:
         foot = FEET[s]
         if s == "r":                                         # weighted leg, under the body
@@ -608,7 +608,7 @@ def check_clip(rig, name, act, slot, N, g, report, limits, orders):
 
 
 TORSO_GEAR = ["plate_front_low", "plate_back_low", "cummerbund_low", "admin_pouch_low", "mag_placard_low",
-              "radio_handset_low", "dangler_low", "side_pouch_l_low", "side_pouch_r_low", "belt_low",
+              "radio_handset_low", "dangler_low", "belt_low",
               "pouch_front_l_low", "pouch_front_r_low", "pouch_rear_l_low", "pouch_rear_r_low", "pouch_ifak_low",
               "holster_shell_low", "holster_hood_low"] + [f"{n}_{i}_low" for n in ("mag_pouch", "magazine")
                                                          for i in range(3)]
@@ -687,7 +687,7 @@ def main():
         report.setdefault("pelvis_base_m", {})[name] = round(base, 4)
         C.log(name, "baked", N, "frames, pelvis base", round(base, 3))
 
-    N = 120
+    N = 200   # 6.7 s (user 2026-12-21: the idle read better at about 0.6x speed)
     frames = []
     for f in range(N + 1):
         pose_idle(rig, f % N, N)
@@ -713,7 +713,7 @@ def main():
     filmstrip(rig, *acts["walk"], "walk", [0, 8, 16, 24], "front", res=(600, 1080))
     filmstrip(rig, *acts["run"], "run", [0, 3, 6, 8, 11, 14, 17, 19], "left")
     filmstrip(rig, *acts["run"], "run", [0, 5, 11, 16], "front", res=(600, 1080))
-    filmstrip(rig, *acts["idle"], "idle", [0, 30, 60, 90], "front", res=(600, 1080))
+    filmstrip(rig, *acts["idle"], "idle", [0, 50, 100, 150], "front", res=(600, 1080))
 
 
 if __name__ == "__main__":

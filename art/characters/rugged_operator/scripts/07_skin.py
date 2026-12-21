@@ -58,7 +58,7 @@ RIGID = {
     # The plate carrier rides the thorax as one unit (the thorax is near-rigid under it).
     "spine_03": ["plate_front_low", "plate_back_low", "cummerbund_low", "mag_pouch_0_low", "mag_pouch_1_low",
                  "mag_pouch_2_low", "magazine_0_low", "magazine_1_low", "magazine_2_low", "mag_placard_low",
-                 "admin_pouch_low", "patch_panel_low", "radio_handset_low", "side_pouch_l_low", "side_pouch_r_low"],
+                 "admin_pouch_low", "patch_panel_low", "radio_handset_low"],
     "pelvis": ["belt_low", "belt_buckle_low", "dangler_low"] + [
         f"pouch_{p}{part}_low" for p in ("front_l", "front_r", "rear_l", "rear_r", "ifak")
         for part in ("", "_flap", "_buckle")],
@@ -440,7 +440,6 @@ GEAR_PAIRS = [(a, b) for a in ("holster_shell_low", "holster_hood_low", "holster
                                "holster_hanger_low")
               for b in ("pouch_front_r_low", "pouch_rear_r_low", "belt_low", "pouch_ifak_low")] + [
     ("kneepad_l_low", "kneepad_strap_upper_l_low"), ("kneepad_r_low", "kneepad_strap_upper_r_low"),
-    ("side_pouch_l_low", "shoulder_strap_l_low"), ("side_pouch_r_low", "shoulder_strap_r_low"),
     ("headset_cup_l_low", "plate_front_low"), ("headset_cup_r_low", "plate_front_low"),
     ("helmet_shell_low", "plate_back_low")]
 

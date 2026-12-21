@@ -39,7 +39,7 @@ _spec.loader.exec_module(G)
 
 SOLE_BOTTOM = -0.020     # m: floor in boots (barefoot sole is at ~0)
 SOLE_TOP = 0.012         # m: top of the midsole, where the upper starts
-PASS = "03d"              # current review pass (03a locked); renders are tagged with it
+PASS = "03e"              # current review pass (03a locked); renders are tagged with it
 GLOVE_CUFF = 0.035       # m: glove cuff ends just above the wrist (user 2026-12-21: was 6.5 cm, too high)
 FINGERS = ("thumb_", "index_", "middle_", "ring_", "pinky_")
 
@@ -440,8 +440,46 @@ def build_gloves(L, baked, bones, co):
         return False
 
     shell = G.make_shell(baked, "glove_shell", keep, drop_islands=False)
+    fill_pits(shell, [f"{f}_03_{s}" for f in ("thumb", "index", "middle", "ring", "pinky") for s in "lr"])
     G.offset_along_normals(shell, lambda p: 0.0022, smooth_iters=2)
     return shell
+
+
+def fill_pits(obj, groups, iters=20, rate=0.8):
+    """User 2026-12-21: the body's nails are recessed, so the glove showed hollow nails at every
+    fingertip. Lift only concave vertices of the fingertip segments toward their neighbours, along
+    the normal; convex shape is kept."""
+    gi = {obj.vertex_groups[g].index for g in groups if g in obj.vertex_groups}
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    dl = bm.verts.layers.deform.active
+    tips = [v for v in bm.verts if dl is not None and sum(w for k, w in v[dl].items() if k in gi) > 0.3]
+    # The nail faces are not part of the cut (they are not weighted to the finger bones), so each
+    # fingertip was an open loop: close it, with a centre vertex so the cap can be rounded.
+    ts = set(tips)
+    rim = [e for e in bm.edges if e.is_boundary and all(v in ts for v in e.verts)]
+    filled = bmesh.ops.holes_fill(bm, edges=rim, sides=0)["faces"]
+    poked = bmesh.ops.poke(bm, faces=filled)
+    tips += [v for v in poked["verts"]]
+    for _ in range(iters):
+        bm.normal_update()
+        moves = []
+        for v in tips:
+            nb = [e.other_vert(v).co for e in v.link_edges]
+            if not nb:
+                continue
+            d = (sum(nb, Vector()) / len(nb) - v.co).dot(v.normal)
+            if d > 0:
+                moves.append((v, v.normal * d * rate))
+        for v, m in moves:
+            v.co += m
+    # The nail outline (a ring of folded faces) still shaded as a dark oval after the decimation:
+    # relax the fingertip surface itself.
+    for _ in range(6):
+        bmesh.ops.smooth_vert(bm, verts=tips, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return len(tips)
 
 
 def hand_frame(L, side, bones, co):
@@ -598,17 +636,22 @@ def shoulder_strap(name, tree, x, axis_y, axis_z, width, thickness, samples, a0=
         dd = dense[i][1].lerp(dense[i + 1][1], f).normalized()
         picks.append((p, dd))
     for p, d in picks:
-        # Review 03b-5: clear the surface across the whole strap width (the neck-side edge sank
-        # up to 7 mm into the sloping trapezius).
-        lift = 0.0
-        for fx in (-0.5, -0.25, 0.25, 0.5):
+        # User 2026-12-21: the strap rests on the shoulder. Its cross-section tilts with the
+        # trapezius slope (a flat strap stood on its neck-side edge and peaked over the shoulder),
+        # and is lifted only as far as the surface under its middle needs.
+        hits = []
+        for fx in (-0.5, -0.25, 0.0, 0.25, 0.5):
             q = p + X * (width * fx)
             hit, _, _, _ = tree.ray_cast(q + d * 0.1, -d, 0.2)
-            if hit is not None:
-                lift = max(lift, (hit - q).dot(d))
-        c = p + d * (lift + 0.004)
-        rows.append([bm.verts.new(c - X * width / 2), bm.verts.new(c + X * width / 2),
-                     bm.verts.new(c + X * width / 2 + d * thickness), bm.verts.new(c - X * width / 2 + d * thickness)])
+            hits.append(hit if hit is not None else q)
+        w = (hits[-1] - hits[0])
+        w = (w - w.project(d.cross(X))).normalized() if w.length > 1e-6 else X
+        nrm = (d - d.project(w)).normalized()
+        base = (hits[0] + hits[-1]) / 2
+        lift = max(0.0, max((h - base).dot(nrm) for h in hits))
+        c = base + nrm * (lift + 0.003)
+        rows.append([bm.verts.new(c - w * width / 2), bm.verts.new(c + w * width / 2),
+                     bm.verts.new(c + w * width / 2 + nrm * thickness), bm.verts.new(c - w * width / 2 + nrm * thickness)])
     for k in range(samples):
         a, b = rows[k], rows[k + 1]
         for q in range(4):
@@ -655,8 +698,7 @@ def carrier_camo(base):
 
 def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
     """Plate carrier: front and back plate bags, cummerbund, shoulder straps, front placard
-    (triple magazine pouch with magazines, admin pouch with patch), radio, side pouches and a
-    dangler. Generic design, no branding (realism reference section 11)."""
+    (triple magazine pouch with magazines, admin pouch with patch), radio and a dangler. Generic design, no branding (realism reference section 11)."""
     M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH = mats
     # Review 03b-1: the carrier must separate from the shirt. Same generic camo, about 15 % darker
     # and slightly greyer (the nylon has faded differently from the cotton blend).
@@ -700,8 +742,8 @@ def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
     stree2 = multi_bvh([shirt_low, plates["front", "low"].obj, plates["back", "low"].obj], keep=torso)
     for sx in (1, -1):
         for tag, smp in (("low", 16), ("high", 40)):
-            st = shoulder_strap(f"shoulder_strap_{'l' if sx > 0 else 'r'}_{tag}", stree2, sx * 0.105, cy,
-                                1.40, 0.060, 0.018, smp)   # padded: 6 x 1.8 cm
+            st = shoulder_strap(f"shoulder_strap_{'l' if sx > 0 else 'r'}_{tag}", stree2, sx * 0.122, cy,
+                                1.40, 0.050, 0.013, smp)   # padded 5 x 1.3 cm, off the collar, resting on the shoulder (user 2026-12-21)
             assign(st, M_CAMO)
             (low if tag == "low" else high).append(st)
 
@@ -736,7 +778,7 @@ def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
         assign(radio, M_HARD)
         (low if tag == "low" else high).extend([adm, patch, radio])
 
-    # Dangler pouch below the front plate, over the belt; side pouches on the cummerbund.
+    # Dangler pouch below the front plate, over the belt.
     # Review 03b-1: the dangler hangs over the top of the belt and buckle.
     dtree = multi_bvh([shirt_low, pants_low, belt_low, bpy.data.objects["belt_buckle_low"]], keep=torso)
     n = Vector((0, -1, 0))
@@ -748,33 +790,9 @@ def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
         d = mount_box(f"dangler_{tag}", axis + n * (off + 0.003), n, 0.19, dh, 0.040, tag)
         assign(d, M_POUCH)
         (low if tag == "low" else high).append(d)
-    ctree = multi_bvh([shirt_low, cbs["low"]], keep=torso)
-    zc = (cb_ts[0] + cb_ts[-1]) / 2
-    for name, sx in (("side_pouch_l", 1), ("side_pouch_r", -1)):
-        # Review 03b-3: rest on the tapering cummerbund along the whole height (tilted to match).
-        n = Vector((sx, 0, 0))
-        w, h = 0.085, 0.13
-        axis = Vector((0, cy + 0.01, zc))
-        top_off = rest_offset(ctree, axis + UP * (h * 0.375), n, w, h * 0.25)
-        bot_off = rest_offset(ctree, axis - UP * (h * 0.375), n, w, h * 0.25)
-        tilt = max(-math.radians(25), min(math.radians(25), math.atan2(bot_off - top_off, h * 0.75)))
-        u_t = UP * math.cos(tilt) - n * math.sin(tilt)
-        n_t = n * math.cos(tilt) + UP * math.sin(tilt)
-        # Seated 7 mm into the cummerbund: a flat 8.5 cm pouch on a curved side leaves ~5 mm at its
-        # edges otherwise (review 03b-4: a 1 cm strip of background showed).
-        mid = axis + n * ((top_off + bot_off) / 2 - 0.005)
-        s_ = UP.cross(n).normalized()
-        for tag in ("low", "high"):
-            sp = box(f"{name}_{tag}", mid, s_, u_t, n_t, w, h, 0.05)
-            if tag == "high":
-                m = sp.modifiers.new("bevel", "BEVEL")
-                m.width, m.segments = 0.004, 3
-                G.apply_modifiers(sp)
-            sp.data.set_sharp_from_angle(angle=math.radians(40))
-            assign(sp, M_POUCH)
-            (low if tag == "low" else high).append(sp)
-        rep[f"{name}_offset_m"] = [round(top_off, 3), round(bot_off, 3)]
-        rep[f"{name}_tilt_deg"] = round(math.degrees(tilt), 1)
+    # User 2026-12-21: no side pouches under the arms; the grenades clip straight onto the
+    # cummerbund webbing (sockets in stage 06).
+    rep["cummerbund_mid_z"] = round((cb_ts[0] + cb_ts[-1]) / 2, 3)
 
 # ------------------------------------------------------------------ helmet and headset (pass 03c)
 # Rim height of the high-cut shell, as elevation (degrees) over the head centre, by azimuth
@@ -1174,6 +1192,112 @@ def build_helmet(baked, bones, co, hair, mats, low, high, report):
     return shell
 
 
+# ------------------------------------------------------------------ hair (user 2026-12-21)
+# Our own short military cut replaces the MakeHuman short02 cards (a bulky cap with a straight
+# hairline). Hairline height (z, m) by azimuth around the head axis through the ears, from the
+# front (0) to the back (180): forehead, slight temple recession, sideburn in front of the ear,
+# around the top of the ear, tapering down to the nape.
+# Review 03e-1/2: gentler slopes (steep drops cut square notches), a slight M at the temples, a
+# softer sideburn and a nape raised 1.5 cm.
+HAIRLINE = [(0, 1.793), (14, 1.795), (30, 1.801), (44, 1.797), (56, 1.780), (66, 1.748), (74, 1.726),
+            (82, 1.736), (92, 1.750), (106, 1.750), (120, 1.726), (138, 1.690), (158, 1.664), (180, 1.656)]
+
+
+def hairline_z(ph):
+    ph = abs(ph)
+    for (a, za), (b, zb) in zip(HAIRLINE, HAIRLINE[1:]):
+        if ph <= b:
+            t = (ph - a) / (b - a)
+            t = t * t * (3 - 2 * t)
+            return za + (zb - za) * t
+    return HAIRLINE[-1][1]
+
+
+def build_hair(baked, bones, co, report):
+    """Close-cropped hair shell on the scalp: 5-6 mm on top fading to 2.5 mm on the sides and back,
+    feathered to under a millimetre at the hairline. Cut from the body topology (subdivided once
+    for a finer hairline), weighted like the scalp under it."""
+    ear_y = report["helmet"]["ear_centre_l"][1] if "helmet" in report else -0.072
+    axis = Vector((0, ear_y, 0))
+
+    def az(p):
+        return math.degrees(math.atan2(p.x, -(p.y - axis.y)))
+
+    keep = lambda i: bones[i] in ("head", "scalp", "neck_01") and co[i].z > hairline_z(az(co[i])) - 0.02  # noqa: E731
+    sh = G.make_shell(baked, "hair_new", keep, drop_islands=True)
+    bm = bmesh.new()
+    bm.from_mesh(sh.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
+    mw = sh.matrix_world
+    over = lambda v: (mw @ v.co).z - hairline_z(az(mw @ v.co))  # noqa: E731  (> 0: above the hairline)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(over(v) < 0 for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # A clean hairline: each vertex below the line slides along its edges to where they cross it.
+    d = {v: over(v) for v in bm.verts}
+    moves = {}
+    for v in bm.verts:
+        if d[v] >= 0:
+            continue
+        pts = []
+        for e in v.link_edges:
+            o = e.other_vert(v)
+            if d[o] > 0:
+                t = d[v] / (d[v] - d[o])
+                pts.append(v.co.lerp(o.co, t))
+        if pts:
+            moves[v] = sum(pts, Vector()) / len(pts)
+    for v, c in moves.items():
+        v.co = c
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(d[v] < 0 and v not in moves for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.dissolve_degenerate(bm, dist=0.0004, edges=bm.edges[:])
+    # Review 03e-1: relax the hairline loop along itself, then put it back on the scalp, so the
+    # edge reads as a soft curve rather than mesh steps.
+    btree = BVHTree.FromObject(baked, bpy.context.evaluated_depsgraph_get())
+    inv = mw.inverted()
+    edge_vs = [v for v in bm.verts if v.is_boundary]
+    for _ in range(12):
+        new = {}
+        for v in edge_vs:
+            nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(nb) == 2:
+                new[v] = v.co * 0.4 + (nb[0].co + nb[1].co) * 0.3
+        for v, c in new.items():
+            q, _, _, _ = btree.find_nearest(mw @ c)
+            v.co = inv @ q if q is not None else c
+    bm.to_mesh(sh.data)
+    bm.free()
+
+    def thick(p):
+        q = mw @ p
+        above = q.z - hairline_z(az(q))
+        feather = min(1.0, max(0.0, above / 0.014))
+        feather = feather * feather * (3 - 2 * feather)
+        top = min(1.0, max(0.0, (q.z - 1.79) / 0.04))          # longer on top, faded sides
+        return 0.0008 + feather * (0.0025 + 0.0030 * top)
+    G.offset_along_normals(sh, thick, smooth_iters=3)
+    old = bpy.data.objects.get("hair")
+    if old is not None:
+        bpy.data.objects.remove(old, do_unlink=True)
+    sh.name = sh.data.name = "hair"
+    mat = bpy.data.materials.get("M_hair") or material("M_hair", (0.075, 0.052, 0.034), 0.88)   # dark brown, matte (reference head studies)
+    sh.data.materials.clear()
+    sh.data.materials.append(mat)
+    for poly in sh.data.polygons:
+        poly.use_smooth = True
+    bpy.context.view_layer.objects.active = sh
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    sh.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    tris = sum(len(p.vertices) - 2 for p in sh.data.polygons)
+    report["hair"] = {"triangles": tris, "hairline": HAIRLINE, "source": "own shell (replaces MakeHuman short02)"}
+    return sh
+
+
 # ------------------------------------------------------------------ drop-leg holster (pass 03d)
 HOLSTER_TOP_Z = 0.900      # top of the pistol's slide (where the grip meets it)
 HOLSTER_STRAPS_Z = (0.835, 0.735)
@@ -1409,7 +1533,7 @@ def main():
         report[f"hand_back_{side}"] = [round(x, 2) for x in back]
         for tag, rings, segs in (("low", 3, 14), ("high", 6, 32)):
             guard = dome(f"knuckle_guard_{side}_{tag}", gtree, cen + back * 0.05, along,
-                         0.092, 0.036, 0.008, rings, segs, base=0.0025, square=3.0)
+                         0.092, 0.036, 0.008, rings, segs, base=0.0045, square=3.0)   # clears the decimated glove (03e)
             assign(guard, M_HARD)
             (low if tag == "low" else high).append(guard)
         report[f"glove_{side}_forearm_len"] = round(flen, 3)
@@ -1422,7 +1546,7 @@ def main():
         thigh_d = (L.h[f"thigh_{side}"] - knee).normalized()
         centre = knee - thigh_d * 0.015 + Vector((0, -0.3, 0))
         for tag, rings, segs in (("low", 3, 12), ("high", 8, 32)):
-            cap = dome(f"kneepad_{side}_{tag}", ptree, centre, thigh_d, 0.115, 0.165, 0.022, rings, segs, square=5.0)
+            cap = dome(f"kneepad_{side}_{tag}", ptree, centre, thigh_d, 0.145, 0.170, 0.022, rings, segs, square=4.0)   # user 2026-12-21: wider (was 11.5 cm)
             assign(cap, M_PADCAP)
             (low if tag == "low" else high).append(cap)
         calf_d = (L.t[f"calf_{side}"] - knee).normalized()
@@ -1530,7 +1654,7 @@ def main():
     M_HELMET.name = "M_helmet"
     next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Value"].default_value = 0.62
     next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Saturation"].default_value = 0.9   # review 03c-2: warmer
-    hair = bpy.data.objects["hair"]
+    hair = build_hair(baked, bones, co, report)
     build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
                  low, high, report)
 

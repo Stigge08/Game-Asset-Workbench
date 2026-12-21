@@ -221,11 +221,14 @@ def build_skeleton(rig, report):
     fl = Vector((0.42, 0, 0.91)).normalized()        # launcher: top over the left shoulder, outer
     centre = Vector((0, plate_y + 0.035 + 0.030 + 0.045, 1.28 + FLOOR_LIFT))  # carbine half + tube radius
     frames["socket_back_heavy"] = (centre - fl * 0.05, Vector((0, 1, 0)), fl, "spine_03")
+    # Grenades clip onto the cummerbund side (user 2026-12-21: no side pouches). The socket is the
+    # grenade centre, 3.2 cm out from the webbing; it rides with the carrier (rigid on spine_03).
+    cb = bpy.data.objects["cummerbund_low"]
+    cb_tree = obj_tree(["cummerbund_low"])
+    cz = sum((cb.matrix_world @ Vector(c)).z for c in cb.bound_box) / 8
     for s, sx in (("l", 1), ("r", -1)):
-        o = bpy.data.objects[f"side_pouch_{s}_low"]
-        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
-        top = Vector((sum(v.x for v in bb) / 8, sum(v.y for v in bb) / 8, max(v.z for v in bb)))
-        frames[f"socket_grenade_{s}"] = (top, UP.copy(), Vector((sx, 0, 0)), "spine_03")  # rides with the carrier (rigid on spine_03, stage 07)
+        hit, _, _, _ = cb_tree.ray_cast(Vector((sx * 0.6, -0.025, cz)), Vector((-sx, 0, 0)), 1.0)
+        frames[f"socket_grenade_{s}"] = (hit + Vector((sx * 0.032, 0, 0)), UP.copy(), Vector((sx, 0, 0)), "spine_03")
     n = Vector((math.sin(math.radians(140)), -math.cos(math.radians(140)), 0))
     belt_tree = obj_tree(["belt_low"])
     bz = sum((bpy.data.objects["belt_low"].matrix_world @ Vector(c)).z for c in bpy.data.objects["belt_low"].bound_box) / 8
