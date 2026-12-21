@@ -40,7 +40,7 @@ Run the stages in order with `npm run blender -- art/characters/rugged_operator/
 | `03_gear.py` | **locked** (03a–03d, reviews in `reviews/`): 03a (boots, gloves, knee pads, belt and pouches) **locked**; 03b (plate carrier) **locked** after the final low fixes (cummerbund 13 cm with limited flare, strap follows the chest, no shirt clipping, measured); 03c (helmet, headset, chin strap, hair_helmet variant) **locked**; 03d (empty drop-leg holster on the right thigh; the pistol is a separate weapon asset on `socket_holster_r`, frame recorded in the gear report) **locked** | carrier, belt, holster, helmet, pads, gloves, boots |
 | `04_uv_bake.py` | **locked** (04b, reviews in `reviews/`) | UVs for 3 texture sets; normal, AO and curvature bakes |
 | `05_texture.py` | parked until aim and reload are proven (doc step 3), then with the final polish pass | procedural PBR (generic camo, wear, mud, skin detail) |
-| `06_rig.py` | — | contract skeleton: twist and helper bones, sockets, limits |
+| `06_rig.py` | **locked** (06b) | 06a: floor at z 0, `root`, twist and helper bones, joint centres, 9 sockets (67 deform bones). 06b: control rig and joint limits |
 | `07_skin.py` | — | weights (4 influences), ROM stress renders |
 | `08_anim.py` | — | idle, walk and run, in place, at reference speeds |
 | `09_lod_export.py` | — | LOD0/LOD1, anims GLB, optimize, `manifest.json` |

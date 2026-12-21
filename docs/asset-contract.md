@@ -72,7 +72,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 | `socket_back` | `spine_03` | medium weapon (carbine) slung on the back, muzzle up over the right shoulder |
 | `socket_back_heavy` | `spine_03` | heavy weapon (launcher) on the back, top over the left shoulder, outer layer |
 | `socket_holster_r` | `thigh_r` | light weapon (pistol) in the drop-leg holster |
-| `socket_grenade_l`, `socket_grenade_r` | `spine_02` | grenade pouch openings on the carrier sides |
+| `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade pouch openings on the carrier sides (the carrier is rigid on `spine_03`) |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
 

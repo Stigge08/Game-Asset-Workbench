@@ -243,7 +243,7 @@ These follow from §1–6.
   - sockets and gear bones (see `asset-contract.md`)
 - **Order of fixes for joint problems:** topology and weights first, then twist and helper bones, then corrective shapes. Corrective shapes are not used in v0.1 because morph targets are costly in the browser **[S]**. Problem joints are the shoulder, underarm, elbow, hip/groin and knee **[S]**.
 - **Topology:** at least 3 edge loops across the elbow and knee. The shoulder is laid out to survive a 170° raise. The face has loops around the eyes and mouth. Fingers have 3 loops per knuckle.
-- **Limits:** rig constraints match §3. Joint centres follow anatomy: the knee axis sits slightly behind centre, the elbow axis below the epicondyles, the hip joint at the femoral head (not at the trochanter landmark).
+- **Limits:** rig constraints match §3. Joint centres follow anatomy: the knee axis sits slightly behind centre, the elbow axis below the epicondyles, the hip joint at the femoral head (not at the trochanter landmark). The femoral-head centre sits about level with the tip of the greater trochanter and 8–9 cm medial to its outer surface (heads about 17–18 cm apart in men; Bell et al. 1990 places it 30 % of the inter-ASIS distance below and 36 % lateral to the mid-ASIS point). The knee flexion axis runs through the femoral condyles, about 60 % of knee depth from the front.
 
 ## 8. Runtime cloth strategy (v0.1)
 
