@@ -36,11 +36,13 @@ from mathutils import Vector  # noqa: E402
 
 import common as C  # noqa: E402
 
-PASS = "04a"
+PASS = "04b"
 RES = 4096
 MASTERS = C.ASSET_DIR / "textures_master"
 UV = "atlas"
-MARGIN_PX = 16                      # island spacing at 4K (8 px at the 2K export)
+# Island spacing at 4K: 4 px at the 2K export, the usual minimum before mip seams show. 16 px
+# left 65 % of the gear atlas empty (hundreds of small box faces, each wrapped in margin).
+MARGIN_PX = 8
 
 # Skin atlas cells (u0, v0, size): MakeHuman layouts are square, so each keeps its aspect.
 SKIN_CELLS = {
@@ -51,6 +53,11 @@ SKIN_CELLS = {
     "eyebrows": (0.75, 0.25, 0.25),
     "eyelashes": (0.75, 0.0, 0.25),
 }
+
+# Parts seen up close (first person, close cameras) get more texels than the rest of the gear.
+CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "headset", "holster",
+            "shoulder_strap")       # review 04-1: straps were 2x coarser than the shirt beside them
+CLOSE_UP_SCALE = 1.6                # linear UV scale before packing (2.6x the texels)
 
 # Ray settings per set (metres): extrusion pushes the low surface out, max distance limits reach.
 RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
@@ -102,8 +109,27 @@ def object_mode():
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+def pin_source_uvs(objs, src="UVMap"):
+    """MakeHuman textures must keep reading their own layout once "atlas" renders: give every
+    unlinked image node an explicit UV Map node (review 04a: the forearm turned red, the eyes
+    white, from textures sampled through the atlas)."""
+    done = set()
+    for o in objs:
+        for m in o.data.materials:
+            if not m or m.name in done or not m.node_tree:
+                continue
+            done.add(m.name)
+            trees = [m.node_tree] + [n.node_tree for n in m.node_tree.nodes if n.type == "GROUP" and n.node_tree]
+            for nt in trees:
+                for n in [n for n in nt.nodes if n.type == "TEX_IMAGE" and not n.inputs["Vector"].links]:
+                    uvn = nt.nodes.new("ShaderNodeUVMap")
+                    uvn.uv_map = src
+                    nt.links.new(uvn.outputs["UV"], n.inputs["Vector"])
+
+
 def layout_skin(objs):
     """Place each MakeHuman layout in its cell; stage 05 bakes colour and alpha across."""
+    pin_source_uvs(objs)
     for o in objs:
         u0, v0, size = SKIN_CELLS[o.name]
         src = o.data.uv_layers.active.name if o.data.uv_layers.active.name != UV else "UVMap"
@@ -116,13 +142,45 @@ def layout_skin(objs):
         lay.active_render = True
 
 
-def layout_unwrapped(objs, keep_seams=()):
+def scale_uvs(o, f):
+    lay = o.data.uv_layers[UV].data
+    for d in lay:
+        d.uv = d.uv * f
+
+
+def layout_unwrapped(objs, keep_seams=(), boost=()):
     """Unwrap (except keep_seams objects, which keep their own islands), then repack all islands
     of the set at one texel density."""
     margin = MARGIN_PX / RES
     fresh = [o for o in objs if o.name not in keep_seams]
     for o in objs:
         ensure_atlas_layer(o, copy_from=None if o.name not in keep_seams else o.data.uv_layers[0].name)
+    keep = [o for o in objs if o.name in keep_seams]
+    if keep:
+        # Review 04-1: MakeHuman's layout is uneven inside one island (sleeves and collar coarse)
+        # and the two big islands packed poorly. Keep its seams, split at the centre line, and
+        # re-unwrap angle-based so every island has one density.
+        for o in keep:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            uv = bm.loops.layers.uv[UV]
+            for e in bm.edges:
+                if not e.is_manifold:
+                    continue
+                f0, f1 = e.link_faces
+                if f0.calc_center_median().x * f1.calc_center_median().x < 0:
+                    e.seam = True                       # centre front and back
+                    continue
+                for v in e.verts:                       # existing UV island boundary
+                    l0 = next(l for l in f0.loops if l.vert == v)
+                    l1 = next(l for l in f1.loops if l.vert == v)
+                    if (l0[uv].uv - l1[uv].uv).length > 1e-5:
+                        e.seam = True
+            bm.to_mesh(o.data)
+            bm.free()
+        edit_mode(keep)
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=margin)
+        object_mode()
     if fresh:
         edit_mode(fresh)
         bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, area_weight=0.0,
@@ -131,7 +189,14 @@ def layout_unwrapped(objs, keep_seams=()):
     edit_mode(objs)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin=margin)
+    object_mode()
+    for o in objs:
+        if o.name.startswith(boost):
+            scale_uvs(o, CLOSE_UP_SCALE)
+    edit_mode(objs)
+    bpy.ops.uv.select_all(action="SELECT")
+    # Concave packing fills the gaps between irregular islands (bounding boxes left 65 % empty).
+    bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method="CONCAVE")
     object_mode()
 
 
@@ -154,6 +219,11 @@ def uv_stats(objs):
     return {"uv_coverage": round(uv_area, 3), "surface_m2": round(surf, 3), "px_per_m_at_2k": round(density)}
 
 
+def density_of(objs, prefix):
+    sel = [o for o in objs if o.name.startswith(prefix)]
+    return uv_stats(sel)["px_per_m_at_2k"] if sel else None
+
+
 # ------------------------------------------------------------------ bake helpers
 def setup_cycles():
     scene = bpy.context.scene
@@ -170,6 +240,8 @@ def setup_cycles():
     scene.cycles.samples = 64
     scene.render.bake.margin = MARGIN_PX // 2
     scene.render.bake.margin_type = "EXTEND"
+    # Per-part bakes add into one shared image: never clear it between bakes.
+    scene.render.bake.use_clear = False
 
 
 def evaluated_copy(o, name):
@@ -231,8 +303,14 @@ def bake_material(name, image, emit_from=None):
 
 
 def new_image(name, colour=(0.5, 0.5, 1.0, 1.0), non_color=True):
-    img = bpy.data.images.get(name) or bpy.data.images.new(name, RES, RES, alpha=False, float_buffer=False)
+    """A file-backed image. A generated image is regenerated blank between bakes, so per-part
+    bakes into one image erased each other (first 04a run); a file image keeps its buffer."""
+    img = bpy.data.images.new(name, RES, RES, alpha=False, float_buffer=False)
     img.generated_color = colour
+    path = save_image(img, name)
+    img.filepath = str(path)
+    img.source = "FILE"
+    img.reload()
     img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
     return img
 
@@ -244,6 +322,14 @@ def save_image(img, name):
     img.file_format = "PNG"
     img.save()
     return path
+
+
+def check_filled(img, name):
+    """Share of pixels that differ from the blank fill: catches bakes that wrote nothing."""
+    import numpy as np
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :3]
+    blank = np.array(img.generated_color[:3], dtype=np.float32)
+    return round(float((np.abs(px - blank).max(axis=1) > 0.02).mean()), 3)
 
 
 def only_visible(objs):
@@ -367,8 +453,9 @@ def main():
     # --- UVs
     layout_skin(S["skin"])
     layout_unwrapped(S["cloth"], keep_seams=("shirt_low", "pants_low"))
-    layout_unwrapped(S["gear"])
+    layout_unwrapped(S["gear"], boost=CLOSE_UP)
     report["uv"] = {k: {"objects": len(v), **uv_stats(v)} for k, v in S.items()}
+    report["uv"]["gear_close_up_px_per_m_at_2k"] = {p: density_of(S["gear"], p) for p in CLOSE_UP}
     C.log("uv", report["uv"])
 
     # --- bakes: joined copies per set
@@ -379,28 +466,47 @@ def main():
     for set_name, objs in S.items():
         imgs = {}
         lows = [o for o in objs if o.name not in ("hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")]
-        highs = [h for h in (high_of(o) for o in lows) if h is not None]
-        low_j = joined(lows, f"_bake_low_{set_name}")
-        high_j = joined(highs, f"_bake_high_{set_name}", keep_uv=False) if highs else None
+        pairs = [(o, high_of(o)) for o in lows if high_of(o) is not None]
         ext, ray = RAYS[set_name]
-        report.setdefault("bake_pairs", {})[set_name] = {"low": len(lows), "high": len(highs)}
+        report.setdefault("bake_pairs", {})[set_name] = {"low": len(lows), "with_high": len(pairs)}
 
-        if high_j is not None:
+        # Review of the first 04a bake: a joined bake let parts pick up their neighbours (pockets
+        # took the trousers' folds, pouch backs took the belt). Bake each part against its own
+        # high copy instead, into the shared image (islands are spaced wider than the margin).
+        if pairs:
             imgs["normal"] = new_image(f"{set_name}_normal")
-            low_j.data.materials.clear()
-            low_j.data.materials.append(bake_material(f"_bake_n_{set_name}", imgs["normal"]))
-            only_visible([low_j, high_j])
-            timings[f"{set_name}_normal"] = bake("NORMAL", low_j, [high_j], ext, ray)
-            save_image(imgs["normal"], f"{set_name}_normal")
-
+            m_n = bake_material(f"_bake_n_{set_name}", imgs["normal"])
+            kinds = [("NORMAL", "normal", m_n, None)]
             if set_name != "skin":
                 imgs["curvature"] = new_image(f"{set_name}_curvature", (0.5, 0.5, 0.5, 1.0))
-                high_j.data.materials.clear()
-                high_j.data.materials.append(bake_material(f"_bake_c_{set_name}", imgs["curvature"],
-                                                           emit_from="pointiness"))
-                low_j.data.materials[0] = bake_material(f"_bake_c_t_{set_name}", imgs["curvature"])
-                timings[f"{set_name}_curvature"] = bake("EMIT", low_j, [high_j], ext, ray)
-                save_image(imgs["curvature"], f"{set_name}_curvature")
+                kinds.append(("EMIT", "curvature", bake_material(f"_bake_c_t_{set_name}", imgs["curvature"]),
+                              bake_material(f"_bake_c_{set_name}", imgs["curvature"], emit_from="pointiness")))
+            t0 = time.time()
+            for lo, hi in pairs:
+                lo_c = evaluated_copy(lo, f"_bl_{lo.name}")
+                hi_c = evaluated_copy(hi, f"_bh_{hi.name}")
+                if set_name == "cloth":
+                    # Review 04-1: the sim left fine ripples and pole pinches; bake broad folds only.
+                    sm = hi_c.modifiers.new("smooth", "SMOOTH")
+                    sm.factor, sm.iterations = 0.5, 4
+                only_visible([lo_c, hi_c])
+                for kind, _, m_target, m_source in kinds:
+                    lo_c.data.materials.clear()
+                    lo_c.data.materials.append(m_target)
+                    if m_source is not None:
+                        hi_c.data.materials.clear()
+                        hi_c.data.materials.append(m_source)
+                    bake(kind, lo_c, [hi_c], ext, ray)
+                for ob in (lo_c, hi_c):
+                    me = ob.data
+                    bpy.data.objects.remove(ob)
+                    bpy.data.meshes.remove(me)
+            timings[f"{set_name}_normal_curvature"] = round(time.time() - t0, 1)
+            for _, key, _, _ in kinds:
+                report.setdefault("filled", {})[f"{set_name}_{key}"] = check_filled(imgs[key], key)
+                save_image(imgs[key], f"{set_name}_{key}")
+        low_j = joined(lows, f"_bake_low_{set_name}")
+        high_j = None
 
         # AO on the game mesh, with the rest of the character as occluders.
         imgs["ao"] = new_image(f"{set_name}_ao", (1.0, 1.0, 1.0, 1.0))
@@ -416,6 +522,10 @@ def main():
                 me = ob.data
                 bpy.data.objects.remove(ob)
                 bpy.data.meshes.remove(me)
+        # Free the 4K buffers once saved: nine resident masters pushed 8 GB into swap (the gear
+        # AO took 18 min instead of 1.5). The previews reload them from disk.
+        for img in imgs.values():
+            img.buffers_free()
         images[set_name] = imgs
         C.log("baked", set_name, {k: v for k, v in timings.items() if k.startswith(set_name)})
     report["bake_seconds"] = timings
@@ -438,7 +548,14 @@ def main():
     # --- review renders: checker, then the bakes on the preview materials, then the atlases
     bpy.context.scene.render.engine = "BLENDER_EEVEE"
     checker_render(shown)
+    # Review 04-1: close-ups of the torso, with and without the bakes, to judge their effect.
+    paths = C.render_views(f"{PASS}_torso_plain", views=("front", "three_quarter"), res=(800, 800),
+                           frame=(0.95, 1.65))
+    C.contact_sheet(paths, f"{PASS}_torso_plain")
     preview_materials(images, S)
+    paths = C.render_views(f"{PASS}_torso_baked", views=("front", "three_quarter"), res=(800, 800),
+                           frame=(0.95, 1.65))
+    C.contact_sheet(paths, f"{PASS}_torso_baked")
     paths = C.render_views(f"{PASS}_baked", views=("front", "three_quarter", "back"), res=(960, 1080))
     C.contact_sheet(paths, f"{PASS}_baked_turnaround")
     paths = C.render_views(f"{PASS}_baked_head", views=("front", "three_quarter"), res=(700, 700), frame=(1.48, 1.94))

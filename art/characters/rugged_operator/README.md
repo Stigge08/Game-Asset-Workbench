@@ -38,12 +38,14 @@ Run the stages in order with `npm run blender -- art/characters/rugged_operator/
 | `01_body.py` | **locked** | MPFB body at 1.83 m with detail targets for an athletic operator; eyes, brows, lashes, hair; skin; `game_engine` rig; landmark report |
 | `02_clothing.py` | **locked** (review passes 2–4 in `reviews/`) | combat shirt (quarter-zip collar worn open in a V, sleeves pushed to mid-forearm with a thin flat roll, sleeve pockets, tucked) and cargo trousers (thigh and calf pockets, boot blousing); NYCO cloth sim; HIGH bake source and LOW game mesh; hidden body removed with overlap at every opening |
 | `03_gear.py` | **locked** (03a–03d, reviews in `reviews/`): 03a (boots, gloves, knee pads, belt and pouches) **locked**; 03b (plate carrier) **locked** after the final low fixes (cummerbund 13 cm with limited flare, strap follows the chest, no shirt clipping, measured); 03c (helmet, headset, chin strap, hair_helmet variant) **locked**; 03d (empty drop-leg holster on the right thigh; the pistol is a separate weapon asset on `socket_holster_r`, frame recorded in the gear report) **locked** | carrier, belt, holster, helmet, pads, gloves, boots |
-| `04_uv_bake.py` | — | UVs for 3 texture sets; normal, AO and curvature bakes |
-| `05_texture.py` | — | procedural PBR (generic camo, wear, mud, skin detail) |
+| `04_uv_bake.py` | **locked** (04b, reviews in `reviews/`) | UVs for 3 texture sets; normal, AO and curvature bakes |
+| `05_texture.py` | parked until aim and reload are proven (doc step 3), then with the final polish pass | procedural PBR (generic camo, wear, mud, skin detail) |
 | `06_rig.py` | — | contract skeleton: twist and helper bones, sockets, limits |
 | `07_skin.py` | — | weights (4 influences), ROM stress renders |
 | `08_anim.py` | — | idle, walk and run, in place, at reference speeds |
 | `09_lod_export.py` | — | LOD0/LOD1, anims GLB, optimize, `manifest.json` |
+
+**Order from here** (follows `ASSET_PIPELINE_IMPLEMENTATION.md`): 06 rig → 07 skin → 08 idle/walk/run → 09 first export to the workbench → rifle blockout held from `socket_hand_r` without offsets (doc step 2) → aim and reload (doc step 3) → 05 textures → **final polish pass**: a full review of the exported character in the browser workbench, then all deferred low findings fixed together.
 
 ## Body measurements (stage 01)
 

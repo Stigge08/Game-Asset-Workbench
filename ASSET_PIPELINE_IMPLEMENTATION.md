@@ -58,13 +58,57 @@ Final geometry and textures can follow once the interaction geometry is stable. 
 
 **Acceptance:** The exported pair aims and reloads in the viewer. Hands, magazine and moving parts line up at the relevant markers.
 
-### 4. Finish the character test room
+### 4. Build the character and traversal testbed
 
-Provide a viewer with orbit, clip playback and scrubbing, skeleton and attachment displays and manual LOD selection. Add a movement lane with a flat section, slopes, shallow steps and uneven ground. Use a simple controller to preview turning, jumping, falling and landing. Check foot sliding and transitions with a consistent camera and test layout.
+Provide a browser workbench that loads the exported runtime package and offers
+both inspection tools and repeatable physical scenarios.
 
-Author short additive hit reactions for the head, torso, left arm and right arm. Let the viewer trigger them while standing or moving. Keep the regions as presentation labels the game can map from its own hit detection. Add a downed clip. Keep bone names stable for a later ragdoll adapter. An optional draft profile may describe collider shapes, offsets, joint anchors and limits and appear as a static overlay.
+The inspection view should support orbit, zoom, clip playback and scrubbing,
+skeleton visibility, attachment displays, contact markers, manual LOD selection
+and optional ragdoll-profile overlays.
 
-**Acceptance:** A revised animation can be re-exported and previewed without code changes. Limb reactions remain readable while running and blend back into the current pose.
+Build a fixed traversal testbed with:
+
+- flat ground, slopes, shallow steps and uneven terrain
+- stairs and small drops
+- a ladder with documented rung spacing
+- a rope with documented hand-over-hand spacing
+- low, medium and high vault obstacles
+- mantle surfaces with documented ledge height and depth
+- narrow ledges and clearance tests
+- optional moving platforms when the target game requires them
+
+Each fixture should expose its relevant dimensions. Add scripted scenarios that
+exercise the full transition:
+
+approach → enter interaction → traverse → exit → resume locomotion
+
+Use the testbed to inspect hand and foot contacts, body clearance, root motion,
+timing, facing direction and transitions back to normal movement. Start with
+scripted traversal paths. The future game will decide whether traversal is
+allowed, how collision works and how the player moves through the world.
+
+Author idle, walk, run, turn, jump, fall and land clips. Record reference
+locomotion speeds. Add additive hit reactions for the head, torso, left arm and
+right arm, and trigger them while standing or moving. Add a downed clip. Keep
+bone names stable for a later ragdoll adapter. An optional draft ragdoll
+profile may describe collider shapes, offsets, joint anchors and limits and
+appear as a static overlay.
+
+Record traversal metadata with each clip, including reference ladder rung
+spacing, rope hand spacing, climb speed, vault or mantle height, entry
+clearance and exit clearance where applicable.
+
+**Acceptance:**
+
+- A revised animation can be re-exported and previewed without code changes.
+- Limb reactions remain readable while running and blend back into the current
+  pose.
+- Ladder, rope, vault and mantle clips align with their reference fixtures.
+- Hand and foot contacts remain plausible through entry, traversal and exit.
+- The same exported package works in an independent browser scene.
+- The testbed reports the measurements and package version used for each
+  scenario.
 
 ### 5. Add LODs and measure performance
 
