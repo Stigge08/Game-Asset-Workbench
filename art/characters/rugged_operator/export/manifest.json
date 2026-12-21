@@ -1,0 +1,187 @@
+{
+  "manifestVersion": 1,
+  "id": "character.rugged_operator",
+  "type": "character",
+  "version": "0.1.0",
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "rugged_operator_lod0.glb",
+        "screenHeightMin": 0.25
+      },
+      {
+        "level": 1,
+        "file": "rugged_operator_lod1.glb"
+      }
+    ],
+    "animations": "rugged_operator_anims.glb"
+  },
+  "skeleton": {
+    "root": "root",
+    "boneCount": 76
+  },
+  "sockets": [
+    "socket_hand_l",
+    "socket_hand_r",
+    "socket_head",
+    "socket_back",
+    "socket_back_heavy",
+    "socket_grenade_l",
+    "socket_grenade_r",
+    "socket_holster_r",
+    "socket_tool"
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "loop": true,
+      "referenceSpeed": 1.4062,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.5333
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "loop": true,
+      "referenceSpeed": 3.4773,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.3667
+        }
+      ]
+    }
+  ],
+  "meshNodes": [
+    "body",
+    "hair",
+    "hair_helmet",
+    "clothing",
+    "gear",
+    "helmet",
+    "headset"
+  ],
+  "defaultHidden": [
+    "hair"
+  ],
+  "removable": [
+    {
+      "node": "helmet",
+      "bone": "head",
+      "socket": "socket_head",
+      "hairWhenWorn": "hair_helmet",
+      "hairWhenRemoved": "hair"
+    },
+    {
+      "node": "headset",
+      "bone": "head",
+      "socket": "socket_head"
+    }
+  ],
+  "hitRegions": {
+    "head": [
+      "head",
+      "neck_01"
+    ],
+    "torso": [
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03"
+    ],
+    "arm_l": [
+      "clavicle_l",
+      "upperarm_l",
+      "upperarm_twist_01_l",
+      "lowerarm_l",
+      "lowerarm_twist_01_l",
+      "hand_l",
+      "helper_deltoid_l",
+      "helper_elbow_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l"
+    ],
+    "arm_r": [
+      "clavicle_r",
+      "upperarm_r",
+      "upperarm_twist_01_r",
+      "lowerarm_r",
+      "lowerarm_twist_01_r",
+      "hand_r",
+      "helper_deltoid_r",
+      "helper_elbow_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r"
+    ],
+    "leg_l": [
+      "thigh_l",
+      "thigh_twist_01_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "helper_glute_l",
+      "helper_knee_l"
+    ],
+    "leg_r": [
+      "thigh_r",
+      "thigh_twist_01_r",
+      "calf_r",
+      "foot_r",
+      "ball_r",
+      "helper_glute_r",
+      "helper_knee_r"
+    ]
+  },
+  "pairings": [],
+  "provenance": {
+    "sources": [
+      "MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, hair, skin texture",
+      "Everything else authored in this repo by script"
+    ],
+    "license": "Original work of this project; MakeHuman-derived data is CC0",
+    "authoredWith": "Blender 5.3.1"
+  },
+  "notes": "0.1.0: first export. Textures are placeholders until stage 05."
+}

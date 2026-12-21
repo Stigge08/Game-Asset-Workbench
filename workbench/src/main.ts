@@ -14,7 +14,7 @@ const ui = {
   clip: $<HTMLSelectElement>('clip'), play: $<HTMLButtonElement>('play'), rate: $<HTMLInputElement>('rate'),
   scrub: $<HTMLInputElement>('scrub'), markers: $('markers'), clipInfo: $('clip-info'), treadmill: $<HTMLInputElement>('treadmill'),
   skeleton: $<HTMLInputElement>('skeleton'), sockets: $<HTMLInputElement>('sockets'), wire: $<HTMLInputElement>('wire'),
-  ruler: $<HTMLInputElement>('ruler'), weapon: $<HTMLSelectElement>('weapon'), stats: $('stats'), errors: $('errors'),
+  ruler: $<HTMLInputElement>('ruler'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
 function fail(msg: string) {
@@ -120,6 +120,11 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
     const gltf = await loadGltf(url);
     const root = gltf.scene.clone(true);
     rebindSkinnedClone(gltf.scene, root);
+    for (const n of m.defaultHidden ?? []) {
+      const node = root.getObjectByName(n);
+      if (node) node.visible = false;
+      else fail(`${m.id}: defaultHidden node '${n}' not found in LOD${def.level}.`);
+    }
     group.add(root);
     lods.push({ level: def.level, root, mixer: new THREE.AnimationMixer(root), ...measure(root) });
   }
@@ -279,6 +284,7 @@ async function selectPackage(id: string) {
   current.clips.forEach((c) => option(ui.clip, c.name, c.name));
   ui.weapon.disabled = m.type !== 'character';
   setLod(current.lods[0]?.level ?? 0);
+  applyRemovable();
   setClip(ui.clip.value);
 }
 
@@ -295,6 +301,26 @@ ui.scrub.oninput = () => {
   current?.lods.forEach((l) => l.mixer.setTime(Number(ui.scrub.value)));
 };
 [ui.skeleton, ui.sockets, ui.wire, ui.ruler].forEach((el) => (el.onchange = rebuildHelpers));
+
+/** Removable gear test: hide the worn copies and swap the hair variant, as the game would. */
+function applyRemovable() {
+  const worn = ui.helmet.checked;
+  for (const lod of current?.lods ?? []) {
+    for (const r of current!.pkg.manifest.removable ?? []) {
+      const node = lod.root.getObjectByName(r.node);
+      if (!node) {
+        fail(`${current!.pkg.manifest.id}: removable node '${r.node}' not found in LOD${lod.level}.`);
+        continue;
+      }
+      node.visible = worn;
+      const on = lod.root.getObjectByName((worn ? r.hairWhenWorn : r.hairWhenRemoved) ?? '');
+      const off = lod.root.getObjectByName((worn ? r.hairWhenRemoved : r.hairWhenWorn) ?? '');
+      if (on) on.visible = true;
+      if (off) off.visible = false;
+    }
+  }
+}
+ui.helmet.onchange = applyRemovable;
 ui.weapon.onchange = attachWeapon;
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => (b.onclick = () => {
   const d = camera.position.distanceTo(controls.target);

@@ -54,6 +54,9 @@ interface Manifest {
   hitRegions?: Record<string, string[]>;
   pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
   provenance?: { sources?: string[]; license?: string };
+  meshNodes?: string[];
+  defaultHidden?: string[];
+  removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
 }
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -220,6 +223,12 @@ async function validatePackage(path: string, m: Manifest) {
       if (!s.nodes.has(skelRoot)) report('error', lw, `skeleton root node '${skelRoot}' not found`, 'Name the root bone per asset-contract §3.');
       for (const sock of m.sockets ?? []) {
         if (!s.nodes.has(sock)) report('error', lw, `socket '${sock}' listed in manifest is missing`, 'Add the socket bone in 06_rig.py or remove it from sockets.');
+      }
+      const toggled = [...(m.meshNodes ?? []), ...(m.defaultHidden ?? []),
+        ...(m.removable ?? []).flatMap((r) => [r.node, r.bone, r.socket, r.hairWhenWorn, r.hairWhenRemoved])]
+        .filter((n): n is string => !!n);
+      for (const n of new Set(toggled)) {
+        if (!s.nodes.has(n)) report('error', lw, `node '${n}' named in meshNodes/defaultHidden/removable is missing`, 'Export the mesh node with this exact name (09 export script) or fix manifest.json.');
       }
       for (const [region, bones] of Object.entries(m.hitRegions ?? {})) {
         for (const b of bones) if (!s.nodes.has(b)) report('error', lw, `hitRegions.${region} references missing bone '${b}'`, 'Fix the bone name.');

@@ -1,8 +1,9 @@
 # Asset contract
 
-**Contract version: 0.2 (draft) · Manifest version: 1**
+**Contract version: 0.3 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
+0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -52,8 +53,9 @@ root
    │                         │               └─ helper_deltoid_l      └─ helper_elbow_l
    │                         └─ clavicle_r … (mirror)
    ├─ thigh_l ─ calf_l ─ foot_l ─ ball_l
-   │  ├─ thigh_twist_01_l      └─ helper_knee_l
-   │  └─ helper_glute_l
+   │  ├─ thigh_twist_01_l
+   │  ├─ helper_glute_l
+   │  └─ helper_knee_l   (at the knee joint centre; turns half as far as calf_l)
    └─ thigh_r … (mirror)
 ```
 
@@ -81,6 +83,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 Some gear can be removed in play, for example a helmet that is shot off.
 
 - **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
+- **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
 - **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
 - **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.
 - **Shared textures:** the prop uses the same texture file as the character's gear set; it references the file rather than embedding a copy. A loose item adds no texture download.
@@ -154,13 +157,18 @@ The validator in `scripts/validate.ts` enforces this schema.
               { "level": 1, "file": "rugged_operator_lod1.glb" } ],
     "animations": "rugged_operator_anims.glb"
   },
-  "skeleton": { "root": "root", "boneCount": 71 },
+  "skeleton": { "root": "root", "boneCount": 76 },   // 67 deform + 9 sockets
   "sockets": ["socket_hand_r", "socket_hand_l", "socket_back", "socket_back_heavy", "socket_holster_r",
               "socket_grenade_l", "socket_grenade_r", "socket_tool", "socket_head"],
   "clips": [
     { "name": "idle", "loop": true },
     { "name": "walk", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
   ],
+  "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
+  "defaultHidden": ["hair"],                     // nodes the game hides at spawn
+  "removable": [ { "node": "helmet", "bone": "head", "socket": "socket_head",
+                   "hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair" },
+                 { "node": "headset", "bone": "head", "socket": "socket_head" } ],
   "hitRegions": { "head": ["head", "neck_01"], "torso": ["pelvis", "spine_01", "spine_02", "spine_03"],
                   "arm_l": ["clavicle_l", "…"], "arm_r": ["…"], "leg_l": ["…"], "leg_r": ["…"] },
   "pairings": [ { "with": "weapon.rifle_generic", "versions": "^0.1.0", "clips": ["aim", "reload"], "offset": null } ],
@@ -168,10 +176,12 @@ The validator in `scripts/validate.ts` enforces this schema.
 }
 ```
 
+- **LOD switch:** `screenHeightMin` is the fraction of the viewport height the character must cover to use that LOD. The game picks the first LOD (lowest level) whose minimum is met; the last LOD has no minimum and is used below every other threshold. Example: LOD0 at ≥ 0.25, LOD1 otherwise.
 - Clip **names** are the glTF animation names in the animations file.
 - `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
 - **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. The game owns gameplay outcomes such as reload completion and ammo.
 - **Hit regions** are presentation labels. The game maps its own hit detection onto them.
+- `meshNodes`, `defaultHidden` and `removable` are optional. When present, every node they name must exist in every LOD (the validator checks this).
 
 ## 7. Performance budgets (browser)
 
@@ -184,7 +194,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Joints in skin | ≤ 80 | same skeleton |
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
-| Texture size | ≤ 2048 | ≤ 1024 |
+| Texture size | ≤ 2048 (AO at half size) | ≤ 1024 (shipped: 512, AO 256) |
 | Package download (all files) | ≤ 6 MB total | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 

@@ -40,10 +40,10 @@ Run the stages in order with `npm run blender -- art/characters/rugged_operator/
 | `03_gear.py` | **locked** (03a–03d, reviews in `reviews/`): 03a (boots, gloves, knee pads, belt and pouches) **locked**; 03b (plate carrier) **locked** after the final low fixes (cummerbund 13 cm with limited flare, strap follows the chest, no shirt clipping, measured); 03c (helmet, headset, chin strap, hair_helmet variant) **locked**; 03d (empty drop-leg holster on the right thigh; the pistol is a separate weapon asset on `socket_holster_r`, frame recorded in the gear report) **locked** | carrier, belt, holster, helmet, pads, gloves, boots |
 | `04_uv_bake.py` | **locked** (04b, reviews in `reviews/`) | UVs for 3 texture sets; normal, AO and curvature bakes |
 | `05_texture.py` | parked until aim and reload are proven (doc step 3), then with the final polish pass | procedural PBR (generic camo, wear, mud, skin detail) |
-| `06_rig.py` | **locked** (06b) | 06a: floor at z 0, `root`, twist and helper bones, joint centres, 9 sockets (67 deform bones). 06b: control rig and joint limits |
-| `07_skin.py` | — | weights (4 influences), ROM stress renders |
-| `08_anim.py` | — | idle, walk and run, in place, at reference speeds |
-| `09_lod_export.py` | — | LOD0/LOD1, anims GLB, optimize, `manifest.json` |
+| `06_rig.py` | **locked** (06b) | 06a: floor at z 0, `root`, twist and helper bones, joint centres, 9 sockets (67 deform bones). 06b: control rig and joint limits. Thigh roll aligned to the flexion axis (fix found in 08) |
+| `07_skin.py` | **locked** (07a) | binds every weighted mesh, incl. bare-head `hair` (fix found in 09); twist and helper weights, cloth from body with anchors, rigid gear on one bone, ≤ 4 influences; stress poses with layer clipping counts |
+| `08_anim.py` | in review (08g, after user feedback) | relaxed weight-on-one-leg idle (4 s), walk (1.41 m/s, loading-response knee, trailing forearm and wrist), run (3.48 m/s), in place, baked to the deform bones; elbow values are true angles (the rest pose already bends 45.6°); checks: stance slide, floor contact, joint limits, hand-vs-gear clearance, markers `foot_l_down` / `foot_r_down` |
+| `09_lod_export.py` | in review (09a) | package 0.1.0: LOD0 35.7k tris, LOD1 10.0k tris (meshoptimizer), clips GLB, 3 materials, 7 mesh nodes, manifest; 5.6 MB of 6 MB; placeholder base colours until 05 |
 
 **Order from here** (follows `ASSET_PIPELINE_IMPLEMENTATION.md`): 06 rig → 07 skin → 08 idle/walk/run → 09 first export to the workbench → rifle blockout held from `socket_hand_r` without offsets (doc step 2) → aim and reload (doc step 3) → 05 textures → **final polish pass**: a full review of the exported character in the browser workbench, then all deferred low findings fixed together.
 

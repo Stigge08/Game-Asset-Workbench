@@ -13,6 +13,10 @@ export interface Manifest {
   nodes?: string[];
   clips?: ClipInfo[];
   hitRegions?: Record<string, string[]>;
+  /** Mesh nodes the game hides at spawn (e.g. the bare-head hair variant). */
+  defaultHidden?: string[];
+  /** Gear the game can remove in play; the worn copy is toggled by node visibility. */
+  removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
 }
 
 export interface Package {

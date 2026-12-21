@@ -23,6 +23,8 @@ Pass 06b: joint limits and a light control rig.
     given as a world-space axis in the rest pose and mapped onto the bone's local axes, so the
     limits do not depend on MakeHuman's bone rolls. Limits are relative to the rest pose (the
     A-pose elbow is already 46 degrees bent, so its flexion limit is 135 - 46).
+  - Thigh roll aligned so local X is the hip flexion axis (added in stage 08: MakeHuman's 25 deg
+    roll leaked hip flexion into the side-bend limit and check).
   - Controls (non-deform, not exported): IK foot controls on the floor with knee poles, IK hand
     controls with elbow poles. Rig properties ik_leg_<s> (default 1) and ik_arm_<s> (default 0)
     blend IK and FK. The spine, neck, head, clavicles and fingers are posed FK on the deform bones.
@@ -145,6 +147,9 @@ def build_skeleton(rig, report):
         knee = Vector((cal.head.x, f + KNEE_DEPTH * (b - f), cal.head.z))
         th.tail = knee
         cal.head = knee
+        # Roll the thigh so its local X is the flexion axis (MakeHuman's roll is 25 deg off, which
+        # mixed hip flexion into the side-bend limit once the hip bends; found in stage 08).
+        th.align_roll(Vector((0, 1, 0)))
     report["joint_moves"] = {"hip": [HIP_X, HIP_Z], "knee_depth": KNEE_DEPTH,
                              "knee_y_shift_m": round(knee_section["l"][0] + KNEE_DEPTH * (knee_section["l"][1] - knee_section["l"][0]) - knee_y0, 4)}
 
@@ -166,8 +171,10 @@ def build_skeleton(rig, report):
         add_bone(E, f"helper_deltoid_{s}", h, h + ud * 0.05, f"upperarm_{s}", roll_like=f"upperarm_{s}")
         h = la.head + Vector((0, 0.030, 0))                     # olecranon, behind the elbow
         add_bone(E, f"helper_elbow_{s}", h, h + ld * 0.04, f"lowerarm_{s}", roll_like=f"lowerarm_{s}")
-        h = cal.head + Vector((0, -0.050, 0))                   # patella, in front of the knee
-        add_bone(E, f"helper_knee_{s}", h, h + cd * 0.04, f"calf_{s}", roll_like=f"calf_{s}")
+        # Knee helper at the joint centre, child of the thigh, turning half as far as the shin: what
+        # sits on it (kneecap skin, the knee pad) stays on the front of the knee through the bend.
+        h = cal.head.copy()
+        add_bone(E, f"helper_knee_{s}", h, h + cd * 0.06, f"thigh_{s}", roll_like=f"calf_{s}")
         h = th.head + Vector((sx * 0.010, 0.080, -0.060))       # gluteal fold
         add_bone(E, f"helper_glute_{s}", h, h + td * 0.05, f"thigh_{s}", roll_like=f"thigh_{s}")
 
@@ -272,6 +279,17 @@ def half_back(pb, src):
     c.influence = 0.5
 
 
+def half_follow(pb, src):
+    """Turn half as far as src (same parent and rest orientation, so local rotations match)."""
+    c = pb.constraints.new("COPY_ROTATION")
+    c.name = "half_follow"
+    c.target = pb.id_data
+    c.subtarget = src
+    c.owner_space = c.target_space = "LOCAL"
+    c.mix_mode = "REPLACE"
+    c.influence = 0.5
+
+
 def add_drivers(rig):
     P = rig.pose.bones
     for s in SIDES:
@@ -280,7 +298,7 @@ def add_drivers(rig):
         twist_constraint(P[f"thigh_twist_01_{s}"], f"thigh_{s}", -0.5)
         half_back(P[f"helper_deltoid_{s}"], f"upperarm_{s}")
         half_back(P[f"helper_elbow_{s}"], f"lowerarm_{s}")
-        half_back(P[f"helper_knee_{s}"], f"calf_{s}")
+        half_follow(P[f"helper_knee_{s}"], f"calf_{s}")
         half_back(P[f"helper_glute_{s}"], f"thigh_{s}")
 
 
@@ -744,6 +762,8 @@ def pose_aim(rig):
     rotate(rig, "spine_02", Z, -6)
     rotate(rig, "spine_03", X, 4)
     rotate(rig, "head", X, 8)
+    for s, sx in (("l", 1), ("r", -1)):           # shoulder blades slide forward as the arms reach
+        rotate(rig, f"clavicle_{s}", -sx * Z, 12)
     rig["ik_arm_l"] = rig["ik_arm_r"] = 1.0
     B = rig.data.bones
     frame = Matrix((X, Z, -Y)).transposed().to_4x4()          # columns: item left, up, forward

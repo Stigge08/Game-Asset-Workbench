@@ -67,7 +67,7 @@ RIGID = {
                 "holster_thigh_strap_1_low"],
 }
 for s in SIDES:
-    RIGID.setdefault(f"calf_{s}", []).append(f"kneepad_{s}_low")    # strapped to the top of the shin
+    RIGID.setdefault(f"helper_knee_{s}", []).append(f"kneepad_{s}_low")  # half the knee bend: stays on the kneecap
     RIGID.setdefault(f"thigh_{s}", []).append(f"kneepad_strap_upper_{s}_low")
     RIGID.setdefault(f"calf_{s}", []).append(f"kneepad_strap_lower_{s}_low")
     RIGID.setdefault(f"hand_{s}", []).append(f"knuckle_guard_{s}_low")
@@ -89,13 +89,15 @@ SOFT = {
     "hair": (["head", "neck_01"], 2, 2),
     "shoulder_strap_l_low": (["spine_03", "clavicle_l"], 2, 3),
     "shoulder_strap_r_low": (["spine_03", "clavicle_r"], 2, 3),
-    "holster_hanger_low": (["pelvis", "thigh_r"], 2, 3),
-    "holster_hanger_buckle_low": (["pelvis", "thigh_r"], 2, 1),
 }
+# Holster hanger: a strap from the belt to the holster. Pelvis above the hip joint, thigh at the
+# holster, ramped by height (weight copied from the body put thigh above the hip axis, which swung
+# the strap back into the rear pouch when the hip flexed).
+HANGER = ["holster_hanger_low", "holster_hanger_buckle_low"]
 for s in SIDES:
     SOFT[f"pocket_sleeve_{s}_low"] = (sided(LIMB) + ["spine_03"], 4, 2)
     SOFT[f"pocket_thigh_{s}_low"] = ([f"thigh_{s}", f"thigh_twist_01_{s}", "pelvis"], 3, 2)
-    SOFT[f"pocket_calf_{s}_low"] = ([f"calf_{s}", f"foot_{s}"], 2, 2)
+    SOFT[f"pocket_calf_{s}_low"] = ([f"calf_{s}"], 1, 0)       # on the shin, above the boot
 
 
 # ------------------------------------------------------------------ weight helpers
@@ -164,7 +166,7 @@ TWIST = [("upperarm_twist_01_<s>", "upperarm_<s>", 0.30, 0.85, 0.75),
          ("lowerarm_twist_01_<s>", "lowerarm_<s>", 0.15, 0.95, 0.90),
          ("thigh_twist_01_<s>", "thigh_<s>", 0.25, 0.85, 0.70)]
 # (helper, parent whose weight it shares, radius m, share at the centre, side test)
-HELPERS = [("helper_deltoid_<s>", "upperarm_<s>", 0.075, 0.45),
+HELPERS = [("helper_deltoid_<s>", "upperarm_<s>", 0.060, 0.25),
            ("helper_elbow_<s>", "lowerarm_<s>", 0.045, 0.40),
            ("helper_knee_<s>", "calf_<s>", 0.055, 0.40),
            ("helper_glute_<s>", "thigh_<s>", 0.085, 0.40)]
@@ -192,7 +194,9 @@ def weight_body(rig, body, deform, report):
             moved[tw] = n
         for hp, par, r, share in HELPERS:
             hp, par = hp.replace("<s>", s), par.replace("<s>", s)
-            c = B[hp].head_local
+            # Zone centre: the helper's head, except the knee helper (at the joint centre), whose
+            # zone is the kneecap 5 cm in front of it.
+            c = B[hp].head_local + (Vector((0, -0.05, 0)) if hp.startswith("helper_knee") else Vector())
             # The parent's weight is shared, and so is the weight of the bone across the joint
             # (the helper sits between the two).
             other = B[par].parent.name if not hp.startswith("helper_glute") else "pelvis"
@@ -272,9 +276,9 @@ ANCHORS = {
                   ("cummerbund_low", "spine_03")],
     "pants_low": [("belt_low", "pelvis"), ("holster_thigh_strap_0_low", "thigh_r"),
                   ("holster_thigh_strap_1_low", "thigh_r"), ("holster_platform_low", "thigh_r")]
-                 + [(f"kneepad_{s}_low", f"calf_{s}") for s in SIDES]
                  + [(f"kneepad_strap_upper_{s}_low", f"thigh_{s}") for s in SIDES]
-                 + [(f"kneepad_strap_lower_{s}_low", f"calf_{s}") for s in SIDES],
+                 + [(f"kneepad_strap_lower_{s}_low", f"calf_{s}") for s in SIDES]
+                 + [(f"kneepad_{s}_low", f"helper_knee_{s}") for s in SIDES],      # last: the pad wins
 }
 # Skin hidden under these garments' edges copies the garment's weights, so it cannot poke out.
 SKIN_FOLLOWS = ["shirt_low", "pants_low", "gloves_low", "cuffs_low", "boots_low"]
@@ -375,51 +379,103 @@ LAYERS = {
 }
 
 
-def evaluated_co(o):
+def evaluated_co(o, polys=False):
     dg = bpy.context.evaluated_depsgraph_get()
     e = o.evaluated_get(dg)
     me = e.to_mesh()
     co = [e.matrix_world @ v.co for v in me.vertices]
+    pl = [tuple(p.vertices) for p in me.polygons] if polys else None
     e.to_mesh_clear()
-    return co
+    return (co, pl) if polys else co
+
+
+def face_plane(co, poly):
+    c = sum((co[i] for i in poly), Vector()) / len(poly)
+    n = Vector()
+    for k in range(len(poly)):                                # Newell normal
+        a, b = co[poly[k]], co[poly[(k + 1) % len(poly)]]
+        n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+    return c, n.normalized()
 
 
 def covered_pairs():
-    dg = bpy.context.evaluated_depsgraph_get()
+    """For each inner vertex under an outer layer at rest, remember the outer face above it. In a
+    pose the vertex is measured against that same face, so an edge cannot flip the test."""
     pairs = {}
     for inner, outers in LAYERS.items():
         co = evaluated_co(bpy.data.objects[inner])
         for on in outers:
-            o = bpy.data.objects[on]
-            tree = BVHTree.FromObject(o, dg)
-            inv = o.matrix_world.inverted()
+            oco, polys = evaluated_co(bpy.data.objects[on], polys=True)
+            tree = BVHTree.FromPolygons(oco, polys)
             lst = []
             for i, p in enumerate(co):
-                q = inv @ p
-                hit, nrm, _, d = tree.find_nearest(q, 0.03)
-                if hit is not None and (q - hit).dot(nrm) < 0:
-                    lst.append(i)
+                hit, _, fi, d = tree.find_nearest(p, 0.03)
+                if hit is None:
+                    continue
+                c, n = face_plane(oco, polys[fi])
+                if (p - c).dot(n) < 0:
+                    lst.append((i, fi))
             if lst:
                 pairs[(inner, on)] = lst
     return pairs
 
 
 def clipping(pairs, tol=0.002):
-    dg = bpy.context.evaluated_depsgraph_get()
     cos = {n: evaluated_co(bpy.data.objects[n]) for n in {k[0] for k in pairs}}
     out = {}
     for (inner, on), lst in pairs.items():
-        o = bpy.data.objects[on]
-        tree = BVHTree.FromObject(o, dg)
-        inv = o.matrix_world.inverted()
+        oco, polys = evaluated_co(bpy.data.objects[on], polys=True)
         bad = 0
-        for i in lst:
-            q = inv @ cos[inner][i]
-            hit, nrm, _, d = tree.find_nearest(q, 0.05)
-            if hit is not None and (q - hit).dot(nrm) > tol:
+        for i, fi in lst:
+            c, n = face_plane(oco, polys[fi])
+            if (cos[inner][i] - c).dot(n) > tol:
                 bad += 1
         if bad:
             out[f"{inner}>{on}"] = [bad, len(lst)]
+    return out
+
+
+# Gear against gear: vertices of the first piece inside the closed volume of the second.
+GEAR_PAIRS = [(a, b) for a in ("holster_shell_low", "holster_hood_low", "holster_channel_low", "holster_platform_low",
+                               "holster_hanger_low")
+              for b in ("pouch_front_r_low", "pouch_rear_r_low", "belt_low", "pouch_ifak_low")] + [
+    ("kneepad_l_low", "kneepad_strap_upper_l_low"), ("kneepad_r_low", "kneepad_strap_upper_r_low"),
+    ("side_pouch_l_low", "shoulder_strap_l_low"), ("side_pouch_r_low", "shoulder_strap_r_low"),
+    ("headset_cup_l_low", "plate_front_low"), ("headset_cup_r_low", "plate_front_low"),
+    ("helmet_shell_low", "plate_back_low")]
+
+
+def inside_count(a, b):
+    aco = evaluated_co(bpy.data.objects[a])
+    bco, polys = evaluated_co(bpy.data.objects[b], polys=True)
+    tree = BVHTree.FromPolygons(bco, polys)
+    lo = Vector((min(v.x for v in bco), min(v.y for v in bco), min(v.z for v in bco)))
+    hi = Vector((max(v.x for v in bco), max(v.y for v in bco), max(v.z for v in bco)))
+    n = 0
+    for p in aco:
+        if not all(lo[k] <= p[k] <= hi[k] for k in range(3)):
+            continue
+        hits, q = 0, p.copy()
+        d = Vector((0.577, 0.577, 0.577))
+        for _ in range(32):                      # ray parity
+            hit, _, _, dist = tree.ray_cast(q, d)
+            if hit is None:
+                break
+            hits += 1
+            q = hit + d * 1e-5
+        n += hits % 2
+    return n
+
+
+def gear_clipping(rest=None):
+    """Vertices inside the other piece; with rest given, only the increase over the rest pose
+    (the hanger loops over the belt by design)."""
+    out = {}
+    for a, b in GEAR_PAIRS:
+        key = f"{a}>{b}"
+        k = inside_count(a, b) - (rest or {}).get(key, 0)
+        if k > 0:
+            out[key] = k
     return out
 
 
@@ -460,6 +516,7 @@ POSES = [("overhead", pose_overhead), ("t_twist", pose_t_twist), ("aim", None), 
 
 
 def stress(rig, body_game, report, shown):
+    report["gear_clipping_rest"] = gear_clipping()
     pairs = covered_pairs()
     report["covered_vertices"] = {f"{k[0]}>{k[1]}": len(v) for k, v in pairs.items()}
     report["poses"] = {}
@@ -468,6 +525,9 @@ def stress(rig, body_game, report, shown):
         {"aim": R.pose_aim, "crouch": R.pose_squat}.get(name, fn)(rig)
         bpy.context.view_layer.update()
         report["poses"][name] = clipping(pairs)
+        g = gear_clipping(report["gear_clipping_rest"])
+        if g:
+            report["poses"][name]["gear"] = g
         C.log(name, report["poses"][name])
         paths = C.render_views(f"{PASS}_{name}", views=("front", "left", "three_quarter_r"), res=(900, 1080),
                                frame=(-0.08, 2.40) if name == "overhead" else None)
@@ -513,8 +573,31 @@ def main():
             report.setdefault("anchored_vertices", {})[o.name] = na
         write_weights(o, W, deform)
     skin_follows_cloth(bpy.data.objects["body_game"], deform, report)
+    # Every weighted mesh must be bound, including the render-hidden variant (bare-head `hair`, shown
+    # when the helmet is off), which stage 06 skipped. Found in stage 09.
+    bound = []
+    for n in set(SOFT) | {n for v in RIGID.values() for n in v}:
+        o = bpy.data.objects.get(n)
+        if o is None or any(m.type == "ARMATURE" for m in o.modifiers):
+            continue
+        mw = o.matrix_world.copy()
+        o.parent, o.parent_type = rig, "OBJECT"
+        o.matrix_world = mw
+        o.modifiers.new("Armature", "ARMATURE").object = rig
+        bound.append(n)
+    report["bound_in_07"] = sorted(bound)
+    hip_z = rig.data.bones["thigh_r"].head_local.z
+    bottom = min((bpy.data.objects["holster_hanger_low"].matrix_world @ v.co).z
+                 for v in bpy.data.objects["holster_hanger_low"].data.vertices)
+    for n in HANGER:
+        o = bpy.data.objects[n]
+        W = []
+        for v in o.data.vertices:
+            f = smoothstep(bottom, hip_z - 0.01, (o.matrix_world @ v.co).z)
+            W.append({k: x for k, x in (("pelvis", f), ("thigh_r", 1 - f)) if x > 1e-4})
+        write_weights(o, W, deform)
 
-    assigned = set(SOFT) | {n for v in RIGID.values() for n in v}
+    assigned = set(SOFT) | set(HANGER) | {n for v in RIGID.values() for n in v}
     shipped = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and not o.name.startswith("WGT_")]
     report["shipped_meshes_without_rule"] = sorted(o.name for o in shipped if o.name not in assigned)
     influence_report(rig, deform, report)

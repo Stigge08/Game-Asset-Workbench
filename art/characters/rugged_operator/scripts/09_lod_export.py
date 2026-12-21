@@ -1,0 +1,477 @@
+"""Stage 09 - runtime package for the Rugged Operator: LOD0, LOD1, clips and manifest.
+
+    npm run blender -- art/characters/rugged_operator/scripts/09_lod_export.py
+
+Pass 09a (first export; textures are placeholders until stage 05):
+  1. Base colour per texture set (skin, cloth, gear) baked at 2K from the current materials onto
+     the shared "atlas" UVs, with the skin set's alpha (eyebrows, eyelashes, hair cards). Stage 05
+     replaces these with the final painted maps. Normal and AO come from the stage 04 masters.
+  2. Three export materials (asset contract section 7): M_skin (alpha mask, double-sided), M_cloth
+     (double-sided) and M_gear. Roughness and metalness are constants until stage 05.
+  3. The rig keeps only the deform skeleton, the 9 sockets and `root`: ctrl_*/mch_* bones,
+     constraints and drivers are removed (every clip is already baked onto the deform bones).
+  4. Mesh nodes by role, so the game can toggle them (contract section 3, removable gear):
+       body (skin, eyes, brows, lashes) · hair (bare head, hidden by default) · hair_helmet ·
+       clothing · gear · helmet · headset
+  5. Raw GLBs to source/export_raw/ (Blender export), then scripts/optimize.ts:
+       LOD0  2K textures (AO 1K), KTX2, quantized, meshopt
+       LOD1  meshoptimizer simplify to <= 12k triangles on the same skeleton, 512 textures (AO 256)
+     Package budget 6 MB: AO is low-frequency so it ships at half size; normal maps use UASTC RDO 2.
+       anims skeleton plus idle, walk, run; no meshes
+  6. export/manifest.json from the stage 08 report (clips, reference speeds, markers), then
+     `npm run validate`.
+  7. Review renders of the exported files re-imported into an empty scene: LOD0 and LOD1 side by
+     side, rest and walk.
+
+Output: source/09_lod_export.blend, source/export_raw/*.glb, export/*, renders/09a_*.png,
+renders/09_lod_export_report.json
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+
+import common as C  # noqa: E402
+
+PASS = "09a"
+NAME = "rugged_operator"
+VERSION = "0.1.0"
+TEX = 2048
+LOD1_TRIS = 12_000
+LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
+RAW = C.SOURCE / "export_raw"
+WORK = C.SOURCE / "export_work"
+
+SKIN = ["body_game", "eyes", "eyebrows", "eyelashes", "hair", "hair_helmet"]
+CLOTH_RE = re.compile(r"^(shirt_low|pants_low|cuffs_low|pocket_.*_low)$")
+NODES = {                                   # export node -> members (by rule, see shipped())
+    "body": lambda n: n in ("body_game", "eyes", "eyebrows", "eyelashes"),
+    "hair": lambda n: n == "hair",
+    "hair_helmet": lambda n: n == "hair_helmet",
+    "clothing": lambda n: bool(CLOTH_RE.match(n)),
+    "helmet": lambda n: n.startswith("helmet_"),
+    "headset": lambda n: n.startswith("headset_"),
+}
+SURFACE = {"skin": (0.55, 0.0), "cloth": (0.85, 0.0), "gear": (0.65, 0.0)}   # roughness, metalness
+
+
+def tex_set(n):
+    return "skin" if n in SKIN else "cloth" if CLOTH_RE.match(n) else "gear"
+
+
+def node_of(n):
+    for node, rule in NODES.items():
+        if rule(n):
+            return node
+    return "gear"
+
+
+def shipped():
+    """Every mesh that the rig deforms and that is not a bake source or a work copy."""
+    out = []
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.name.endswith("_high") or o.name in ("body", "pants_sim", "shirt_sim"):
+            continue
+        if any(m.type == "ARMATURE" for m in o.modifiers) and (not o.hide_render or o.name == "hair"):
+            out.append(o)
+    return out
+
+
+# ------------------------------------------------------------------ 1. base colour bake
+def dilate(px, filled, steps=24):
+    """Push colour out of the islands into empty texels so mips and filtering do not pull in black."""
+    px, filled = px.copy(), filled.copy()
+    for _ in range(steps):
+        acc = np.zeros_like(px)
+        cnt = np.zeros(filled.shape, np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            f = np.roll(filled, (dy, dx), (0, 1))
+            acc += np.roll(px, (dy, dx), (0, 1)) * f[..., None]
+            cnt += f
+        grow = (~filled) & (cnt > 0)
+        px[grow] = acc[grow] / cnt[grow][:, None]
+        filled = filled | grow
+    return px
+
+
+def bake_set(name, objs):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 1
+    sc.cycles.device = "CPU"
+    img = bpy.data.images.new(f"{name}_basecolor", TEX, TEX, alpha=True)
+    img.generated_color = (0, 0, 0, 0)
+    mats = {s.material for o in objs for s in o.material_slots if s.material}
+    added = []
+    for m in mats:
+        n = m.node_tree.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        m.node_tree.nodes.active = n
+        added.append((m, n))
+    for o in objs:
+        o.data.uv_layers.active = o.data.uv_layers["atlas"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=0, use_clear=True, target="IMAGE_TEXTURES")
+    px = np.array(img.pixels[:], np.float32).reshape(TEX, TEX, 4)
+    filled = px[..., 3] > 0.5
+    rgb = px[..., :3]
+    alpha = np.ones((TEX, TEX), np.float32)
+    if name == "skin":
+        # Alpha: each material's alpha source as emission, baked into a second image.
+        aimg = bpy.data.images.new(f"{name}_alpha", TEX, TEX, alpha=True)
+        restore = []
+        for m, n in added:
+            n.image = aimg
+            nt = m.node_tree
+            bsdf = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
+            out = next(x for x in nt.nodes if x.type == "OUTPUT_MATERIAL")
+            em = nt.nodes.new("ShaderNodeEmission")
+            a = bsdf.inputs["Alpha"]
+            if a.is_linked:
+                nt.links.new(a.links[0].from_socket, em.inputs["Color"])
+            else:
+                em.inputs["Color"].default_value = (a.default_value,) * 3 + (1,)
+            old = out.inputs["Surface"].links[0].from_socket
+            nt.links.new(em.outputs[0], out.inputs["Surface"])
+            restore.append((nt, out, old, em))
+        bpy.ops.object.bake(type="EMIT", margin=0, use_clear=True, target="IMAGE_TEXTURES")
+        alpha = np.array(aimg.pixels[:], np.float32).reshape(TEX, TEX, 4)[..., 0]
+        for nt, out, old, em in restore:
+            nt.links.new(old, out.inputs["Surface"])
+            nt.nodes.remove(em)
+        bpy.data.images.remove(aimg)
+    rgba = np.concatenate([rgb, alpha[..., None]], axis=2)
+    rgba = dilate(rgba, filled)
+    img.pixels[:] = rgba.ravel()
+    WORK.mkdir(parents=True, exist_ok=True)
+    img.filepath_raw = str(WORK / f"{name}_basecolor.png")
+    img.file_format = "PNG"
+    img.save()
+    for m, n in added:
+        m.node_tree.nodes.remove(n)
+    return img, round(float(filled.mean()), 3)
+
+
+def master(name, kind):
+    """Stage 04 4K master, downsized to the shipping size into export_work/ (masters untouched)."""
+    src = bpy.data.images.load(str(C.ASSET_DIR / "textures_master" / f"{name}_{kind}.png"))
+    src.colorspace_settings.name = "Non-Color"
+    src.scale(TEX, TEX)
+    src.filepath_raw = str(WORK / f"{name}_{kind}.png")
+    src.file_format = "PNG"
+    src.save()
+    return src
+
+
+# ------------------------------------------------------------------ 2. export materials
+def gltf_output_group():
+    g = bpy.data.node_groups.get("glTF Material Output")
+    if g is None:
+        g = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return g
+
+
+def export_material(name, base):
+    m = bpy.data.materials.new(f"M_{name}")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
+    rough, metal = SURFACE[name]
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "atlas"
+    tb = nt.nodes.new("ShaderNodeTexImage")
+    tb.image = base
+    nt.links.new(uv.outputs[0], tb.inputs["Vector"])
+    nt.links.new(tb.outputs["Color"], bsdf.inputs["Base Color"])
+    if name == "skin":                       # alpha mask: the exporter writes MASK for a Round node
+        rnd = nt.nodes.new("ShaderNodeMath")
+        rnd.operation = "ROUND"
+        nt.links.new(tb.outputs["Alpha"], rnd.inputs[0])
+        nt.links.new(rnd.outputs[0], bsdf.inputs["Alpha"])
+    tn = nt.nodes.new("ShaderNodeTexImage")
+    tn.image = master(name, "normal")
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.uv_map = "atlas"
+    nt.links.new(uv.outputs[0], tn.inputs["Vector"])
+    nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
+    ta = nt.nodes.new("ShaderNodeTexImage")
+    ta.image = master(name, "ao")
+    nt.links.new(uv.outputs[0], ta.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(ta.outputs["Color"], sep.inputs[0])
+    grp = nt.nodes.new("ShaderNodeGroup")
+    grp.node_tree = gltf_output_group()
+    nt.links.new(sep.outputs[0], grp.inputs["Occlusion"])
+    m.use_backface_culling = name == "gear"
+    return m
+
+
+# ------------------------------------------------------------------ 3. rig cleanup
+def strip_rig(rig):
+    if rig.animation_data:
+        for d in list(rig.animation_data.drivers):
+            rig.animation_data.drivers.remove(d)
+        rig.animation_data.action = None
+    for pb in rig.pose.bones:
+        for c in list(pb.constraints):
+            pb.constraints.remove(c)
+        pb.matrix_basis.identity()
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    E = rig.data.edit_bones
+    gone = [b.name for b in E if b.name.startswith(("ctrl_", "mch_"))]
+    for n in gone:
+        E.remove(E[n])
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return gone
+
+
+# ------------------------------------------------------------------ 4. mesh nodes
+def build_nodes(objs, mats):
+    groups = {}
+    for o in objs:
+        groups.setdefault(node_of(o.name), []).append(o)
+    nodes = {}
+    for node, members in groups.items():
+        sets = {tex_set(o.name) for o in members}
+        assert len(sets) == 1, (node, sets)
+        mat = mats[sets.pop()]
+        for o in members:
+            for uv in [u for u in o.data.uv_layers if u.name != "atlas"]:
+                o.data.uv_layers.remove(uv)
+            o.data.materials.clear()
+            o.data.materials.append(mat)
+            o.hide_render = False
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in members:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = members[0]
+        if len(members) > 1:
+            bpy.ops.object.join()
+        ob = bpy.context.view_layer.objects.active
+        for clash in (bpy.data.objects.get(node), bpy.data.meshes.get(node)):
+            if clash is not None and clash not in (ob, ob.data):
+                clash.name = f"{node}_source"           # e.g. the MPFB `body`: the node must be exactly `body`
+        ob.name = ob.data.name = node
+        assert ob.name == node, ob.name
+        bm = bmesh.new()                            # triangles, so the exporter can write tangents
+        bm.from_mesh(ob.data)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+        bm.to_mesh(ob.data)
+        bm.free()
+        nodes[node] = ob
+    return nodes
+
+
+# ------------------------------------------------------------------ 5. export and optimize
+def gltf(path, objs, animations):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.export_scene.gltf(
+        filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
+        export_texcoords=True, export_normals=True, export_tangents=True, export_materials="EXPORT",
+        export_skins=True, export_def_bones=False, export_all_influences=False, export_morph=False,
+        export_cameras=False, export_lights=False, export_extras=False,
+        export_animations=animations, export_animation_mode="ACTIONS", export_force_sampling=True,
+        export_frame_step=1, export_reset_pose_bones=True, export_optimize_animation_size=True)
+
+
+def node_run(*args):
+    tsx = C.REPO / "node_modules" / ".bin" / "tsx"
+    r = subprocess.run([str(tsx), *map(str, args)], cwd=C.REPO, capture_output=True, text=True)
+    C.log(r.stdout.strip() or r.stderr.strip()[-2000:])
+    if r.returncode != 0 and "validate" not in str(args[0]):
+        raise RuntimeError(f"{args[0]} failed: {r.stderr[-2000:]}")
+    return r
+
+
+def tris_of(stdout):
+    m = re.search(r"tris (\d+) → (\d+)", stdout)
+    return (int(m.group(1)), int(m.group(2))) if m else (None, None)
+
+
+def optimize_all(report):
+    exp = C.EXPORT
+    exp.mkdir(parents=True, exist_ok=True)
+    opt = "scripts/optimize.ts"
+    r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 2)
+    # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
+    ratio, err, lod1 = 0.34, 0.01, None
+    for _ in range(6):
+        r = node_run(opt, RAW / f"{NAME}_lod0.glb", RAW / f"{NAME}_lod1_review.glb", "--raw", "--tex", LOD1_TEX,
+                     "--simplify", ratio, "--simplify-error", err)
+        lod1 = tris_of(r.stdout)[1]
+        if lod1 is not None and lod1 <= LOD1_TRIS:
+            break
+        ratio, err = ratio * 0.8, err * 1.4
+    node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--normal-rdo", 2,
+             "--simplify", ratio, "--simplify-error", err)
+    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb")
+    report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
+    report["lod1_simplify"] = {"ratio": round(ratio, 3), "error": round(err, 4)}
+    report["files_kb"] = {p.name: round(p.stat().st_size / 1024) for p in sorted(exp.glob("*.glb"))}
+
+
+# ------------------------------------------------------------------ 6. manifest
+def manifest(rig, report):
+    anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
+    bones = [b.name for b in rig.data.bones]
+    sockets = [b for b in bones if b.startswith("socket_")]
+    side = lambda s, pre: [b for b in bones if b.endswith(f"_{s}") and b.startswith(pre)]  # noqa: E731
+    arm = ("clavicle", "upperarm", "lowerarm", "hand", "helper_deltoid", "helper_elbow", "thumb", "index",
+           "middle", "ring", "pinky")
+    leg = ("thigh", "calf", "foot", "ball", "helper_glute", "helper_knee")
+    clips = []
+    for name in ("idle", "walk", "run"):
+        c = {"name": name, "loop": True}
+        if "reference_speed" in anim[name]:
+            c["referenceSpeed"] = anim[name]["reference_speed"]
+            c["markers"] = anim[name]["markers"]
+        clips.append(c)
+    m = {
+        "manifestVersion": 1,
+        "id": f"character.{NAME}",
+        "type": "character",
+        "version": VERSION,
+        "files": {"lods": [{"level": 0, "file": f"{NAME}_lod0.glb", "screenHeightMin": 0.25},
+                           {"level": 1, "file": f"{NAME}_lod1.glb"}],
+                  "animations": f"{NAME}_anims.glb"},
+        "skeleton": {"root": "root", "boneCount": len(bones)},
+        "sockets": sockets,
+        "clips": clips,
+        "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
+        "defaultHidden": ["hair"],
+        "removable": [{"node": "helmet", "bone": "head", "socket": "socket_head",
+                       "hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair"},
+                      {"node": "headset", "bone": "head", "socket": "socket_head"}],
+        "hitRegions": {
+            "head": ["head", "neck_01"],
+            "torso": ["pelvis", "spine_01", "spine_02", "spine_03"],
+            **{f"arm_{s}": [b for p in arm for b in side(s, p)] for s in ("l", "r")},
+            **{f"leg_{s}": [b for p in leg for b in side(s, p)] for s in ("l", "r")},
+        },
+        "pairings": [],
+        "provenance": {
+            "sources": ["MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, "
+                        "hair, skin texture", "Everything else authored in this repo by script"],
+            "license": "Original work of this project; MakeHuman-derived data is CC0",
+            "authoredWith": f"Blender {bpy.app.version_string}",
+        },
+        "notes": "0.1.0: first export. Textures are placeholders until stage 05.",
+    }
+    (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
+    report["bone_count"] = len(bones)
+    report["deform_bones"] = sum(1 for b in rig.data.bones if b.use_deform)
+    report["sockets"] = sockets
+
+
+# ------------------------------------------------------------------ 7. review renders
+def review_renders(report):
+    C.empty_scene()
+    bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_lod0.glb"))
+    lod0 = list(bpy.context.selected_objects)
+    bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_lod1_review.glb"))
+    lod1 = list(bpy.context.selected_objects)
+    bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_anims.glb"))
+    anim_objs = list(bpy.context.selected_objects)
+    acts = {a.name: a for a in bpy.data.actions}
+    report["reimport"] = {"lod0_objects": sorted(o.name for o in lod0 if o.type == "MESH"),
+                          "lod1_objects": sorted(o.name for o in lod1 if o.type == "MESH"),
+                          "actions": sorted(acts)}
+    for o in anim_objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    rigs = []
+    for objs, x in ((lod0, -0.6), (lod1, 0.6)):
+        root = next(o for o in objs if o.parent is None)
+        root.location.x += x
+        rigs.append(next(o for o in objs if o.type == "ARMATURE"))
+        for o in objs:
+            if o.type == "MESH" and o.name.startswith("hair") and "helmet" not in o.name:
+                o.hide_render = True
+    paths = C.render_views(f"{PASS}_lods_rest", views=("front", "back"), res=(1200, 1080))
+    paths += C.render_views(f"{PASS}_lods_rest", views=("three_quarter",), res=(1200, 1080))
+    walk = next((a for n, a in acts.items() if n.startswith("walk")), None)
+    if walk:
+        for r in rigs:
+            r.animation_data_create()
+            r.animation_data.action = walk
+            if getattr(walk, "slots", None):
+                r.animation_data.action_slot = walk.slots[0]
+        bpy.context.scene.frame_set(8)
+        paths += C.render_views(f"{PASS}_lods_walk_f8", views=("front", "three_quarter"), res=(1200, 1080))
+    C.contact_sheet(paths, f"{PASS}_lods")
+    for p in paths:
+        p.unlink()
+    # Triangles per node in each LOD: nothing may vanish in LOD1 (e.g. the headset boom).
+    tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)  # noqa: E731
+    report["node_triangles"] = {
+        lod: {o.name.split(".")[0]: tri(o) for o in objs if o.type == "MESH"} for lod, objs in (("lod0", lod0), ("lod1", lod1))}
+    # Detail renders at a readable size: LOD1 alone (walk), then head close-ups of both LODs.
+    def only(objs):
+        for o in lod0 + lod1:
+            if o.type == "MESH" and not (o.name.startswith("hair") and "helmet" not in o.name):
+                o.hide_render = o not in objs
+    only(lod1)
+    detail = C.render_views(f"{PASS}_lod1_walk_f8", views=("front", "three_quarter", "left"), res=(700, 1080),
+                            target_x=0.6)
+    for objs, x, tag in ((lod0, -0.6, "lod0"), (lod1, 0.6, "lod1")):
+        only(objs)
+        detail += C.render_views(f"{PASS}_{tag}_head", views=("front", "three_quarter"), res=(700, 700),
+                                 frame=(1.42, 1.98), target_x=x)
+        detail += C.render_views(f"{PASS}_{tag}_hands", views=("front",), res=(1000, 700),
+                                 frame=(0.62, 1.12), target_x=x)
+    C.contact_sheet(detail, f"{PASS}_detail")
+    for p in detail:
+        p.unlink()
+
+
+# ------------------------------------------------------------------ main
+def main():
+    C.load_stage("08_anim")
+    report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}
+    rig = bpy.data.objects["rig"]
+    objs = shipped()
+    report["shipped_meshes"] = len(objs)
+    for o in objs:
+        o.hide_render = False                       # the bake and the exporter see every variant
+    imgs, cover = {}, {}
+    for s in ("skin", "cloth", "gear"):
+        imgs[s], cover[s] = bake_set(s, [o for o in objs if tex_set(o.name) == s])
+        C.log("baked", s, "coverage", cover[s])
+    report["basecolor_uv_coverage"] = cover
+    mats = {s: export_material(s, imgs[s]) for s in imgs}
+    report["removed_control_bones"] = len(strip_rig(rig))
+    nodes = build_nodes(objs, mats)
+    report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
+    RAW.mkdir(parents=True, exist_ok=True)
+    gltf(RAW / f"{NAME}_lod0.glb", [rig, *nodes.values()], animations=False)
+    gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
+    C.save_stage("09_lod_export")
+    manifest(rig, report)
+    optimize_all(report)
+    v = node_run("scripts/validate.ts")
+    report["validate"] = v.stdout.strip().splitlines()[-1] if v.stdout.strip() else v.stderr[-500:]
+    report["validate_issues"] = [ln for ln in v.stdout.splitlines() if ln.startswith(("\x1b[31mERROR", "\x1b[33mWARN"))]
+    C.write_report("09_lod_export_report", report)
+    review_renders(report)
+    C.write_report("09_lod_export_report", report)
+
+
+if __name__ == "__main__":
+    main()
