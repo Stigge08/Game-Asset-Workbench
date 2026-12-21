@@ -1,0 +1,452 @@
+"""Stage 04 - UV layout and bakes for the Rugged Operator.
+
+    npm run blender -- art/characters/rugged_operator/scripts/04_uv_bake.py
+
+Three texture sets (asset contract section 7: 3 materials):
+  skin  - body, eyes, eyebrows, eyelashes, hair and hair_helmet. MakeHuman's own UV layouts are
+          kept and placed in fixed cells of the atlas; stage 05 copies their colour and alpha in.
+  cloth - shirt, trousers, cuffs and pockets. Shirt and trousers keep the body-derived seams;
+          pockets and cuffs are unwrapped. All islands are repacked at one texel density.
+  gear  - all hard and soft gear (boots, gloves, pads, belt, pouches, carrier, helmet, headset,
+          holster). Unwrapped by angle, repacked at one texel density.
+
+Every game mesh gets a UV map named "atlas" (active and used for rendering and export).
+
+Bakes (4K masters in textures_master/, gitignored; stage 09 downsizes to 2K KTX2):
+  <set>_normal.png      tangent-space normal, high -> low (MikkTSpace, as glTF)
+  <set>_ao.png          ambient occlusion on the game meshes, the whole character occluding
+  <set>_curvature.png   edge sharpness from the high mesh (cloth and gear; drives wear in 05)
+
+High -> low uses joined copies per set with a short ray distance: low and high differ only by
+bevels, subdivision and cloth folds, so a tight cage keeps neighbouring parts from bleeding in.
+
+Output: source/04_uv_bake.blend, textures_master/*.png, renders/04_*.png,
+renders/04_uv_bake_report.json
+"""
+import math
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
+
+import common as C  # noqa: E402
+
+PASS = "04a"
+RES = 4096
+MASTERS = C.ASSET_DIR / "textures_master"
+UV = "atlas"
+MARGIN_PX = 16                      # island spacing at 4K (8 px at the 2K export)
+
+# Skin atlas cells (u0, v0, size): MakeHuman layouts are square, so each keeps its aspect.
+SKIN_CELLS = {
+    "body_game": (0.0, 0.0, 0.75),
+    "hair": (0.75, 0.75, 0.25),
+    "hair_helmet": (0.75, 0.75, 0.25),      # same texture as hair, same cell
+    "eyes": (0.75, 0.50, 0.25),
+    "eyebrows": (0.75, 0.25, 0.25),
+    "eyelashes": (0.75, 0.0, 0.25),
+}
+
+# Ray settings per set (metres): extrusion pushes the low surface out, max distance limits reach.
+RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
+
+
+# ------------------------------------------------------------------ sets
+def sets():
+    game_low = [o for o in bpy.data.collections["game_low"].objects if o.type == "MESH"]
+    gear_low = [o for o in bpy.data.collections["gear_low"].objects if o.type == "MESH"]
+    skin = [bpy.data.objects[n] for n in SKIN_CELLS]
+    cloth = [o for o in game_low if o.name != "body_game"]
+    gear = [o for o in gear_low if o.name != "hair_helmet"]
+    return {"skin": skin, "cloth": cloth, "gear": gear}
+
+
+def high_of(o):
+    """The bake source for a game mesh (None when it has no high copy)."""
+    if o.name == "body_game":
+        return bpy.data.objects.get("body_baked")
+    base = o.name[:-4] if o.name.endswith("_low") else o.name
+    return bpy.data.objects.get(base + "_high")
+
+
+# ------------------------------------------------------------------ UVs
+def ensure_atlas_layer(o, copy_from=None):
+    uvs = o.data.uv_layers
+    lay = uvs.get(UV) or uvs.new(name=UV)
+    if copy_from and copy_from in uvs and copy_from != UV:
+        src = uvs[copy_from].data
+        for i, d in enumerate(lay.data):
+            d.uv = src[i].uv
+    uvs.active = lay
+    lay.active_render = True
+    return lay
+
+
+def edit_mode(objs):
+    bpy.ops.object.mode_set(mode="OBJECT") if bpy.context.object and bpy.context.object.mode != "OBJECT" else None
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.hide_set(False)
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+
+
+def object_mode():
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def layout_skin(objs):
+    """Place each MakeHuman layout in its cell; stage 05 bakes colour and alpha across."""
+    for o in objs:
+        u0, v0, size = SKIN_CELLS[o.name]
+        src = o.data.uv_layers.active.name if o.data.uv_layers.active.name != UV else "UVMap"
+        lay = ensure_atlas_layer(o, copy_from=src)
+        for d in lay.data:
+            u, v = d.uv
+            # MakeHuman layouts sit in 0..1; clamp the few seam overshoots before scaling.
+            d.uv = (u0 + min(max(u, 0.0), 1.0) * size, v0 + min(max(v, 0.0), 1.0) * size)
+        o.data.uv_layers[src].active_render = False
+        lay.active_render = True
+
+
+def layout_unwrapped(objs, keep_seams=()):
+    """Unwrap (except keep_seams objects, which keep their own islands), then repack all islands
+    of the set at one texel density."""
+    margin = MARGIN_PX / RES
+    fresh = [o for o in objs if o.name not in keep_seams]
+    for o in objs:
+        ensure_atlas_layer(o, copy_from=None if o.name not in keep_seams else o.data.uv_layers[0].name)
+    if fresh:
+        edit_mode(fresh)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, area_weight=0.0,
+                                 correct_aspect=True, scale_to_bounds=False)
+        object_mode()
+    edit_mode(objs)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=True, margin=margin)
+    object_mode()
+
+
+def uv_stats(objs):
+    """UV coverage of 0..1 and texel density at the 2K export (pixels per metre)."""
+    uv_area = surf = 0.0
+    for o in objs:
+        me = o.data
+        lay = me.uv_layers[UV].data
+        mw = o.matrix_world
+        for p in me.polygons:
+            pts = [lay[li].uv for li in p.loop_indices]
+            a = 0.0
+            for i in range(1, len(pts) - 1):
+                e1, e2 = pts[i] - pts[0], pts[i + 1] - pts[0]
+                a += abs(e1.x * e2.y - e1.y * e2.x) / 2
+            uv_area += a
+            surf += p.area * (mw.to_scale().x ** 2)
+    density = 2048 * math.sqrt(uv_area / surf) if surf else 0.0
+    return {"uv_coverage": round(uv_area, 3), "surface_m2": round(surf, 3), "px_per_m_at_2k": round(density)}
+
+
+# ------------------------------------------------------------------ bake helpers
+def setup_cycles():
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "METAL"
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = True
+        scene.cycles.device = "GPU"
+    except Exception as e:  # noqa: BLE001  (CPU fallback is fine, only slower)
+        C.log("GPU setup failed, baking on CPU:", e)
+    scene.cycles.samples = 64
+    scene.render.bake.margin = MARGIN_PX // 2
+    scene.render.bake.margin_type = "EXTEND"
+
+
+def evaluated_copy(o, name):
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    me.transform(o.matrix_world)
+    for lay in [l for l in me.uv_layers if l.name != UV]:
+        me.uv_layers.remove(lay)
+    cp = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(cp)
+    return cp
+
+
+def joined(objs, name, keep_uv=True):
+    """One temporary mesh from evaluated copies (world space)."""
+    bm = bmesh.new()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in objs:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+        me.transform(o.matrix_world)
+        if keep_uv:
+            for lay in [l for l in me.uv_layers if l.name != UV]:
+                me.uv_layers.remove(lay)
+        else:
+            while me.uv_layers:
+                me.uv_layers.remove(me.uv_layers[0])
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    if keep_uv and me.uv_layers:
+        me.uv_layers[0].name = UV
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def bake_material(name, image, emit_from=None):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    nt.nodes.active = tex
+    if emit_from == "pointiness":
+        bsdf = nt.nodes.get("Principled BSDF")
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        ramp = nt.nodes.new("ShaderNodeMapRange")
+        ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = 0.40, 0.60
+        em = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(geo.outputs["Pointiness"], ramp.inputs["Value"])
+        nt.links.new(ramp.outputs["Result"], em.inputs["Color"])
+        out = nt.nodes.get("Material Output")
+        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+        if bsdf:
+            nt.nodes.remove(bsdf)
+    return m
+
+
+def new_image(name, colour=(0.5, 0.5, 1.0, 1.0), non_color=True):
+    img = bpy.data.images.get(name) or bpy.data.images.new(name, RES, RES, alpha=False, float_buffer=False)
+    img.generated_color = colour
+    img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
+    return img
+
+
+def save_image(img, name):
+    MASTERS.mkdir(parents=True, exist_ok=True)
+    path = MASTERS / f"{name}.png"
+    img.filepath_raw = str(path)
+    img.file_format = "PNG"
+    img.save()
+    return path
+
+
+def only_visible(objs):
+    keep = set(objs)
+    for o in bpy.context.scene.objects:
+        o.hide_render = o not in keep
+        o.hide_set(o not in keep)
+
+
+def bake(kind, target, sources=(), extrusion=0.0, max_ray=0.0):
+    bpy.ops.object.select_all(action="DESELECT")
+    for s in sources:
+        s.select_set(True)
+    target.select_set(True)
+    bpy.context.view_layer.objects.active = target
+    b = bpy.context.scene.render.bake
+    b.use_selected_to_active = bool(sources)
+    b.cage_extrusion = extrusion
+    b.max_ray_distance = max_ray
+    if kind == "NORMAL":
+        b.normal_space = "TANGENT"
+        bpy.context.scene.cycles.samples = 4
+    elif kind == "AO":
+        bpy.context.scene.cycles.samples = 64
+    else:
+        bpy.context.scene.cycles.samples = 4
+    t = time.time()
+    bpy.ops.object.bake(type=kind)
+    return round(time.time() - t, 1)
+
+
+# ------------------------------------------------------------------ previews
+def preview_materials(images_by_set, set_objs):
+    """Add the baked normal and AO to every preview material of a set (atlas UVs)."""
+    done = set()
+    for set_name, objs in set_objs.items():
+        imgs = images_by_set.get(set_name, {})
+        for o in objs:
+            for m in o.data.materials:
+                if not m or m.name in done or not m.use_nodes:
+                    continue
+                done.add(m.name)
+                nt = m.node_tree
+                bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if bsdf is None:
+                    continue
+                uvn = nt.nodes.new("ShaderNodeUVMap")
+                uvn.uv_map = UV
+                if "normal" in imgs and not bsdf.inputs["Normal"].links:
+                    tex = nt.nodes.new("ShaderNodeTexImage")
+                    tex.image = imgs["normal"]
+                    nm = nt.nodes.new("ShaderNodeNormalMap")
+                    nm.uv_map = UV
+                    nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
+                    nt.links.new(tex.outputs["Color"], nm.inputs["Color"])
+                    nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+                if "ao" in imgs:
+                    tex = nt.nodes.new("ShaderNodeTexImage")
+                    tex.image = imgs["ao"]
+                    mul = nt.nodes.new("ShaderNodeMix")
+                    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+                    mul.inputs["Factor"].default_value = 1.0
+                    nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
+                    base = bsdf.inputs["Base Color"]
+                    if base.links:
+                        nt.links.new(base.links[0].from_socket, mul.inputs[6])
+                    else:
+                        mul.inputs[6].default_value = base.default_value
+                    nt.links.new(tex.outputs["Color"], mul.inputs[7])
+                    nt.links.new(mul.outputs[2], base)
+
+
+def checker_render(all_objs):
+    grid = bpy.data.images.new("uv_grid", 1024, 1024)
+    grid.generated_type = "COLOR_GRID"
+    m = bpy.data.materials.new("M_uv_check")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    uvn.uv_map = UV
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = grid
+    nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    saved = {o.name: [s.material for s in o.material_slots] for o in all_objs}
+    for o in all_objs:
+        for s in o.material_slots:
+            s.material = m
+    paths = C.render_views(f"{PASS}_uv_check", views=("front", "three_quarter", "back"), res=(960, 1080))
+    C.contact_sheet(paths, f"{PASS}_uv_check_turnaround")
+    paths = C.render_views(f"{PASS}_uv_check_head", views=("front", "three_quarter"), res=(700, 700),
+                           frame=(1.48, 1.94))
+    C.contact_sheet(paths, f"{PASS}_uv_check_head")
+    for o in all_objs:
+        for s, mat in zip(o.material_slots, saved[o.name]):
+            s.material = mat
+
+
+def atlas_sheet(paths, out_name):
+    """1K previews of the baked masters side by side."""
+    small = []
+    for p in paths:
+        img = bpy.data.images.load(str(p))
+        img.scale(1024, 1024)
+        sp = C.RENDERS / f"{p.stem}_1k.png"
+        img.filepath_raw = str(sp)
+        img.file_format = "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+        small.append(sp)
+    C.contact_sheet(small, out_name)
+
+
+# ------------------------------------------------------------------ main
+def main():
+    C.load_stage("03_gear")
+    report = {"stage": "04_uv_bake", "pass": PASS, "resolution_master": RES}
+    S = sets()
+
+    # --- UVs
+    layout_skin(S["skin"])
+    layout_unwrapped(S["cloth"], keep_seams=("shirt_low", "pants_low"))
+    layout_unwrapped(S["gear"])
+    report["uv"] = {k: {"objects": len(v), **uv_stats(v)} for k, v in S.items()}
+    C.log("uv", report["uv"])
+
+    # --- bakes: joined copies per set
+    setup_cycles()
+    character_low = S["skin"][:1] + S["cloth"] + S["gear"]   # occluders for AO (one hair variant)
+    images = {}
+    timings = {}
+    for set_name, objs in S.items():
+        imgs = {}
+        lows = [o for o in objs if o.name not in ("hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")]
+        highs = [h for h in (high_of(o) for o in lows) if h is not None]
+        low_j = joined(lows, f"_bake_low_{set_name}")
+        high_j = joined(highs, f"_bake_high_{set_name}", keep_uv=False) if highs else None
+        ext, ray = RAYS[set_name]
+        report.setdefault("bake_pairs", {})[set_name] = {"low": len(lows), "high": len(highs)}
+
+        if high_j is not None:
+            imgs["normal"] = new_image(f"{set_name}_normal")
+            low_j.data.materials.clear()
+            low_j.data.materials.append(bake_material(f"_bake_n_{set_name}", imgs["normal"]))
+            only_visible([low_j, high_j])
+            timings[f"{set_name}_normal"] = bake("NORMAL", low_j, [high_j], ext, ray)
+            save_image(imgs["normal"], f"{set_name}_normal")
+
+            if set_name != "skin":
+                imgs["curvature"] = new_image(f"{set_name}_curvature", (0.5, 0.5, 0.5, 1.0))
+                high_j.data.materials.clear()
+                high_j.data.materials.append(bake_material(f"_bake_c_{set_name}", imgs["curvature"],
+                                                           emit_from="pointiness"))
+                low_j.data.materials[0] = bake_material(f"_bake_c_t_{set_name}", imgs["curvature"])
+                timings[f"{set_name}_curvature"] = bake("EMIT", low_j, [high_j], ext, ray)
+                save_image(imgs["curvature"], f"{set_name}_curvature")
+
+        # AO on the game mesh, with the rest of the character as occluders.
+        imgs["ao"] = new_image(f"{set_name}_ao", (1.0, 1.0, 1.0, 1.0))
+        low_j.data.materials.clear()
+        low_j.data.materials.append(bake_material(f"_bake_ao_{set_name}", imgs["ao"]))
+        occluders = [o for o in character_low if o not in objs]
+        only_visible([low_j] + occluders)
+        timings[f"{set_name}_ao"] = bake("AO", low_j)
+        save_image(imgs["ao"], f"{set_name}_ao")
+
+        for ob in (low_j, high_j):
+            if ob is not None:
+                me = ob.data
+                bpy.data.objects.remove(ob)
+                bpy.data.meshes.remove(me)
+        images[set_name] = imgs
+        C.log("baked", set_name, {k: v for k, v in timings.items() if k.startswith(set_name)})
+    report["bake_seconds"] = timings
+
+    for m in [m for m in bpy.data.materials if m.name.startswith("_bake_")]:
+        bpy.data.materials.remove(m)
+
+    # --- restore visibility: the game set with the helmet (hair_helmet), as in stage 03
+    for o in bpy.context.scene.objects:
+        o.hide_set(False)
+    for o in bpy.context.scene.objects:
+        o.hide_render = True
+    shown = [o for o in character_low + S["skin"] if o.name != "hair"]
+    for o in shown:
+        o.hide_render = False
+
+    C.write_report("04_uv_bake_report", report)
+    C.save_stage("04_uv_bake")
+
+    # --- review renders: checker, then the bakes on the preview materials, then the atlases
+    bpy.context.scene.render.engine = "BLENDER_EEVEE"
+    checker_render(shown)
+    preview_materials(images, S)
+    paths = C.render_views(f"{PASS}_baked", views=("front", "three_quarter", "back"), res=(960, 1080))
+    C.contact_sheet(paths, f"{PASS}_baked_turnaround")
+    paths = C.render_views(f"{PASS}_baked_head", views=("front", "three_quarter"), res=(700, 700), frame=(1.48, 1.94))
+    C.contact_sheet(paths, f"{PASS}_baked_head")
+    for set_name in ("skin", "cloth", "gear"):
+        atlas_sheet([MASTERS / f"{set_name}_{k}.png" for k in ("normal", "ao", "curvature")
+                     if (MASTERS / f"{set_name}_{k}.png").exists()], f"{PASS}_atlas_{set_name}")
+
+
+if __name__ == "__main__":
+    main()

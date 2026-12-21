@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Asset Workbench</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <aside id="panel">
+      <h1>Asset Workbench</h1>
+
+      <section>
+        <label>Package <select id="pkg"></select></label>
+        <label>LOD <select id="lod"></select></label>
+        <div id="pkg-info" class="muted"></div>
+      </section>
+
+      <section>
+        <h2>Animation</h2>
+        <label>Clip <select id="clip"></select></label>
+        <div class="row">
+          <button id="play">Pause</button>
+          <label class="inline">Speed <input id="rate" type="number" value="1" min="0.05" max="4" step="0.05" /></label>
+        </div>
+        <div id="timeline"><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" /><div id="markers"></div></div>
+        <div id="clip-info" class="muted"></div>
+        <label class="check"><input id="treadmill" type="checkbox" /> Treadmill at reference speed</label>
+      </section>
+
+      <section>
+        <h2>Display</h2>
+        <label class="check"><input id="skeleton" type="checkbox" /> Skeleton</label>
+        <label class="check"><input id="sockets" type="checkbox" checked /> Sockets</label>
+        <label class="check"><input id="wire" type="checkbox" /> Wireframe</label>
+        <label class="check"><input id="ruler" type="checkbox" checked /> Height ruler</label>
+        <label>Attach weapon <select id="weapon"><option value="">— none —</option></select></label>
+        <div class="row">
+          <button data-view="front">Front</button><button data-view="side">Side</button><button data-view="back">Back</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Stats</h2>
+        <pre id="stats"></pre>
+      </section>
+      <div id="errors"></div>
+    </aside>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

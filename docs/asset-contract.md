@@ -1,0 +1,207 @@
+# Asset contract
+
+**Contract version: 0.2 (draft) · Manifest version: 1**
+
+0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
+
+This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
+
+Read [character-realism-reference.md](character-realism-reference.md) before authoring humanoids.
+
+## 1. Units and axes
+
+| Convention | Rule |
+|---|---|
+| Units | 1 unit = **1 meter**. |
+| Up | glTF **+Y** (Blender +Z; the exporter converts). |
+| Front | glTF **+Z**, which is the glTF spec's "front" (Blender **−Y**). |
+| Left | glTF **+X** is the asset's **left**. |
+| Character origin | On the floor, between the feet, under the pelvis. A standing character has `min.y = 0`. |
+| Weapon origin | At the `grip` node. The weapon's front (muzzle) points **+Z**. |
+| Vehicle origin | On the ground plane, at the centre of the wheelbase. Front is **+Z**. (Defined later.) |
+| Scale | All exported scales are 1. Transforms are applied in Blender before export. |
+| Time | Seconds. Clips are authored at **30 fps**. |
+
+## 2. Identity and versions
+
+- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`.
+- **Version:** semver.
+
+  | Change | Bump |
+  |---|---|
+  | A bone, node, socket, clip or marker is renamed or removed | MAJOR |
+  | A new clip, socket or LOD is added | MINOR |
+  | Mesh, texture or animation changes keep every name | PATCH |
+
+- Each package directory holds one `manifest.json`: `art/<category>/<name>/export/manifest.json`.
+- IDs are unique across the repo. Validation enforces this.
+
+## 3. Stable names
+
+### Character deform skeleton
+
+The skeleton is shared by every LOD and every clip file.
+
+```
+root
+└─ pelvis
+   ├─ spine_01 ─ spine_02 ─ spine_03
+   │                         ├─ neck_01 ─ head
+   │                         ├─ clavicle_l ─ upperarm_l ─ lowerarm_l ─ hand_l ─ (fingers)
+   │                         │               ├─ upperarm_twist_01_l   ├─ lowerarm_twist_01_l
+   │                         │               └─ helper_deltoid_l      └─ helper_elbow_l
+   │                         └─ clavicle_r … (mirror)
+   ├─ thigh_l ─ calf_l ─ foot_l ─ ball_l
+   │  ├─ thigh_twist_01_l      └─ helper_knee_l
+   │  └─ helper_glute_l
+   └─ thigh_r … (mirror)
+```
+
+- **Fingers:** `thumb_01..03_<s>` (`thumb_01` is the CMC/metacarpal), then `index_`, `middle_`, `ring_`, `pinky_01..03_<s>`.
+- Side suffix is `_l` / `_r`. Left means the character's left (+X).
+- `root` stays at the origin and carries no motion in in-place clips.
+
+### Sockets
+
+Sockets are non-deforming bones. They are exported as nodes and found by exact name.
+
+| Socket | Parent | Purpose |
+|---|---|---|
+| `socket_hand_r` | `hand_r` | primary weapon grip |
+| `socket_hand_l` | `hand_l` | support hand / off-hand item |
+| `socket_back` | `spine_03` | medium weapon (carbine) slung on the back, muzzle up over the right shoulder |
+| `socket_back_heavy` | `spine_03` | heavy weapon (launcher) on the back, top over the left shoulder, outer layer |
+| `socket_holster_r` | `thigh_r` | light weapon (pistol) in the drop-leg holster |
+| `socket_grenade_l`, `socket_grenade_r` | `spine_02` | grenade pouch openings on the carrier sides |
+| `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
+| `socket_head` | `head` | helmet / headgear |
+
+### Removable gear
+
+Some gear can be removed in play, for example a helmet that is shot off.
+
+- **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
+- **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
+- **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.
+- **Shared textures:** the prop uses the same texture file as the character's gear set; it references the file rather than embedding a copy. A loose item adds no texture download.
+- **Ownership:** the game hides the worn copy, spawns the prop, and owns the hit, the physics and the outcome. This package supplies only the meshes, the socket and a draft collider.
+
+### Standard loadout
+
+Every character is designed and animated for the same loadout, so weapons and characters can be swapped freely.
+
+| Slot | Example | Stowed at | In use at |
+|---|---|---|---|
+| Heavy | launcher | `socket_back_heavy` | `socket_hand_r` + `support_hand` |
+| Medium | carbine | `socket_back` | `socket_hand_r` + `support_hand` |
+| Light | pistol | `socket_holster_r` | `socket_hand_r` |
+| Grenades | hand grenade | `socket_grenade_l`, `socket_grenade_r` (inside the pouch) | `socket_hand_r` |
+| Tool (optional) | breaching or entrenching tool | `socket_tool` | `socket_hand_r` |
+
+- **One item in hand.** Everything else stays stowed. For example, a pistol is in hand while the carbine and launcher are both on the back.
+- **Both back sockets at once.** The carbine and the launcher cross diagonally on the back without clipping each other, the carrier or the helmet. The launcher is the outer layer. Check this with blockouts in every compatible pose.
+- **Size envelopes.** Each slot has a maximum size so any weapon of that class fits its stow socket and the clips. Record the envelope in the pairing data when the first blockout of each class is made.
+- **No slings for now.** Weapons are stowed without slings (user decision, 2026-12-21). If slings are added later, they belong to the weapon model, never to the character.
+- **Clips per slot:** `draw_<slot>` and `stow_<slot>` (slots: `heavy`, `medium`, `light`, `tool`), plus `grenade_throw`. Slot changes chain a stow and a draw.
+- **Markers:**
+  - `attach_hand` and `attach_stow` mark the frame the item moves between sockets.
+  - `grenade_spawn` marks when the grenade appears in the hand; `grenade_release` marks when it leaves it.
+  - As with all markers, the game owns which item is equipped and every outcome.
+
+### Weapon nodes
+
+| Node | Meaning |
+|---|---|
+| `grip` | Origin. Aligns to `socket_hand_r`. |
+| `support_hand` | Target frame for `hand_l` (IK or check). |
+| `muzzle` | Front of the bore. +Z is the fire direction. |
+| `magazine` | Magazine attach frame. The magazine mesh is a child. |
+| `stock_butt` | Shoulder contact reference. |
+| `bolt`, `charging_handle`, … | Moving parts, if animated. |
+
+## 4. Attachment rule
+
+Every attachment frame (socket or weapon node) uses the **asset-root axes**: +Z forward, +Y up, +X left.
+
+**Attach:** `weapon.root.world = socket.world × inverse(grip.local)`.
+
+Because the origin *is* the grip, this reduces to `weapon.root.world = socket.world`. In three.js, `socket.add(weaponRoot)` with an identity local transform does the same.
+
+A pairing that needs an offset records it in the pairing data. The target is **no offset**.
+
+## 5. Package files
+
+| File | Contents |
+|---|---|
+| `<name>_lod0.glb`, `<name>_lod1.glb` | Skinned meshes and the skeleton, **no animations**. Both LODs use the same skeleton names. |
+| `<name>_anims.glb` | Skeleton plus every clip; no meshes. It binds by bone name, so clips update without touching meshes. |
+| `<name>.glb` | Weapons and props: single file, mesh plus moving parts and any clips. The manifest names it in `files.model`. |
+| `manifest.json` | Described below. |
+| `textures/*.ktx2` | Only if textures are external. The default is embedded. |
+
+## 6. Manifest v1
+
+The validator in `scripts/validate.ts` enforces this schema.
+
+```jsonc
+{
+  "manifestVersion": 1,
+  "id": "character.rugged_operator",
+  "type": "character",               // character | weapon | vehicle
+  "version": "0.1.0",
+  "files": {
+    "lods": [ { "level": 0, "file": "rugged_operator_lod0.glb", "screenHeightMin": 0.25 },
+              { "level": 1, "file": "rugged_operator_lod1.glb" } ],
+    "animations": "rugged_operator_anims.glb"
+  },
+  "skeleton": { "root": "root", "boneCount": 71 },
+  "sockets": ["socket_hand_r", "socket_hand_l", "socket_back", "socket_back_heavy", "socket_holster_r",
+              "socket_grenade_l", "socket_grenade_r", "socket_tool", "socket_head"],
+  "clips": [
+    { "name": "idle", "loop": true },
+    { "name": "walk", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
+  ],
+  "hitRegions": { "head": ["head", "neck_01"], "torso": ["pelvis", "spine_01", "spine_02", "spine_03"],
+                  "arm_l": ["clavicle_l", "…"], "arm_r": ["…"], "leg_l": ["…"], "leg_r": ["…"] },
+  "pairings": [ { "with": "weapon.rifle_generic", "versions": "^0.1.0", "clips": ["aim", "reload"], "offset": null } ],
+  "provenance": { "sources": ["MPFB2 (CC0)"], "license": "…", "authoredWith": "Blender 5.3.1" }
+}
+```
+
+- Clip **names** are the glTF animation names in the animations file.
+- `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
+- **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. The game owns gameplay outcomes such as reload completion and ammo.
+- **Hit regions** are presentation labels. The game maps its own hit detection onto them.
+
+## 7. Performance budgets (browser)
+
+The validator reports a budget miss as a **warning**. It fails only with `--strict`.
+
+| Item | LOD0 | LOD1 |
+|---|---|---|
+| Triangles (character + worn gear) | ≤ 40,000 | ≤ 12,000 |
+| Materials | ≤ 3 | ≤ 3 (target 2) |
+| Joints in skin | ≤ 80 | same skeleton |
+| Influences per vertex | 4 (no `JOINTS_1`) | 4 |
+| Morph targets | 0 | 0 |
+| Texture size | ≤ 2048 | ≤ 1024 |
+| Package download (all files) | ≤ 6 MB total | — |
+| Clip file | ≤ 200 KB per clip, on average | — |
+
+| Item | Weapon |
+|---|---|
+| Triangles | ≤ 8,000 |
+| Materials | ≤ 2 |
+| Texture size | ≤ 1024 |
+
+Runtime compression:
+
+- Geometry: `EXT_meshopt_compression`.
+- Textures: `KTX2` / Basis when `toktx` is installed, otherwise WebP (`EXT_texture_webp`).
+- Animation: quantized keyframes.
+
+## 8. Changing this contract
+
+- Bump the contract version.
+- Note the change in the package versions it affects.
+- Re-run `npm run validate` and the workbench checks.

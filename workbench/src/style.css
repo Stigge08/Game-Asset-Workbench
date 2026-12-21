@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+  --bg: #2a2b2e;
+  --panel: #1c1d20;
+  --line: #3a3c41;
+  --text: #e6e6e6;
+  --muted: #9a9ca3;
+  --accent: #d0a85c;
+  font: 13px/1.4 system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+#viewport { position: absolute; inset: 0 300px 0 0; }
+#panel { position: absolute; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 12px 14px; }
+h1 { font-size: 15px; margin: 0 0 10px; letter-spacing: .02em; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
+section { border-top: 1px solid var(--line); padding: 10px 0; }
+label { display: block; margin: 4px 0; }
+label.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+label.check { display: flex; gap: 6px; align-items: center; }
+select, input[type=number] { width: 100%; background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
+label.inline input { width: 64px; }
+button { background: #33353a; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.muted { color: var(--muted); font-size: 12px; }
+#timeline { position: relative; margin: 6px 0 14px; }
+#scrub { width: 100%; }
+#markers { position: absolute; left: 0; right: 0; top: 22px; height: 12px; }
+#markers span { position: absolute; transform: translateX(-50%); font-size: 9px; color: var(--accent); white-space: nowrap; }
+#markers span::before { content: ''; position: absolute; left: 50%; top: -6px; width: 1px; height: 6px; background: var(--accent); }
+pre { margin: 0; font: 11px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+#errors { color: #ff8a80; font-size: 12px; white-space: pre-wrap; }
+.label3d { color: var(--accent); font: 10px ui-monospace, Menlo, monospace; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 3px; pointer-events: none; }

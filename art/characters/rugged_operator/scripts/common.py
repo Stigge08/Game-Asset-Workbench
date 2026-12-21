@@ -1,0 +1,222 @@
+"""Shared helpers for the Rugged Operator build stages (run inside headless Blender).
+
+Every stage loads the previous stage's .blend from source/ (gitignored), does one job,
+saves its own .blend and writes review renders to renders/ (gitignored).
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import addon_utils
+import bpy
+from mathutils import Vector
+
+ASSET_DIR = Path(__file__).resolve().parent.parent
+REPO = ASSET_DIR.parents[2]
+SOURCE = ASSET_DIR / "source"
+RENDERS = ASSET_DIR / "renders"
+EXPORT = ASSET_DIR / "export"
+for d in (SOURCE, RENDERS, EXPORT):
+    d.mkdir(parents=True, exist_ok=True)
+
+# Character spec (Image Reference Library sheet "Rugged Operator Reference and Gear Studies").
+SPEC = {"height_m": 1.83, "mass_kg": 86, "age": 34}
+
+# docs/character-realism-reference.md §1 (Drillis & Contini ratios × 1.83 m).
+LANDMARK_RATIOS = {
+    "eye": 0.936, "chin": 0.870, "shoulder": 0.818, "hip": 0.530, "knee": 0.285, "ankle": 0.039,
+}
+LENGTH_RATIOS = {
+    "upper_arm": 0.186, "forearm": 0.146, "hand": 0.108, "thigh": 0.245, "shank": 0.246,
+    "foot_length": 0.152, "shoulder_width": 0.259, "hip_width": 0.191,
+}
+
+
+def log(*a):
+    print("[rugged_operator]", *a, flush=True)
+
+
+def script_args() -> list[str]:
+    return sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+# ------------------------------------------------------------------ MPFB
+_MPFB = "bl_ext.user_default.mpfb"
+
+
+def mpfb():
+    """Enable MPFB and return its services module namespace."""
+    if not any(m.__name__ == _MPFB for m in addon_utils.modules()):
+        raise RuntimeError("MPFB is not installed. See art/characters/rugged_operator/README.md (setup).")
+    addon_utils.enable(_MPFB, default_set=True)
+    import importlib
+    services = importlib.import_module(_MPFB + ".services")
+    props = importlib.import_module(_MPFB + ".entities.objectproperties")
+    return services, props
+
+
+def mpfb_user_data(*parts: str) -> str:
+    services, _ = mpfb()
+    return os.path.join(services.LocationService.get_user_data(), *parts)
+
+
+# ------------------------------------------------------------------ scene / stages
+def empty_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.scale_length = 1.0
+    scene.render.fps = 30
+    return scene
+
+
+def save_stage(name: str):
+    path = SOURCE / f"{name}.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True)
+    log("saved", path.relative_to(REPO))
+    return path
+
+
+def load_stage(name: str):
+    path = SOURCE / f"{name}.blend"
+    if not path.exists():
+        raise FileNotFoundError(f"{path} missing - run the earlier stage script first.")
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+    return path
+
+
+def write_report(name: str, data: dict):
+    path = RENDERS / f"{name}.json"
+    path.write_text(json.dumps(data, indent=2))
+    log("report", path.relative_to(REPO))
+
+
+def evaluated_world_verts(obj) -> list[Vector]:
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = obj.evaluated_get(dg)
+    mesh = ev.to_mesh()
+    mw = obj.matrix_world
+    out = [mw @ v.co for v in mesh.vertices]
+    ev.to_mesh_clear()
+    return out
+
+
+def evaluated_triangles(obj) -> int:
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = obj.evaluated_get(dg)
+    mesh = ev.to_mesh()
+    mesh.calc_loop_triangles()
+    n = len(mesh.loop_triangles)
+    ev.to_mesh_clear()
+    return n
+
+
+# ------------------------------------------------------------------ review renders
+def _look_at(cam, target: Vector):
+    direction = target - cam.location
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+
+def setup_review_lighting():
+    scene = bpy.context.scene
+    world = bpy.data.worlds.new("review") if not scene.world else scene.world
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.36, 0.37, 0.39, 1)
+    bg.inputs[1].default_value = 0.6
+    for name, loc, energy, size in (("key", (2.5, -3.5, 3.2), 600, 2.0), ("fill", (-3.5, -2.0, 2.0), 220, 3.0),
+                                    ("rim", (0.5, 4.0, 3.0), 420, 1.5)):
+        if name in bpy.data.objects:
+            continue
+        light = bpy.data.lights.new(name, "AREA")
+        light.energy = energy
+        light.size = size
+        obj = bpy.data.objects.new(name, light)
+        obj.location = loc
+        bpy.context.scene.collection.objects.link(obj)
+        _look_at(obj, Vector((0, 0, 1.0)))
+
+
+def render_views(tag: str, views=("front", "left", "back", "right"), height_m=2.0, res=(640, 1080), engine="BLENDER_EEVEE",
+                 hide: list[str] | None = None, frame: tuple[float, float] | None = None,
+                 target_x: float = 0.0) -> list[Path]:
+    """Orthographic turnaround renders matching the reference sheet's FRONT/LEFT/BACK/RIGHT views.
+
+    Character faces Blender -Y (glTF +Z). 'left' shows the character's left side.
+    """
+    scene = bpy.context.scene
+    setup_review_lighting()
+    hidden = []
+    for n in hide or []:
+        o = bpy.data.objects.get(n)
+        if o and not o.hide_render:
+            o.hide_render = True
+            hidden.append(o)
+    try:
+        scene.render.engine = engine
+    except TypeError:
+        scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x, scene.render.resolution_y = res
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in scene.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+    cam_data = bpy.data.cameras.new("review_cam")
+    cam_data.type = "ORTHO"
+    # Frame from 8 cm below the floor to ~1.97 m so soles and the head always have a margin.
+    frame_lo, frame_hi = frame or (-0.08, max(height_m, 1.97))
+    span = frame_hi - frame_lo
+    cam_data.ortho_scale = span if res[1] >= res[0] else span * res[0] / res[1]
+    cam = bpy.data.objects.new("review_cam", cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    target = Vector((target_x, 0, (frame_lo + frame_hi) / 2))
+    dirs = {"front": (0, -1, 0), "back": (0, 1, 0), "left": (1, 0, 0), "right": (-1, 0, 0),
+            "three_quarter": (0.7, -0.7, 0), "three_quarter_r": (-0.7, -0.7, 0)}
+    out = []
+    for v in views:
+        d = Vector(dirs[v]).normalized()
+        cam.location = target + d * 10
+        _look_at(cam, target)
+        path = RENDERS / f"{tag}_{v}.png"
+        scene.render.filepath = str(path)
+        bpy.ops.render.render(write_still=True)
+        out.append(path)
+    bpy.data.objects.remove(cam)
+    for o in hidden:
+        o.hide_render = False
+    log("rendered", ", ".join(p.name for p in out))
+    return out
+
+
+def contact_sheet(paths: list[Path], out_name: str) -> Path:
+    """Place renders side by side in one PNG (uses Blender's image API; no PIL needed)."""
+    import numpy as np
+    imgs = [bpy.data.images.load(str(p)) for p in paths]
+    w = sum(i.size[0] for i in imgs)
+    h = max(i.size[1] for i in imgs)
+    canvas = np.zeros((h, w, 4), dtype=np.float32)
+    x = 0
+    for img in imgs:
+        iw, ih = img.size
+        px = np.array(img.pixels[:], dtype=np.float32).reshape(ih, iw, 4)
+        canvas[:ih, x:x + iw] = px
+        x += iw
+    sheet = bpy.data.images.new(out_name, w, h, alpha=True)
+    sheet.pixels[:] = canvas.ravel()
+    path = RENDERS / f"{out_name}.png"
+    sheet.filepath_raw = str(path)
+    sheet.file_format = "PNG"
+    sheet.save()
+    for img in imgs:
+        bpy.data.images.remove(img)
+    log("contact sheet", path.relative_to(REPO))
+    return path
+
+
+def deg(x: float) -> float:
+    return math.radians(x)

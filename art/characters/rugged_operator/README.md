@@ -1,0 +1,132 @@
+# character.rugged_operator
+
+Realistic special-operations soldier. This is the first character in the pipeline.
+
+- **References:** `Image Reference Library/Charachters/Rugged operator/` (8 sheets).
+- **Spec:** 183 cm, 86 kg, athletic male, 34.
+- **Research to check against:** [docs/character-realism-reference.md](../../../docs/character-realism-reference.md)
+
+## Setup
+
+These steps are done once per machine.
+
+1. **Install the MPFB 2.0.18 add-on** (MakeHuman for Blender, GPL-3 code). The game uses its *output*, which is CC0.
+
+   ```sh
+   curl -L -o /tmp/mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip"
+   shasum -a 256 /tmp/mpfb.zip   # c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad
+   /Applications/Blender.app/Contents/MacOS/Blender -c extension install-file -r user_default -e /tmp/mpfb.zip
+   ```
+
+2. **Install the MakeHuman system assets (CC0, 267 MB)** into MPFB's user data folder:
+
+   ```sh
+   curl -L -o /tmp/mh_assets.zip https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+   cd "$HOME/Library/Application Support/Blender/5.3/extensions/.user/user_default/mpfb/data" && unzip -o /tmp/mh_assets.zip
+   ```
+
+## Build stages
+
+Run the stages in order with `npm run blender -- art/characters/rugged_operator/scripts/<stage>.py`. Each stage:
+
+- loads the previous stage's `source/*.blend`
+- saves its own `.blend`
+- writes review renders and a JSON report to `renders/`
+
+| Stage | Status | Output |
+|---|---|---|
+| `01_body.py` | **locked** | MPFB body at 1.83 m with detail targets for an athletic operator; eyes, brows, lashes, hair; skin; `game_engine` rig; landmark report |
+| `02_clothing.py` | **locked** (review passes 2–4 in `reviews/`) | combat shirt (quarter-zip collar worn open in a V, sleeves pushed to mid-forearm with a thin flat roll, sleeve pockets, tucked) and cargo trousers (thigh and calf pockets, boot blousing); NYCO cloth sim; HIGH bake source and LOW game mesh; hidden body removed with overlap at every opening |
+| `03_gear.py` | **locked** (03a–03d, reviews in `reviews/`): 03a (boots, gloves, knee pads, belt and pouches) **locked**; 03b (plate carrier) **locked** after the final low fixes (cummerbund 13 cm with limited flare, strap follows the chest, no shirt clipping, measured); 03c (helmet, headset, chin strap, hair_helmet variant) **locked**; 03d (empty drop-leg holster on the right thigh; the pistol is a separate weapon asset on `socket_holster_r`, frame recorded in the gear report) **locked** | carrier, belt, holster, helmet, pads, gloves, boots |
+| `04_uv_bake.py` | — | UVs for 3 texture sets; normal, AO and curvature bakes |
+| `05_texture.py` | — | procedural PBR (generic camo, wear, mud, skin detail) |
+| `06_rig.py` | — | contract skeleton: twist and helper bones, sockets, limits |
+| `07_skin.py` | — | weights (4 influences), ROM stress renders |
+| `08_anim.py` | — | idle, walk and run, in place, at reference speeds |
+| `09_lod_export.py` | — | LOD0/LOD1, anims GLB, optimize, `manifest.json` |
+
+## Body measurements (stage 01)
+
+Measured on the rig and mesh against reference §1. All values are in cm.
+
+| Measure | Measured | Target | Δ |
+|---|---|---|---|
+| Height | 183.0 | 183.0 | 0.0 |
+| Eye height | 172.1 | 171.3 | +0.8 |
+| Shoulder joint height | 147.6 | 146.2 | +1.4 |
+| Hip joint height | 99.0 | 97.0 | +2.0 |
+| Knee height | 53.3 | 52.2 | +1.1 |
+| Ankle height | 7.5 | 7.1 | +0.4 |
+| Upper arm (bone) | 33.9 | 34.0 | −0.2 |
+| Forearm | 27.0 | 26.7 | +0.3 |
+| Thigh | 46.1 | 44.8 | +1.3 |
+| Shank | 46.0 | 45.0 | +1.0 |
+| Foot | 27.5 | 27.8 | −0.3 |
+| Hip width | 35.8 | 35.0 | +0.8 |
+| Biacromial (joint centres) | 42.2 | 39.3 | +2.9 |
+| Forearm girth (relaxed) | 30.5 | 30.5 | 0.0 |
+| Wrist girth | 17.5 | 17.5 | 0.0 |
+| Upper-arm girth (relaxed) | 31.8 | ~32 | — |
+
+Biacromial width is accepted above tolerance on purpose. The target is the population mean scaled to 183 cm, while the reference sheets show a broad-shouldered operator.
+
+Forearm and wrist girths are solved by measurement to ANSUR II-based targets (reference §1, "Arm girths"). This follows the user's request for bigger forearms.
+
+MPFB's default upper arm is about 27 cm, roughly 6 cm short for this height. `measure-upperarm-length-incr` at 1.0 corrects it.
+
+## Clothing (stage 02)
+
+The garments are cut from the body's own topology, so they inherit its joint edge loops and weights. Every boundary derives from rig landmarks, so the clothes follow the body if it ever changes.
+
+**Build steps:**
+
+1. **Ease** is added per region (reference §6):
+
+   | Region | Ease |
+   |---|---|
+   | Shirt torso | 1.8 cm |
+   | Sleeves | 2.5–3 cm |
+   | Trouser legs | 4 cm |
+   | Trouser hem | cinched to 0.6 cm |
+
+2. **Relax:** the shells are smoothed so they bridge the chest, crotch and seat like fabric.
+3. **Simulate:** a NYCO cloth simulation forms the folds. The pinned hem, cuff and tail are pulled during the sim, which gathers fabric into boot blousing, bunching above the rolled cuffs and blousing over the tuck.
+
+| Output | Triangles | Purpose |
+|---|---|---|
+| LOW (game) | shirt 4.4k · trousers 2.4k · cuffs 0.4k · pockets 0.5k | ships; weights transferred from the body |
+| HIGH (bake) | ~200k | normal and AO bake source (stage 04) |
+| body_game | 19.4k: head 8.4k, hands 5.9k, feet 4.5k, forearms 0.6k | hands and feet are replaced by gloves and boots in stage 03 |
+
+**Projected LOD0** after gear is about **34–35k triangles**, inside the 40k budget:
+
+| Part | Projected triangles |
+|---|---|
+| Head (scalp under the helmet removed) | ~6k |
+| Gloves | ~2.5k |
+| Boots | ~2.5k |
+| Hair (trimmed under the helmet) | ~1.5k |
+| Gear | ~13k |
+
+**Review fixes (user feedback, checked against the sheets):**
+
+| Fix | Detail |
+|---|---|
+| Thinner roll | ~1 cm proud of the sleeve, 3.4 cm wide |
+| Sleeves pushed lower | to mid-forearm |
+| Collar | quarter-zip worn open in a straight-edged V |
+| Skin overlap | skin continues about 3 cm under the cuff and 6 cm inside the hem, after the sim pulls, so there are no gaps |
+| Camo preview | darker, muted, two-layer generic multi-terrain: soft khaki–olive background, hard brown shapes with dark cores, light-tan flecks. Final textures come in stage 05 |
+| Skin and hair | weathered tan base skin, matte (roughness 0.62); dark-brown hair and brows. Stubble, dirt and scars come in stage 05 |
+| Render framing | the frame has a margin below the feet |
+
+**Known gap (closed in stage 03):** a thin sliver shows at the waistband seam in side view. The battle belt covers it.
+
+## Provenance
+
+| Item | Source | Licence |
+|---|---|---|
+| Body mesh, targets, eyes, eyebrows, eyelashes, hair, skin | MakeHuman / MPFB 2.0.18 system assets | CC0 |
+| Clothing, gear, textures | Authored in this repo's scripts | Project-owned |
+
+Gear is generic and unbranded (realism reference §11).

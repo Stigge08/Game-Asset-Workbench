@@ -1,0 +1,113 @@
+/**
+ * Validator self-test: builds tiny fixture packages in a temp dir and checks that
+ * every class of broken reference produces an actionable error.
+ *
+ *   npm test
+ */
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Document, NodeIO } from '@gltf-transform/core';
+
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const io = new NodeIO();
+
+/** A skinned-free stand-in: a node hierarchy with the given names and one animation. */
+async function glb(path: string, nodes: string[], anim?: { name: string; duration: number }) {
+  const doc = new Document();
+  const buf = doc.createBuffer();
+  const scene = doc.createScene();
+  const created = nodes.map((n) => doc.createNode(n));
+  created.forEach((n, i) => (i === 0 ? scene.addChild(n) : created[0].addChild(n)));
+  if (anim) {
+    const input = doc.createAccessor().setType('SCALAR').setArray(new Float32Array([0, anim.duration])).setBuffer(buf);
+    const output = doc.createAccessor().setType('VEC3').setArray(new Float32Array([0, 0, 0, 0, 0.1, 0])).setBuffer(buf);
+    const sampler = doc.createAnimationSampler().setInput(input).setOutput(output);
+    const channel = doc.createAnimationChannel().setTargetNode(created[0]).setTargetPath('translation').setSampler(sampler);
+    doc.createAnimation(anim.name).addSampler(sampler).addChannel(channel);
+  }
+  await io.write(path, doc);
+}
+
+function pkg(root: string, cat: string, name: string, manifest: object) {
+  const dir = join(root, 'art', cat, name, 'export');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  return dir;
+}
+
+async function main() {
+  const root = mkdtempSync(join(tmpdir(), 'gaw-validate-'));
+  let failed = 0;
+  try {
+    // Valid character + weapon; then a broken copy.
+    const ok = pkg(root, 'characters', 'good', {
+      manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0',
+      files: { lods: [{ level: 0, file: 'good_lod0.glb' }], animations: 'good_anims.glb' },
+      skeleton: { root: 'root' },
+      sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'],
+      clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }] }],
+      hitRegions: { head: ['head'] },
+      pairings: [{ with: 'weapon.rifle', clips: ['walk'] }],
+      provenance: { sources: ['test'] },
+    });
+    const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'];
+    await glb(join(ok, 'good_lod0.glb'), bones);
+    await glb(join(ok, 'good_anims.glb'), ['root', 'pelvis', 'head'], { name: 'walk', duration: 1.07 });
+    const w = pkg(root, 'weapons', 'rifle', {
+      manifestVersion: 1, id: 'weapon.rifle', type: 'weapon', version: '0.1.0', files: { model: 'rifle.glb' },
+      provenance: { sources: ['test'] },
+    });
+    await glb(join(w, 'rifle.glb'), ['grip', 'support_hand', 'muzzle', 'magazine']);
+
+    const run = () => spawnSync('npx', ['tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
+    const good = run();
+    if (good.status !== 0) {
+      failed++;
+      console.log('✗ valid fixtures should pass\n' + good.stdout);
+    } else console.log('✓ valid fixtures pass');
+
+    const bad = pkg(root, 'characters', 'bad', {
+      manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0',
+      files: { lods: [{ level: 0, file: 'bad_lod0.glb' }, { level: 1, file: 'missing_lod1.glb' }], animations: 'bad_anims.glb' },
+      skeleton: { root: 'root' },
+      sockets: ['socket_hand_r', 'socket_typo'],
+      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] }],
+      hitRegions: { torso: ['spine_99'] },
+      pairings: [{ with: 'weapon.nope', clips: ['reload'] }],
+    });
+    await glb(join(bad, 'bad_lod0.glb'), ['root', 'socket_hand_r']);
+    await glb(join(bad, 'bad_anims.glb'), ['root'], { name: 'idle', duration: 2 });
+    pkg(root, 'characters', 'badver', {
+      manifestVersion: 1, id: 'character.badver', type: 'character', version: '0.1', files: { lods: [] },
+    });
+    const res = run();
+    const expect: [string, RegExp][] = [
+      ['exit code 1', /./],
+      ['duplicate id', /duplicate id 'character\.good'/],
+      ['bad semver', /version '0\.1' is not semver/],
+      ['missing file', /missing file 'missing_lod1\.glb'/],
+      ['missing socket', /socket 'socket_typo' listed in manifest is missing/],
+      ['missing clip', /clip not found in animation file/],
+      ['locomotion speed', /locomotion clip has no referenceSpeed/],
+      ['marker past end', /time 9\.000s is past clip end 2\.000s/],
+      ['missing hit bone', /missing bone 'spine_99'/],
+      ['unknown pairing', /pairs with unknown asset 'weapon\.nope'/],
+      ['actionable fix line', /→ /],
+    ];
+    for (const [label, re] of expect) {
+      const pass = label === 'exit code 1' ? res.status === 1 : re.test(res.stdout);
+      if (!pass) failed++;
+      console.log(`${pass ? '✓' : '✗'} broken fixture: ${label}`);
+    }
+    if (failed) console.log('\n--- validator output ---\n' + res.stdout);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  console.log(failed ? `\n${failed} check(s) failed` : '\nall validator checks passed');
+  process.exit(failed ? 1 : 0);
+}
+
+main();
