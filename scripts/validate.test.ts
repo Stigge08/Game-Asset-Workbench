@@ -60,7 +60,7 @@ async function main() {
       manifestVersion: 1, id: 'weapon.rifle', type: 'weapon', version: '0.1.0', files: { model: 'rifle.glb' },
       provenance: { sources: ['test'] },
     });
-    await glb(join(w, 'rifle.glb'), ['grip', 'support_hand', 'muzzle', 'magazine']);
+    await glb(join(w, 'rifle.glb'), ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt']);
 
     const run = () => spawnSync('npx', ['tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
     const good = run();

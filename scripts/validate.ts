@@ -33,7 +33,14 @@ const CHARACTER_SOCKETS = [
   'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r',
   'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head',
 ];
-const WEAPON_NODES = ['grip', 'support_hand', 'muzzle', 'magazine'];
+/** Required weapon nodes by loadout slot (asset contract §3). A manifest without a slot is a medium weapon. */
+const WEAPON_NODES: Record<string, string[]> = {
+  heavy: ['grip', 'support_hand', 'muzzle', 'stock_butt'],
+  medium: ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt'],
+  light: ['grip', 'muzzle', 'magazine'],
+  grenade: ['grip'],
+  tool: ['grip'],
+};
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
 const ID_RE = /^(character|weapon|vehicle)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
@@ -46,6 +53,7 @@ interface Manifest {
   id: string;
   type: 'character' | 'weapon' | 'vehicle';
   version: string;
+  slot?: string;
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
@@ -258,9 +266,11 @@ async function validatePackage(path: string, m: Manifest) {
     checkClips(m, where, anims ? anims.animations : null);
     budget(where, 'package size', Math.round(dirBytes(dir) / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
   } else if (m.type === 'weapon') {
+    const slot = m.slot ?? 'medium';
+    if (!(slot in WEAPON_NODES)) report('error', where, `slot '${slot}' is not ${Object.keys(WEAPON_NODES).join('|')}`, 'Fix "slot" (asset-contract §3).');
     const s = await load(where, dir, m.files.model, 'model');
     if (s) {
-      for (const n of [...WEAPON_NODES, ...(m.nodes ?? [])]) {
+      for (const n of [...(WEAPON_NODES[slot] ?? WEAPON_NODES.medium), ...(m.nodes ?? [])]) {
         if (!s.nodes.has(n)) report('error', where, `required node '${n}' missing`, 'Add an empty with this exact name in the weapon .blend.');
       }
       budget(where, 'triangles', s.tris, BUDGET.weapon.tris);

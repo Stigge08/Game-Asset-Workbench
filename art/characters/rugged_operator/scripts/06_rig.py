@@ -48,6 +48,7 @@ import common as C  # noqa: E402
 
 PASS = "06b"
 FLOOR_LIFT = 0.020           # boot sole bottom was at z = -0.020 (stage 03)
+GRIP_ANGLE_DEG = 18.0        # pistol-grip rake of the standard loadout weapons (asset contract §3)
 SIDES = ("l", "r")
 UP = Vector((0, 0, 1))
 FRONT = Vector((0, -1, 0))   # Blender -Y is the character's front (glTF +Z)
@@ -192,7 +193,15 @@ def build_skeleton(rig, report):
         # extended index finger lies along the bore. Origin 2 cm off the palm, between the heel
         # and the knuckles.
         origin = hand.head.lerp(kc, 0.55) + palm * 0.020
-        frames[f"socket_hand_{s}"] = (origin, a, f, f"hand_{s}")
+        # The handle (pinky -> index) rakes forward at the top by the grip angle, so the weapon's
+        # up and bore axes are the hand axes turned by it about the palm normal. A weapon whose
+        # grip node is at its origin with identity rotation then attaches with no offset
+        # (asset contract section 4). Phase B, 2026-12-21.
+        fp = (f - f.project(a)).normalized()
+        g = math.radians(GRIP_ANGLE_DEG)
+        up_w = a * math.cos(g) - fp * math.sin(g)
+        fwd_w = fp * math.cos(g) + a * math.sin(g)
+        frames[f"socket_hand_{s}"] = (origin, up_w, fwd_w, f"hand_{s}")
     hs = gear["holster"]["socket_holster_r"]
     frames["socket_holster_r"] = (Vector(hs["origin_m"]) + lift, Vector(hs["up"]), Vector(hs["forward"]), "thigh_r")
     hc = Vector(gear["helmet"]["head_centre"]) + lift

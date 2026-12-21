@@ -1,9 +1,10 @@
 # Asset contract
 
-**Contract version: 0.3 (draft) · Manifest version: 1**
+**Contract version: 0.4 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
+0.4: weapon `slot` and the required nodes per slot; `sight` node; hand sockets turned by the 18° grip angle; grenade sockets on the cummerbund sides; weapon manifest `envelope`, `referenceDimensions`, `nodeFrames`.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -69,14 +70,16 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 
 | Socket | Parent | Purpose |
 |---|---|---|
-| `socket_hand_r` | `hand_r` | primary weapon grip |
+| `socket_hand_r` | `hand_r` | primary weapon grip (see *Hand socket frame*) |
 | `socket_hand_l` | `hand_l` | support hand / off-hand item |
 | `socket_back` | `spine_03` | medium weapon (carbine) slung on the back, muzzle up over the right shoulder |
 | `socket_back_heavy` | `spine_03` | heavy weapon (launcher) on the back, top over the left shoulder, outer layer |
 | `socket_holster_r` | `thigh_r` | light weapon (pistol) in the drop-leg holster |
-| `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade pouch openings on the carrier sides (the carrier is rigid on `spine_03`) |
+| `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`) |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
+
+**Hand socket frame.** The origin is the centre of the grip handle, 2 cm off the palm, between the heel of the hand and the knuckles. A pistol grip rakes forward at the top by **18°** (`GRIP_ANGLE_DEG` in `06_rig.py`), so the socket's +Y (weapon up) and +Z (bore) are the hand's pinky→index and finger axes turned by that angle about the palm normal. A weapon whose `grip` node is its origin with identity rotation, and whose handle is raked 18°, attaches with no offset. A weapon with a different grip angle records the difference as its pairing offset.
 
 ### Removable gear
 
@@ -98,7 +101,7 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | Heavy | launcher | `socket_back_heavy` | `socket_hand_r` + `support_hand` |
 | Medium | carbine | `socket_back` | `socket_hand_r` + `support_hand` |
 | Light | pistol | `socket_holster_r` | `socket_hand_r` |
-| Grenades | hand grenade | `socket_grenade_l`, `socket_grenade_r` (inside the pouch) | `socket_hand_r` |
+| Grenades | hand grenade | `socket_grenade_l`, `socket_grenade_r` (on the cummerbund) | `socket_hand_r` |
 | Tool (optional) | breaching or entrenching tool | `socket_tool` | `socket_hand_r` |
 
 - **One item in hand.** Everything else stays stowed. For example, a pistol is in hand while the carbine and launcher are both on the back.
@@ -119,8 +122,20 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `support_hand` | Target frame for `hand_l` (IK or check). |
 | `muzzle` | Front of the bore. +Z is the fire direction. |
 | `magazine` | Magazine attach frame. The magazine mesh is a child. |
-| `stock_butt` | Shoulder contact reference. |
-| `bolt`, `charging_handle`, … | Moving parts, if animated. |
+| `stock_butt` | Shoulder contact reference (the butt pad, or the shoulder rest under a launcher tube). |
+| `sight` | Sight line: the eye looks along its +Z. Aim clips place the eye behind it. |
+| `bolt`, `charging_handle`, `slide`, … | Moving parts, if animated. The moving mesh is a child. |
+
+**Required nodes by slot** (the manifest's `slot`; the validator enforces them):
+
+| Slot | Required nodes |
+|---|---|
+| `heavy` | `grip`, `support_hand`, `muzzle`, `stock_butt` |
+| `medium` (default) | `grip`, `support_hand`, `muzzle`, `magazine`, `stock_butt` |
+| `light` | `grip`, `muzzle`, `magazine` |
+| `grenade`, `tool` | `grip` |
+
+A weapon manifest also lists its extra `nodes`, and may carry `envelope` (bounds in weapon space, the slot's size record), `referenceDimensions` (grip angle, bore height, length of pull, travel of moving parts) and `nodeFrames` (each node's origin and forward in weapon space, for integrators without a glTF loader).
 
 ## 4. Attachment rule
 
