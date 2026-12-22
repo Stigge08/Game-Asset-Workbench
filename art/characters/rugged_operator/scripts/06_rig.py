@@ -763,13 +763,24 @@ def move_to(rig, name, pos=None, rot=None):
     bpy.context.view_layer.update()
 
 
-def local_angles(rig, name, order="XYZ"):
-    """The bone's rotation relative to its parent, compared with rest, as local XYZ euler (deg)."""
+def local_angles(rig, name, order="XYZ", lims=None):
+    """The bone's rotation relative to its parent, compared with rest, as local XYZ euler (deg).
+    Every rotation has two euler triples (first and last angle +180, middle 180 - middle); with
+    lims ((lo, hi) x3) the one nearer the limits is returned, so an arm raised overhead is not
+    reported as a wrap-around overshoot."""
     b, pb = rig.data.bones[name], rig.pose.bones[name]
     rest_rel = b.parent.matrix_local.inverted() @ b.matrix_local
     pose_rel = pb.parent.matrix.inverted() @ pb.matrix
     d = (rest_rel.inverted() @ pose_rel).to_quaternion().to_euler(order)
-    return [round(math.degrees(a), 1) for a in (d.x, d.y, d.z)]
+    a = [math.degrees(v) for v in (d.x, d.y, d.z)]
+    if lims is not None:
+        mid = "XYZ".index(order[1])
+        wrap = lambda v: (v + 180.0) % 360.0 - 180.0                                          # noqa: E731
+        alt = [wrap(180.0 - v) if k == mid else wrap(v + 180.0) for k, v in enumerate(a)]
+        over = lambda t: max(max(lims[k][0] - t[k], t[k] - lims[k][1]) for k in range(3))     # noqa: E731
+        if over(alt) < over(a):
+            a = alt
+    return [round(v, 1) for v in a]
 
 
 def pose_squat(rig):

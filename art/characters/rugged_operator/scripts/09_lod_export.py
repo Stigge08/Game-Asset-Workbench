@@ -42,7 +42,7 @@ import common as C  # noqa: E402
 
 PASS = "09a"
 NAME = "rugged_operator"
-VERSION = "0.5.2"   # 0.5.2: bare-head hair texture (dark brown, matte, opaque, soft hairline); 0.5.1: stronger hit_torso (release gate); 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
+VERSION = "0.6.0"   # 0.6.0: 08d traversal, stairs, crouch, downed recovery; launcher draw over the left shoulder; 0.5.2: bare-head hair texture (dark brown, matte, opaque, soft hairline); 0.5.1: stronger hit_torso (release gate); 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -429,7 +429,7 @@ def optimize_all(report):
     # 0.5.0: LOD1 has no normal maps (below ~270 px they add little); that pays for the stage 05 maps
     node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--drop-normals",
              "--simplify", ratio, "--simplify-error", err)
-    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb", "--anim-quantize")
+    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb", "--anim-quantize", "--keep-keys")
     report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
     report["lod1_simplify"] = {"ratio": round(ratio, 3), "error": round(err, 4)}
     report["files_kb"] = {p.name: round(p.stat().st_size / 1024) for p in sorted(exp.glob("*.glb"))}
@@ -458,9 +458,11 @@ def manifest(rig, report):
         if w["markers"]:
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
-    mpath = C.RENDERS / "08c_motion_report.json"
-    motion = json.loads(mpath.read_text())["clips"] if mpath.exists() else {}
-    for name, d in motion.items():                  # 08c: turns, jump/fall/land, downed, hit reactions
+    motion = {}
+    for stage in ("08c_motion", "08d_motion"):     # 08c: turns, jump/fall/land, downed, hits; 08d: traversal, crouch
+        mpath = C.RENDERS / f"{stage}_report.json"
+        motion.update(json.loads(mpath.read_text())["clips"] if mpath.exists() else {})
+    for name, d in motion.items():
         c = {"name": name, "loop": d["loop"]}
         meta = d.get("meta", {})
         if meta.get("additive"):
@@ -470,9 +472,13 @@ def manifest(rig, report):
             c["turnDeg"] = meta["turnDeg"]
         if meta.get("holdLastFrame"):
             c["holdLastFrame"] = True
-        for k in ("travel", "traversal"):          # traversal clips: entity offset and fixture dimensions
+        for k in ("referenceSpeed", "travel", "traversal", "stairs", "startPose", "blendIn"):   # contract section 8
             if k in meta:
                 c[k] = meta[k]
+        if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand
+            for pr in weapon["pairings"]:
+                if pr["with"] == meta["pairedWith"] and name not in pr["clips"]:
+                    pr["clips"].append(name)
         if d["markers"]:
             c["markers"] = [{"name": mk["name"], "time": round(mk["time"], 3)} for mk in d["markers"]]
         clips.append(c)
@@ -505,7 +511,12 @@ def manifest(rig, report):
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.5.2: bare-head hair (hidden by default) re-textured: dark brown instead of near-black, matte, opaque with a soft hairline. 0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
+        "notes": "0.6.0: 08d clips: vault_low re-keyed at walking speed (1.4 m/s, no slow-down) and vault_low_run (3.5 m/s), "
+                 "vault_medium (one-hand speed vault of the 1.0 m wall, carbine in hand), stairs_up and stairs_down on the "
+                 "standard 0.175/0.28 m stair (stairs), crouch_idle, crouch_walk, stand_to_crouch, crouch_to_stand, "
+                 "downed_recover (startPose supine, blendIn after the ragdoll) and downed_wave; draw_heavy and stow_heavy "
+                 "over the left shoulder (attach_hand_l); grenade_throw pin pull (grenade_pin); head-up ready and aim; "
+                 "stronger arm hits; jump and land arms. 0.5.2: bare-head hair (hidden by default) re-textured: dark brown instead of near-black, matte, opaque with a soft hairline. 0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
                  "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, "
                  "fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, "
                  "hit_torso, hit_arm_l, hit_arm_r (reference frame 0). "
@@ -580,8 +591,9 @@ def review_renders(report):
 
 # ------------------------------------------------------------------ main
 def main():
-    # The last animation stage: 08b adds the weapon clips to 08's locomotion, 08c the motion clips.
-    C.load_stage(next(s for s in ("08c_motion", "08b_weapon_anim", "08_anim") if (C.SOURCE / f"{s}.blend").exists()))
+    # The last animation stage: 08b adds the weapon clips to 08's locomotion, 08c and 08d the motion clips.
+    C.load_stage(next(s for s in ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
+                      if (C.SOURCE / f"{s}.blend").exists()))
     report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}
     rig = bpy.data.objects["rig"]
     objs = shipped()

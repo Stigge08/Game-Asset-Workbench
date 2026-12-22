@@ -15,6 +15,9 @@
  *   --color-quality <q>  ETC1S quality for base colour, 1-255 (default 192)
  *   --orm-quality <q>    ETC1S quality for ORM / occlusion / metallic-roughness, 1-255 (default 192)
  *   --anim-tol <t>       resample tolerance for animation channels (default 1e-4)
+ *   --keep-keys          skip resampling: every channel of a clip keeps the baked frame times, so
+ *                        dedup shares one time accessor per clip. Smaller for many-channel clip
+ *                        files, where per-channel accessor JSON outweighs the compressed keys
  *   --meshopt <level>    meshopt level: medium (lossless, default) or high (quantized animation
  *                        keys with filters: the smallest clip files)
  *   --anim-quantize      drop, per clip, channels that hold the node's rest value throughout,
@@ -23,7 +26,7 @@
  *   --raw                stop before KTX2, quantize and meshopt: a plain GLB that Blender can
  *                        import, for review renders of the exact runtime geometry
  */
-import { statSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, quantize, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
@@ -51,6 +54,7 @@ const colorQuality = num('--color-quality', 192);
 const ormQuality = num('--orm-quality', 192);
 const animTol = num('--anim-tol', 1e-4);
 const animQuantize = args.includes('--anim-quantize');
+const keepKeys = args.includes('--keep-keys');
 const meshoptLevel = args.includes('--meshopt') && args[args.indexOf('--meshopt') + 1] === 'high' ? 'high' : 'medium';
 const aoSize = num('--ao-tex', texSize / 2);
 
@@ -118,6 +122,48 @@ function quantizeAnimations(doc: import('@gltf-transform/core').Document): void 
   console.log(`anim-quantize: dropped ${dropped} rest-value channels, ${quantized} rotation channels to int16`);
 }
 
+/** Shortest decimal that reads back as the same float32. */
+const f32 = (x: number) => {
+  for (let p = 1; p < 17; p++) {
+    const s = Number(x.toPrecision(p));
+    if (Math.fround(s) === Math.fround(x)) return s;
+  }
+  return x;
+};
+
+/**
+ * Rewrite a GLB's JSON chunk without values the glTF 2.0 schema defines as defaults
+ * (accessor/bufferView byteOffset 0, accessor normalized false, sampler interpolation LINEAR)
+ * and with accessor bounds in shortest float32 form. Lossless: a loader reads the same data.
+ * Clip files hold thousands of channels, so their JSON outweighs the compressed keys.
+ */
+function compactGlb(glb: Uint8Array): Uint8Array {
+  const dv = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
+  const jsonLen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLen)));
+  for (const a of json.accessors ?? []) {
+    if (a.byteOffset === 0) delete a.byteOffset;
+    if (a.normalized === false) delete a.normalized;
+    if (a.min) a.min = a.min.map(f32);
+    if (a.max) a.max = a.max.map(f32);
+  }
+  for (const v of json.bufferViews ?? []) if (v.byteOffset === 0) delete v.byteOffset;
+  for (const an of json.animations ?? []) for (const s of an.samplers ?? []) if (s.interpolation === 'LINEAR') delete s.interpolation;
+  let text = new TextEncoder().encode(JSON.stringify(json));
+  const pad = (4 - (text.length % 4)) % 4;
+  if (pad) text = Uint8Array.from([...text, ...new Array(pad).fill(0x20)]);
+  const rest = glb.subarray(20 + jsonLen);
+  const out = new Uint8Array(20 + text.length + rest.length);
+  const ov = new DataView(out.buffer);
+  out.set(glb.subarray(0, 12));
+  ov.setUint32(8, out.length, true);
+  ov.setUint32(12, text.length, true);
+  ov.setUint32(16, 0x4e4f534a, true); // 'JSON'
+  out.set(text, 20);
+  out.set(rest, 20 + text.length);
+  return out;
+}
+
 const imageDecoder = async (buffer: Uint8Array) => {
   const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   return { data: new Uint8Array(data), width: info.width, height: info.height };
@@ -136,7 +182,7 @@ async function main() {
   await doc.transform(
     dedup(),
     prune({ keepLeaves: true, keepAttributes: false }), // keepLeaves: sockets are empty leaf nodes
-    resample({ tolerance: animTol }),
+    ...(keepKeys ? [] : [resample({ tolerance: animTol })]),
   );
   if (animQuantize) quantizeAnimations(doc);
   const trisIn = triangles(doc);
@@ -165,7 +211,9 @@ async function main() {
       meshopt({ encoder: MeshoptEncoder, level: meshoptLevel }),
     );
   }
-  await io.write(output, doc);
+  // GLB: write, then drop schema defaults from the JSON chunk (compactGlb).
+  if (output.endsWith('.glb')) writeFileSync(output, compactGlb(await io.writeBinary(doc)));
+  else await io.write(output, doc);
   const kb = (p: string) => (statSync(p).size / 1024).toFixed(0);
   const trisOut = triangles(doc);
   console.log(`optimize: ${input} (${kb(input)} KB) → ${output} (${kb(output)} KB) · tex ≤ ${texSize}px · ${useKtx2 ? 'KTX2' : 'PNG'}` +

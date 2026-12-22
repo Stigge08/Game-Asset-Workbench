@@ -54,9 +54,13 @@ Markers are presentation cues in clip seconds (`manifest.clips[].markers`). Fire
 | `mag_out` | `socket_hand_l.attach(magazine)`, keeping its world transform |
 | `mag_in` | put the magazine back under its original parent, with its original local transform |
 | `attach_hand` / `attach_stow` | move the item between the hand socket and its stow socket |
+| `attach_hand_l` (`draw_heavy`, `stow_heavy`) | `socket_hand_l.attach(item)`, keeping its world transform; the next `attach_hand` or `attach_stow` moves it on as usual |
 | `grenade_spawn` / `grenade_release` | show the grenade in the hand / hand it to your projectile code |
+| `grenade_pin` | pin-pull sound and effect (presentation only) |
 | `foot_l_down` / `foot_r_down` | footstep sounds and effects |
 | `takeoff` (jump_start) | start the ballistic part of the jump |
+| `hand_l_down` (vault_medium) | hand-on-obstacle sound and dust |
+| `downed_elbow` (downed_recover) | effort sound as the elbow takes the weight |
 
 ## 5. Hit reactions
 
@@ -76,6 +80,9 @@ The reaction peaks at about 0.07 s and is back to zero by 0.55 s. It reads over 
 - `turnDeg` (turn clips): the root stays still. When the clip ends, rotate the entity by `turnDeg` (+ is to the left, about +Y), then continue with an untransformed clip.
 - `travel` (traversal clips such as `vault_low`): when the clip ends, move the entity by `travel.forward` / `left` / `up` in its own frame. Start the clip `traversal.entryDistance` from an obstacle of `traversal.obstacleHeight` × `obstacleDepth`. See [traversal-testbed.md](traversal-testbed.md).
 - `holdLastFrame` (`downed`): clamp the action at its last frame.
+- `stairs` (`stairs_up`, `stairs_down`): move the entity along the stair pitch line at `referenceSpeed` and start the loop `stairs.entryDistance` before the first riser (up) or nosing (down). From a walk, switch at phase 0.8 of both cycles (start the stair loop at 0.8 of its duration, 0.2 × `stepsPerCycle` × `going` further back), leave it at the same phase after the last step, and blend the root height over the crossfade. The workbench testbed's `stairs` scenario does exactly this. The clips fit the contract's stair standard (rise 0.175, going 0.28); other stairs need foot IK in the game. See asset-contract section 6.
+- Crouch: play `stand_to_crouch`, then loop `crouch_idle` or `crouch_walk` (move at its `referenceSpeed`), and `crouch_to_stand` to get up. The helmet stays under 1.30 m, so a 1.35 m clearance fits.
+- Downed after a ragdoll: when the character is killed, switch to your ragdoll. About 3 s later, cross-fade from the settled ragdoll pose to the first frame of `downed_recover` over its `blendIn` (0.4 s), play it once, then loop `downed_wave` until the game revives or finishes the character. `startPose: "supine"` means the clip expects the pelvis facing up.
 - `referenceSpeed` (locomotion): the speed the clip was authored for, in m/s. Scale playback by `actualSpeed / referenceSpeed` within reason, or blend between walk and run.
 
 ## 7. LODs

@@ -177,7 +177,8 @@ def render_views(tag: str, views=("front", "left", "back", "right"), height_m=2.
     target = Vector((target_x, target_y, (frame_lo + frame_hi) / 2))
     dirs = {"front": (0, -1, 0), "back": (0, 1, 0), "left": (1, 0, 0), "right": (-1, 0, 0),
             "three_quarter": (0.7, -0.7, 0), "three_quarter_r": (-0.7, -0.7, 0),
-            "three_quarter_high": (0.7, -0.7, 0.6), "left_high": (1, 0, 0.45)}   # high: floor contact
+            "three_quarter_high": (0.7, -0.7, 0.6), "left_high": (1, 0, 0.45),
+            "back_three_quarter_r": (-0.7, 0.7, 0.25), "back_three_quarter_l": (0.7, 0.7, 0.25)}   # high: floor contact
     out = []
     for v in views:
         d = Vector(dirs[v]).normalized()

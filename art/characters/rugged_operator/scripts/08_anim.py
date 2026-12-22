@@ -555,7 +555,7 @@ def check_clip(rig, name, act, slot, N, g, report, limits, orders):
             knees.setdefault(s, []).append(math.degrees(dt.angle(dc)))
         pel_z.append(P["pelvis"].matrix.translation.z)
         for n, lim in limits.items():
-            a = R.local_angles(rig, n, orders[n])
+            a = R.local_angles(rig, n, orders[n], lim)
             for k in range(3):
                 lo, hi = lim[k]
                 over = max(lo - a[k], a[k] - hi, 0.0)

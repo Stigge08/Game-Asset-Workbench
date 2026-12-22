@@ -39,7 +39,7 @@ R = importlib.import_module("06_rig")
 A = importlib.import_module("08_anim")
 WA = importlib.import_module("08b_weapon_anim")
 
-PASS = "08c-1"
+PASS = "08c-2"
 FPS = 30
 SIDES = (("l", 1), ("r", -1))
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -258,7 +258,7 @@ def check(rig, clip, act, slot, objs, limits, orders):
     for f in range(clip.N + 1):
         bpy.context.scene.frame_set(f)
         for n, lim in limits.items():
-            a = R.local_angles(rig, n, orders[n])
+            a = R.local_angles(rig, n, orders[n], lim)
             for k in range(3):
                 over = max(lim[k][0] - a[k], a[k] - lim[k][1], 0.0)
                 if over > 1.5:
@@ -329,26 +329,29 @@ def jump_clips():
     low = stand_feet(dx=0.02, pitch=-8.0)       # boots stop the ankle at ~15 deg: the heels come up a little
     crouch = dict(stance, pelvis=(0.0, 0.07, -0.14, 0.0, 0.0), hinge=22.0, flex=8.0, head_x=-14.0, neck=-6.0,
                   arm_l=(24.0, -40.0, 20.0, 20.0), arm_r=(22.0, -40.0, 20.0, 20.0))
-    push = dict(stance, pelvis=(0.0, 0.01, -0.05, 0.0, 0.0), hinge=4.0, flex=0.0, head_x=-4.0,
-                arm_l=(14.0, 95.0, 30.0, 20.0), arm_r=(12.0, 95.0, 30.0, 20.0))      # arms drive up with the push
+    # Take-off (08d review): legs straight (knees <= 10 deg), ankles plantarflexed, arms driving up.
+    push = dict(stance, pelvis=(0.0, 0.0, 0.035, 0.0, 0.0), hinge=2.0, flex=0.0, head_x=-6.0,
+                arm_l=(18.0, 120.0, 25.0, 20.0), arm_r=(16.0, 120.0, 25.0, 20.0))
+    # In the air: arms out to the sides for balance (abducted ~55 deg, forward ~25), elbows bent,
+    # hands below the shoulders; knees tucked 60-80 deg.
     air = dict(stance, pelvis=(0.0, 0.02, 0.06, 0.0, 0.0), hinge=8.0, flex=4.0,
-               arm_l=(-6.0, 55.0, 50.0, 20.0), arm_r=(-8.0, 55.0, 50.0, 20.0))
-    heels_up = {s: std(dx=0.02, pitch=-25.0) for s, _ in SIDES}
-    tuck = {s: std(dx=0.02, dy=0.04, lift=0.12, pitch=-20.0) for s, _ in SIDES}
+               arm_l=(-10.0, 25.0, 50.0, 20.0), arm_r=(-12.0, 25.0, 50.0, 20.0))
+    heels_up = {s: std(dx=0.02, pitch=-32.0) for s, _ in SIDES}
+    tuck = {s: std(dx=0.02, dy=0.10, lift=0.20, pitch=-22.0) for s, _ in SIDES}
     jump = Clip("jump_start", [Key(0.0, stance, flat), Key(0.25, crouch, low), Key(0.40, push, heels_up),
                                Key(0.50, air, tuck)], markers=[("takeoff", 0.40)],
                 meta={"note": "ends at take-off in the fall pose"})
-    air2 = dict(air, arm_l=(-18.0, 35.0, 35.0, 20.0), arm_r=(-4.0, 70.0, 60.0, 20.0), head_x=-6.0, twist=-5.0, lean=3.0)
-    air3 = dict(air, arm_l=(-4.0, 70.0, 60.0, 20.0), arm_r=(-18.0, 35.0, 35.0, 20.0), head_x=-2.0, twist=5.0, lean=-3.0)
-    tuck2 = {"l": std(dx=0.03, dy=-0.04, lift=0.08, pitch=-10.0), "r": std(dx=0.02, dy=0.10, lift=0.16, pitch=-30.0)}
-    tuck3 = {"l": std(dx=0.02, dy=0.10, lift=0.16, pitch=-30.0), "r": std(dx=0.03, dy=-0.04, lift=0.08, pitch=-10.0)}
+    air2 = dict(air, arm_l=(-20.0, 15.0, 42.0, 20.0), arm_r=(-4.0, 35.0, 58.0, 20.0), head_x=-6.0, twist=-5.0, lean=3.0)
+    air3 = dict(air, arm_l=(-4.0, 35.0, 58.0, 20.0), arm_r=(-22.0, 15.0, 42.0, 20.0), head_x=-2.0, twist=5.0, lean=-3.0)
+    tuck2 = {"l": std(dx=0.03, dy=0.02, lift=0.16, pitch=-12.0), "r": std(dx=0.02, dy=0.14, lift=0.23, pitch=-28.0)}
+    tuck3 = {"l": std(dx=0.02, dy=0.14, lift=0.23, pitch=-28.0), "r": std(dx=0.03, dy=0.02, lift=0.16, pitch=-12.0)}
     fall = Clip("fall", [Key(0.0, air, tuck), Key(0.25, air2, tuck2), Key(0.55, air3, tuck3), Key(0.80, air, tuck)], loop=True,
                 meta={"note": "airborne loop; the game moves the entity"})
     touch = dict(stance, pelvis=(0.0, 0.02, -0.04, 0.0, 0.0), hinge=8.0, flex=4.0,
-                 arm_l=(-10.0, 60.0, 45.0, 20.0), arm_r=(-12.0, 60.0, 45.0, 20.0))     # arms out and up for balance
+                 arm_l=(-12.0, 30.0, 45.0, 20.0), arm_r=(-14.0, 30.0, 45.0, 20.0))     # arms out to the sides for balance
     toes = {s: std(dx=0.02, pitch=-18.0) for s, _ in SIDES}
-    absorb = dict(stance, pelvis=(0.0, 0.09, -0.16, 0.0, 0.0), hinge=26.0, flex=10.0, head_x=-12.0,
-                  arm_l=(16.0, 20.0, 50.0, 20.0), arm_r=(14.0, 20.0, 50.0, 20.0))      # counter-swing down with the absorb
+    absorb = dict(stance, pelvis=(0.0, 0.09, -0.16, 0.0, 0.0), hinge=26.0, flex=10.0, head_x=-24.0, neck=-8.0,
+                  arm_l=(-2.0, 28.0, 32.0, 20.0), arm_r=(-4.0, 28.0, 32.0, 20.0))      # arms out, hands by the knees; eyes up
     rise = dict(stance, pelvis=(0.0, 0.03, -0.07, 0.0, 0.0), hinge=10.0, flex=7.0)
     land = Clip("land", [Key(0.0, touch, toes), Key(0.12, absorb, low), Key(0.38, rise, flat),
                          Key(0.70, dict(BASE, breath=0.0), stand_feet())], markers=[("foot_l_down", 0.0), ("foot_r_down", 0.0)],
@@ -445,56 +448,6 @@ def flat_hand(rig, s, wrist, fingers):
     return M
 
 
-def vault_clip(rig):
-    """Step-over vault of a knee-high wall: the left arm reaches forward for balance (no hand plant:
-    a loaded soldier steps over at this height), the right leg leads over, the left follows; the
-    body travels VAULT_TRAVEL forward (root stays: the game moves the entity by `travel` when the
-    clip ends, as with turnDeg)."""
-    h, dep, fr = VAULT_LOW["height"], VAULT_LOW["depth"], VAULT_LOW["front"]
-    yb = -(fr + dep)                                  # back face (y)
-    px0, py0, pz0, yaw0, roll0 = BASE["pelvis"]
-
-    def B_(py, pz=0.0, **kw):
-        return dict(BASE, breath=0.0, pelvis=(px0, py0 + py, pz0 + pz, yaw0, roll0), **kw)
-
-    def f(dy, lift=0.0, pitch=0.0, dx=0.0):
-        return std(dx=dx, dy=dy, lift=lift, pitch=pitch)
-    reach = (20.0, 50.0, 35.0, -10.0)                 # left arm forward and down, for balance, palm down
-    over_y = -(fr + dep * 0.5) + 0.05                 # ball above the middle of the wall
-    T = VAULT_TRAVEL
-    keys = [
-        Key(0.00, B_(0.0), {"l": f(0.0), "r": f(0.0)}),
-        Key(0.30, B_(-0.14, -0.02, flex=9.0, hinge=6.0, head_x=10.0, arm_l=(22.0, 30.0, 30.0, 10.0)),
-            {"l": f(-0.08), "r": f(0.0, pitch=-15.0)}, arc={"l": 0.07}),
-        Key(0.50, B_(-0.30, -0.06, flex=10.0, hinge=12.0, lean=-4.0, head_x=-4.0, arm_l=reach, arm_r=(-15.0, -12.0, 40.0, 0.0)),
-            {"l": f(-0.08, pitch=-18.0), "r": f(0.04, pitch=-35.0)}),
-        Key(0.64, B_(-0.42, 0.0, flex=10.0, hinge=14.0, lean=-6.0, head_x=-6.0, arm_l=reach, arm_r=(-28.0, -22.0, 45.0, 0.0)),
-            {"l": f(-0.08, pitch=-24.0), "r": f(-0.22, lift=0.58, pitch=8.0)}),
-        Key(0.82, B_(-0.60, 0.06, flex=10.0, hinge=14.0, lean=-8.0, head_x=-6.0, arm_l=(16.0, 60.0, 30.0, -10.0), arm_r=(-28.0, -18.0, 50.0, 0.0)),
-            {"l": f(-0.08, pitch=-34.0), "r": f(over_y, lift=h + 0.20, pitch=8.0)}, arc={"r": 0.18}),
-        Key(0.92, B_(-0.66, 0.07, flex=10.0, hinge=13.0, lean=-7.0, head_x=-5.0, arm_r=(-26.0, -16.0, 45.0, 0.0), arm_l=(20.0, 50.0, 35.0, -5.0)),
-            {"l": f(-0.32, lift=0.58, pitch=-10.0), "r": f(yb - 0.24, lift=0.26, pitch=5.0)}, arc={"l": 0.12, "r": 0.06}),
-        Key(1.00, B_(-0.72, 0.07, flex=10.0, hinge=12.0, lean=-6.0, head_x=-4.0, arm_r=(-38.0, -18.0, 40.0, 0.0), arm_l=(22.0, 40.0, 40.0, 0.0)),
-            {"l": f(over_y - 0.08, lift=h + 0.27, pitch=10.0), "r": f(yb - 0.28)}, arc={"r": 0.06, "l": 0.04}),
-        Key(1.12, B_(-0.78, 0.07, flex=10.0, hinge=12.0, lean=-4.0, arm_r=(-36.0, -14.0, 40.0, 0.0), arm_l=(22.0, 30.0, 40.0, 10.0)),
-            {"l": f(over_y - 0.30, lift=h + 0.16, pitch=5.0, dx=0.02), "r": f(yb - 0.28, pitch=-5.0)}),
-        Key(1.26, B_(-0.98, 0.04, flex=8.0, hinge=8.0, lean=-2.0, arm_r=(-26.0, -8.0, 35.0, 0.0), arm_l=(22.0, 25.0, 40.0, 20.0)),
-            {"l": f(-1.06, lift=0.22, pitch=-5.0, dx=0.02), "r": f(yb - 0.28, pitch=-15.0)}, arc={"l": 0.10}),
-        Key(1.46, B_(-1.32, -0.02, flex=7.0, arm_l=(26.0, 10.0, 22.0, 20.0)),
-            {"l": f(-1.38), "r": f(yb - 0.28, pitch=-25.0)}, arc={"l": 0.08}),
-        Key(1.70, B_(-T + 0.04), {"l": f(-1.38), "r": f(-T)}, arc={"r": 0.06}),
-        Key(1.92, B_(-T), {"l": f(-T), "r": f(-T)}, arc={"l": 0.05}),
-    ]
-    lo, hi = Vector((-VAULT_LOW["width"] / 2, yb, 0.0)), Vector((VAULT_LOW["width"] / 2, -fr, h))
-    meta = {"travel": {"forward": T, "left": 0.0, "up": 0.0},
-            "traversal": {"fixture": "vault_low", "obstacleHeight": h, "obstacleDepth": dep,
-                          "entryDistance": fr, "exitDistance": round(T - fr - dep, 3), "approachSpeed": 1.4,
-                          "hand": None, "leadLeg": "r"},
-            "note": "start square to the wall with the toes about 0.43 m from its face; move the entity forward by travel at the end"}
-    return Clip("vault_low", keys, fixture=(lo, hi), meta=meta,
-                markers=[("foot_r_down", 1.00), ("foot_l_down", 1.46)])
-
-
 def hit_clip(name, peak):
     """Additive hit: frame 0 is the reference; a snap to the peak in 0.07 s, recovery by 0.55 s."""
     base = dict(BASE, breath=0.0)
@@ -506,14 +459,18 @@ def hit_clip(name, peak):
 
 
 def define_clips(rig, objs):
-    clips = [turn_clip(rig, "l"), turn_clip(rig, "r")] + jump_clips() + [vault_clip(rig)]
+    clips = [turn_clip(rig, "l"), turn_clip(rig, "r")] + jump_clips()     # vault_low moved to 08d (0.6.0)
     downed, floors = downed_clip(rig, objs)
     clips.append(downed)
     hl, hr = HANG["l"], HANG["r"]
     clips += [hit_clip("hit_head", {"head_x": -16.0, "neck": -6.0, "head_z": 10.0, "head_y": 6.0}),
               hit_clip("hit_torso", {"flex": -14.0, "twist": 11.0, "lean": 5.0, "head_x": 8.0, "clav_l": 5.0, "clav_r": 5.0}),
-              hit_clip("hit_arm_l", {"arm_l": (hl[0] - 12.0, hl[1] - 35.0, hl[2] + 30.0, hl[3]), "clav_l": -8.0, "twist": 6.0}),
-              hit_clip("hit_arm_r", {"arm_r": (hr[0] - 12.0, hr[1] - 35.0, hr[2] + 30.0, hr[3]), "clav_r": -8.0, "twist": -6.0})]
+              # 08d review: shoulder extension ~25 and abduction ~14 deg, elbow +28, shoulder girdle up,
+              # trunk and head turned toward the hit, so the hand travels ~25 cm at the peak.
+              hit_clip("hit_arm_l", {"arm_l": (hl[0] - 14.0, hl[1] - 30.0, hl[2] + 28.0, hl[3]), "clav_l": 6.0,
+                                     "twist": 9.0, "head_z": 10.0, "head_y": 4.0}),
+              hit_clip("hit_arm_r", {"arm_r": (hr[0] - 14.0, hr[1] - 30.0, hr[2] + 28.0, hr[3]), "clav_r": 6.0,
+                                     "twist": -9.0, "head_z": -10.0, "head_y": -4.0})]
     return clips, floors
 
 
@@ -588,12 +545,6 @@ def main():
             strip(rig, act, slot, props, name, [n], "left_high", res=(1400, 900), frame=(-1.0, 1.3), target_y=-0.75)
         elif name.startswith("hit_"):
             strip(rig, act, slot, props, name, [0, 2, 4, 7, 12, n], "three_quarter_r")
-        elif name == "vault_low":
-            wall = fixture_box(clip.fixture)
-            strip(rig, act, slot, props, name, [0, 9, 15, 20, 25, 30, 34, 38, 44, n], "left", res=(560, 1080), follow=True)
-            strip(rig, act, slot, props, name, [16, 23, 30, 37], "three_quarter_high", res=(900, 900), frame=(-0.2, 1.9),
-                  target_y=-0.7)
-            bpy.data.objects.remove(wall)
         elif name.startswith("turn_"):
             strip(rig, act, slot, props, name, [0, 5, 10, 15, 20, 26, 33], "front")
         else:

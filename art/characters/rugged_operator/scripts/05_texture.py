@@ -576,7 +576,7 @@ def review_renders(objs, report):
 
 # ------------------------------------------------------------------ main
 def main():
-    C.load_stage(next(s for s in ("08c_motion", "08b_weapon_anim", "08_anim") if (C.SOURCE / f"{s}.blend").exists()))
+    C.load_stage(next(s for s in ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim") if (C.SOURCE / f"{s}.blend").exists()))
     report = {"stage": "05_texture", "pass": PASS, "size": TEX}
     rig = bpy.data.objects["rig"]
     rig.data.pose_position = "REST"

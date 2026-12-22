@@ -323,7 +323,7 @@ const STOW: Record<string, string[]> = {
 };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
-interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag }
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; left?: boolean }
 interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
 let carried: Carried[] = [];
 
@@ -371,16 +371,20 @@ async function attachWeapon() {
 const markerTime = (name: string) => clipInfo?.markers?.find((m) => m.name === name)?.time;
 
 /** Which item the clip has in hand at time t, by its markers (contract §3). undefined: no pairing. */
-function pairedInHand(t: number): { id: string | null; slot?: string; spawned: boolean } | undefined {
+function pairedInHand(t: number): { id: string | null; slot?: string; spawned: boolean; left: boolean } | undefined {
   const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(clipInfo?.name ?? ''));
   if (!p) return undefined;
-  const attach = markerTime('attach_hand'), stow = markerTime('attach_stow');
+  const attach = markerTime('attach_hand'), stow = markerTime('attach_stow'), carry = markerTime('attach_hand_l');
   const spawn = markerTime('grenade_spawn'), release = markerTime('grenade_release');
-  let held = true;
-  if (attach !== undefined) held = t >= attach;
-  else if (stow !== undefined) held = t < stow;
-  else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
-  return { id: held ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn };
+  let held = true, left = false;
+  if (attach !== undefined) {
+    held = t >= attach;
+    left = carry !== undefined && t >= carry && t < attach;   // draw: left hand from stow to the right hand
+  } else if (stow !== undefined) {
+    held = t < stow;
+    left = carry !== undefined && t >= carry && t < stow;     // stow: left hand from the right hand to stow
+  } else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
+  return { id: held || left ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, left };
 }
 
 function updateLoadout() {
@@ -391,6 +395,7 @@ function updateLoadout() {
   for (const c of carried) {
     const held = c.pkg.manifest.id === inHand;
     c.hand.visible = held;
+    updateLeftCarry(c, held && !!paired?.left, t);
     for (const s of c.stowed) {
       // A grenade thrown from socket_grenade_r leaves the left one in place.
       const takenOut = c.pkg.manifest.slot === 'grenade'
@@ -400,6 +405,35 @@ function updateLoadout() {
     }
     if (c.mag) updateMagazine(c, held, t);
   }
+}
+
+/** attach_hand_l (contract §3): the item is parented to socket_hand_l keeping its world transform,
+ * so its offset from the left hand is the one at the marker, from where it was then (the stowed
+ * copy on a draw, the right-hand copy on a stow). Leaving the window puts it back on
+ * socket_hand_r with the identity grip alignment. Scrubbing re-creates the offset at the marker. */
+function updateLeftCarry(c: Carried, want: boolean, t: number) {
+  if (want === !!c.left) return;
+  const handL = findNode('socket_hand_l'), handR = findNode('socket_hand_r');
+  const lod = current?.lods.find((l) => l.level === activeLod);
+  if (!handL || !handR || !lod) return;
+  handR.add(c.hand);
+  c.hand.position.set(0, 0, 0);
+  c.hand.quaternion.identity();
+  c.hand.scale.set(1, 1, 1);
+  if (want) {
+    const at = markerTime('attach_hand_l')!;
+    const draw = markerTime('attach_hand') !== undefined;
+    lod.mixer.setTime(at);
+    lod.root.updateMatrixWorld(true);
+    const from = draw ? c.stowed[0]?.root ?? c.hand : c.hand;
+    const world = from.matrixWorld.clone();
+    handL.add(c.hand);
+    handL.updateMatrixWorld(true);
+    new THREE.Matrix4().copy(handL.matrixWorld).invert().multiply(world)
+      .decompose(c.hand.position, c.hand.quaternion, c.hand.scale);
+    lod.mixer.setTime(t);
+  }
+  c.left = want;
 }
 
 /** mag_out: the magazine node goes to socket_hand_l keeping its world transform; mag_in: it
@@ -628,7 +662,8 @@ const stage = (): Stage => ({
     current!.lods.forEach((l) => l.mixer.update(0));
     current!.group.updateMatrixWorld(true);
   },
-  play: (name, fade, once) => {
+  duration: (name) => current!.clips.find((c) => c.name === name)?.duration ?? 0,
+  play: (name, fade, once, at = 0) => {
     const clip = current!.clips.find((c) => c.name === name);
     if (!clip) return 0;
     const next = current!.lods.map((l, i) => {
@@ -639,6 +674,7 @@ const stage = (): Stage => ({
       a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
       a.clampWhenFinished = true;
       a.reset().play();
+      a.time = at;
       if (prev && prev !== a) {
         if (fade > 0) prev.crossFadeTo(a, fade, false);
         else prev.stop();

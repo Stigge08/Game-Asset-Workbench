@@ -25,6 +25,9 @@ const rise = (len: number, a: number) => +(len * Math.tan(deg(a))).toFixed(3);
 
 /** Stair standard (asset contract section 8): rise 0.175 m, going 0.28 m. */
 export const STAIR = { rise: 0.175, going: 0.28 };
+/** Gait phase at which the testbed enters and leaves a stair loop: right foot planted, left foot
+ * high in its swing (stance is 0.62 of the cycle), so the walk and the stair clip agree. */
+const STAIR_PHASE = 0.8;
 
 /** Steps down from `top`: n risers, the last one onto the floor at z + (n - 1) * run. */
 function stairsDown(x: number, z: number, top: number, n: number, r: number, run: number, w: number, name: string): Fixture[] {
@@ -66,7 +69,7 @@ export const FIXTURES: Fixture[] = [
   { name: 'stair_top', kind: 'box', x: LANE.drops, z: 5.4, w: 1.6, d: 1.6, h: 1.20, walkable: true, dims: { height: 1.2 } },
   { name: 'drop_0.25', kind: 'box', x: LANE.drops, z: 7.0, w: 1.6, d: 1.0, h: 0.95, walkable: true, dims: { drop: 0.25 } },
   { name: 'drop_0.45', kind: 'box', x: LANE.drops, z: 8.0, w: 1.6, d: 1.0, h: 0.50, walkable: true, dims: { drop: 0.45, next: '0.50 to the ground' } },
-  // Lane C: vaults and mantle (vault_low matches the vault_low clip: VAULT_LOW in 08c_motion.py)
+  // Lane C: vaults and mantle (vault_low and vault_medium match VAULT_LOW and VAULT_MED in 08d_motion.py)
   { name: 'vault_low', kind: 'box', x: LANE.vaults, z: 2.0, w: 2.0, d: 0.25, h: 0.50, dims: { height: 0.5, depth: 0.25, clip: 'vault_low' } },
   { name: 'vault_medium', kind: 'box', x: LANE.vaults, z: 5.0, w: 2.0, d: 0.30, h: 1.00, dims: { height: 1.0, depth: 0.3, clip: 'vault_medium' } },
   { name: 'vault_high', kind: 'box', x: LANE.vaults, z: 8.0, w: 2.0, d: 0.30, h: 1.30, dims: { height: 1.3, depth: 0.3, clip: 'none yet' } },
@@ -88,15 +91,6 @@ export function groundHeight(x: number, z: number): number {
     y = Math.max(y, top);
   }
   return y;
-}
-
-/** The stair pitch line: the surface averaged over one going, so a stair becomes the straight line
- * the hips travel along (and stays flat on landings). Used for the stair clips' root. */
-export function stairLine(x: number, z: number): number {
-  let sum = 0;
-  const n = 14;
-  for (let i = 0; i < n; i++) sum += groundHeight(x, z + ((i + 0.5) / n - 0.5) * STAIR.going);
-  return sum / n;
 }
 
 export function buildFixtures(): THREE.Group {
@@ -166,16 +160,16 @@ export const SCENARIOS: Scenario[] = [
   { id: 'slopes', name: 'Slopes 10° up / 15° down and uneven ground', start: [LANE.slopes, 0], fixtures: ['slope_up_10deg', 'slope_down_15deg', 'uneven'],
     steps: [{ move: 'walk', dist: 13.5 }, { idle: 1 }] },
   { id: 'stairs', name: 'Standard stairs: up 6, landing, down 6', start: [LANE.steps, -0.6], fixtures: ['stair_up', 'stair_landing', 'stair_down'],
-    steps: [{ approach: 'stair_up_1', move: 'walk', clip: 'stairs_up' }, { move: 'stairs_up', dist: 6 * STAIR.going },
+    steps: [{ approach: 'stair_up_1', move: 'walk', clip: 'stairs_up' }, { move: 'stairs_up', dist: 6 * STAIR.going }, { move: 'walk', dist: 0.3 },
       { approach: 'stair_down_1', move: 'walk', clip: 'stairs_down' }, { move: 'stairs_down', dist: 6 * STAIR.going }, { move: 'walk', dist: 1.2 }, { idle: 1 }] },
   { id: 'stairs_drops', name: 'Shallow steps, steep stair (walk, no foot IK), drops 0.25 / 0.45 / 0.50', start: [LANE.drops, 0.5],
     fixtures: ['shallow_step', 'stair_steep', 'drop_0.25', 'drop_0.45'], steps: [{ move: 'walk', dist: 10.5 }, { idle: 1 }] },
-  { id: 'vault_low', name: 'Walk → vault_low → walk (no slow-down)', start: [LANE.vaults, -1.5], fixtures: ['vault_low'],
-    steps: [{ approach: 'vault_low', move: 'walk', clip: 'vault_low' }, { play: 'vault_low' }, { move: 'walk', dist: 1.5 }, { idle: 1 }] },
+  { id: 'vault_low', name: 'Walk → vault_low (step-on, two strides) → walk (no slow-down)', start: [LANE.vaults, -1.5], fixtures: ['vault_low'],
+    steps: [{ approach: 'vault_low', move: 'walk', clip: 'vault_low' }, { play: 'vault_low' }, { move: 'walk', dist: 0.8 }, { idle: 1 }] },
   { id: 'vault_low_run', name: 'Run → vault_low_run → run', start: [LANE.vaults, -4.0], fixtures: ['vault_low'],
-    steps: [{ approach: 'vault_low', move: 'run', clip: 'vault_low_run' }, { play: 'vault_low_run' }, { move: 'run', dist: 0.9 }, { idle: 1 }] },
-  { id: 'vault_medium', name: 'Walk → vault_medium (left hand plant) → walk', start: [LANE.vaults, 2.6], fixtures: ['vault_medium'],
-    steps: [{ approach: 'vault_medium', move: 'walk', clip: 'vault_medium' }, { play: 'vault_medium' }, { move: 'walk', dist: 1.2 }, { idle: 1 }] },
+    steps: [{ approach: 'vault_low', move: 'run', clip: 'vault_low_run' }, { play: 'vault_low_run' }, { move: 'run', dist: 0.5 }, { idle: 1 }] },
+  { id: 'vault_medium', name: 'Run → vault_medium (left hand plant, carbine in hand) → run', start: [LANE.vaults, 2.6], fixtures: ['vault_medium'],
+    steps: [{ approach: 'vault_medium', move: 'run', clip: 'vault_medium' }, { play: 'vault_medium' }, { move: 'run', dist: 0.9 }, { idle: 1 }] },
   { id: 'crouch', name: 'Walk → crouch → crouch-walk under the 1.35 m bar → stand', start: [LANE.climb, 12.3], fixtures: ['clearance_1.60', 'clearance_1.35'],
     steps: [{ move: 'walk', dist: 0.3 }, { play: 'stand_to_crouch' }, { idle: 1.0, clip: 'crouch_idle' }, { move: 'crouch_walk', dist: 2.8 },
       { idle: 1.0, clip: 'crouch_idle' }, { play: 'crouch_to_stand' }, { idle: 1 }] },
@@ -192,10 +186,12 @@ export const SCENARIOS: Scenario[] = [
 /** What the runner needs from the viewer. */
 export interface Stage {
   group: THREE.Group;
-  /** Crossfade to a clip (fade 0: cut); returns its duration in seconds, or 0 if missing. */
-  play(name: string, fade: number, once: boolean): number;
+  /** Crossfade to a clip (fade 0: cut), starting at `at` seconds; returns its duration in seconds, or 0 if missing. */
+  play(name: string, fade: number, once: boolean, at?: number): number;
   hit(name: string): void;
   info(name: string): ClipInfo | undefined;
+  /** Duration of a clip in seconds, or 0 if missing. */
+  duration(name: string): number;
   /** World positions of the ball joints of both feet in the visible LOD. */
   feet(): THREE.Vector3[];
   /** Apply the current clips to the skeleton now (so a pose can be measured before the first frame). */
@@ -220,6 +216,14 @@ export class Runner {
   private t = 0;            // time in the current step
   private wait = 0;         // one-shot clip duration
   private left = 0;         // distance left in a move step
+  private hold: { y: number; z: number } | null = null;   // root height held after a flight until the root passes z
+  /** Root height blended over a crossfade where the root jumps (on and off a flight), so both clips keep the planted foot in place. */
+  private yBlend: { from: number; t: number; dur: number } | null = null;
+  private gaitAt = 0;       // start time of the gait after a flight (same gait phase as the stair clip had)
+  private enterAt = 0;      // start time of the next stair loop (its foot_r_down marker after an approach)
+  /** Stair move in progress: pitch-line start (s from the first riser or nosing), base height, direction,
+   * distance done, clip start time, speed, duration and the current pitch-line height. */
+  private stair: { s0: number; base: number; sg: number; d: number; at: number; v: number; dur: number; y: number } | null = null;
   private heading = 0;
   private vy = 0;
   private air: 'none' | 'fall' | 'land' = 'none';
@@ -249,22 +253,68 @@ export class Runner {
   }
 
   private fwd() { return new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)); }
-  private cut(name: string, loop: boolean, fade = 0.2) { this.used.add(name); return this.st.play(name, fade, !loop); }
+  private cut(name: string, loop: boolean, fade = 0.2, at = 0) { this.used.add(name); return this.st.play(name, fade, !loop, at); }
+  private speed(move: string) { return this.st.info(move)?.referenceSpeed ?? ({ run: 3.5, crouch_walk: 0.9 } as Record<string, number>)[move] ?? 1.4; }
 
   private next() {
     this.i++;
     this.t = 0;
     const s = this.sc.steps[this.i];
     if (!s) { this.finish(); return; }
+    if (this.stair && !('move' in s && this.st.info(s.move)?.stairs)) {
+      // Off a flight (at STAIR_PHASE after the right foot lands on the top landing or the floor, the
+      // left foot high in its swing): the root goes from the pitch line to the surface under the planted
+      // foot, blended over the crossfade, and stays at that height until the root passes that foot.
+      // The gait resumes at the stair clip's phase (both clips have foot_l_down at 0, foot_r_down at half).
+      const g = this.st.group, sd = this.stair;
+      const planted = this.st.feet().reduce((a, b) => (b.y - groundHeight(b.x, b.z) < a.y - groundHeight(a.x, a.z) ? b : a));
+      this.hold = { y: groundHeight(planted.x, planted.z), z: planted.z };
+      this.yBlend = { from: g.position.y, t: 0, dur: 0.2 };
+      const ts = sd.at + sd.d / sd.v;
+      this.gaitAt = (ts % sd.dur) / sd.dur;   // phase; scaled by the gait's duration below
+      this.stair = null;
+    }
     if ('approach' in s) {
       // Walk or run until the origin is at the clip's entry distance from the fixture (the course runs along +Z).
       const f = FIXTURES.find((x) => x.name === s.approach);
       const info = this.st.info(s.clip);
       if (!info) this.notes.push(`clip '${s.clip}' missing`);
-      const entry = info?.traversal?.entryDistance ?? info?.stairs?.entryDistance ?? 0;
+      let entry = info?.traversal?.entryDistance ?? info?.stairs?.entryDistance ?? 0;
+      // A traversal clip starts on its gait's foot_l_down pose (phase 0). A stair loop is entered at
+      // phase STAIR_PHASE of the cycle before its time 0: the right foot stands on the floor (or
+      // landing) before the flight and the left foot is high in its swing towards the first tread,
+      // so the entity starts that much further back.
+      let phase = 0;
+      this.enterAt = 0;
+      this.gaitAt = 0;
+      if (info?.stairs) {
+        const v = info.referenceSpeed ?? 0, cyc = v > 0 ? (info.stairs.stepsPerCycle ?? 2) * info.stairs.going / v : 0;
+        this.enterAt = STAIR_PHASE * cyc;
+        entry += v * (cyc - this.enterAt);
+        phase = STAIR_PHASE;
+      }
       this.left = f ? Math.max(0, f.z - entry - this.st.group.position.z) : 0;
-      this.cut(s.move, true);
-    } else if ('move' in s) { this.left = s.dist; this.cut(s.move, true); }
+      // Phase-sync the gait so it reaches that phase as the origin reaches the entry point.
+      const dur = this.st.duration(s.move);
+      this.cut(s.move, true, 0.2, dur > 0 ? (((phase * dur - this.left / this.speed(s.move)) % dur) + dur) % dur : 0);
+    } else if ('move' in s) {
+      this.left = s.dist;
+      const info = this.st.info(s.move);
+      if (info?.stairs) {
+        // The entity rides the contract's pitch line through the tread middles, extended past
+        // both ends of the flight: height = base + sg * rise * (s / going + 0.5).
+        const at = this.enterAt, v = info.referenceSpeed ?? 0;
+        const g = this.st.group;
+        const dur = this.cut(s.move, true, 0.2, at);
+        this.stair = { s0: -((info.stairs.entryDistance ?? 0) + v * (at > 0 ? dur - at : 0)), base: g.position.y,
+                       sg: s.move === 'stairs_down' ? -1 : 1, d: 0, at, v, dur, y: g.position.y };
+        this.yBlend = { from: g.position.y, t: 0, dur: 0.2 };
+        this.enterAt = 0;
+      } else {
+        this.cut(s.move, true, 0.2, this.gaitAt * this.st.duration(s.move));
+      }
+      this.gaitAt = 0;
+    }
     else if ('idle' in s) this.cut(s.clip ?? 'idle', true);
     else if ('ragdoll' in s) {
       const name = this.st.ragdollPose(s.into, 7);
@@ -301,12 +351,26 @@ export class Runner {
       }
     }
     if ('move' in s) {
-      const speed = this.st.info(s.move)?.referenceSpeed ?? ({ run: 3.5, crouch_walk: 0.9 } as Record<string, number>)[s.move] ?? 1.4;
+      const speed = this.speed(s.move);
       const step = Math.min(this.left, speed * dt);
       const p = g.position.clone().addScaledVector(this.fwd(), step);
       const onStairs = s.move.startsWith('stairs_');
-      const ground = onStairs ? stairLine(p.x, p.z) : groundHeight(p.x, p.z);
-      if (this.air === 'none' && !onStairs && ground < g.position.y - 0.15) {        // walked off an edge
+      let ground = groundHeight(p.x, p.z);
+      if (this.hold) { if (p.z < this.hold.z) ground = this.hold.y; else this.hold = null; }
+      if (onStairs && this.stair) {
+        this.stair.d += step;
+        const sd = this.stair;
+        ground = sd.base + sd.sg * STAIR.rise * ((sd.s0 + sd.d) / STAIR.going + 0.5);
+      }
+      let blended: number | null = null;
+      if (this.yBlend) {
+        const b = this.yBlend;
+        b.t += dt;
+        const e = Math.min(1, b.t / b.dur);   // linear, like the crossfade weights
+        blended = b.from + (ground - b.from) * e;
+        if (e >= 1) this.yBlend = null;
+      }
+      if (this.air === 'none' && !onStairs && blended === null && ground < g.position.y - 0.15) {        // walked off an edge
         this.air = 'fall';
         this.vy = 0;
         this.cut('fall', true, 0.12);
@@ -321,7 +385,7 @@ export class Runner {
         if (this.t >= this.wait * 0.6) { this.air = 'none'; this.cut(s.move, true, 0.25); }
       } else {
         // root follows steps and slopes (smoothed); on a stair clip it rides the pitch line exactly
-        p.y = onStairs ? ground : p.y + (ground - p.y) * Math.min(1, dt * 12);
+        p.y = blended ?? (onStairs ? ground : p.y + (ground - p.y) * Math.min(1, dt * 12));
         this.measure();
       }
       if (this.air !== 'land') { this.dist += p.distanceTo(g.position); this.left -= step; }
