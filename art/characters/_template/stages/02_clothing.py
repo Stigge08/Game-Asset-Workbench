@@ -1,4 +1,4 @@
-"""Stage 02 - combat shirt and trousers (NYCO ripstop) for the Rugged Operator.
+"""Stage 02 - combat shirt and trousers (NYCO ripstop) for a humanoid character (template outfit).
 
     npm run char -- <character> --stage 02
 

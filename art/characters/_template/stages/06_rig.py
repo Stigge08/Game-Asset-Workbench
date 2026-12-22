@@ -1,4 +1,4 @@
-"""Stage 06 - the contract deform skeleton for the Rugged Operator.
+"""Stage 06 - the contract deform skeleton of the humanoid template.
 
     npm run char -- <character> --stage 06
 

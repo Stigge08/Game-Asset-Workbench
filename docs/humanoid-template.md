@@ -1,6 +1,6 @@
 # Humanoid template
 
-Status: agreed 2026-12-22. Step 1 done (template 1.0.0); steps 2 to 5 to follow.
+Status: agreed 2026-12-22. Steps 1 and 2 done (template 1.1.0); steps 3 to 5 to follow.
 
 All human characters are built from one shared, versioned template,
 `humanoid_base`, in `art/characters/_template/`. A character folder holds
@@ -26,7 +26,7 @@ art/characters/
   _template/                    humanoid_base, versioned (semver)
     README.md                   version, what it provides, changelog
     stages/                     build stages 01_body.py … 10_pairing.py and common.py
-    lib/                        (step 2) shared code split out of the stages
+    body_classes/               shared body shape per class (male_operator.json)
     gear/                       parametric gear builders (boots, gloves, belt,
                                 carrier, helmet, holster, pads)
     export/                     humanoid_anims.glb and its manifest
@@ -79,10 +79,24 @@ Paths come from the character being built, never from the script location.
 | Step | Work | Done when |
 |---|---|---|
 | 1. Extract | Move the stage scripts unchanged into `_template/stages`, with paths taken from the character (`CHARACTER`, set by `npm run char`). No behaviour change. | A full rebuild of the Rugged Operator matches 0.6.0: same triangle counts, bone count, clips and report numbers. |
-| 2. Separate data | Move his values into `rugged_operator/character.json`; the template gets neutral defaults. Split shared code into `lib/`. Manifests record the template version. | The rebuild still matches 0.6.0. |
-| 3. Shared clips | One `humanoid_anims` package for all characters. Update the contract, workbench and integration scene. | The Rugged Operator plays the shared clips in the testbed with the same scenario results. |
-| 4. Tools | The commands above; AGENTS.md workflow update. | A new character folder builds end to end. |
+| 2. Separate data | Move his values into `rugged_operator/character.json` and the shared body shape into `body_classes/male_operator.json`. The stages check that every field is present. | The rebuild still matches 0.6.0. |
+| 3. Shared clips | One `humanoid_anims` package for all characters; manifests record the template version. Update the contract, workbench and integration scene. | The Rugged Operator plays the shared clips in the testbed with the same scenario results. |
+| 4. Tools | The commands above (`char:new` writes a starter `character.json`); AGENTS.md workflow update. | A new character folder builds end to end. |
 | 5. Prove it | A second operator that differs in body, face and outfit. | It ships using only its own folder plus the template. |
+
+## Notes from steps 1 and 2
+
+- The stages stay whole scripts that import each other; a separate `lib/` split was dropped
+  because it would add risk without changing what a character can do.
+- No neutral defaults: a character must give every field, so nothing is built from a value nobody
+  chose. `char:new` (step 4) starts a new character from a copy of the reference spec.
+- Height scale is not built yet. It arrives with the shared clip package (step 3), where clips and
+  traversal distances can scale together.
+- Face and race targets can move the head and neck joints by a few millimetres. Step 5 checks that
+  a second character's skeleton matches its class; if not, the rig stage takes the joint positions
+  from the class body.
+- Gear choice per class (different armour, helmet or clothing) is added when the first class that
+  needs it is built, as options of the gear builders.
 
 ## Other asset families
 

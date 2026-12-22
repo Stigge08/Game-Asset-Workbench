@@ -1,4 +1,4 @@
-"""Stage 01 - anatomical body base for the Rugged Operator.
+"""Stage 01 - anatomical body base: body class shape plus the character's face and look.
 
     npm run char -- <character> --stage 01
 
@@ -17,52 +17,31 @@ from mathutils import Vector  # noqa: E402
 
 import common as C  # noqa: E402
 
-# MakeHuman macro values. Age maps 0.5 -> 25 y and 1.0 -> 90 y, so 34 y = 0.5 + 9/65 * 0.5.
-MACROS = {
-    "gender": 1.0,        # male
-    "age": 0.569,         # 34 years
-    "muscle": 0.80,       # athletic operator, not bodybuilder (reference §1)
-    "weight": 0.55,       # 86 kg at 183 cm: BMI 25.7, carried as muscle
-    "proportions": 0.65,  # towards idealised adult proportions
-    "height": 0.5,        # solved below for 1.83 m
-    "cupsize": 0.5,
-    "firmness": 0.6,
-    "race": {"caucasian": 1.0, "african": 0.0, "asian": 0.0},  # spec sheet
-}
+# MakeHuman macro values and body targets come from the body class (shared shape, so a shared skeleton);
+# race and face targets from the character. Age maps 0.5 -> 25 y and 1.0 -> 90 y.
+_BODY, _FACE, _LOOK = C.BODY, C.CHARACTER["face"], C.CHARACTER["look"]
+MACROS = {**_BODY["macros"], "race": _FACE["race"]}
 
-# Detail targets (MakeHuman modifier targets, name -> weight), tuned against the reference sheet:
-# broad V-taper, heavy deltoids/traps and neck, strong forearms, square weathered face.
-_SIDED = {
-    "upperarm-shoulder-muscle-incr": 0.45, "upperarm-muscle-incr": 0.35, "lowerarm-muscle-incr": 0.55,  # forearm raised further by GIRTH_TARGETS
-    "hand-scale-incr": 0.15, "cheek-bones-incr": 0.3,
-}
+# Detail targets (MakeHuman modifier targets, name -> weight): body class first, then the face.
+# Sided targets are applied to both sides.
+_SIDED = {**_BODY["sided_targets"], **_FACE["sided_targets"]}
 DETAIL_TARGETS: dict[str, float] = {
     **{f"{side}-{k}": v for k, v in _SIDED.items() for side in ("l", "r")},
-    "torso-vshape-incr": 0.4, "torso-muscle-dorsi-incr": 0.45,
-    "torso-muscle-pectoral-incr": 0.3, "stomach-tone-incr": 0.5, "hip-scale-horiz-decr": 0.25,
-    "neck-scale-horiz-incr": 0.15, "measure-neck-circ-incr": 0.4, "neck-back-scale-depth-incr": 0.2,
-    "head-square": 0.45, "head-age-incr": 0.35, "chin-width-incr": 0.3, "chin-prominent-incr": 0.25,
-    "chin-bones-incr": 0.35, "eyebrows-trans-down": 0.25, "forehead-temple-decr": 0.2,
-    "nose-hump-incr": 0.2, "nose-scale-horiz-incr": 0.15, "mouth-scale-horiz-incr": 0.1,
+    **_BODY["targets"], **_FACE["targets"],
 }
 # Humerus length: the MPFB default is ~27 cm on the rig bone, well short of the 33-34 cm expected at
 # 1.83 m (ANSUR II shoulder-elbow length minus acromion/olecranon offsets ~32.7 cm; Drillis & Contini
 # 34.0 cm). Full weight of this target brings the upperarm bone to ~33.9 cm (checked in the report).
-UPPER_ARM_WEIGHT = 1.0
+UPPER_ARM_WEIGHT = _BODY["upper_arm_weight"]
 
-ASSETS = {
-    "eyes": ("eyes/low-poly/low-poly.mhclo", "Eyes"),
-    "eyebrows": ("eyebrows/eyebrow001/eyebrow001.mhclo", "Eyebrows"),
-    "eyelashes": ("eyelashes/eyelashes01/eyelashes01.mhclo", "Eyelashes"),
-    "hair": ("hair/short02/short02.mhclo", "Hair"),
-}
-SKIN = "skins/middleage_caucasian_male/middleage_caucasian_male.mhmat"
+ASSETS = _LOOK["mh_assets"]          # name -> (MakeHuman asset path, kind)
+SKIN = _LOOK["skin_material"]
 RIG = "game_engine"
 
-# Base look from the reference head studies: sun-tanned, weathered skin; dark-brown hair and brows.
-# Stubble, dirt, scars and wear are texture work in stage 05. Colours are sRGB picks, converted to linear.
-SKIN_TINT_SRGB = (0.58, 0.53, 0.48)   # weathered tan; review passes 2-3: darker, olive-brown, not peach
-HAIR_TINT_SRGB = (0.50, 0.38, 0.30)   # dark brown, not black
+# Base look: skin and hair tints (sRGB picks, converted to linear). Stubble, dirt, scars and wear
+# are texture work in stage 05.
+SKIN_TINT_SRGB = _LOOK["skin_tint_srgb"]
+HAIR_TINT_SRGB = _LOOK["hair_tint_srgb"]
 
 
 def srgb_to_linear(c):
@@ -126,14 +105,9 @@ def solve_height(props, services, basemesh, target: float) -> float:
     return value
 
 
-# Forearm and wrist are solved to ANSUR II-based girths (reference §1, "Arm girths").
-GIRTH_TARGETS = [
-    # (sided target suffix, measured girth key, target metres)
-    ("lowerarm-muscle-incr", "forearm_girth_max", 0.305),
-    ("lowerarm-scale-depth-incr", "forearm_girth_max", 0.305),
-    ("lowerarm-scale-horiz-incr", "forearm_girth_max", 0.305),
-    ("measure-wrist-circ-incr", "wrist_girth", 0.175),
-]
+# Forearm and wrist are solved to ANSUR II-based girths (reference §1, "Arm girths"), per body class:
+# (sided target suffix, measured girth key, target metres).
+GIRTH_TARGETS = [tuple(g) for g in _BODY["girth_targets"]]
 
 
 def _girths(basemesh, armature_or_none=None) -> dict:

@@ -1,0 +1,113 @@
+{
+  "title": "Rugged Operator",
+  "body_class": "male_operator",
+  "references": "Image Reference Library/Charachters/Rugged operator/",
+  "package": {
+    "version": "0.6.0",
+    "changelog": [
+      {
+        "version": "0.6.0",
+        "notes": "08d clips: vault_low re-keyed at walking speed (1.4 m/s, no slow-down) and vault_low_run (3.5 m/s), vault_medium (one-hand speed vault of the 1.0 m wall, carbine in hand), stairs_up and stairs_down on the standard 0.175/0.28 m stair (stairs), crouch_idle, crouch_walk, stand_to_crouch, crouch_to_stand, downed_recover (startPose supine, blendIn after the ragdoll) and downed_wave; draw_heavy and stow_heavy over the left shoulder (attach_hand_l); grenade_throw pin pull (grenade_pin); head-up ready and aim; stronger arm hits; jump and land arms."
+      },
+      {
+        "version": "0.5.2",
+        "notes": "bare-head hair (hidden by default) re-textured: dark brown instead of near-black, matte, opaque with a soft hairline."
+      },
+      {
+        "version": "0.5.1",
+        "notes": "hit_torso peak raised (flex -14, twist 11); no other change."
+      },
+      {
+        "version": "0.5.0",
+        "notes": "stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map."
+      },
+      {
+        "version": "0.4.0",
+        "notes": "vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md)."
+      },
+      {
+        "version": "0.3.0",
+        "notes": "turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, hit_torso, hit_arm_l, hit_arm_r (reference frame 0)."
+      },
+      {
+        "version": "0.2.0",
+        "notes": "standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and pairings with the generic weapon blockouts."
+      },
+      {
+        "version": "0.1.0",
+        "notes": "first export."
+      }
+    ]
+  },
+  "face": {
+    "race": {
+      "caucasian": 1.0,
+      "african": 0.0,
+      "asian": 0.0
+    },
+    "sided_targets": {
+      "cheek-bones-incr": 0.3
+    },
+    "targets": {
+      "head-square": 0.45,
+      "head-age-incr": 0.35,
+      "chin-width-incr": 0.3,
+      "chin-prominent-incr": 0.25,
+      "chin-bones-incr": 0.35,
+      "eyebrows-trans-down": 0.25,
+      "forehead-temple-decr": 0.2,
+      "nose-hump-incr": 0.2,
+      "nose-scale-horiz-incr": 0.15,
+      "mouth-scale-horiz-incr": 0.1
+    }
+  },
+  "look": {
+    "skin_material": "skins/middleage_caucasian_male/middleage_caucasian_male.mhmat",
+    "mh_assets": {
+      "eyes": ["eyes/low-poly/low-poly.mhclo", "Eyes"],
+      "eyebrows": ["eyebrows/eyebrow001/eyebrow001.mhclo", "Eyebrows"],
+      "eyelashes": ["eyelashes/eyelashes01/eyelashes01.mhclo", "Eyelashes"],
+      "hair": ["hair/short02/short02.mhclo", "Hair"]
+    },
+    "skin_tint_srgb": [0.58, 0.53, 0.48],
+    "hair_tint_srgb": [0.5, 0.38, 0.3],
+    "skin_target_srgb": [0.66, 0.48, 0.38],
+    "brow_srgb": [0.2, 0.13, 0.09],
+    "hairline": {
+      "ear_y": -0.072,
+      "heights": [
+        [0, 1.793],
+        [14, 1.795],
+        [30, 1.801],
+        [44, 1.797],
+        [56, 1.78],
+        [66, 1.748],
+        [74, 1.726],
+        [82, 1.736],
+        [92, 1.75],
+        [106, 1.75],
+        [120, 1.726],
+        [138, 1.69],
+        [158, 1.664],
+        [180, 1.656]
+      ]
+    }
+  },
+  "palette": {
+    "ground": [0.5, 0.43, 0.31],
+    "sand": [0.66, 0.6, 0.46],
+    "brown": [0.36, 0.28, 0.19],
+    "olive": [0.4, 0.39, 0.27],
+    "dark": [0.18, 0.13, 0.09],
+    "speck": [0.6, 0.55, 0.44],
+    "coyote": [0.42, 0.34, 0.24],
+    "dirt": [0.3, 0.25, 0.19],
+    "dust": [0.62, 0.56, 0.46],
+    "mud_wet": [0.12, 0.09, 0.06],
+    "mud_dry": [0.42, 0.35, 0.26],
+    "stubble": [0.16, 0.11, 0.08],
+    "grime": [0.33, 0.27, 0.21],
+    "hair": [0.15, 0.1, 0.07],
+    "stubble_cool": [0.15, 0.13, 0.12]
+  }
+}

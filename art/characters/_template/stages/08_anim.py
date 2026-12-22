@@ -1,4 +1,4 @@
-"""Stage 08 - idle, walk and run for the Rugged Operator, in place, at reference speeds.
+"""Stage 08 - idle, walk and run on the template skeleton, in place, at reference speeds.
 
     npm run char -- <character> --stage 08
 

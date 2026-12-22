@@ -1,4 +1,4 @@
-"""Stage 07 - skin weights for the Rugged Operator.
+"""Stage 07 - skin weights for a humanoid character.
 
     npm run char -- <character> --stage 07
 

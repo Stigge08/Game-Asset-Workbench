@@ -1,6 +1,6 @@
 # humanoid_base (character template)
 
-Version **1.0.0**. The shared mold for every human character: the Blender build stages, skeleton,
+Version **1.1.0**. The shared mold for every human character: the Blender build stages, skeleton,
 skinning rules, clips, export and checks. A character folder in `art/characters/<name>/` holds only
 what makes that character different. Design and roadmap: [docs/humanoid-template.md](../../../docs/humanoid-template.md).
 
@@ -61,6 +61,30 @@ Stage flags (environment variables, passed through by the runner): `NO_RENDER=1`
 renders (08–08d); `ONLY=a,b` builds only some clips and merges the report without saving (08b–08d);
 `DIAG`, `DIAG08D=<clip>` print per-frame diagnostics. Stage 10 takes `-- norender`.
 
+## Character spec and body classes
+
+Each character folder has a `character.json`; the stages stop with a list of missing fields if one
+is absent. Everything else in the stages is the template and applies to every character.
+
+| Field | Used by | Meaning |
+|---|---|---|
+| `title` | docs | display name |
+| `body_class` | all | a file in `body_classes/` |
+| `references` | review | reference sheet folder in `Image Reference Library/` |
+| `package.version`, `package.changelog` | 09 | package version; changelog entries (`version`, `notes`) become the manifest `notes` |
+| `face.race` | 01 | MakeHuman race mix |
+| `face.sided_targets`, `face.targets` | 01 | face detail targets (name → weight); sided ones apply to both sides |
+| `look.skin_material`, `look.mh_assets` | 01 | MakeHuman skin material; eyes, brows, lashes and hair assets |
+| `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
+| `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
+| `look.hairline` | 03, 05 | hair shell edge: `heights` (azimuth°, z m) from front to nape around the ear at `ear_y` |
+| `palette` | 05 | camouflage, wear, mud, stubble and hair colours (sRGB) |
+
+A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, mass, MakeHuman macros
+(without race), body targets, upper-arm length and arm girths. Every character of a class shares
+its skeleton and clips, so these values are not per character. Classes: `male_operator`
+(1.83 m, 86 kg; the Rugged Operator).
+
 ## Changing the template
 
 1. Change the stage scripts here, bump the version above and add a changelog line. A change to a
@@ -70,5 +94,7 @@ renders (08–08d); `ONLY=a,b` builds only some clips and merges the report with
 
 ## Changelog
 
+- **1.1.0** (2026-12-22): per-character values move to `<character>/character.json` and the shared
+  body shape to `body_classes/male_operator.json`; the stages read them. Same output as 1.0.0.
 - **1.0.0** (2026-12-22): extracted from the Rugged Operator v1 stage scripts (package 0.6.0) with
   no behaviour change; stages take the character from `CHARACTER` (`npm run char`).

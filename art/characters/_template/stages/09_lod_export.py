@@ -1,4 +1,4 @@
-"""Stage 09 - runtime package for the Rugged Operator: LOD0, LOD1, clips and manifest.
+"""Stage 09 - runtime package for a humanoid character: LOD0, LOD1, clips and manifest.
 
     npm run char -- <character> --stage 09
 
@@ -42,7 +42,7 @@ import common as C  # noqa: E402
 
 PASS = "09a"
 NAME = C.NAME
-VERSION = "0.6.0"   # 0.6.0: 08d traversal, stairs, crouch, downed recovery; launcher draw over the left shoulder; 0.5.2: bare-head hair texture (dark brown, matte, opaque, soft hairline); 0.5.1: stronger hit_torso (release gate); 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
+VERSION = C.CHARACTER["package"]["version"]   # character.json; changelog there too
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -278,7 +278,7 @@ RAG_BODIES = [
     (f"calf_{s}", [f"calf_{s}"], "capsule", 0.0465, f"thigh_{s}"),
     (f"foot_{s}", [f"foot_{s}"], "box", 0.0145, f"calf_{s}"))]
 HINGES = ("lowerarm_", "calf_")
-BODY_MASS = 86.0
+BODY_MASS = float(C.SPEC["mass_kg"])
 
 
 def ragdoll(rig):
@@ -511,17 +511,7 @@ def manifest(rig, report):
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.6.0: 08d clips: vault_low re-keyed at walking speed (1.4 m/s, no slow-down) and vault_low_run (3.5 m/s), "
-                 "vault_medium (one-hand speed vault of the 1.0 m wall, carbine in hand), stairs_up and stairs_down on the "
-                 "standard 0.175/0.28 m stair (stairs), crouch_idle, crouch_walk, stand_to_crouch, crouch_to_stand, "
-                 "downed_recover (startPose supine, blendIn after the ragdoll) and downed_wave; draw_heavy and stow_heavy "
-                 "over the left shoulder (attach_hand_l); grenade_throw pin pull (grenade_pin); head-up ready and aim; "
-                 "stronger arm hits; jump and land arms. 0.5.2: bare-head hair (hidden by default) re-textured: dark brown instead of near-black, matte, opaque with a soft hairline. 0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
-                 "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, "
-                 "fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, "
-                 "hit_torso, hit_arm_l, hit_arm_r (reference frame 0). "
-                 "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and "
-                 "pairings with the generic weapon blockouts. 0.1.0: first export.",
+        "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.CHARACTER["package"]["changelog"]),
     }
     (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
     report["bone_count"] = len(bones)

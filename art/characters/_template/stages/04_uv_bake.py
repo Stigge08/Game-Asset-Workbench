@@ -1,4 +1,4 @@
-"""Stage 04 - UV layout and bakes for the Rugged Operator.
+"""Stage 04 - UV layout and bakes for a humanoid character.
 
     npm run char -- <character> --stage 04
 
