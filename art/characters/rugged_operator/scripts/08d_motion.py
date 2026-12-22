@@ -237,7 +237,11 @@ def pose08d(rig, b, feet, lifts=None, hands=None, contact=None, ground=0.0, guar
     """M.pose plus the reach floor, robust poles and the ankle guard, all in the world frame after
     the whole-body turn (guard=False: lying poses, downed)."""
     M.pose(rig, b, feet, lifts, hands)
+    if b.get("lumbar"):                    # extra flexion in the lower back only (spine_01): crouch with a flat upper back
+        R.rotate(rig, "spine_01", X, b["lumbar"])
+        bpy.context.view_layer.update()
     open_hand(rig, "l", b.get("open_l", 0.0), b["curl"])
+    open_hand(rig, "r", b.get("open_r", 0.0), b["curl"])
     if guard:
         reach_floor(rig)
         place_poles(rig)
@@ -711,14 +715,16 @@ def helmet_top():
     return hi
 
 
-# Staggered crouch: left foot flat and forward, right heel up on the ball (searched against the
-# hip, knee and ankle limits: none reached at the solved depth).
-CROUCH_FEET = {"l": std(dx=0.05, dy=-0.25, yaw=12.0), "r": std(dx=0.04, dy=0.15, yaw=16.0, pitch=-40.0)}
+# Wide staggered crouch (review 08d pass 2 #1): feet wide and turned out so the knees open and the
+# pelvis drops without passing the geared hip flexion; left foot flat and forward, right heel up on
+# the ball. The trunk bends at the hips and the lower back (lumbar) with a flat upper back, and the
+# head is carried forward and level. Searched against the hip, knee and ankle limits: none reached.
+CROUCH_FEET = {"l": std(dx=0.14, dy=-0.22, yaw=30.0), "r": std(dx=0.14, dy=0.14, yaw=14.0, pitch=-42.0)}
 
 
 def crouch_body(pz, **kw):
-    b = dict(BASE, breath=0.0, pelvis=(0.0, 0.12, pz, 6.0, 0.0), hinge=34.0, flex=18.0, twist=-4.0, neck=-16.0, head_x=-18.0,
-             arm_l=(22.0, 38.0, 58.0, 30.0), arm_r=(20.0, 32.0, 62.0, 30.0), curl=1.3)
+    b = dict(BASE, breath=0.0, pelvis=(0.0, 0.12, pz, 6.0, 0.0), hinge=16.0, lumbar=16.0, flex=6.0, twist=-4.0,
+             neck=4.0, head_x=-40.0, arm_l=(16.0, 52.0, 62.0, 0.0), arm_r=(14.0, 48.0, 66.0, 0.0), curl=1.1)
     b.update(kw)
     return b
 
@@ -746,7 +752,7 @@ def crouch_clips(rig, pz):
                  head_z=8.0 * math.sin(w + 0.6), head_y=2.0 * math.sin(2 * w))
         return b, CROUCH_FEET, None
     idle = FClip("crouch_idle", 90, idle_fn, loop=True, meta={"note": f"crouched: top of the helmet about {CROUCH_TOP} m"})
-    stand = dict(BASE, breath=0.0)
+    stand = dict(BASE, breath=0.0, lumbar=0.0)
     half = dict(mix(stand, cb, 0.5), pelvis=(0.0, 0.06, pz * 0.45, 3.0, 0.0))
     # down: the left foot steps forward as the body drops, then the right steps back onto its ball;
     # up: the right foot steps in under the body as it rises, then the left steps back
@@ -762,26 +768,27 @@ def crouch_clips(rig, pz):
     return [idle, down, up, crouch_walk(rig, pz)]
 
 
-# Searched against the joint limits (no hip, knee or ankle limit reached in any frame); the
-# deeper trunk lets the pelvis stay higher for the same helmet height.
-CROUCH_WALK = dict(stride=0.95, mid=0.30, hinge=34.0, flex=32.0, dz=None, lift=0.05)
+# The crouch trunk (bend at the hips and lower back, flat upper back) on a wide, turned-out walk
+# gait; checked against the joint limits in every frame.
+CROUCH_WALK = dict(stride=0.95, mid=0.25, hinge=12.0, flex=6.0, dz=None, lift=0.05, foot_x=0.13, toe_out=14.0, lumbar=20.0)
 
 
-def crouch_walk(rig, pz, stride=None, mid=None, hinge=None, flex=None, dz=None, lift=None):
+def crouch_walk(rig, pz, stride=None, mid=None, hinge=None, flex=None, dz=None, lift=None, foot_x=None, toe_out=None, lumbar=None):
     """The walk gait with a long stance, low lift and the crouched trunk; the ankle guard lifts the
     heel over the ball when the crouched shank leans past the ankle's range."""
     o = dict(CROUCH_WALK)
-    o.update({k: v for k, v in dict(stride=stride, mid=mid, hinge=hinge, flex=flex, dz=dz, lift=lift).items() if v is not None})
-    cb = crouch_body(pz, **{k: o[k] for k in ("hinge", "flex") if o[k] is not None})
+    o.update({k: v for k, v in dict(stride=stride, mid=mid, hinge=hinge, flex=flex, dz=dz, lift=lift, foot_x=foot_x,
+                                     toe_out=toe_out, lumbar=lumbar).items() if v is not None})
+    cb = crouch_body(pz, **{k: o[k] for k in ("hinge", "flex", "lumbar") if o[k] is not None})
     g = dict(A.GAITS["walk"], frames=34, stride=o["stride"], stance=0.62, ff=0.06, ho=0.34, pitch_hs=6.0, pitch_to=30.0,
-             lift=o["lift"], lift_peak=0.40, foot_x=0.12, toe_out=10.0, mid=o["mid"])
+             lift=o["lift"], lift_peak=0.40, foot_x=o["foot_x"], toe_out=o["toe_out"], mid=o["mid"])
     N = g["frames"]
     v = g["stride"] / (N / FPS)
     if o["dz"] is None:                        # pelvis offset that keeps the helmet top at CROUCH_TOP + 2 cm
         lo, hi = -0.3, 0.3
         for _ in range(10):
             o["dz"] = (lo + hi) / 2
-            clip = crouch_walk(rig, pz, **{k: o[k] for k in ("stride", "mid", "hinge", "flex", "dz", "lift")})
+            clip = crouch_walk(rig, pz, **{k: o[k] for k in ("stride", "mid", "hinge", "flex", "dz", "lift", "foot_x", "toe_out", "lumbar")})
             top = 0.0
             for f in (0, 8, 17, 25):
                 clip.pose(rig, f)
@@ -799,7 +806,7 @@ def crouch_walk(rig, pz, stride=None, mid=None, hinge=None, flex=None, dz=None, 
             feet[s] = ("matrix", (Mx, ball))
         c = math.cos(2 * math.pi * ph)
         b = dict(cb, pelvis=(0.0, 0.10, pz + o["dz"] + 0.010 * math.cos(4 * math.pi * ph), -3.0 * c, 0.0), twist=3.0 * c,
-                 head_z=0.0, arm_l=(22.0, 38.0 - 8.0 * c, 58.0, 30.0), arm_r=(20.0, 32.0 + 8.0 * c, 62.0, 30.0))
+                 head_z=0.0, arm_l=(26.0, 34.0 - 10.0 * c, 40.0, -45.0), arm_r=(24.0, 30.0 + 10.0 * c, 44.0, -45.0))
         return b, feet, None, cont
     return FClip("crouch_walk", N, walk_fn, loop=True, meta={"referenceSpeed": round(v, 3), "note": "crouched walk, in place"},
                  markers=[("foot_l_down", 0.0), ("foot_r_down", round(N / FPS / 2, 4))])
@@ -841,16 +848,20 @@ def downed_clips(rig, objs, props):
     # right knee up, sole flat on the floor (sole facing +y in the upright frame)
     knee_r = ("ankle", (Fr.ankle.x - 0.10, 0.06, 0.48, -85.0, 0.0))
     lie = dict(BASE, breath=0.0, pelvis=(0.0, 0.0, 0.0, 0.0, 0.0), hinge=-6.0, flex=-4.0, neck=-6.0, head_x=-6.0, head_z=22.0,
-               arm_l=(4.0, -18.0, 18.0, -40.0), arm_r=(6.0, -16.0, 22.0, -40.0), curl=0.5, G=(-90.0, 0.0, 0.0, 0.0, 0.0, 0.0))
+               arm_l=(4.0, -18.0, 18.0, -40.0), arm_r=(6.0, -16.0, 22.0, -40.0), curl=0.5, open_r=0.0,
+               G=(-90.0, 0.0, 0.0, 0.0, 0.0, 0.0))
     look = dict(lie, head_z=0.0, head_x=10.0, neck=4.0, curl=0.8, arm_l=(14.0, -30.0, 50.0, -20.0))
     # on the left elbow: trunk raised about 35 deg and rolled a little to the left, the left upper
     # arm down to the floor under the shoulder, forearm forward along the floor
     prop = dict(look, hinge=12.0, flex=14.0, twist=10.0, lean=4.0, head_x=4.0, neck=8.0, head_z=-8.0,
-                arm_l=(20.0, -45.0, 80.0, 0.0), arm_r=(30.0, 30.0, 60.0, 30.0), curl=1.0, G=(-90.0, -6.0, 0.0, 0.0, 0.0, 0.0))
-    up = dict(prop, hinge=16.0, flex=18.0, twist=12.0, head_x=0.0, neck=10.0, arm_l=(22.0, -50.0, 85.0, 0.0),
+                arm_l=(20.0, -45.0, 80.0, 0.0), arm_r=(50.0, -20.0, 110.0, 40.0), curl=1.0, open_r=0.7,
+                G=(-90.0, -6.0, 0.0, 0.0, 0.0, 0.0))           # right hand open on the lower carrier (review 08d pass 2 #5)
+    up = dict(prop, hinge=16.0, flex=18.0, twist=12.0, head_x=0.0, neck=10.0, arm_l=(22.0, -50.0, 85.0, -40.0),
               G=(-90.0, -8.0, 0.0, 0.0, 0.0, 0.0))
-    WAVE_ARM = (10.0, 95.0, 70.0, 20.0)                       # right forearm up, palm toward the feet
-    settle_k = dict(up, flex=16.5, neck=9.0, arm_r=WAVE_ARM, head_z=-20.0, curl=0.3)
+    # wave (review 08d pass 2 #2): the open hand about 0.4 m above the head and 0.15-0.2 m out to the
+    # right, elbow nearly straight (searched in the propped pose); left hand palm down, half-fist
+    WAVE_ARM = (-14.0, 100.0, 25.0, 0.0)
+    settle_k = dict(up, flex=16.5, neck=9.0, arm_r=WAVE_ARM, head_z=-20.0, curl=0.9, open_r=1.0)
     keys = [Key(0.00, lie, lie_feet), Key(0.35, look, {"l": lie_feet["l"], "r": knee_r}),
             Key(0.70, prop, {"l": lie_feet["l"], "r": knee_r}), Key(1.15, up, {"l": lie_feet["l"], "r": knee_r}),
             Key(1.60, settle_k, {"l": lie_feet["l"], "r": knee_r})]
@@ -869,7 +880,7 @@ def downed_clips(rig, objs, props):
     for i in range(7):
         w = 0.0 if i in (0, 6) else (1.0 if i % 2 else -1.0)
         a0, a1, a2, a3 = WAVE_ARM
-        wk.append(Key(i * 0.4, dict(end, arm_r=(a0 + 14.0 * w, a1, a2 + 6.0 * w, a3 + 25.0 * w),
+        wk.append(Key(i * 0.4, dict(end, arm_r=(a0 + 12.0 * w, a1, a2 + 12.0 * w, a3 + 15.0 * w),
                                     flex=end["flex"] + 0.8 * abs(w)), keys[-1].feet))
     for k in wk:
         floors.setdefault("downed_wave_settle", []).append(settle(rig, k, objs, props))
