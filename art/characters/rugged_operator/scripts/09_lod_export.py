@@ -42,7 +42,7 @@ import common as C  # noqa: E402
 
 PASS = "09a"
 NAME = "rugged_operator"
-VERSION = "0.5.0"   # 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
+VERSION = "0.5.1"   # 0.5.1: stronger hit_torso (release gate); 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -505,7 +505,7 @@ def manifest(rig, report):
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
+        "notes": "0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
                  "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, "
                  "fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, "
                  "hit_torso, hit_arm_l, hit_arm_r (reference frame 0). "

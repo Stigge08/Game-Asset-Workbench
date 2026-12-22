@@ -2,6 +2,10 @@
 node_modules/
 dist/
 workbench/dist/
+integration/dist/
+
+# Published release packages (upload these; rebuild with npm run publish:packages)
+release/
 *.tsbuildinfo
 
 # Large authoring sources: rebuild from art/**/scripts (see README)

@@ -12,7 +12,10 @@
     "validate": "tsx scripts/validate.ts",
     "optimize": "tsx scripts/optimize.ts",
     "blender": "tsx scripts/blender.ts",
-    "test": "tsx scripts/validate.test.ts"
+    "test": "tsx scripts/validate.test.ts",
+    "publish:packages": "tsx scripts/publish.ts",
+    "integration": "vite --config integration/vite.config.ts",
+    "integration:build": "tsc --noEmit -p integration && vite build --config integration/vite.config.ts"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

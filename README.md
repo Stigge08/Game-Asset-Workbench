@@ -6,6 +6,8 @@ Blender → browser asset pipeline for realistic characters, weapons and vehicle
 - **Rules for agents and contributors:** [AGENTS.md](AGENTS.md)
 - **Export conventions and budgets:** [docs/asset-contract.md](docs/asset-contract.md)
 - **Anatomy, motion and cloth research:** [docs/character-realism-reference.md](docs/character-realism-reference.md)
+- **Using a package in a game:** [docs/integration-guide.md](docs/integration-guide.md)
+- **What was checked before each release:** [docs/release-checks.md](docs/release-checks.md)
 
 ## Requirements
 
@@ -26,6 +28,9 @@ Blender → browser asset pipeline for realistic characters, weapons and vehicle
 | `npm test` | Validator self-test. It runs on fixture packages, including deliberately broken ones. |
 | `npm run blender -- <script.py>` | Run a Blender build stage headless. |
 | `npm run optimize -- <in.glb> <out.glb> [--tex 2048]` | Turn a raw Blender export into a runtime GLB: meshopt, KTX2, quantize. |
+| `npm run publish:packages [-- <id>]` | Validate strictly, then copy each package to `release/packages/<id>/<version>/` with the contract, the integration guide and checksums. A published version is never overwritten. |
+| `npm run integration` | Start the independent integration scene at http://localhost:5180. It loads only `release/`, at the versions in `integration/packages.json`, and runs the handoff checks. |
+| `npm run integration:build` | Type-check and build the integration scene into `integration/dist/` (with the release inside). |
 
 ## Storage policy
 
@@ -48,15 +53,17 @@ art/
   characters/<name>/source/    stage .blend files (gitignored)
   characters/<name>/renders/   review renders + measurement reports (gitignored)
   weapons/  vehicles/
-docs/        asset contract, realism reference
-scripts/     validate.ts, optimize.ts, blender.ts, validate.test.ts
+docs/        asset contract, realism reference, integration guide, release checks, traversal testbed
+scripts/     validate.ts, optimize.ts, publish.ts, blender.ts, validate.test.ts, shot.mjs (headless screenshots)
 workbench/   Vite + TypeScript + Three.js viewer
+integration/ independent scene that loads the published release like a game (no workbench code)
+release/     published packages (gitignored; upload this folder)
 ```
 
 ## Releasing a package
 
-1. Re-run the export stage.
-2. Bump the version in `manifest.json` (asset-contract §2).
-3. Run `npm run validate -- --strict` and `npm test`.
-4. Check the package in the workbench.
-5. Load the package in a clean scene outside the workbench and record the checks run in the release notes.
+1. Bump `VERSION` in the export stage (asset-contract §2) and re-run it.
+2. Run `npm test` and check the package in the workbench.
+3. Run `npm run publish:packages`. It validates in strict mode and refuses to overwrite a published version.
+4. Point `integration/packages.json` at the new version and run `npm run integration` (or headless: `node --experimental-websocket scripts/shot.mjs "http://localhost:4180/" out --wait "document.body.dataset.done === '1'" --print "document.getElementById('report').textContent"` against `npx vite preview --config integration/vite.config.ts`).
+5. Record the checks that ran, the performance table and what is still manual in [docs/release-checks.md](docs/release-checks.md).

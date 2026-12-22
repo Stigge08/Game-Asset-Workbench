@@ -1,12 +1,13 @@
 /**
  * Headless browser screenshots over the Chrome DevTools Protocol; no npm dependencies.
  *
- *   node --experimental-websocket scripts/shot.mjs <url> <out-prefix> [--wait "<js expr>"] [--click "#id,#id2"] [--size 1600x1000]
+ *   node --experimental-websocket scripts/shot.mjs <url> <out-prefix> [--wait "<js expr>"] [--click "#id,#id2"] [--size 1600x1000] [--print "<js expr>"]
  *
  * Opens <url> in headless Chrome, waits until the --wait expression is truthy (default: the
  * workbench package info mentions "LOD"), lets three frames settle, then saves
  * <out-prefix>.png. With --click, it clicks each selector in turn and saves
- * <out-prefix>_<n>.png after each one. Console errors are printed. Set CHROME to the browser
+ * <out-prefix>_<n>.png after each one. --print writes the value of an expression to stdout.
+ * Console errors are printed. Set CHROME to the browser
  * binary if it is not the default macOS path.
  */
 import { spawn } from 'node:child_process';
@@ -20,6 +21,7 @@ const [url, out] = args;
 if (!url || !out) { console.error('usage: shot.mjs <url> <out-prefix> [--wait expr] [--click sel,sel] [--size WxH]'); process.exit(2); }
 const waitExpr = opt('--wait', "(document.getElementById('pkg-info')?.textContent || '').includes('LOD')");
 const clicks = (opt('--click', '') || '').split(',').filter(Boolean);
+const printExpr = opt('--print', '');
 const [w, h] = opt('--size', '1600x1000').split('x').map(Number);
 const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = 9300 + Math.floor(Math.random() * 500);
@@ -78,6 +80,7 @@ try {
   };
   await sleep(1500);
   await shoot(`${out}.png`);
+  if (printExpr) console.log(await evalJs(printExpr));
   for (let i = 0; i < clicks.length; i++) {
     await evalJs(`document.querySelector(${JSON.stringify(clicks[i])})?.click()`);
     await sleep(600);

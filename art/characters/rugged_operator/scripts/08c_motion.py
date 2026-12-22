@@ -511,7 +511,7 @@ def define_clips(rig, objs):
     clips.append(downed)
     hl, hr = HANG["l"], HANG["r"]
     clips += [hit_clip("hit_head", {"head_x": -16.0, "neck": -6.0, "head_z": 10.0, "head_y": 6.0}),
-              hit_clip("hit_torso", {"flex": -10.0, "twist": 8.0, "lean": 4.0, "head_x": 6.0, "clav_l": 4.0, "clav_r": 4.0}),
+              hit_clip("hit_torso", {"flex": -14.0, "twist": 11.0, "lean": 5.0, "head_x": 8.0, "clav_l": 5.0, "clav_r": 5.0}),
               hit_clip("hit_arm_l", {"arm_l": (hl[0] - 12.0, hl[1] - 35.0, hl[2] + 30.0, hl[3]), "clav_l": -8.0, "twist": 6.0}),
               hit_clip("hit_arm_r", {"arm_r": (hr[0] - 12.0, hr[1] - 35.0, hr[2] + 30.0, hr[3]), "clav_r": -8.0, "twist": -6.0})]
     return clips, floors
