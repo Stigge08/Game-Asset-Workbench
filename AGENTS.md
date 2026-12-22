@@ -51,6 +51,23 @@ game owns gameplay rules, network replication and physics simulation.
 - Keep only the latest render of each view per asset, plus report files.
   Delete superseded images once a pass is approved.
 
+## First and third person
+
+- Design every character, weapon, grenade, tool and clip for both views:
+  third person, as every other player sees it, and first person, for the
+  local player.
+- Weapons, grenades and tools use one model in both views, with the same
+  sockets and markers. Give each a close-up detail level for first person,
+  with texture and modelled detail where the player looks: sights, grip,
+  top of the receiver and the hands' contact points.
+- First person uses arms-only meshes that the template cuts from each
+  character's own outfit, on the shared skeleton, and its own clip set
+  posed for the camera, built in the same pipeline. Define the camera
+  socket and first-person conventions in the asset contract before
+  authoring them.
+- Once the first-person view exists in the workbench, check new work in
+  both views.
+
 ## Asset pairings
 
 - Define attachment frames and animation marker conventions in the asset

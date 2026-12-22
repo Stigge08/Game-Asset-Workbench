@@ -2,6 +2,46 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
+## character.rugged_operator 0.6.0 (2026-12-22)
+
+| Package | Version | Notes |
+|---|---|---|
+| `character.rugged_operator` | 0.6.0 | contract 0.8; 37 clips (08d traversal, crouch, downed recovery); LOD0 34.0k tris, LOD1 11.9k tris; 6,232 KB of 6,656 KB |
+| `weapon.rifle_generic` | 0.1.4 | blockout; paired `^0.1.4` |
+| `weapon.pistol_generic` | 0.1.1 | blockout |
+| `weapon.launcher_generic` | 0.1.3 | blockout |
+| `weapon.grenade_generic` | 0.1.2 | blockout |
+
+Published with `npm run publish:packages`. The weapons are unchanged from 0.5.1.
+
+### Automated checks run
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` (run by the publisher) | 5 packages, 0 errors, 0 warnings |
+| `npm test`, `npm run build`, `npm run integration:build` | passed |
+| Traversal testbed, headless Chrome (results in [traversal-testbed.md](traversal-testbed.md)) | all scenarios ran; vaults, stairs, crouch and downed as recorded there |
+| Full rebuild from the humanoid template 1.0.0 (`npm run char -- rugged_operator`) | reports, manifest and clip file identical to 0.6.0; renders pixel-identical; AO bake noise ≤ 4/255 in a few cloth and gear pixels, so the released LOD0 was kept |
+
+### Independent browser scene (`integration/`, loads `release/` only)
+
+`integration/packages.json` changed from `@0.5.1` to `@0.6.0`; nothing else. Headless Chrome 159 (ANGLE Metal, Apple M1, 8 GB), 1600 × 1000, pixel ratio 1. All seven checks passed.
+
+| Check | Result |
+|---|---|
+| Load every file and clip listed in the manifest | 37 clips, none missing; download 6,240 KB; parse 194 ms (local) |
+| Pairing range: rifle 0.1.4 against `^0.1.4` | in range |
+| Height and facing | 1.857 m (with helmet), floor at 0, toes 0.131 m ahead of the ankle on +Z |
+| Rifle on `socket_hand_r` with no offset; `aim_medium` | support-hand gap 0.000 m; muzzle 0.546 m forward, 1.490 m high |
+| Reload marker lookup | `mag_out` fired at 0.517 s, `mag_in` at 2.067 s (markers 0.50 and 2.05); magazine seat error 4 mm |
+| Hit region → additive clip | `hit_arm_l` over walk 32.6° peak; `hit_torso` over run 7.8°; `hit_head` over walk 18.7°; all 0.0° after 0.6 s |
+| LOD switch by `screenHeightMin` 0.25 | LOD1 from 9.0 m at a 45° FOV; animation carries over |
+| Performance, 24 pairs | LOD0 CPU 3.31 ms, GPU 7.89 ms; LOD1 CPU 3.24 ms, GPU 6.40 ms; 793 draw calls (same as 0.5.1) |
+
+### Still manual or outstanding
+
+As for 0.5.1, plus the accepted 08d items in [08d_motion_pass2.md](../art/characters/rugged_operator/reviews/08d_motion_pass2.md): `draw_heavy` left grip, grenade shoulder, `stow_heavy` helmet contact, `vault_medium` hip 2.1°, `crouch_walk` floor −10 mm. The launcher pose and back position are to be reworked with the final launcher model.
+
 ## character.rugged_operator 0.5.1 (2026-12-22)
 
 | Package | Version | Notes |
