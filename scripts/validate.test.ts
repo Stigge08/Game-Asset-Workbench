@@ -50,7 +50,7 @@ async function main() {
       sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'],
       clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }] }],
       hitRegions: { head: ['head'] },
-      pairings: [{ with: 'weapon.rifle', clips: ['walk'] }],
+      pairings: [{ with: 'weapon.rifle', versions: '^0.1.0', clips: ['walk'] }],
       provenance: { sources: ['test'] },
     });
     const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'];
@@ -76,7 +76,7 @@ async function main() {
       sockets: ['socket_hand_r', 'socket_typo'],
       clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] }],
       hitRegions: { torso: ['spine_99'] },
-      pairings: [{ with: 'weapon.nope', clips: ['reload'] }],
+      pairings: [{ with: 'weapon.nope', clips: ['reload'] }, { with: 'weapon.rifle', versions: '^0.2.0' }],
     });
     await glb(join(bad, 'bad_lod0.glb'), ['root', 'socket_hand_r']);
     await glb(join(bad, 'bad_anims.glb'), ['root'], { name: 'idle', duration: 2 });
@@ -95,6 +95,7 @@ async function main() {
       ['marker past end', /time 9\.000s is past clip end 2\.000s/],
       ['missing hit bone', /missing bone 'spine_99'/],
       ['unknown pairing', /pairs with unknown asset 'weapon\.nope'/],
+      ['pairing version range', /'weapon\.rifle' is 0\.1\.0, outside the tested range '\^0\.2\.0'/],
       ['actionable fix line', /→ /],
     ];
     for (const [label, re] of expect) {

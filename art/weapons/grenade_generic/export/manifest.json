@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "weapon.grenade_generic",
   "type": "weapon",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "slot": "grenade",
   "files": {
     "model": "grenade_generic.glb"
@@ -12,19 +12,19 @@
   ],
   "envelope": {
     "fwd_m": [
-      -0.036,
-      0.057
+      -0.032,
+      0.037
     ],
     "up_m": [
-      -0.037,
-      0.032
+      -0.036,
+      0.057
     ],
     "left_m": [
       -0.032,
       0.032
     ],
-    "length_m": 0.093,
-    "height_m": 0.069,
+    "length_m": 0.069,
+    "height_m": 0.093,
     "width_m": 0.064
   },
   "nodeFrames": {
@@ -35,21 +35,31 @@
         0.0
       ],
       "forward": [
-        -1.0,
+        1.0,
         -0.0,
         -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
       ]
     },
     "fuze": {
       "origin_fwd_up_left_m": [
-        0.052,
         0.0,
+        0.052,
         0.0
       ],
       "forward": [
-        -1.0,
-        -0.0,
+        0.0,
+        1.0,
         -0.0
+      ],
+      "up": [
+        -1.0,
+        0.0,
+        0.0
       ]
     }
   },

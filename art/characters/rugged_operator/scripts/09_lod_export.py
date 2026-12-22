@@ -42,7 +42,7 @@ import common as C  # noqa: E402
 
 PASS = "09a"
 NAME = "rugged_operator"
-VERSION = "0.1.0"
+VERSION = "0.2.0"   # 0.2.0: standard-loadout weapon clips and pairings (stage 08b)
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -322,7 +322,7 @@ def optimize_all(report):
         ratio, err = ratio * 0.8, err * 1.4
     node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--normal-rdo", 2,
              "--simplify", ratio, "--simplify-error", err)
-    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb")
+    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb", "--anim-quantize")
     report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
     report["lod1_simplify"] = {"ratio": round(ratio, 3), "error": round(err, 4)}
     report["files_kb"] = {p.name: round(p.stat().st_size / 1024) for p in sorted(exp.glob("*.glb"))}
@@ -343,6 +343,13 @@ def manifest(rig, report):
         if "reference_speed" in anim[name]:
             c["referenceSpeed"] = anim[name]["reference_speed"]
             c["markers"] = anim[name]["markers"]
+        clips.append(c)
+    wpath = C.RENDERS / "08b_weapon_anim_report.json"
+    weapon = json.loads(wpath.read_text()) if wpath.exists() else {"clips": {}, "pairings": []}
+    for name, w in weapon["clips"].items():
+        c = {"name": name, "loop": w["loop"]}
+        if w["markers"]:
+            c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     m = {
         "manifestVersion": 1,
@@ -366,14 +373,16 @@ def manifest(rig, report):
             **{f"arm_{s}": [b for p in arm for b in side(s, p)] for s in ("l", "r")},
             **{f"leg_{s}": [b for p in leg for b in side(s, p)] for s in ("l", "r")},
         },
-        "pairings": [],
+        "pairings": weapon["pairings"],
         "provenance": {
             "sources": ["MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, "
                         "hair, skin texture", "Everything else authored in this repo by script"],
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.1.0: first export. Textures are placeholders until stage 05.",
+        "notes": "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and "
+                 "pairings with the generic weapon blockouts. 0.1.0: first export. Textures are placeholders "
+                 "until stage 05.",
     }
     (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
     report["bone_count"] = len(bones)
@@ -443,7 +452,8 @@ def review_renders(report):
 
 # ------------------------------------------------------------------ main
 def main():
-    C.load_stage("08_anim")
+    # The last animation stage: 08b adds the weapon clips to 08's locomotion.
+    C.load_stage("08b_weapon_anim" if (C.SOURCE / "08b_weapon_anim.blend").exists() else "08_anim")
     report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}
     rig = bpy.data.objects["rig"]
     objs = shipped()

@@ -53,7 +53,7 @@ def main():
     w.render("pistol_generic_blockout")
     w.save()
     w.export_glb(tex=1024)
-    w.manifest("weapon.pistol_generic", "0.1.0", "light", {
+    w.manifest("weapon.pistol_generic", "0.1.1", "light", {
         "envelope": b,
         "referenceDimensions": {"gripAngleDeg": GRIP_ANGLE, "boreAboveGripM": BORE, "slideTravelM": 0.07,
                                 "magazineTravel": "out along the grip axis (-up of the magazine node)"},

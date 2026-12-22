@@ -17,7 +17,8 @@ sys.path.insert(0, str(ASSET.parent / "_shared"))
 import weapon_lib as WL  # noqa: E402
 
 GRIP_ANGLE = 18.0
-AXIS = 0.098            # tube axis above the grip centre
+AXIS = 0.150            # tube axis above the grip centre (0.1.3: was 0.098, the firing hand sat at
+                        # shoulder-top height in the aim pose and the wrist ran out of range)
 R = 0.042
 
 
@@ -31,24 +32,30 @@ def main():
     for i, f in enumerate((-0.35, 0.05, 0.25)):
         w.tube(f"band_{i}", (f, AXIS), (f + 0.025, AXIS), R + 0.004, R - 0.001, "metal", segs=24)
     w.box("grip_housing", (0.015, 0.058), (0.090, 0.030, 0.030), "metal", bevel=0.003)
+    w.box("grip_stem", (0.015, (0.070 + AXIS - R) / 2 + 0.003), (0.050, AXIS - R - 0.064, 0.026), "metal", bevel=0.003)
     w.box("pistol_grip", (0.0, 0.0), (0.034, 0.100, 0.030), "metal", bevel=0.004, tilt_deg=GRIP_ANGLE)
     w.box("trigger", (0.040, 0.028), (0.008, 0.022, 0.008), "metal", bevel=0.0)
     w.box("front_grip", (0.220, 0.020), (0.032, 0.080, 0.030), "metal", bevel=0.004, tilt_deg=8.0)
-    w.box("front_grip_mount", (0.220, 0.058), (0.050, 0.020, 0.030), "metal", bevel=0.002)
-    w.box("sight", (0.030, AXIS + 0.030, 0.050), (0.060, 0.050, 0.014), "metal", bevel=0.002)
-    w.box("shoulder_pad", (-0.120, AXIS - R - 0.008), (0.120, 0.016, 0.040), "metal", bevel=0.003)
+    w.box("front_grip_mount", (0.220, (0.055 + AXIS - R) / 2 + 0.003), (0.040, AXIS - R - 0.049, 0.026), "metal", bevel=0.002)
+    # Sight on a side bracket 8 cm left of the tube axis (0.1.2: at 5 cm a helmeted head hit the tube).
+    w.box("sight_bracket", (0.030, AXIS + 0.010, 0.050), (0.040, 0.012, 0.050), "metal", bevel=0.001)
+    w.box("sight", (0.030, AXIS + 0.030, 0.080), (0.060, 0.050, 0.014), "metal", bevel=0.002)
+    # 0.1.2: shoulder rest 30 cm behind the grip (was 12 cm: the right hand could not fold that
+    # tight in the aim pose; shoulder-fired tubes put the firing grip about 30 cm ahead of the shoulder).
+    # 0.1.3: 42 cm (the aim probe put the firing wrist inside its range only past 40 cm).
+    w.box("shoulder_pad", (-0.420, AXIS - R - 0.008), (0.140, 0.016, 0.040), "metal", bevel=0.003)
 
     w.node("muzzle", (0.40, AXIS))
     w.node("support_hand", (0.220, 0.020))
-    w.node("stock_butt", (-0.120, AXIS - R - 0.016))      # shoulder contact under the tube
-    w.node("sight", (0.000, AXIS + 0.045, 0.050))
+    w.node("stock_butt", (-0.420, AXIS - R - 0.016))      # shoulder contact under the tube
+    w.node("sight", (0.000, AXIS + 0.045, 0.080))
 
     b = w.bounds()
     tris = w.triangles()
     w.render("launcher_generic_blockout")
     w.save()
     w.export_glb(tex=1024)
-    w.manifest("weapon.launcher_generic", "0.1.0", "heavy", {
+    w.manifest("weapon.launcher_generic", "0.1.3", "heavy", {
         "envelope": b,
         "referenceDimensions": {"gripAngleDeg": GRIP_ANGLE, "tubeAxisAboveGripM": AXIS, "tubeDiameterM": 2 * R,
                                 "lengthM": 1.0, "singleShot": True},

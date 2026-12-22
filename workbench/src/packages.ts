@@ -6,6 +6,8 @@ export interface Manifest {
   manifestVersion: number;
   id: string;
   type: 'character' | 'weapon' | 'vehicle';
+  /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
+  slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
   version: string;
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string };
   skeleton?: { root: string; boneCount?: number };
@@ -17,6 +19,8 @@ export interface Manifest {
   defaultHidden?: string[];
   /** Gear the game can remove in play; the worn copy is toggled by node visibility. */
   removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
+  /** Tested pairings (asset contract §3 and §6): which clips play with which item. */
+  pairings?: { with: string; versions?: string; slot?: string; stowSockets?: string[]; handSocket?: string; clips?: string[] }[];
 }
 
 export interface Package {

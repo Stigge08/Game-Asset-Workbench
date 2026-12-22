@@ -34,7 +34,7 @@ import common as C  # noqa: E402
 
 R = importlib.import_module("06_rig")
 
-PASS = "08h"
+PASS = "08i"
 FPS = 30
 SIDES = (("l", 1), ("r", -1))
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -697,9 +697,10 @@ def main():
 
     for name, (act, slot) in acts.items():
         g = GAITS.get(name)
-        check_clip(rig, name, act, slot, g["frames"] if g else 120, g, report, limits, orders)
+        n_frames = g["frames"] if g else N          # the idle is N frames (200)
+        check_clip(rig, name, act, slot, n_frames, g, report, limits, orders)
         report["clips"][name]["hand_gear_vertices_inside_worst"] = hand_clearance(
-            rig, act, slot, g["frames"] if g else 120, 1 if g else 10)
+            rig, act, slot, n_frames, 1 if g else 10)
         C.log(name, json.dumps(report["clips"][name]))
         for n, ph in (("foot_l_down", 0.0), ("foot_r_down", 0.5)) if g else ():
             m = act.pose_markers.new(n)

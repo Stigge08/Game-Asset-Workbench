@@ -1,10 +1,11 @@
 # Asset contract
 
-**Contract version: 0.4 (draft) · Manifest version: 1**
+**Contract version: 0.5 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
 0.4: weapon `slot` and the required nodes per slot; `sight` node; hand sockets turned by the 18° grip angle; grenade sockets on the cummerbund sides; weapon manifest `envelope`, `referenceDimensions`, `nodeFrames`.
+0.5: held clips `ready_medium` and `aim_<slot>`, reloads `reload_<slot>`; the magazine hand-off at `mag_out` / `mag_in`; pairing fields `slot`, `stowSockets`, `handSocket`, `supportNode`, `magazine`; `nodeFrames` carry `up`; the validator checks pairing version ranges.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -72,10 +73,10 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 |---|---|---|
 | `socket_hand_r` | `hand_r` | primary weapon grip (see *Hand socket frame*) |
 | `socket_hand_l` | `hand_l` | support hand / off-hand item |
-| `socket_back` | `spine_03` | medium weapon (carbine) slung on the back, muzzle up over the right shoulder |
-| `socket_back_heavy` | `spine_03` | heavy weapon (launcher) on the back, top over the left shoulder, outer layer |
+| `socket_back` | `spine_03` | medium weapon (carbine) on the back, muzzle down toward the left hip, stock over the right shoulder blade, grip toward the right hip |
+| `socket_back_heavy` | `spine_03` | heavy weapon (launcher) on the back, muzzle end over the left shoulder, lying flat (sight toward the back), outer layer |
 | `socket_holster_r` | `thigh_r` | light weapon (pistol) in the drop-leg holster |
-| `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`) |
+| `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`); fuze up, oriented for the same-side hand to take it |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
 
@@ -109,9 +110,13 @@ Every character is designed and animated for the same loadout, so weapons and ch
 - **Size envelopes.** Each slot has a maximum size so any weapon of that class fits its stow socket and the clips. Record the envelope in the pairing data when the first blockout of each class is made.
 - **No slings for now.** Weapons are stowed without slings (user decision, 2026-12-21). If slings are added later, they belong to the weapon model, never to the character.
 - **Clips per slot:** `draw_<slot>` and `stow_<slot>` (slots: `heavy`, `medium`, `light`, `tool`), plus `grenade_throw`. Slot changes chain a stow and a draw.
+  - Held loops: `ready_medium` (low ready) and `aim_<slot>` (`aim_medium`, `aim_light`, `aim_heavy`). A draw ends in its held pose: `draw_medium` at `ready_medium`, `draw_light` at `aim_light`, `draw_heavy` at `aim_heavy`; a stow starts there.
+  - Reloads: `reload_medium` starts and ends at `ready_medium`; `reload_light` at `aim_light`. A single-shot heavy weapon has no reload clip.
+  - Loadout clips are in place, like locomotion. The lower body may be blended with locomotion by the game; that is its choice.
 - **Markers:**
   - `attach_hand` and `attach_stow` mark the frame the item moves between sockets.
   - `grenade_spawn` marks when the grenade appears in the hand; `grenade_release` marks when it leaves it.
+  - `mag_out` and `mag_in` (reloads): at `mag_out` the magazine node moves to `socket_hand_l`, keeping its world transform; at `mag_in` it returns to the weapon at its own local transform. The clip brings the hand back to the same place relative to the weapon, so the magazine seats exactly. What happens to ammunition is the game's decision.
   - As with all markers, the game owns which item is equipped and every outcome.
 
 ### Weapon nodes
@@ -135,7 +140,7 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `light` | `grip`, `muzzle`, `magazine` |
 | `grenade`, `tool` | `grip` |
 
-A weapon manifest also lists its extra `nodes`, and may carry `envelope` (bounds in weapon space, the slot's size record), `referenceDimensions` (grip angle, bore height, length of pull, travel of moving parts) and `nodeFrames` (each node's origin and forward in weapon space, for integrators without a glTF loader).
+A weapon manifest also lists its extra `nodes`, and may carry `envelope` (bounds in weapon space, the slot's size record), `referenceDimensions` (grip angle, bore height, length of pull, travel of moving parts) and `nodeFrames` (each node's origin, `forward` and `up` in weapon space as (forward, up, left), for integrators without a glTF loader).
 
 ## 4. Attachment rule
 
@@ -186,7 +191,10 @@ The validator in `scripts/validate.ts` enforces this schema.
                  { "node": "headset", "bone": "head", "socket": "socket_head" } ],
   "hitRegions": { "head": ["head", "neck_01"], "torso": ["pelvis", "spine_01", "spine_02", "spine_03"],
                   "arm_l": ["clavicle_l", "…"], "arm_r": ["…"], "leg_l": ["…"], "leg_r": ["…"] },
-  "pairings": [ { "with": "weapon.rifle_generic", "versions": "^0.1.0", "clips": ["aim", "reload"], "offset": null } ],
+  "pairings": [ { "with": "weapon.rifle_generic", "versions": "^0.1.1", "slot": "medium",
+                  "stowSockets": ["socket_back"], "handSocket": "socket_hand_r", "supportNode": "support_hand",
+                  "clips": ["ready_medium", "aim_medium", "draw_medium", "stow_medium", "reload_medium"],
+                  "offset": null, "magazine": "mag_out: … mag_in: …" } ],
   "provenance": { "sources": ["MPFB2 (CC0)"], "license": "…", "authoredWith": "Blender 5.3.1" }
 }
 ```
@@ -195,6 +203,7 @@ The validator in `scripts/validate.ts` enforces this schema.
 - Clip **names** are the glTF animation names in the animations file.
 - `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
 - **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. The game owns gameplay outcomes such as reload completion and ammo.
+- **Pairings** list the item packages a character was tested with: `with` (asset id), `versions` (an exact version or `^x.y.z`; the validator fails a package outside the range), `slot`, `stowSockets`, `handSocket`, `supportNode`, the `clips` that play with it, and `offset` (null: attaches with no offset). Retest and update a pairing when either package's geometry, transforms or markers change.
 - **Hit regions** are presentation labels. The game maps its own hit detection onto them.
 - `meshNodes`, `defaultHidden` and `removable` are optional. When present, every node they name must exist in every LOD (the validator checks this).
 
@@ -223,7 +232,7 @@ Runtime compression:
 
 - Geometry: `EXT_meshopt_compression`.
 - Textures: `KTX2` / Basis when `toktx` is installed, otherwise WebP (`EXT_texture_webp`).
-- Animation: quantized keyframes.
+- Animation: resampled keyframes; translation and scale channels that hold a node's rest value in every clip are dropped (no clip moves them), and rotation keys are normalized int16 (`KHR_mesh_quantization`, required; three.js `GLTFLoader` reads them). `scripts/optimize.ts --anim-quantize`.
 
 ## 8. Changing this contract
 

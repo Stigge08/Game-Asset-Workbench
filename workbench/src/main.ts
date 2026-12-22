@@ -14,7 +14,7 @@ const ui = {
   clip: $<HTMLSelectElement>('clip'), play: $<HTMLButtonElement>('play'), rate: $<HTMLInputElement>('rate'),
   scrub: $<HTMLInputElement>('scrub'), markers: $('markers'), clipInfo: $('clip-info'), treadmill: $<HTMLInputElement>('treadmill'),
   skeleton: $<HTMLInputElement>('skeleton'), sockets: $<HTMLInputElement>('sockets'), wire: $<HTMLInputElement>('wire'),
-  ruler: $<HTMLInputElement>('ruler'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stats: $('stats'), errors: $('errors'),
+  ruler: $<HTMLInputElement>('ruler'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
 function fail(msg: string) {
@@ -83,7 +83,6 @@ let activeLod = 0;
 let action: THREE.AnimationAction[] = [];
 let clipInfo: ClipInfo | undefined;
 let playing = true;
-let weaponRoot: THREE.Object3D | null = null;
 const helpers = new THREE.Group();
 scene.add(helpers);
 
@@ -254,19 +253,115 @@ function setClip(name: string) {
   if (!speed) ui.treadmill.checked = false;
 }
 
+/** Stow sockets by loadout slot (asset contract §3, standard loadout). */
+const STOW: Record<string, string[]> = {
+  heavy: ['socket_back_heavy'], medium: ['socket_back'], light: ['socket_holster_r'],
+  grenade: ['socket_grenade_l', 'socket_grenade_r'], tool: ['socket_tool'],
+};
+
+/** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag }
+interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
+let carried: Carried[] = [];
+
+/** Loadout test: every weapon package is loaded once per socket it can occupy; updateLoadout()
+ * shows the right copies each frame, from the picked item or the playing clip's markers. */
+let attachGen = 0;
 async function attachWeapon() {
-  if (weaponRoot) weaponRoot.removeFromParent();
-  weaponRoot = null;
-  const id = ui.weapon.value;
-  if (!id || !current) return;
-  const wpkg = packages.find((p) => p.manifest.id === id);
-  const url = wpkg?.url(wpkg.manifest.files.model);
-  if (!wpkg || !url) return fail(`${id}: model file not exported.`);
-  const socket = findNode('socket_hand_r');
-  if (!socket) return fail(`${current.pkg.manifest.id}: socket_hand_r missing; cannot attach ${id}.`);
-  weaponRoot = (await loadGltf(url)).scene.clone(true);
-  measure(weaponRoot);
-  socket.add(weaponRoot); // asset-contract §4: identity transform, origin == grip
+  const gen = ++attachGen; // a newer call (LOD, package or loadout change) supersedes this one
+  carried.forEach((c) => [c.hand, ...c.stowed.map((x) => x.root)].forEach((r) => r.removeFromParent()));
+  carried = [];
+  if (!current || current.pkg.manifest.type !== 'character') return;
+  const next: Carried[] = [];
+  for (const w of packages.filter((p) => p.manifest.type === 'weapon')) {
+    const url = w.url(w.manifest.files.model);
+    if (!url) {
+      fail(`${w.manifest.id}: model file not exported.`);
+      continue;
+    }
+    const gltf = await loadGltf(url);
+    if (gen !== attachGen) return;
+    const make = (socketName: string) => {
+      const socket = findNode(socketName);
+      if (!socket) {
+        fail(`${current!.pkg.manifest.id}: ${socketName} missing; cannot attach ${w.manifest.id}.`);
+        return null;
+      }
+      const root = gltf.scene.clone(true);
+      measure(root);
+      socket.add(root); // asset-contract §4: identity transform, origin == grip
+      return root;
+    };
+    const hand = make('socket_hand_r');
+    if (!hand) continue;
+    const stowed = (STOW[w.manifest.slot ?? 'medium'] ?? []).flatMap((socket) => {
+      const root: THREE.Object3D | null = make(socket);
+      return root ? [{ socket, root }] : [];
+    });
+    const node = hand.getObjectByName('magazine');
+    next.push({ pkg: w, hand, stowed, mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
+  }
+  carried = next;
+  updateLoadout();
+}
+
+const markerTime = (name: string) => clipInfo?.markers?.find((m) => m.name === name)?.time;
+
+/** Which item the clip has in hand at time t, by its markers (contract §3). undefined: no pairing. */
+function pairedInHand(t: number): { id: string | null; slot?: string; spawned: boolean } | undefined {
+  const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(clipInfo?.name ?? ''));
+  if (!p) return undefined;
+  const attach = markerTime('attach_hand'), stow = markerTime('attach_stow');
+  const spawn = markerTime('grenade_spawn'), release = markerTime('grenade_release');
+  let held = true;
+  if (attach !== undefined) held = t >= attach;
+  else if (stow !== undefined) held = t < stow;
+  else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
+  return { id: held ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn };
+}
+
+function updateLoadout() {
+  if (!carried.length) return;
+  const t = action[0]?.time ?? 0;
+  const paired = pairedInHand(t);
+  const inHand = paired ? paired.id : ui.weapon.value || null;
+  for (const c of carried) {
+    const held = c.pkg.manifest.id === inHand;
+    c.hand.visible = held;
+    for (const s of c.stowed) {
+      // A grenade thrown from socket_grenade_r leaves the left one in place.
+      const takenOut = c.pkg.manifest.slot === 'grenade'
+        ? s.socket === 'socket_grenade_r' && (held || !!(paired?.spawned && paired.slot === 'grenade'))
+        : held;
+      s.root.visible = ui.stow.checked && !takenOut;
+    }
+    if (c.mag) updateMagazine(c, held, t);
+  }
+}
+
+/** mag_out: the magazine node goes to socket_hand_l keeping its world transform; mag_in: it
+ * returns to the weapon at its own local transform (contract §3). Scrubbing into the middle
+ * re-creates the hand offset at mag_out, as a play-through would. */
+function updateMagazine(c: Carried, held: boolean, t: number) {
+  const mag = c.mag!;
+  const out = markerTime('mag_out'), back = markerTime('mag_in');
+  const want = held && out !== undefined && back !== undefined && t >= out && t < back;
+  if (want === mag.out) return;
+  const handL = findNode('socket_hand_l');
+  const lod = current?.lods.find((l) => l.level === activeLod);
+  if (want && handL && lod) {
+    lod.mixer.setTime(out!);
+    lod.root.updateMatrixWorld(true);
+    mag.home.add(mag.node);
+    mag.node.matrix.copy(mag.local).decompose(mag.node.position, mag.node.quaternion, mag.node.scale);
+    mag.node.updateMatrixWorld(true);
+    handL.attach(mag.node);
+    lod.mixer.setTime(t);
+  } else {
+    mag.home.add(mag.node);
+    mag.local.decompose(mag.node.position, mag.node.quaternion, mag.node.scale);
+  }
+  mag.out = want;
 }
 
 async function selectPackage(id: string) {
@@ -321,7 +416,8 @@ function applyRemovable() {
   }
 }
 ui.helmet.onchange = applyRemovable;
-ui.weapon.onchange = attachWeapon;
+ui.weapon.onchange = updateLoadout;
+ui.stow.onchange = updateLoadout;
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => (b.onclick = () => {
   const d = camera.position.distanceTo(controls.target);
   const dir = { front: [0, 0, 1], side: [-1, 0, 0], back: [0, 0, -1] }[b.dataset.view as 'front' | 'side' | 'back'];
@@ -348,6 +444,7 @@ renderer.setAnimationLoop(() => {
   if (playing) current?.lods.forEach((l) => l.mixer.update(dt * rate));
   const a = action[0];
   if (a && playing) ui.scrub.value = String(a.time);
+  updateLoadout();
   if (ui.treadmill.checked && clipInfo?.referenceSpeed && playing) {
     treadmillT += dt * rate;
     grid.position.z = -((clipInfo.referenceSpeed * treadmillT) % 1); // character faces +Z, ground moves −Z

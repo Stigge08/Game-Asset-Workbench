@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "weapon.launcher_generic",
   "type": "weapon",
-  "version": "0.1.0",
+  "version": "0.1.3",
   "slot": "heavy",
   "files": {
     "model": "launcher_generic.glb"
@@ -20,19 +20,19 @@
     ],
     "up_m": [
       -0.052,
-      0.154
+      0.206
     ],
     "left_m": [
       -0.056,
-      0.057
+      0.087
     ],
     "length_m": 1.0,
-    "height_m": 0.206,
-    "width_m": 0.113
+    "height_m": 0.258,
+    "width_m": 0.143
   },
   "referenceDimensions": {
     "gripAngleDeg": 18.0,
-    "tubeAxisAboveGripM": 0.098,
+    "tubeAxisAboveGripM": 0.15,
     "tubeDiameterM": 0.084,
     "lengthM": 1.0,
     "singleShot": true
@@ -45,21 +45,31 @@
         0.0
       ],
       "forward": [
-        -1.0,
+        1.0,
         -0.0,
         -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
       ]
     },
     "muzzle": {
       "origin_fwd_up_left_m": [
         0.4,
-        0.098,
+        0.15,
         0.0
       ],
       "forward": [
-        -1.0,
+        1.0,
         -0.0,
         -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
       ]
     },
     "support_hand": {
@@ -69,37 +79,52 @@
         0.0
       ],
       "forward": [
-        -1.0,
+        1.0,
         -0.0,
         -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
       ]
     },
     "stock_butt": {
       "origin_fwd_up_left_m": [
-        -0.12,
-        0.04,
+        -0.42,
+        0.092,
         0.0
       ],
       "forward": [
-        -1.0,
+        1.0,
         -0.0,
         -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
       ]
     },
     "sight": {
       "origin_fwd_up_left_m": [
         -0.0,
-        0.143,
-        0.05
+        0.195,
+        0.08
       ],
       "forward": [
-        -1.0,
+        1.0,
         -0.0,
         -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
       ]
     }
   },
-  "triangles": 1812,
+  "triangles": 2028,
   "provenance": {
     "sources": [
       "Authored in this repo by script (art/weapons/launcher_generic/scripts)"

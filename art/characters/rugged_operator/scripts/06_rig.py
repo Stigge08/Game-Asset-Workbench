@@ -203,7 +203,12 @@ def build_skeleton(rig, report):
         fwd_w = fp * math.cos(g) + a * math.sin(g)
         frames[f"socket_hand_{s}"] = (origin, up_w, fwd_w, f"hand_{s}")
     hs = gear["holster"]["socket_holster_r"]
-    frames["socket_holster_r"] = (Vector(hs["origin_m"]) + lift, Vector(hs["up"]), Vector(hs["forward"]), "thigh_r")
+    # 12 mm out from the leg: the pistol's grip cleared the hip and pocket by too little once the
+    # holster platform was pressed onto the thigh (10_pairing, 2026-12-22).
+    hn = Vector(hs["forward"]).cross(Vector(hs["up"])).normalized()
+    hn = -hn if hn.x > 0 else hn
+    frames["socket_holster_r"] = (Vector(hs["origin_m"]) + lift + hn * 0.012, Vector(hs["up"]), Vector(hs["forward"]),
+                                  "thigh_r")
     hc = Vector(gear["helmet"]["head_centre"]) + lift
     frames["socket_head"] = (hc, UP.copy(), FRONT.copy(), "head")
 
@@ -224,12 +229,24 @@ def build_skeleton(rig, report):
     hit, _, _, _ = back_tree.ray_cast(Vector((0, 0.6, 1.25 + FLOOR_LIFT)), Vector((0, -1, 0)), 1.0)
     plate_y = hit.y
     report["back_plate_outer_y"] = round(plate_y, 3)
-    fc = Vector((-0.26, 0, 0.966)).normalized()      # carbine: muzzle up over the right shoulder, 15 deg
-    centre = Vector((0, plate_y + 0.035, 1.25 + FLOOR_LIFT))
-    frames["socket_back"] = (centre - fc * 0.12, Vector((0, 1, 0)), fc, "spine_03")  # top rail faces out
-    fl = Vector((0.42, 0, 0.91)).normalized()        # launcher: top over the left shoulder, outer
-    centre = Vector((0, plate_y + 0.035 + 0.030 + 0.045, 1.28 + FLOOR_LIFT))  # carbine half + tube radius
-    frames["socket_back_heavy"] = (centre - fl * 0.05, Vector((0, 1, 0)), fl, "spine_03")
+    # Back stow, chosen by a reach search (08b probe, 2026-12-22): the right hand must close on
+    # each grip behind the back inside the joint limits, elbow out to the side.
+    # Carbine: muzzle down toward the left hip, stock up over the right shoulder blade, lying on
+    # its left side (grip and magazine toward the right hip), grip 14 cm right of the spine.
+    fc = Vector((0.26, 0, -0.966)).normalized()
+    up_c = Matrix.Rotation(math.radians(90), 3, fc) @ Vector((0, 1, 0))
+    frames["socket_back"] = (Vector((-0.14, plate_y + 0.035, 1.10 + FLOOR_LIFT)), up_c, fc, "spine_03")
+    # Launcher: tube top over the left shoulder, outer layer, lying flat (its sight faces the back).
+    # 08b review pass 2-3, chosen by a placement search (08b PROBE2): placed by the tube centre T,
+    # 4.5 cm right of the spine, 30 deg from vertical, muzzle up: top beside the head over the left
+    # shoulder, bottom over the right hip (about 0.95 m). The grip lies just left of the spine at
+    # mid-back, where the right hand closes on it with the elbow low (the muzzle-down flip put the
+    # grip at the right edge but drove the elbow up behind the head). Weapon space: the tube centre
+    # is 0.15 up and 0.10 back from the grip.
+    fl = Vector((0.50, 0, 0.866)).normalized()
+    up_l = Matrix.Rotation(math.radians(90), 3, fl) @ Vector((0, 1, 0))
+    T = Vector((-0.045, plate_y + 0.035 + 0.030 + 0.053, 1.335 + FLOOR_LIFT))   # 8 mm off the carbine
+    frames["socket_back_heavy"] = (T - up_l * 0.15 + fl * 0.10, up_l, fl, "spine_03")
     # Grenades clip onto the cummerbund side (user 2026-12-21: no side pouches). The socket is the
     # grenade centre, 3.2 cm out from the webbing; it rides with the carrier (rigid on spine_03).
     cb = bpy.data.objects["cummerbund_low"]
@@ -237,7 +254,11 @@ def build_skeleton(rig, report):
     cz = sum((cb.matrix_world @ Vector(c)).z for c in cb.bound_box) / 8
     for s, sx in (("l", 1), ("r", -1)):
         hit, _, _, _ = cb_tree.ray_cast(Vector((sx * 0.6, -0.025, cz)), Vector((-sx, 0, 0)), 1.0)
-        frames[f"socket_grenade_{s}"] = (hit + Vector((sx * 0.032, 0, 0)), UP.copy(), Vector((sx, 0, 0)), "spine_03")
+        # Oriented for the hand that takes it: fingers forward and in, wrapping it against the body
+        # (08b orientation search: reach 0.7 mm, inside the joint limits).
+        gf = Vector((-sx * 0.71, -0.71, 0.0)).normalized()
+        gu = Vector((sx * 0.5, -0.5, 0.71)).normalized()
+        frames[f"socket_grenade_{s}"] = (hit + Vector((sx * 0.032, 0, 0)), gu, gf, "spine_03")
     n = Vector((math.sin(math.radians(140)), -math.cos(math.radians(140)), 0))
     belt_tree = obj_tree(["belt_low"])
     bz = sum((bpy.data.objects["belt_low"].matrix_world @ Vector(c)).z for c in bpy.data.objects["belt_low"].bound_box) / 8

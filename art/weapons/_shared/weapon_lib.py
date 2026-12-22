@@ -177,7 +177,10 @@ class Weapon:
             m = e.matrix_world
             out[n] = {"origin_fwd_up_left_m": [round(-m.translation.y, 4), round(m.translation.z, 4),
                                                 round(m.translation.x, 4)],
-                      "forward": [round(-m.col[1].y, 3), round(-m.col[1].z, 3), round(-m.col[1].x, 3)]}
+                      # Node matrix columns are (left, -forward, up) in Blender axes; weapon axes
+                      # are (fwd, up, left) = (-y, z, x).
+                      "forward": [round(m.col[1].y, 3), round(-m.col[1].z, 3), round(-m.col[1].x, 3)],
+                      "up": [round(-m.col[2].y, 3), round(m.col[2].z, 3), round(m.col[2].x, 3)]}
         return out
 
     def render(self, tag: str):

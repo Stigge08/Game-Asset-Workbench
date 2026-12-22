@@ -11,19 +11,25 @@
  *   --simplify-error <e> max error relative to the mesh size (default 0.004)
  *   --ao-tex <size>      max size of occlusion textures (default: half of --tex)
  *   --normal-rdo <l>     UASTC rate-distortion level for normal maps (default 1; higher is smaller)
+ *   --anim-tol <t>       resample tolerance for animation channels (default 1e-4)
+ *   --meshopt <level>    meshopt level: medium (lossless, default) or high (quantized animation
+ *                        keys with filters: the smallest clip files)
+ *   --anim-quantize      drop translation and scale channels that hold the node's rest value in
+ *                        every clip, and store rotation keys as normalized int16
+ *                        (KHR_mesh_quantization; three.js GLTFLoader reads them)
  *   --raw                stop before KTX2, quantize and meshopt: a plain GLB that Blender can
  *                        import, for review renders of the exact runtime geometry
  */
 import { statSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, quantize, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { ktx2 } from 'ktx2-encoder/gltf-transform';
 import sharp from 'sharp';
 
 const args = process.argv.slice(2);
-const VALUE_FLAGS = ['--tex', '--ao-tex', '--simplify', '--simplify-error', '--normal-rdo'];
+const VALUE_FLAGS = ['--tex', '--ao-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt'];
 const [input, output] = args.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.includes(args[i - 1] ?? ''));
 if (!input || !output) {
   console.error('usage: npm run optimize -- <in.glb> <out.glb> [--tex 2048] [--no-ktx2]');
@@ -37,6 +43,9 @@ const num = (flag: string, dflt: number) => (args.includes(flag) ? Number(args[a
 const simplifyRatio = num('--simplify', 1);
 const simplifyError = num('--simplify-error', 0.004);
 const normalRdo = num('--normal-rdo', 1);
+const animTol = num('--anim-tol', 1e-4);
+const animQuantize = args.includes('--anim-quantize');
+const meshoptLevel = args.includes('--meshopt') && args[args.indexOf('--meshopt') + 1] === 'high' ? 'high' : 'medium';
 const aoSize = num('--ao-tex', texSize / 2);
 
 function triangles(doc: import('@gltf-transform/core').Document): number {
@@ -49,6 +58,54 @@ function triangles(doc: import('@gltf-transform/core').Document): number {
     }
   }
   return t;
+}
+
+/** Drop channels that never leave the rest value; int16 rotation keys (asset-contract §7). */
+function quantizeAnimations(doc: import('@gltf-transform/core').Document): void {
+  const root = doc.getRoot();
+  const anims = root.listAnimations();
+  const rest = (node: import('@gltf-transform/core').Node, path: string) =>
+    path === 'translation' ? node.getTranslation() : path === 'scale' ? node.getScale() : null;
+  // A (node, path) channel can go only if it holds the rest value in every clip.
+  const moving = new Set<string>();
+  for (const a of anims) {
+    for (const ch of a.listChannels()) {
+      const node = ch.getTargetNode(), path = ch.getTargetPath();
+      const r = node && path ? rest(node, path) : null;
+      const out = ch.getSampler()?.getOutput()?.getArray();
+      if (!node || !path || !r || !out) continue;
+      for (let i = 0; i < out.length; i++) {
+        if (Math.abs(out[i] - r[i % 3]) > 1e-5) { moving.add(node.getName() + '/' + path); break; }
+      }
+    }
+  }
+  let dropped = 0;
+  for (const a of anims) {
+    for (const ch of a.listChannels()) {
+      const node = ch.getTargetNode(), path = ch.getTargetPath();
+      if (node && path && path !== 'rotation' && path !== 'weights' && !moving.has(node.getName() + '/' + path)) {
+        const smp = ch.getSampler();
+        ch.dispose();
+        if (smp && smp.listParents().every((p) => p === a)) smp.dispose();
+        dropped++;
+      }
+    }
+  }
+  let quantized = 0;
+  for (const a of anims) {
+    for (const ch of a.listChannels()) {
+      if (ch.getTargetPath() !== 'rotation') continue;
+      const acc = ch.getSampler()?.getOutput();
+      const src = acc?.getArray();
+      if (!acc || !src || !(src instanceof Float32Array)) continue;
+      const q = new Int16Array(src.length);
+      for (let i = 0; i < src.length; i++) q[i] = Math.round(Math.max(-1, Math.min(1, src[i])) * 32767);
+      acc.setArray(q).setNormalized(true);
+      quantized++;
+    }
+  }
+  if (quantized) doc.createExtension(KHRMeshQuantization).setRequired(true);
+  console.log(`anim-quantize: dropped ${dropped} rest-value channels, ${quantized} rotation channels to int16`);
 }
 
 const imageDecoder = async (buffer: Uint8Array) => {
@@ -68,8 +125,9 @@ async function main() {
   await doc.transform(
     dedup(),
     prune({ keepLeaves: true, keepAttributes: false }), // keepLeaves: sockets are empty leaf nodes
-    resample({ tolerance: 1e-4 }),
+    resample({ tolerance: animTol }),
   );
+  if (animQuantize) quantizeAnimations(doc);
   const trisIn = triangles(doc);
   if (simplifyRatio < 1) {
     await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: simplifyRatio, error: simplifyError, lockBorder: false }));
@@ -93,7 +151,7 @@ async function main() {
   if (!raw) {
     await doc.transform(
       quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeWeight: 8 }),
-      meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+      meshopt({ encoder: MeshoptEncoder, level: meshoptLevel }),
     );
   }
   await io.write(output, doc);

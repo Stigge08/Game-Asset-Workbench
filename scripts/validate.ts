@@ -45,6 +45,21 @@ const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
 const ID_RE = /^(character|weapon|vehicle)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
+/** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
+ * below 1.0.0 the minor version is the compatibility line). Returns null for other ranges. */
+export function satisfies(range: string, version: string): boolean | null {
+  const parse = (v: string) => v.split('-')[0].split('.').map(Number);
+  if (SEMVER_RE.test(range)) return range === version;
+  if (!range.startsWith('^') || !SEMVER_RE.test(range.slice(1)) || !SEMVER_RE.test(version)) return null;
+  const [a, b, c] = parse(range.slice(1));
+  const [x, y, z] = parse(version);
+  const atLeast = x > a || (x === a && (y > b || (y === b && z >= c)));
+  if (!atLeast) return false;
+  if (a > 0) return x === a;
+  if (b > 0) return x === 0 && y === b;
+  return x === 0 && y === 0 && z === c;
+}
+
 // ---- manifest types --------------------------------------------------------------------
 interface Marker { name: string; time: number }
 interface Clip { name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[] }
@@ -314,6 +329,13 @@ async function main() {
     await validatePackage(path, m);
     for (const [i, p] of (m.pairings ?? []).entries()) {
       if (!ids.has(p.with)) report('error', `${m.id} pairings[${i}]`, `pairs with unknown asset '${p.with}'`, 'Fix the id or add that package.');
+      else if (p.versions) {
+        const other = manifests.find((x) => x.m.id === p.with)?.m;
+        const ok = other ? satisfies(p.versions, other.version) : null;
+        if (ok === false) report('error', `${m.id} pairings[${i}]`, `'${p.with}' is ${other!.version}, outside the tested range '${p.versions}'`,
+          'Re-test the pairing and update its versions, or restore a compatible package version (asset-contract §2).');
+        else if (ok === null && other) report('warn', `${m.id} pairings[${i}]`, `version range '${p.versions}' is not checked`, 'Use an exact version or ^x.y.z.');
+      }
       for (const c of p.clips ?? []) {
         if (!(m.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that the package does not list`, 'Add the clip or fix the name.');
       }

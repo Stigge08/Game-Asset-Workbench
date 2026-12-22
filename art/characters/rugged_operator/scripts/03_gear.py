@@ -39,7 +39,7 @@ _spec.loader.exec_module(G)
 
 SOLE_BOTTOM = -0.020     # m: floor in boots (barefoot sole is at ~0)
 SOLE_TOP = 0.012         # m: top of the midsole, where the upper starts
-PASS = "03e"              # current review pass (03a locked); renders are tagged with it
+PASS = "03f"              # current review pass (03a locked); renders are tagged with it
 GLOVE_CUFF = 0.035       # m: glove cuff ends just above the wrist (user 2026-12-21: was 6.5 cm, too high)
 FINGERS = ("thumb_", "index_", "middle_", "ring_", "pinky_")
 
@@ -1303,37 +1303,54 @@ HOLSTER_TOP_Z = 0.900      # top of the pistol's slide (where the grip meets it)
 HOLSTER_STRAPS_Z = (0.835, 0.735)
 
 
-def wrap_patch(name, tree, a, d, n, half_ang, t0, t1, cols, rows, lift, thick, flat=0.5):
+def wrap_patch(name, tree, a, d, n, half_ang, t0, t1, cols, rows, lift, thick, flat=0.5, samples=10):
     """Stiff panel curved around the axis a + d*t (a limb), centred on direction n.
-    Taut along its length; flat blends the curve toward the tangent plane (0 = hugging)."""
+    Taut along its length: each column is a straight line in t, fitted to the limb surface and
+    pushed out until it clears every sample, so the panel follows the limb's taper instead of
+    standing off the narrow end (review 08h: the holster floated 2-3 cm off the thigh).
+    flat blends the curve toward the tangent plane (0 = hugging). Returns (sheet, slope), the
+    slope being dr/dt of the middle column."""
     e1 = (n - d * n.dot(d)).normalized()
     e2 = d.cross(e1).normalized()
-    radii = []
+    lines = []
     for i in range(cols + 1):
         ang = -half_ang + 2 * half_ang * i / cols
         r_dir = e1 * math.cos(ang) + e2 * math.sin(ang)
-        best = 0.0
-        for j in range(rows + 1):
-            c = a + d * (t0 + (t1 - t0) * j / rows)
+        pts = []
+        for j in range(samples + 1):
+            t = t0 + (t1 - t0) * j / samples
+            c = a + d * t
             hit, _, _, _ = tree.ray_cast(c + r_dir * 0.3, -r_dir, 0.3)
             if hit is not None:
-                best = max(best, (hit - c).dot(r_dir))
-        radii.append(best)
-    r0 = max(radii)
+                pts.append((t, (hit - c).dot(r_dir)))
+        if len(pts) < 2:
+            lines.append((max([p[1] for p in pts] + [0.0]), 0.0))
+            continue
+        mt = sum(p[0] for p in pts) / len(pts)
+        mr = sum(p[1] for p in pts) / len(pts)
+        var = sum((p[0] - mt) ** 2 for p in pts) or 1e-9
+        k = sum((p[0] - mt) * (p[1] - mr) for p in pts) / var
+        b = mr - k * mt
+        b += max(0.0, max(p[1] - (b + k * p[0]) for p in pts))   # clear every sample
+        lines.append((b, k))
     P, N = [], []
     for i in range(cols + 1):
         ang = -half_ang + 2 * half_ang * i / cols
         r_dir = e1 * math.cos(ang) + e2 * math.sin(ang)
-        r_flat = r0 / max(0.2, math.cos(ang))       # tangent plane at the outermost point
-        r = max(radii[i], radii[i] * (1 - flat) + r_flat * flat) + lift
         pr, nr = [], []
         for j in range(rows + 1):
-            c = a + d * (t0 + (t1 - t0) * j / rows)
-            pr.append(c + r_dir * r)
+            t = t0 + (t1 - t0) * j / rows
+            ri = lines[i][0] + lines[i][1] * t
+            # Tangent plane at the centre column (the limb bone is off-centre in the limb, so the
+            # outermost column would push the middle of the panel off the surface).
+            r0 = lines[cols // 2][0] + lines[cols // 2][1] * t
+            r_flat = r0 / max(0.2, math.cos(ang))
+            r = max(ri, ri * (1 - flat) + r_flat * flat) + lift
+            pr.append(a + d * t + r_dir * r)
             nr.append(r_dir)
         P.append(pr)
         N.append(nr)
-    return sheet(name, P, N, thick)
+    return sheet(name, P, N, thick), lines[cols // 2][1]
 
 
 def build_holster(L, pants_low, belt_low, mats, low, high, report):
@@ -1344,9 +1361,33 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     rep = report.setdefault("holster", {})
     right = lambda c: c.x < -0.012  # noqa: E731
     pockets = [bpy.data.objects["pocket_thigh_r_low"]]
-    leg = multi_bvh([pants_low] + pockets, keep=right)
     a = L.h["thigh_r"]
     d = (L.t["thigh_r"] - a).normalized()
+    # Review 08h: the right cargo pocket is a flat panel that stood up to 4 cm off the round thigh,
+    # and the holster stacked on it, floating off the leg. The thigh straps press the pocket flat
+    # against the leg: pull every vertex to at most 4 mm over the trouser surface.
+    ptree = multi_bvh([pants_low], keep=right)
+    squashed = 0
+    for po in [o for o in bpy.data.objects if o.name.startswith("pocket_thigh_r_") and o.type == "MESH"]:
+        mw, mi = po.matrix_world, po.matrix_world.inverted()
+        for v in po.data.vertices:
+            w = mw @ v.co
+            c = a + d * (w - a).dot(d)
+            r_dir = w - c
+            if r_dir.length < 1e-6:
+                continue
+            r_dir.normalize()
+            hit, _, _, _ = ptree.ray_cast(c + r_dir * 0.3, -r_dir, 0.3)
+            if hit is None:
+                continue
+            excess = (w - hit).dot(r_dir)
+            if excess > 0.004:
+                v.co = mi @ (w - r_dir * (excess - 0.004))
+                squashed += 1
+        po.data.update()
+    bpy.context.view_layer.update()
+    rep["pocket_vertices_pressed"] = squashed
+    leg = multi_bvh([pants_low] + pockets, keep=right)
     t_at = lambda z: (a.z - z) / -d.z  # noqa: E731
     # Facing: outer thigh, turned 12 degrees forward (sheet-1 FRONT shows the holster face).
     n = Vector((-math.cos(math.radians(12)), -math.sin(math.radians(12)), 0))
@@ -1360,8 +1401,8 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     straps = {}
     for k, z in enumerate(HOLSTER_STRAPS_Z):
         ts = [t_at(z) - 0.019 + i * 0.019 for i in range(3)]
-        for tag, segs in (("low", 16), ("high", 40)):
-            st = band(f"holster_thigh_strap_{k}_{tag}", leg, a, d, ts, segs, 0.001, 0.003, reach=0.2)
+        for tag, segs in (("low", 32), ("high", 40)):
+            st = band(f"holster_thigh_strap_{k}_{tag}", leg, a, d, ts, segs, 0.003, 0.003, reach=0.2)
             assign(st, M_STRAP)
             put([st], tag)
             straps[k, tag] = st
@@ -1378,8 +1419,8 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     strap_tree = multi_bvh([pants_low] + pockets + [straps[0, "low"], straps[1, "low"]], keep=right)
     plat_t0, plat_t1 = t_at(HOLSTER_TOP_Z - 0.015), t_at(HOLSTER_TOP_Z - 0.215)
     for tag, cols, rows in (("low", 4, 2), ("high", 12, 6)):
-        pl = wrap_patch(f"holster_platform_{tag}", strap_tree, a, d, n, 0.40, plat_t0, plat_t1, cols, rows,
-                        0.002, 0.006)   # review 03d-1: narrower, thinner plate behind the shell
+        pl, slope = wrap_patch(f"holster_platform_{tag}", strap_tree, a, d, n, 0.40, plat_t0, plat_t1, cols,
+                               rows, 0.002, 0.006)   # review 03d-1: narrower, thinner plate behind the shell
         if tag == "high":
             m = pl.modifiers.new("bevel", "BEVEL")
             m.width, m.segments, m.limit_method = 0.002, 2, "ANGLE"
@@ -1388,6 +1429,15 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
         put([pl], tag)
         if tag == "low":
             ptree = multi_bvh([pl])
+    # The platform follows the thigh's taper (review 08h); tilt the holster frame onto its face
+    # (u along the face, n its outward normal) so the shell and the pistol socket sit flush.
+    e1 = (n - d * n.dot(d)).normalized()
+    u = (-(d + e1 * slope)).normalized()
+    n = (n - u * n.dot(u)).normalized()
+    s = u.cross(n).normalized()
+    if s.y > 0:
+        s = -s
+    rep["platform_taper_deg"] = round(math.degrees(math.atan(slope)), 1)
     # Holster frame: origin at the top of the slide, on the platform's outer face.
     mid_z = HOLSTER_TOP_Z - 0.11
     cm = a + d * t_at(mid_z)
@@ -1481,6 +1531,9 @@ def main():
     M_SOLE = material("M_sole", (0.08, 0.07, 0.06), 0.75)
     M_GLOVE = material("M_glove", (0.21, 0.16, 0.11), 0.75)   # darker than the skin, as on the sheet
     M_HARD = material("M_hardware", (0.07, 0.07, 0.06), 0.8)
+    # Review 08h: the dark-grey guard read as a spike edge-on; a darker shade of the glove leather
+    # reads as part of the glove.
+    M_GUARD = material("M_glove_guard", (0.13, 0.10, 0.07), 0.65)
     M_PADCAP = material("M_padcap", (0.20, 0.19, 0.15), 0.6)
     M_CAMO = bpy.data.materials["M_clothing"]
     M_WEB = material("M_webbing", (0.20, 0.19, 0.14), 0.85)   # ranger-green padded belt (sheet palette), separates from pouches
@@ -1534,7 +1587,7 @@ def main():
         for tag, rings, segs in (("low", 3, 14), ("high", 6, 32)):
             guard = dome(f"knuckle_guard_{side}_{tag}", gtree, cen + back * 0.05, along,
                          0.092, 0.036, 0.008, rings, segs, base=0.0045, square=3.0)   # clears the decimated glove (03e)
-            assign(guard, M_HARD)
+            assign(guard, M_GUARD)
             (low if tag == "low" else high).append(guard)
         report[f"glove_{side}_forearm_len"] = round(flen, 3)
 
