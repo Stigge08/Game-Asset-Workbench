@@ -7,6 +7,8 @@ Blender → browser asset pipeline for realistic characters, weapons and vehicle
 - **Export conventions and budgets:** [docs/asset-contract.md](docs/asset-contract.md)
 - **Anatomy, motion and cloth research:** [docs/character-realism-reference.md](docs/character-realism-reference.md)
 - **Using a package in a game:** [docs/integration-guide.md](docs/integration-guide.md)
+- **How to build the game around these assets:** [docs/game-build-recommendations.md](docs/game-build-recommendations.md)
+- **Playing a character in the workbench:** [docs/playtest.md](docs/playtest.md)
 - **What was checked before each release:** [docs/release-checks.md](docs/release-checks.md)
 
 ## Requirements
@@ -20,7 +22,7 @@ Blender → browser asset pipeline for realistic characters, weapons and vehicle
 | Command | What it does |
 |---|---|
 | `npm install` | Install dependencies. |
-| `npm run dev` | Start the workbench at http://localhost:5173. It loads every `art/*/*/export/manifest.json`. |
+| `npm run dev` | Start the workbench at http://localhost:5173. It loads every `art/*/*/export/manifest.json`. Press **Drop in ▸** (or open `/?play`) to play the loaded character: see [docs/playtest.md](docs/playtest.md). |
 | `npm run build` | Type-check, then build the static workbench into `workbench/dist/`. |
 | `npm run typecheck` | Run TypeScript checks only. |
 | `npm run validate` | Check every package against the asset contract: files, IDs, nodes, clips, markers, pairings, budgets. |
@@ -54,9 +56,9 @@ art/
   characters/<name>/renders/   review renders + measurement reports (gitignored)
   animations/<class>/export/   shared clip package per body class (written by its reference character)
   weapons/  vehicles/
-docs/        asset contract, realism reference, integration guide, release checks, traversal testbed
+docs/        asset contract, realism reference, integration guide, release checks, traversal testbed, playtest, game-build recommendations, handover
 scripts/     validate.ts, optimize.ts, publish.ts, blender.ts, char.ts, validate.test.ts, shot.mjs (headless screenshots)
-workbench/   Vite + TypeScript + Three.js viewer
+workbench/   Vite + TypeScript + Three.js viewer, traversal testbed and playtest (drop in and play the character)
 integration/ independent scene that loads the published release like a game (no workbench code)
 release/     published packages (gitignored; upload this folder)
 ```

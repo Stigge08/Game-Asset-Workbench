@@ -5,7 +5,10 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { animationPackageOf, packages, type ClipInfo, type Package, type Ragdoll } from './packages';
+import { Playtest } from './playtest';
+import { ragdollStandIn } from './standin';
 import { buildFixtures, Runner, SCENARIOS, type Stage } from './testbed';
 
 // ---------------------------------------------------------------- DOM
@@ -19,7 +22,7 @@ const ui = {
   testbed: $<HTMLInputElement>('testbed'), scenario: $<HTMLSelectElement>('scenario'), run: $<HTMLButtonElement>('run'),
   stopScn: $<HTMLButtonElement>('stopscn'), scnReport: $('scnreport'), scnRaw: $('scnraw'), scnRawBox: $<HTMLDetailsElement>('scnrawbox'),
   fixLabels: $<HTMLInputElement>('fixlabels'), follow: $<HTMLInputElement>('follow'), centre: $<HTMLButtonElement>('centre'),
-  hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
+  dropIn: $<HTMLButtonElement>('dropin'), hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
 function fail(msg: string) {
@@ -101,6 +104,8 @@ let playing = true;
 /** True from Run until the user picks a clip or package or presses Stop: the character stays where
  * the scenario left it, among its fixtures. */
 let inScenario = false;
+/** The playtest while the user has dropped in (see enterPlaytest); null in the viewer. */
+let play: Playtest | null = null;
 const helpers = new THREE.Group();
 scene.add(helpers);
 
@@ -374,14 +379,14 @@ async function attachWeapon() {
   updateLoadout();
 }
 
-const markerTime = (name: string) => clipInfo?.markers?.find((m) => m.name === name)?.time;
+const markerTime = (info: ClipInfo | undefined, name: string) => info?.markers?.find((m) => m.name === name)?.time;
 
 /** Which item the clip has in hand at time t, by its markers (contract §3). undefined: no pairing. */
-function pairedInHand(t: number): { id: string | null; slot?: string; spawned: boolean; left: boolean } | undefined {
-  const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(clipInfo?.name ?? ''));
+function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | null; slot?: string; spawned: boolean; left: boolean } | undefined {
+  const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(info?.name ?? ''));
   if (!p) return undefined;
-  const attach = markerTime('attach_hand'), stow = markerTime('attach_stow'), carry = markerTime('attach_hand_l');
-  const spawn = markerTime('grenade_spawn'), release = markerTime('grenade_release');
+  const attach = markerTime(info, 'attach_hand'), stow = markerTime(info, 'attach_stow'), carry = markerTime(info, 'attach_hand_l');
+  const spawn = markerTime(info, 'grenade_spawn'), release = markerTime(info, 'grenade_release');
   let held = true, left = false;
   if (attach !== undefined) {
     held = t >= attach;
@@ -393,15 +398,17 @@ function pairedInHand(t: number): { id: string | null; slot?: string; spawned: b
   return { id: held || left ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, left };
 }
 
+/** In the viewer, the playing clip and the "In hand" pick drive the loadout; in the playtest, its upper-body layer does. */
 function updateLoadout() {
   if (!carried.length) return;
-  const t = action[0]?.time ?? 0;
-  const paired = pairedInHand(t);
-  const inHand = paired ? paired.id : ui.weapon.value || null;
+  const src = play ? play.loadout() : { info: clipInfo, t: action[0]?.time ?? 0, selected: ui.weapon.value || null };
+  const t = src.t;
+  const paired = pairedInHand(src.info, t);
+  const inHand = paired ? paired.id : src.selected;
   for (const c of carried) {
     const held = c.pkg.manifest.id === inHand;
     c.hand.visible = held;
-    updateLeftCarry(c, held && !!paired?.left, t);
+    updateLeftCarry(c, held && !!paired?.left, src.info, t);
     for (const s of c.stowed) {
       // A grenade thrown from socket_grenade_r leaves the left one in place.
       const takenOut = c.pkg.manifest.slot === 'grenade'
@@ -409,7 +416,7 @@ function updateLoadout() {
         : held;
       s.root.visible = ui.stow.checked && !takenOut;
     }
-    if (c.mag) updateMagazine(c, held, t);
+    if (c.mag) updateMagazine(c, held, src.info, t);
   }
 }
 
@@ -417,7 +424,7 @@ function updateLoadout() {
  * so its offset from the left hand is the one at the marker, from where it was then (the stowed
  * copy on a draw, the right-hand copy on a stow). Leaving the window puts it back on
  * socket_hand_r with the identity grip alignment. Scrubbing re-creates the offset at the marker. */
-function updateLeftCarry(c: Carried, want: boolean, t: number) {
+function updateLeftCarry(c: Carried, want: boolean, info: ClipInfo | undefined, t: number) {
   if (want === !!c.left) return;
   const handL = findNode('socket_hand_l'), handR = findNode('socket_hand_r');
   const lod = current?.lods.find((l) => l.level === activeLod);
@@ -427,9 +434,9 @@ function updateLeftCarry(c: Carried, want: boolean, t: number) {
   c.hand.quaternion.identity();
   c.hand.scale.set(1, 1, 1);
   if (want) {
-    const at = markerTime('attach_hand_l')!;
-    const draw = markerTime('attach_hand') !== undefined;
-    lod.mixer.setTime(at);
+    const at = markerTime(info, 'attach_hand_l')!;
+    const draw = markerTime(info, 'attach_hand') !== undefined;
+    if (!play) lod.mixer.setTime(at);   // scrubbing: re-create the pose at the marker (the playtest is already there)
     lod.root.updateMatrixWorld(true);
     const from = draw ? c.stowed[0]?.root ?? c.hand : c.hand;
     const world = from.matrixWorld.clone();
@@ -437,7 +444,7 @@ function updateLeftCarry(c: Carried, want: boolean, t: number) {
     handL.updateMatrixWorld(true);
     new THREE.Matrix4().copy(handL.matrixWorld).invert().multiply(world)
       .decompose(c.hand.position, c.hand.quaternion, c.hand.scale);
-    lod.mixer.setTime(t);
+    if (!play) lod.mixer.setTime(t);
   }
   c.left = want;
 }
@@ -445,21 +452,21 @@ function updateLeftCarry(c: Carried, want: boolean, t: number) {
 /** mag_out: the magazine node goes to socket_hand_l keeping its world transform; mag_in: it
  * returns to the weapon at its own local transform (contract §3). Scrubbing into the middle
  * re-creates the hand offset at mag_out, as a play-through would. */
-function updateMagazine(c: Carried, held: boolean, t: number) {
+function updateMagazine(c: Carried, held: boolean, info: ClipInfo | undefined, t: number) {
   const mag = c.mag!;
-  const out = markerTime('mag_out'), back = markerTime('mag_in');
+  const out = markerTime(info, 'mag_out'), back = markerTime(info, 'mag_in');
   const want = held && out !== undefined && back !== undefined && t >= out && t < back;
   if (want === mag.out) return;
   const handL = findNode('socket_hand_l');
   const lod = current?.lods.find((l) => l.level === activeLod);
   if (want && handL && lod) {
-    lod.mixer.setTime(out!);
+    if (!play) lod.mixer.setTime(out!);
     lod.root.updateMatrixWorld(true);
     mag.home.add(mag.node);
     mag.node.matrix.copy(mag.local).decompose(mag.node.position, mag.node.quaternion, mag.node.scale);
     mag.node.updateMatrixWorld(true);
     handL.attach(mag.node);
-    lod.mixer.setTime(t);
+    if (!play) lod.mixer.setTime(t);
   } else {
     mag.home.add(mag.node);
     mag.local.decompose(mag.node.position, mag.node.quaternion, mag.node.scale);
@@ -468,6 +475,7 @@ function updateMagazine(c: Carried, held: boolean, t: number) {
 }
 
 async function selectPackage(id: string) {
+  exitPlaytest();
   leaveScenario();
   if (current) scene.remove(current.group);
   current = null;
@@ -511,7 +519,7 @@ function fireHit(name = ui.hit.value) {
   }
 }
 ui.fire.onclick = () => fireHit();
-setInterval(() => ui.autoHit.checked && playing && fireHit(), 2000);
+setInterval(() => ui.autoHit.checked && playing && !play && fireHit(), 2000);
 
 /** A finished turn rotates the character by turnDeg and starts again from there (as the game would). */
 function onFinished(e: { action: THREE.AnimationAction }) {
@@ -624,7 +632,7 @@ const applyLabels = () => fixtures.traverse((o) => {
   if (!fixtures.parent || !o.visible) o.element.style.display = 'none';
 });
 const showFixtures = () => {
-  const want = ui.testbed.checked || inScenario;
+  const want = ui.testbed.checked || inScenario || !!play;
   if (want && !fixtures.parent) scene.add(fixtures);
   if (!want && fixtures.parent) scene.remove(fixtures);
   applyLabels();
@@ -648,21 +656,7 @@ const stage = (): Stage => ({
     // settled ragdoll, so the blend into the clip (blendIn) can be judged.
     const src = current!.clips.find((c) => c.name === name);
     if (!src) return '';
-    let r = seed;
-    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647) * 2 - 1;
-    const loose = /upperarm|lowerarm|thigh|calf|head|neck|spine|hand/;
-    const tracks = src.tracks.map((tr) => {
-      const n = tr.getValueSize();
-      const v = Array.from(tr.values.slice(0, n));
-      if (tr instanceof THREE.QuaternionKeyframeTrack && loose.test(tr.name)) {
-        const q = new THREE.Quaternion().fromArray(v);
-        const amt = /head|neck|spine/.test(tr.name) ? 0.18 : 0.35;               // radians
-        q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * amt, rnd() * amt, rnd() * amt))).toArray(v);
-      }
-      const T = tr.constructor as new (n: string, t: number[], v: number[]) => THREE.KeyframeTrack;
-      return new T(tr.name, [0], v);
-    });
-    const clip = new THREE.AnimationClip(`ragdoll_standin_${name}`, 1, tracks);
+    const clip = ragdollStandIn(src, seed);
     current!.clips = current!.clips.filter((c) => c.name !== clip.name).concat(clip);
     return clip.name;
   },
@@ -782,6 +776,13 @@ renderer.setAnimationLoop(() => {
   const t0 = performance.now();
   const dt = clock.getDelta();
   const rate = Number(ui.rate.value) || 1;
+  if (play) {
+    play.update(dt);
+    updateLoadout();
+    renderer.render(scene, camera);
+    labels.render(scene, camera);
+    return;
+  }
   if (playing && runner) {
     runner.update(dt * rate);
     if (runner.done) stopScenario();
@@ -820,5 +821,70 @@ renderer.setAnimationLoop(() => {
   ].filter(Boolean).join('\n');
 });
 
-// Dev hook for headless checks: ?debug exposes the scene and the loaded package as window.wb.
-if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { wb: { scene, camera, controls, get current() { return current; } } });
+// ---------------------------------------------------------------- playtest (drop in)
+/** Take control of the loaded character in the testbed course (workbench/src/playtest.ts). */
+async function enterPlaytest() {
+  if (!current || current.pkg.manifest.type !== 'character' || play) return;
+  const cur = current;
+  stopScenario(false);
+  leaveScenario();
+  // The items the character is paired with, for thrown grenades; the LOD0 source for target dummies.
+  const items = new Map<string, THREE.Object3D>();
+  for (const p of cur.pkg.manifest.pairings ?? []) {
+    const w = packages.find((x) => x.manifest.id === p.with);
+    const url = w?.url(w.manifest.files.model);
+    if (url && p.slot) items.set(p.slot, (await loadGltf(url)).scene);
+  }
+  const lod0Url = cur.pkg.url(cur.pkg.manifest.files.lods?.[0]?.file);
+  const lod0 = lod0Url ? (await loadGltf(lod0Url)).scene : undefined;
+  if (current !== cur) return;
+  ui.weapon.value = '';
+  playing = true;
+  controls.enabled = false;
+  document.body.classList.add('playing');
+  resize();
+  play = new Playtest({
+    scene, camera, renderer, viewport: ui.viewport, sun, manifest: cur.pkg.manifest, group: cur.group,
+    roots: cur.lods.map((l) => l.root), mixers: cur.lods.map((l) => l.mixer),
+    activeRoot: () => cur.lods.find((l) => l.level === activeLod)?.root,
+    clips: cur.clips, clipInfos: cur.clipInfos, additive: cur.additive, height: cur.height, fixtures,
+    ragdoll: cur.pkg.manifest.files.ragdoll ? cur.pkg.json<Ragdoll>(cur.pkg.manifest.files.ragdoll) : undefined,
+    spawnClone: () => {
+      const root = lod0 ? SkeletonUtils.clone(lod0) : new THREE.Group();
+      root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }
+      });
+      for (const n of cur.pkg.manifest.defaultHidden ?? []) { const node = root.getObjectByName(n); if (node) node.visible = false; }
+      return root;
+    },
+    itemScene: (slot) => { const s = items.get(slot); return s ? s.clone(true) : undefined; },
+    exit: exitPlaytest,
+  });
+  showFixtures();
+}
+function exitPlaytest() {
+  if (!play) return;
+  play.dispose();
+  play = null;
+  document.body.classList.remove('playing');
+  resize();
+  controls.enabled = true;
+  if (current) { current.group.position.set(0, 0, 0); current.group.rotation.y = 0; }
+  applyRemovable();
+  showFixtures();
+  setClip(ui.clip.value);
+  centreOnCharacter(true);
+}
+ui.dropIn.onclick = () => { enterPlaytest().catch((e) => fail(String(e))); };
+// ?play drops straight into the playtest once the character has loaded.
+if (new URLSearchParams(location.search).has('play')) {
+  const wait = setInterval(() => {
+    if (!current || current.pkg.manifest.type !== 'character' || !carried.length) return;
+    clearInterval(wait);
+    ui.dropIn.click();
+  }, 200);
+}
+
+// Dev hook for headless checks: ?debug exposes the scene, the loaded package and the playtest as window.wb.
+if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { wb: { scene, camera, controls, get current() { return current; }, get play() { return play; } } });
