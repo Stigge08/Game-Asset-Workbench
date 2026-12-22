@@ -1,11 +1,12 @@
 # Asset contract
 
-**Contract version: 0.5 (draft) · Manifest version: 1**
+**Contract version: 0.6 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
 0.4: weapon `slot` and the required nodes per slot; `sight` node; hand sockets turned by the 18° grip angle; grenade sockets on the cummerbund sides; weapon manifest `envelope`, `referenceDimensions`, `nodeFrames`.
 0.5: held clips `ready_medium` and `aim_<slot>`, reloads `reload_<slot>`; the magazine hand-off at `mag_out` / `mag_in`; pairing fields `slot`, `stowSockets`, `handSocket`, `supportNode`, `magazine`; `nodeFrames` carry `up`; the validator checks pairing version ranges.
+0.6: motion clips (turns, jump/fall/land, downed) and additive hit reactions; clip fields `additive`, `referenceFrame`, `turnDeg`, `holdLastFrame`; optional draft `ragdoll` profile.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -204,6 +205,11 @@ The validator in `scripts/validate.ts` enforces this schema.
 - `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
 - **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. The game owns gameplay outcomes such as reload completion and ammo.
 - **Pairings** list the item packages a character was tested with: `with` (asset id), `versions` (an exact version or `^x.y.z`; the validator fails a package outside the range), `slot`, `stowSockets`, `handSocket`, `supportNode`, the `clips` that play with it, and `offset` (null: attaches with no offset). Retest and update a pairing when either package's geometry, transforms or markers change.
+- **Additive clips** (`"additive": true`) are stored as full poses. The pose at `referenceFrame` (seconds = frame / 30; `0` = the first frame) is the reference: play the clip as the difference from it, on top of whatever is playing (three.js: `AnimationUtils.makeClipAdditive(clip, referenceFrame)` and `AdditiveAnimationBlendMode`). The hit reactions `hit_head`, `hit_torso`, `hit_arm_l` and `hit_arm_r` move only the upper body, peak at 0.07 s and settle by 0.55 s, so they layer over idle, walk, run and the weapon clips.
+- **Turns in place** (`turn_l_90`, `turn_r_90`) carry `turnDeg` (+ is to the character's left, about +Y). `root` stays still and the body ends turned: when the clip ends, rotate the entity by `turnDeg` and go on with an untransformed clip. Markers `foot_*_down` mark the steps.
+- **Jump, fall and land** are in place, like locomotion. `jump_start` ends in the air (`takeoff` marker at the moment the feet leave the floor), `fall` loops, `land` starts on touchdown and ends in the relaxed stand (`idle`'s first pose). The game moves the entity and decides when each starts.
+- **`holdLastFrame`**: the clip ends in a pose to hold (`downed`: lying on the front, `downed_ground` marker when the body reaches the floor). It is presentation only; the game owns the downed state and any ragdoll.
+- **`files.ragdoll`** (optional, draft) names a JSON side file: `bodies` (bone, merged `bones`, `mass` in kg, `shape` box with `center`/`halfExtents` or capsule along the bone's +Y with `center`/`radius`/`halfHeight`, all in the bone's local frame) and `joints` (`child`, `parent`, `type` ball | hinge, `limitsDeg` x/y/z as the child bone's local Euler ranges with `eulerOrder`). It is generated from the rest pose: shapes fitted to the skinned meshes, masses from Dempster/Winter on the body mass without gear, limits from the rig. Use it as a starting point for the game's physics engine and verify there; the workbench only draws it.
 - **Hit regions** are presentation labels. The game maps its own hit detection onto them.
 - `meshNodes`, `defaultHidden` and `removable` are optional. When present, every node they name must exist in every LOD (the validator checks this).
 
@@ -232,7 +238,7 @@ Runtime compression:
 
 - Geometry: `EXT_meshopt_compression`.
 - Textures: `KTX2` / Basis when `toktx` is installed, otherwise WebP (`EXT_texture_webp`).
-- Animation: resampled keyframes; translation and scale channels that hold a node's rest value in every clip are dropped (no clip moves them), and rotation keys are normalized int16 (`KHR_mesh_quantization`, required; three.js `GLTFLoader` reads them). `scripts/optimize.ts --anim-quantize`.
+- Animation: resampled keyframes; a clip has no channel for a property that stays at the node's rest value throughout that clip, so a player must use the rest value for a property the clip does not animate (three.js does, alone and in crossfades), and rotation keys are normalized int16 (`KHR_mesh_quantization`, required; three.js `GLTFLoader` reads them). `scripts/optimize.ts --anim-quantize`.
 
 ## 8. Changing this contract
 

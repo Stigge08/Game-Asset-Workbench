@@ -62,14 +62,17 @@ export function satisfies(range: string, version: string): boolean | null {
 
 // ---- manifest types --------------------------------------------------------------------
 interface Marker { name: string; time: number }
-interface Clip { name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[] }
+interface Clip {
+  name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean;
+}
 interface Manifest {
   manifestVersion: number;
   id: string;
   type: 'character' | 'weapon' | 'vehicle';
   version: string;
   slot?: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   nodes?: string[];
@@ -202,6 +205,16 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
     if (LOCOMOTION.test(clip.name) && !(typeof clip.referenceSpeed === 'number' && clip.referenceSpeed > 0)) {
       report('error', at, 'locomotion clip has no referenceSpeed', 'Record the in-place speed in m/s (see character-realism-reference §4).');
     }
+    if (clip.additive !== undefined && typeof clip.additive !== 'boolean') report('error', at, 'additive must be a boolean', 'asset-contract §6: additive clips.');
+    if (clip.referenceFrame !== undefined) {
+      if (!clip.additive) report('warn', at, 'referenceFrame on a clip that is not additive', 'Set "additive": true or drop referenceFrame.');
+      if (!Number.isInteger(clip.referenceFrame) || clip.referenceFrame < 0) report('error', at, `invalid referenceFrame ${clip.referenceFrame}`, 'A frame index ≥ 0 (30 fps).');
+      else if (duration !== undefined && clip.referenceFrame / 30 > duration + 1e-3) report('error', at, 'referenceFrame is past the clip end', 'Use a frame inside the clip.');
+    }
+    if (clip.turnDeg !== undefined && !(typeof clip.turnDeg === 'number' && Math.abs(clip.turnDeg) <= 360 && clip.turnDeg !== 0)) {
+      report('error', at, `invalid turnDeg ${clip.turnDeg}`, 'Degrees about +Y, non-zero, within ±360.');
+    }
+    if (clip.holdLastFrame !== undefined && clip.loop) report('error', at, 'holdLastFrame on a looping clip', 'A held clip must not loop.');
     (clip.markers ?? []).forEach((mk, j) => {
       if (typeof mk.time !== 'number' || mk.time < 0) report('error', `${at} markers[${j}] '${mk.name}'`, `invalid time ${mk.time}`, 'Marker times are seconds ≥ 0.');
       else if (duration !== undefined && mk.time > duration + 1e-3) {
@@ -210,6 +223,32 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       }
     });
   });
+}
+
+/** Optional draft ragdoll profile (asset-contract §6): parses, bones exist in LOD0, sane shapes and joints. */
+function checkRagdoll(where: string, path: string, lod0: GlbStats | null) {
+  const at = `${where} ragdoll`;
+  if (!existsSync(path)) {
+    report('error', at, `missing file '${path}'`, 'Re-run the export or drop files.ragdoll.');
+    return;
+  }
+  let r: { bodies?: { name: string; bone: string; mass: number; shape: string; radius?: number; halfExtents?: number[] }[];
+           joints?: { child: string; parent: string; type: string }[] };
+  try { r = JSON.parse(readFileSync(path, 'utf8')); } catch (e) {
+    report('error', at, `does not parse: ${e}`, 'Re-run the export.');
+    return;
+  }
+  const names = new Set((r.bodies ?? []).map((b) => b.name));
+  for (const b of r.bodies ?? []) {
+    if (lod0 && !lod0.nodes.has(b.bone)) report('error', at, `body '${b.name}' names bone '${b.bone}' that LOD0 lacks`, 'Use deform bone names.');
+    if (!(b.mass > 0)) report('error', at, `body '${b.name}' has no mass`, 'Masses are kg > 0.');
+    const size = b.shape === 'capsule' ? b.radius ?? 0 : Math.min(...(b.halfExtents ?? [0]));
+    if (!(size > 0)) report('error', at, `body '${b.name}' has an empty ${b.shape}`, 'Check the shape fit in the export.');
+  }
+  for (const j of r.joints ?? []) {
+    if (!names.has(j.child) || !names.has(j.parent)) report('error', at, `joint ${j.parent}→${j.child} names a missing body`, 'Joints connect listed bodies.');
+    if (j.type !== 'ball' && j.type !== 'hinge') report('error', at, `joint ${j.child} has type '${j.type}'`, 'ball | hinge.');
+  }
 }
 
 function budget(where: string, label: string, value: number, limit: number, unit = '') {
@@ -279,6 +318,7 @@ async function validatePackage(path: string, m: Manifest) {
       for (const n of anims.nodes) if (isBone(n) && !a.nodes.has(n)) report('error', where, `animation file targets bone '${n}' that LOD0 lacks`, 'Re-export clips from the shipping skeleton.');
     }
     checkClips(m, where, anims ? anims.animations : null);
+    if (m.files.ragdoll) checkRagdoll(where, join(dir, m.files.ragdoll), a ?? null);
     budget(where, 'package size', Math.round(dirBytes(dir) / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
   } else if (m.type === 'weapon') {
     const slot = m.slot ?? 'medium';

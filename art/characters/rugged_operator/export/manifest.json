@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "character.rugged_operator",
   "type": "character",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "files": {
     "lods": [
       {
@@ -15,7 +15,8 @@
         "file": "rugged_operator_lod1.glb"
       }
     ],
-    "animations": "rugged_operator_anims.glb"
+    "animations": "rugged_operator_anims.glb",
+    "ragdoll": "rugged_operator_ragdoll.json"
   },
   "skeleton": {
     "root": "root",
@@ -184,6 +185,99 @@
           "time": 1.2
         }
       ]
+    },
+    {
+      "name": "turn_l_90",
+      "loop": false,
+      "turnDeg": 90.0,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.5
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.85
+        }
+      ]
+    },
+    {
+      "name": "turn_r_90",
+      "loop": false,
+      "turnDeg": -90.0,
+      "markers": [
+        {
+          "name": "foot_r_down",
+          "time": 0.5
+        },
+        {
+          "name": "foot_l_down",
+          "time": 0.85
+        }
+      ]
+    },
+    {
+      "name": "jump_start",
+      "loop": false,
+      "markers": [
+        {
+          "name": "takeoff",
+          "time": 0.4
+        }
+      ]
+    },
+    {
+      "name": "fall",
+      "loop": true
+    },
+    {
+      "name": "land",
+      "loop": false,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.0
+        }
+      ]
+    },
+    {
+      "name": "downed",
+      "loop": false,
+      "holdLastFrame": true,
+      "markers": [
+        {
+          "name": "downed_ground",
+          "time": 1.25
+        }
+      ]
+    },
+    {
+      "name": "hit_head",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "hit_torso",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "hit_arm_l",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "hit_arm_r",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
     }
   ],
   "meshNodes": [
@@ -370,5 +464,5 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and pairings with the generic weapon blockouts. 0.1.0: first export. Textures are placeholders until stage 05."
+  "notes": "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, hit_torso, hit_arm_l, hit_arm_r (reference frame 0). 0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and pairings with the generic weapon blockouts. 0.1.0: first export. Textures are placeholders until stage 05."
 }

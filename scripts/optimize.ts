@@ -14,8 +14,8 @@
  *   --anim-tol <t>       resample tolerance for animation channels (default 1e-4)
  *   --meshopt <level>    meshopt level: medium (lossless, default) or high (quantized animation
  *                        keys with filters: the smallest clip files)
- *   --anim-quantize      drop translation and scale channels that hold the node's rest value in
- *                        every clip, and store rotation keys as normalized int16
+ *   --anim-quantize      drop, per clip, channels that hold the node's rest value throughout,
+ *                        and store rotation keys as normalized int16
  *                        (KHR_mesh_quantization; three.js GLTFLoader reads them)
  *   --raw                stop before KTX2, quantize and meshopt: a plain GLB that Blender can
  *                        import, for review renders of the exact runtime geometry
@@ -60,35 +60,39 @@ function triangles(doc: import('@gltf-transform/core').Document): number {
   return t;
 }
 
-/** Drop channels that never leave the rest value; int16 rotation keys (asset-contract §7). */
+/** Drop channels that stay at the rest value; int16 rotation keys (asset-contract §7). */
 function quantizeAnimations(doc: import('@gltf-transform/core').Document): void {
   const root = doc.getRoot();
   const anims = root.listAnimations();
-  const rest = (node: import('@gltf-transform/core').Node, path: string) =>
-    path === 'translation' ? node.getTranslation() : path === 'scale' ? node.getScale() : null;
-  // A (node, path) channel can go only if it holds the rest value in every clip.
-  const moving = new Set<string>();
+  const rest = (node: import('@gltf-transform/core').Node, path: string): number[] | null =>
+    path === 'translation' ? node.getTranslation() : path === 'scale' ? node.getScale()
+      : path === 'rotation' ? node.getRotation() : null;
+  // Per clip: a channel whose every key equals the node's rest value carries nothing. A player
+  // fills an unanimated property with its rest value (three.js PropertyMixer: original state),
+  // alone and in crossfades, so the pose is unchanged. Rotations match up to sign (q and -q).
+  const atRest = (out: ArrayLike<number>, r: number[]) => {
+    const n = r.length;
+    for (let k = 0; k < out.length; k += n) {
+      let same = true, flip = true;
+      for (let i = 0; i < n; i++) {
+        if (Math.abs(out[k + i] - r[i]) > 1e-4) same = false;
+        if (Math.abs(out[k + i] + r[i]) > 1e-4) flip = false;
+      }
+      if (!same && !(n === 4 && flip)) return false;
+    }
+    return true;
+  };
+  let dropped = 0;
   for (const a of anims) {
     for (const ch of a.listChannels()) {
       const node = ch.getTargetNode(), path = ch.getTargetPath();
       const r = node && path ? rest(node, path) : null;
       const out = ch.getSampler()?.getOutput()?.getArray();
-      if (!node || !path || !r || !out) continue;
-      for (let i = 0; i < out.length; i++) {
-        if (Math.abs(out[i] - r[i % 3]) > 1e-5) { moving.add(node.getName() + '/' + path); break; }
-      }
-    }
-  }
-  let dropped = 0;
-  for (const a of anims) {
-    for (const ch of a.listChannels()) {
-      const node = ch.getTargetNode(), path = ch.getTargetPath();
-      if (node && path && path !== 'rotation' && path !== 'weights' && !moving.has(node.getName() + '/' + path)) {
-        const smp = ch.getSampler();
-        ch.dispose();
-        if (smp && smp.listParents().every((p) => p === a)) smp.dispose();
-        dropped++;
-      }
+      if (!r || !out || !atRest(out, r)) continue;
+      const smp = ch.getSampler();
+      ch.dispose();
+      if (smp && smp.listParents().every((p) => p === a)) smp.dispose();
+      dropped++;
     }
   }
   let quantized = 0;

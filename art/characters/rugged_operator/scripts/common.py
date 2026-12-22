@@ -144,7 +144,7 @@ def setup_review_lighting():
 
 def render_views(tag: str, views=("front", "left", "back", "right"), height_m=2.0, res=(640, 1080), engine="BLENDER_EEVEE",
                  hide: list[str] | None = None, frame: tuple[float, float] | None = None,
-                 target_x: float = 0.0) -> list[Path]:
+                 target_x: float = 0.0, target_y: float = 0.0) -> list[Path]:
     """Orthographic turnaround renders matching the reference sheet's FRONT/LEFT/BACK/RIGHT views.
 
     Character faces Blender -Y (glTF +Z). 'left' shows the character's left side.
@@ -174,9 +174,10 @@ def render_views(tag: str, views=("front", "left", "back", "right"), height_m=2.
     cam = bpy.data.objects.new("review_cam", cam_data)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    target = Vector((target_x, 0, (frame_lo + frame_hi) / 2))
+    target = Vector((target_x, target_y, (frame_lo + frame_hi) / 2))
     dirs = {"front": (0, -1, 0), "back": (0, 1, 0), "left": (1, 0, 0), "right": (-1, 0, 0),
-            "three_quarter": (0.7, -0.7, 0), "three_quarter_r": (-0.7, -0.7, 0)}
+            "three_quarter": (0.7, -0.7, 0), "three_quarter_r": (-0.7, -0.7, 0),
+            "three_quarter_high": (0.7, -0.7, 0.6), "left_high": (1, 0, 0.45)}   # high: floor contact
     out = []
     for v in views:
         d = Vector(dirs[v]).normalized()

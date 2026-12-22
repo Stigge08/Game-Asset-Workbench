@@ -1,7 +1,20 @@
 /** Discover runtime packages (art/<category>/<name>/export/) at build time. */
 
 export interface Marker { name: string; time: number }
-export interface ClipInfo { name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[] }
+export interface ClipInfo {
+  name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  /** Additive clip: play as the difference from `referenceFrame` (asset contract §6). */
+  additive?: boolean; referenceFrame?: number;
+  /** Turn in place: rotate the entity by this many degrees (+ = left, about +Y) when the clip ends. */
+  turnDeg?: number;
+  holdLastFrame?: boolean;
+}
+/** Draft ragdoll profile (asset contract §6): shapes in bone-local frames, joint limits in degrees. */
+export interface Ragdoll {
+  bodies: { name: string; bone: string; mass: number; shape: 'box' | 'capsule'; center: number[];
+            halfExtents?: number[]; radius?: number; halfHeight?: number }[];
+  joints: { child: string; parent: string; type: 'ball' | 'hinge'; limitsDeg: Record<'x' | 'y' | 'z', number[]> }[];
+}
 export interface Manifest {
   manifestVersion: number;
   id: string;
@@ -9,7 +22,7 @@ export interface Manifest {
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
   slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
   version: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   nodes?: string[];
@@ -27,14 +40,21 @@ export interface Package {
   manifest: Manifest;
   /** Resolve a file named in the manifest to a served URL, or undefined if it was not exported. */
   url(file: string | undefined): string | undefined;
+  /** A JSON side file named in the manifest (e.g. the ragdoll profile), or undefined. */
+  json<T>(file: string | undefined): T | undefined;
 }
 
 const manifests = import.meta.glob('../../art/*/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Manifest>;
 const glbs = import.meta.glob('../../art/*/*/export/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const sideJson = import.meta.glob('../../art/*/*/export/*_ragdoll.json', { eager: true, import: 'default' }) as Record<string, unknown>;
 
 export const packages: Package[] = Object.entries(manifests)
   .map(([path, manifest]) => {
     const dir = path.slice(0, path.lastIndexOf('/') + 1);
-    return { manifest, url: (file: string | undefined) => (file ? glbs[dir + file] : undefined) };
+    return {
+      manifest,
+      url: (file: string | undefined) => (file ? glbs[dir + file] : undefined),
+      json: <T>(file: string | undefined) => (file ? (sideJson[dir + file] as T | undefined) : undefined),
+    };
   })
   .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));

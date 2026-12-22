@@ -5,7 +5,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { packages, type ClipInfo, type Package } from './packages';
+import { packages, type ClipInfo, type Package, type Ragdoll } from './packages';
 
 // ---------------------------------------------------------------- DOM
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,7 +14,8 @@ const ui = {
   clip: $<HTMLSelectElement>('clip'), play: $<HTMLButtonElement>('play'), rate: $<HTMLInputElement>('rate'),
   scrub: $<HTMLInputElement>('scrub'), markers: $('markers'), clipInfo: $('clip-info'), treadmill: $<HTMLInputElement>('treadmill'),
   skeleton: $<HTMLInputElement>('skeleton'), sockets: $<HTMLInputElement>('sockets'), wire: $<HTMLInputElement>('wire'),
-  ruler: $<HTMLInputElement>('ruler'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
+  ruler: $<HTMLInputElement>('ruler'), ragdoll: $<HTMLInputElement>('ragdoll'), applyTurn: $<HTMLInputElement>('applyturn'),
+  hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
 function fail(msg: string) {
@@ -77,7 +78,11 @@ const loadGltf = (url: string) => {
 };
 
 interface Lod { level: number; root: THREE.Object3D; mixer: THREE.AnimationMixer; tris: number; bones: number; materials: number }
-interface Loaded { pkg: Package; group: THREE.Group; lods: Lod[]; clips: THREE.AnimationClip[]; height: number }
+interface Loaded {
+  pkg: Package; group: THREE.Group; lods: Lod[]; clips: THREE.AnimationClip[]; height: number;
+  /** Additive clips, converted to differences from their reference frame (asset contract §6). */
+  additive: Map<string, THREE.AnimationClip>;
+}
 let current: Loaded | null = null;
 let activeLod = 0;
 let action: THREE.AnimationAction[] = [];
@@ -134,8 +139,14 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   for (const c of m.clips ?? []) {
     if (!clips.some((k) => k.name === c.name)) fail(`${m.id}: clip '${c.name}' is in manifest.json but not in the animation file.`);
   }
+  const additive = new Map<string, THREE.AnimationClip>();
+  for (const c of m.clips ?? []) {
+    const clip = clips.find((k) => k.name === c.name);
+    if (c.additive && clip) additive.set(c.name, THREE.AnimationUtils.makeClipAdditive(clip.clone(), c.referenceFrame ?? 0, undefined, 30));
+  }
+  if (m.files.ragdoll && !pkg.json(m.files.ragdoll)) fail(`${m.id}: ragdoll profile '${m.files.ragdoll}' is listed but missing.`);
   const box = new THREE.Box3().setFromObject(group);
-  return { pkg, group, lods, clips, height: box.isEmpty() ? 0 : box.max.y - box.min.y };
+  return { pkg, group, lods, clips, additive, height: box.isEmpty() ? 0 : box.max.y - box.min.y };
 }
 
 /** Object3D.clone() does not rebind skeletons; use SkeletonUtils-style rebinding by name. */
@@ -198,6 +209,35 @@ function rebuildHelpers() {
       node.add(axes);
     }
   }
+  const rag = m.files.ragdoll ? current.pkg.json<Ragdoll>(m.files.ragdoll) : undefined;
+  if (ui.ragdoll.checked && rag) {
+    // Draft colliders on their bones; joint anchors coloured by type (ball: cyan, hinge: orange).
+    const mat = new THREE.MeshBasicMaterial({ color: 0x7fe0a0, wireframe: true, depthTest: false, transparent: true, opacity: 0.55 });
+    for (const b of rag.bodies) {
+      const bone = lod.root.getObjectByName(b.bone);
+      if (!bone) {
+        fail(`${m.id}: ragdoll bone '${b.bone}' not found in LOD${lod.level}.`);
+        continue;
+      }
+      const geo = b.shape === 'box'
+        ? new THREE.BoxGeometry(...(b.halfExtents ?? [0.05, 0.05, 0.05]).map((v) => v * 2) as [number, number, number])
+        : new THREE.CapsuleGeometry(b.radius ?? 0.05, (b.halfHeight ?? 0) * 2, 4, 10);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.fromArray(b.center);
+      mesh.renderOrder = 9;
+      mesh.userData.wbHelper = true;
+      bone.add(mesh);
+    }
+    for (const j of rag.joints) {
+      const bone = lod.root.getObjectByName(j.child);
+      if (!bone) continue;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6),
+        new THREE.MeshBasicMaterial({ color: j.type === 'hinge' ? 0xffa040 : 0x40d0ff, depthTest: false }));
+      dot.renderOrder = 10;
+      dot.userData.wbHelper = true;
+      bone.add(dot);
+    }
+  }
   if (ui.ruler.checked && current.height > 0) {
     const h = current.height;
     const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.5, 0, 0), new THREE.Vector3(-0.5, h, 0),
@@ -227,6 +267,7 @@ function setClip(name: string) {
   action.forEach((a) => a.stop());
   action = [];
   if (!current) return;
+  current.group.rotation.y = 0;
   const clip = current.clips.find((c) => c.name === name);
   clipInfo = current.pkg.manifest.clips?.find((c) => c.name === name);
   ui.markers.innerHTML = '';
@@ -248,7 +289,8 @@ function setClip(name: string) {
     ui.markers.appendChild(s);
   }
   const speed = clipInfo?.referenceSpeed;
-  ui.clipInfo.textContent = `${clip.duration.toFixed(3)} s · ${Math.round(clip.duration * 30)} frames @30` + (speed ? ` · ${speed} m/s reference` : '');
+  ui.clipInfo.textContent = `${clip.duration.toFixed(3)} s · ${Math.round(clip.duration * 30)} frames @30` + (speed ? ` · ${speed} m/s reference` : '')
+    + (clipInfo?.turnDeg ? ` · turns ${clipInfo.turnDeg}°` : '') + (clipInfo?.holdLastFrame ? ' · holds last frame' : '');
   ui.treadmill.disabled = !speed;
   if (!speed) ui.treadmill.checked = false;
 }
@@ -376,7 +418,10 @@ async function selectPackage(id: string) {
   ui.lod.innerHTML = '';
   current.lods.forEach((l) => option(ui.lod, String(l.level), `LOD${l.level} · ${l.tris.toLocaleString()} tris`));
   ui.clip.innerHTML = '';
-  current.clips.forEach((c) => option(ui.clip, c.name, c.name));
+  ui.hit.innerHTML = '';
+  current.clips.forEach((c) => option(current!.additive.has(c.name) ? ui.hit : ui.clip, c.name, c.name));
+  ui.hit.disabled = ui.fire.disabled = !current.additive.size;
+  current.lods[0]?.mixer.addEventListener('finished', onFinished);
   ui.weapon.disabled = m.type !== 'character';
   setLod(current.lods[0]?.level ?? 0);
   applyRemovable();
@@ -386,7 +431,36 @@ async function selectPackage(id: string) {
 ui.pkg.onchange = () => selectPackage(ui.pkg.value);
 ui.lod.onchange = () => setLod(Number(ui.lod.value));
 ui.clip.onchange = () => setClip(ui.clip.value);
+/** Play an additive reaction once on top of the playing clip, on every LOD. */
+function fireHit() {
+  const add = current?.additive.get(ui.hit.value);
+  if (!current || !add) return;
+  for (const l of current.lods) {
+    const a = l.mixer.clipAction(add);
+    a.setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = false;
+    a.reset().play();
+  }
+}
+ui.fire.onclick = fireHit;
+setInterval(() => ui.autoHit.checked && playing && fireHit(), 2000);
+
+/** A finished turn rotates the character by turnDeg and starts again from there (as the game would). */
+function onFinished(e: { action: THREE.AnimationAction }) {
+  if (!current || e.action !== action[0]) return;
+  if (clipInfo?.turnDeg && ui.applyTurn.checked) {
+    current.group.rotation.y += THREE.MathUtils.degToRad(clipInfo.turnDeg);
+    action.forEach((a) => a.reset().play());
+  }
+}
+
 ui.play.onclick = () => {
+  if (action[0] && action[0].paused) {           // a finished one-shot clip: play it again
+    action.forEach((a) => a.reset().play());
+    playing = true;
+    ui.play.textContent = 'Pause';
+    return;
+  }
   playing = !playing;
   ui.play.textContent = playing ? 'Pause' : 'Play';
 };
@@ -395,7 +469,7 @@ ui.scrub.oninput = () => {
   ui.play.textContent = 'Play';
   current?.lods.forEach((l) => l.mixer.setTime(Number(ui.scrub.value)));
 };
-[ui.skeleton, ui.sockets, ui.wire, ui.ruler].forEach((el) => (el.onchange = rebuildHelpers));
+[ui.skeleton, ui.sockets, ui.wire, ui.ruler, ui.ragdoll].forEach((el) => (el.onchange = rebuildHelpers));
 
 /** Removable gear test: hide the worn copies and swap the hair variant, as the game would. */
 function applyRemovable() {

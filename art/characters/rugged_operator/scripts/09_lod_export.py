@@ -42,7 +42,7 @@ import common as C  # noqa: E402
 
 PASS = "09a"
 NAME = "rugged_operator"
-VERSION = "0.2.0"   # 0.2.0: standard-loadout weapon clips and pairings (stage 08b)
+VERSION = "0.3.0"   # 0.3.0: turn, jump/fall/land, downed, additive hits (08c); 0.2.0: weapon clips (08b)
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -240,6 +240,89 @@ def strip_rig(rig):
     return gone
 
 
+# ------------------------------------------------------------------ 3b. draft ragdoll profile
+# Bodies (asset contract §6, `ragdoll`): body bone, bones merged into it, shape, Winter/Dempster
+# mass fraction (character-realism-reference §2; trunk split pelvis 0.142, abdomen 0.139, thorax 0.216).
+RAG_BODIES = [
+    ("pelvis", ["pelvis"], "box", 0.142, None),
+    ("spine_01", ["spine_01", "spine_02"], "box", 0.139, "pelvis"),
+    ("spine_03", ["spine_03"], "box", 0.216, "spine_01"),
+    ("neck_01", ["neck_01", "head"], "capsule", 0.081, "spine_03"),
+] + [b for s in ("l", "r") for b in (
+    (f"upperarm_{s}", [f"upperarm_{s}"], "capsule", 0.028, "spine_03"),
+    (f"lowerarm_{s}", [f"lowerarm_{s}"], "capsule", 0.016, f"upperarm_{s}"),
+    (f"hand_{s}", [f"hand_{s}"], "box", 0.006, f"lowerarm_{s}"),
+    (f"thigh_{s}", [f"thigh_{s}"], "capsule", 0.100, "pelvis"),
+    (f"calf_{s}", [f"calf_{s}"], "capsule", 0.0465, f"thigh_{s}"),
+    (f"foot_{s}", [f"foot_{s}"], "box", 0.0145, f"calf_{s}"))]
+HINGES = ("lowerarm_", "calf_")
+BODY_MASS = 86.0
+
+
+def ragdoll(rig):
+    """Draft collider and joint profile from the rest pose: shapes fitted to the body mesh,
+    joint limits from the rig (06_rig_report). For inspection only; the game verifies physics."""
+    from mathutils import Vector
+    B = rig.data.bones
+    body_of = {}
+    for bone in B:                                   # every deform bone belongs to the nearest body up its chain
+        b = bone
+        while b and not any(b.name in m for _, m, *_ in RAG_BODIES):
+            b = b.parent
+        if b:
+            body_of[bone.name] = next(n for n, m, *_ in RAG_BODIES if b.name in m)
+    pts = {n: [] for n, *_ in RAG_BODIES}
+    skinned = [o for c in ("game_low", "gear_low") for o in bpy.data.collections[c].objects   # skinned meshes:
+               if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]          # body, clothing, gloves, boots, carrier
+    for o in skinned:
+        names = {g.index: g.name for g in o.vertex_groups}
+        mw = rig.matrix_world.inverted() @ o.matrix_world
+        for v in o.data.vertices:
+            if not v.groups:
+                continue
+            g = max(v.groups, key=lambda x: x.weight)
+            n = body_of.get(names.get(g.group, ""))
+            if n:
+                pts[n].append(mw @ v.co)
+    rr = json.loads((C.RENDERS / "06_rig_report.json").read_text())
+    limits, orders = rr["limits_local_xyz_deg"], rr["limit_euler_order"]
+    out_b, out_j = [], []
+    for n, members, shape, frac, parent in RAG_BODIES:
+        bone = B[n]
+        inv = bone.matrix_local.inverted()
+        loc = np.array([tuple(inv @ p) for p in pts[n]]) if pts[n] else np.zeros((1, 3))
+        head = Vector((0, 0, 0))
+        tail = inv @ B[members[-1]].tail_local
+        lo, hi = np.percentile(loc, 3, axis=0), np.percentile(loc, 97, axis=0)
+        b = {"name": n, "bone": n, "bones": members, "mass": round(frac * BODY_MASS, 2), "shape": shape}
+        if shape == "box":
+            b["center"] = [round(float(x), 4) for x in (lo + hi) / 2]
+            b["halfExtents"] = [round(float(x), 4) for x in (hi - lo) / 2]
+        else:                                        # capsule along the bone (+Y), fitted radius
+            y0, y1 = 0.0, max(float(tail.y), float(hi[1]) if n == "neck_01" else float(tail.y))
+            r = float(np.percentile(np.hypot(loc[:, 0], loc[:, 2]), 70))
+            b["center"] = [0.0, round((y0 + y1) / 2, 4), 0.0]
+            b["radius"] = round(r, 4)
+            b["halfHeight"] = round(max(0.0, (y1 - y0) / 2 - r), 4)   # cylinder part; caps add the radius
+        out_b.append(b)
+        if parent:
+            lim = [[0, 0], [0, 0], [0, 0]]
+            for mbr in members:                       # merged bones add their ranges
+                for k in range(3):
+                    lim[k] = [lim[k][0] + limits.get(mbr, [[0, 0]] * 3)[k][0], lim[k][1] + limits.get(mbr, [[0, 0]] * 3)[k][1]]
+            out_j.append({"child": n, "parent": parent, "anchor": n,
+                          "type": "hinge" if n.startswith(HINGES) else "ball",
+                          "limitsDeg": {"x": lim[0], "y": lim[1], "z": lim[2]}, "eulerOrder": orders.get(n, "YZX")})
+    return {"version": 1, "draft": True,
+            "frame": "Shapes in the local frame of their bone (the glTF bone node; +Y runs along the bone). "
+                     "Joint anchors are the child bone's origin; limits are the child bone's local Euler ranges in "
+                     "degrees (x: flex/extend, y: twist, z: side), from the rig's limit constraints.",
+            "bodyMass": BODY_MASS,
+            "note": "Draft from the rest pose for overlay inspection. Gear (about 15-20 kg, mostly on the trunk) is "
+                    "not included. Verify masses, shapes and limits in the game's physics engine.",
+            "bodies": out_b, "joints": out_j}
+
+
 # ------------------------------------------------------------------ 4. mesh nodes
 def build_nodes(objs, mats):
     groups = {}
@@ -310,7 +393,7 @@ def optimize_all(report):
     exp = C.EXPORT
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
-    r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 2)
+    r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 3)   # 0.3.0: RDO 3 keeps the package under 6 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
     ratio, err, lod1 = 0.34, 0.01, None
     for _ in range(6):
@@ -351,6 +434,21 @@ def manifest(rig, report):
         if w["markers"]:
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
+    mpath = C.RENDERS / "08c_motion_report.json"
+    motion = json.loads(mpath.read_text())["clips"] if mpath.exists() else {}
+    for name, d in motion.items():                  # 08c: turns, jump/fall/land, downed, hit reactions
+        c = {"name": name, "loop": d["loop"]}
+        meta = d.get("meta", {})
+        if meta.get("additive"):
+            c["additive"] = True
+            c["referenceFrame"] = meta.get("referenceFrame", 0)
+        if "turnDeg" in meta:
+            c["turnDeg"] = meta["turnDeg"]
+        if meta.get("holdLastFrame"):
+            c["holdLastFrame"] = True
+        if d["markers"]:
+            c["markers"] = [{"name": mk["name"], "time": round(mk["time"], 3)} for mk in d["markers"]]
+        clips.append(c)
     m = {
         "manifestVersion": 1,
         "id": f"character.{NAME}",
@@ -358,7 +456,7 @@ def manifest(rig, report):
         "version": VERSION,
         "files": {"lods": [{"level": 0, "file": f"{NAME}_lod0.glb", "screenHeightMin": 0.25},
                            {"level": 1, "file": f"{NAME}_lod1.glb"}],
-                  "animations": f"{NAME}_anims.glb"},
+                  "animations": f"{NAME}_anims.glb", "ragdoll": f"{NAME}_ragdoll.json"},
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "sockets": sockets,
         "clips": clips,
@@ -380,7 +478,10 @@ def manifest(rig, report):
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and "
+        "notes": "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, "
+                 "fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, "
+                 "hit_torso, hit_arm_l, hit_arm_r (reference frame 0). "
+                 "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and "
                  "pairings with the generic weapon blockouts. 0.1.0: first export. Textures are placeholders "
                  "until stage 05.",
     }
@@ -452,8 +553,8 @@ def review_renders(report):
 
 # ------------------------------------------------------------------ main
 def main():
-    # The last animation stage: 08b adds the weapon clips to 08's locomotion.
-    C.load_stage("08b_weapon_anim" if (C.SOURCE / "08b_weapon_anim.blend").exists() else "08_anim")
+    # The last animation stage: 08b adds the weapon clips to 08's locomotion, 08c the motion clips.
+    C.load_stage(next(s for s in ("08c_motion", "08b_weapon_anim", "08_anim") if (C.SOURCE / f"{s}.blend").exists()))
     report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}
     rig = bpy.data.objects["rig"]
     objs = shipped()
@@ -467,6 +568,11 @@ def main():
     report["basecolor_uv_coverage"] = cover
     mats = {s: export_material(s, imgs[s]) for s in imgs}
     report["removed_control_bones"] = len(strip_rig(rig))
+    rag = ragdoll(rig)
+    C.EXPORT.mkdir(parents=True, exist_ok=True)
+    (C.EXPORT / f"{NAME}_ragdoll.json").write_text(json.dumps(rag, indent=1) + "\n")
+    report["ragdoll"] = {"bodies": len(rag["bodies"]), "joints": len(rag["joints"]),
+                         "shapes": {b["name"]: b.get("radius", b.get("halfExtents")) for b in rag["bodies"]}}
     nodes = build_nodes(objs, mats)
     report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
     RAW.mkdir(parents=True, exist_ok=True)
