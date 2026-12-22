@@ -17,7 +17,8 @@ const ui = {
   skeleton: $<HTMLInputElement>('skeleton'), sockets: $<HTMLInputElement>('sockets'), wire: $<HTMLInputElement>('wire'),
   ruler: $<HTMLInputElement>('ruler'), ragdoll: $<HTMLInputElement>('ragdoll'), applyTurn: $<HTMLInputElement>('applyturn'),
   testbed: $<HTMLInputElement>('testbed'), scenario: $<HTMLSelectElement>('scenario'), run: $<HTMLButtonElement>('run'),
-  stopScn: $<HTMLButtonElement>('stopscn'), scnReport: $('scnreport'),
+  stopScn: $<HTMLButtonElement>('stopscn'), scnReport: $('scnreport'), scnRaw: $('scnraw'), scnRawBox: $<HTMLDetailsElement>('scnrawbox'),
+  fixLabels: $<HTMLInputElement>('fixlabels'), follow: $<HTMLInputElement>('follow'), centre: $<HTMLButtonElement>('centre'),
   hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
@@ -47,6 +48,10 @@ sun.position.set(2.5, 5, 3.5);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2.5, bottom: -0.5, near: 0.5, far: 15 });
+// Without a bias, every lit surface shadows itself in fine stripes (shadow acne): it read as netting
+// on the face and darkened the skin. normalBias offsets along the surface normal, in world units.
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
 scene.add(sun, new THREE.HemisphereLight(0xdfe6ee, 0x4a4036, 0.6));
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.35 }));
@@ -91,6 +96,9 @@ let activeLod = 0;
 let action: THREE.AnimationAction[] = [];
 let clipInfo: ClipInfo | undefined;
 let playing = true;
+/** True from Run until the user picks a clip or package or presses Stop: the character stays where
+ * the scenario left it, among its fixtures. */
+let inScenario = false;
 const helpers = new THREE.Group();
 scene.add(helpers);
 
@@ -267,7 +275,9 @@ function setLod(level: number) {
 }
 
 function setClip(name: string) {
-  action.forEach((a) => a.stop());
+  // Stop everything, including actions a scenario crossfaded out: a faded-out action is left
+  // disabled at weight 0, and play() alone would not bring it back (the clip would not move).
+  current?.lods.forEach((l) => l.mixer.stopAllAction());
   action = [];
   if (!current) return;
   current.group.rotation.y = 0;
@@ -280,10 +290,15 @@ function setClip(name: string) {
   }
   action = current.lods.map((l) => {
     const a = l.mixer.clipAction(clip);
+    a.reset();
+    a.setEffectiveTimeScale(1).setEffectiveWeight(1);
     a.setLoop(clipInfo?.loop === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
     a.clampWhenFinished = true;
     return a.play();
   });
+  playing = true;
+  ui.play.textContent = 'Pause';
+  centreOnCharacter(false);
   ui.scrub.max = String(clip.duration);
   for (const mk of clipInfo?.markers ?? []) {
     const s = document.createElement('span');
@@ -410,6 +425,7 @@ function updateMagazine(c: Carried, held: boolean, t: number) {
 }
 
 async function selectPackage(id: string) {
+  leaveScenario();
   if (current) scene.remove(current.group);
   current = null;
   const pkg = packages.find((p) => p.manifest.id === id);
@@ -423,17 +439,22 @@ async function selectPackage(id: string) {
   ui.clip.innerHTML = '';
   ui.hit.innerHTML = '';
   current.clips.forEach((c) => option(current!.additive.has(c.name) ? ui.hit : ui.clip, c.name, c.name));
+  if ([...ui.clip.options].some((o) => o.value === 'idle')) ui.clip.value = 'idle';   // start relaxed, not mid-aim
   ui.hit.disabled = ui.fire.disabled = !current.additive.size;
   current.lods[0]?.mixer.addEventListener('finished', onFinished);
   ui.weapon.disabled = m.type !== 'character';
   setLod(current.lods[0]?.level ?? 0);
   applyRemovable();
   setClip(ui.clip.value);
+  centreOnCharacter(true);
 }
 
 ui.pkg.onchange = () => selectPackage(ui.pkg.value);
 ui.lod.onchange = () => setLod(Number(ui.lod.value));
-ui.clip.onchange = () => setClip(ui.clip.value);
+ui.clip.onchange = () => {
+  leaveScenario();
+  setClip(ui.clip.value);
+};
 /** Play an additive reaction once on top of the playing clip, on every LOD. */
 function fireHit(name = ui.hit.value) {
   const add = current?.additive.get(name);
@@ -496,10 +517,46 @@ ui.helmet.onchange = applyRemovable;
 ui.weapon.onchange = updateLoadout;
 ui.stow.onchange = updateLoadout;
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => (b.onclick = () => {
+  centreOnCharacter(false);
   const d = camera.position.distanceTo(controls.target);
-  const dir = { front: [0, 0, 1], side: [-1, 0, 0], back: [0, 0, -1] }[b.dataset.view as 'front' | 'side' | 'back'];
-  camera.position.set(controls.target.x + dir[0] * d, controls.target.y, controls.target.z + dir[2] * d);
+  const yaw = { front: 0, side: -Math.PI / 2, back: Math.PI }[b.dataset.view as 'front' | 'side' | 'back'] + (current?.group.rotation.y ?? 0);
+  camera.position.set(controls.target.x + Math.sin(yaw) * d, controls.target.y, controls.target.z + Math.cos(yaw) * d);
 }));
+
+// ---------------------------------------------------------------- camera: follow or free roam
+/** The point the camera looks at: the pelvis of the visible LOD (follows vaults, falls and the
+ * downed pose), or the group origin plus hip height for packages without one. */
+function focusPoint(out = new THREE.Vector3()) {
+  if (!current) return out.set(0, 0.95, 0);
+  const pelvis = current.lods.find((l) => l.level === activeLod)?.root.getObjectByName('pelvis');
+  if (pelvis) return pelvis.getWorldPosition(out);
+  current.group.getWorldPosition(out);
+  out.y += Math.min(0.95, current.height * 0.55 || 0.95);
+  return out;
+}
+const followPt = new THREE.Vector3(0, 0.95, 0);
+/** Snap the view onto the character. full: also reset to a front view at the default distance
+ * ('chase': a raised view from behind, which sees over the fixtures ahead and passed); otherwise
+ * keep the current angle and distance. */
+function centreOnCharacter(full: boolean | 'chase') {
+  current?.group.updateMatrixWorld(true);
+  focusPoint(followPt);
+  const offset = camera.position.clone().sub(controls.target);
+  if (full === 'chase') {
+    const yaw = current?.group.rotation.y ?? 0;
+    offset.set(Math.sin(yaw) * -3.4 + Math.cos(yaw) * 1.6, 1.5, Math.cos(yaw) * -3.4 - Math.sin(yaw) * 1.6);
+  } else if (full) {
+    const yaw = current?.group.rotation.y ?? 0;
+    const d = current?.pkg.manifest.type === 'character' ? 4.2 : 1.6;
+    offset.set(Math.sin(yaw) * d, 0.35, Math.cos(yaw) * d);
+  }
+  controls.target.copy(followPt);
+  camera.position.copy(followPt).add(offset);
+}
+ui.centre.onclick = () => centreOnCharacter(true);
+const applyFollow = () => { controls.enablePan = !ui.follow.checked; if (ui.follow.checked) centreOnCharacter(false); };
+ui.follow.onchange = applyFollow;
+applyFollow();
 
 for (const p of packages) {
   option(ui.pkg, p.manifest.id, `${p.manifest.id} (${p.manifest.version})`);
@@ -514,8 +571,22 @@ else selectPackage(packages.find((p) => p.manifest.type === 'character')?.manife
 const fixtures = buildFixtures();
 let runner: Runner | null = null;
 SCENARIOS.forEach((sc) => option(ui.scenario, sc.id, sc.name));
-const showFixtures = () => (fixtures.parent ? !ui.testbed.checked && !runner && scene.remove(fixtures) : (ui.testbed.checked || runner) && scene.add(fixtures));
-ui.testbed.onchange = () => { showFixtures(); };
+/** CSS2DRenderer only updates labels that are in the scene: hide the label elements by hand when
+ * the fixtures leave it, or they stay on screen where they were last drawn. */
+const applyLabels = () => fixtures.traverse((o) => {
+  if (!(o instanceof CSS2DObject)) return;
+  o.visible = ui.fixLabels.checked;
+  if (!fixtures.parent || !o.visible) o.element.style.display = 'none';
+});
+const showFixtures = () => {
+  const want = ui.testbed.checked || inScenario;
+  if (want && !fixtures.parent) scene.add(fixtures);
+  if (!want && fixtures.parent) scene.remove(fixtures);
+  applyLabels();
+};
+ui.testbed.onchange = showFixtures;
+ui.fixLabels.onchange = applyLabels;
+applyLabels();
 
 /** The viewer as the runner sees it: crossfades on every LOD, hits, foot positions. */
 const stage = (): Stage => ({
@@ -556,14 +627,47 @@ const stage = (): Stage => ({
   },
 });
 
-function stopScenario(report = true) {
+/** The report as a few readable lines; the full JSON stays one click away (and in the console). */
+function showReport(r: ReturnType<Runner['report']>, stopped: boolean) {
+  const fc = r.footClearance_cm;
+  ui.scnReport.innerHTML = '';
+  const lines = [
+    `${stopped ? 'Stopped' : 'Finished'}: ${r.scenario} · ${r.package}`,
+    `${r.distance_m} m in ${r.duration_s} s`,
+    fc.frames ? `Foot clearance ${fc.min} to ${fc.max} cm over ${fc.frames} frames` : '',
+    `Clips: ${r.clips.join(', ')}`,
+    ...r.notes.map((n) => `• ${n}`),
+  ].filter(Boolean);
+  for (const t of lines) {
+    const d = document.createElement('div');
+    d.textContent = t;
+    ui.scnReport.appendChild(d);
+  }
+  ui.scnRaw.textContent = JSON.stringify(r, null, 1);
+  ui.scnRawBox.hidden = false;
+  ui.scnRawBox.open = false;
+}
+function clearReport(text = '') {
+  ui.scnReport.textContent = text;
+  ui.scnRaw.textContent = '';
+  ui.scnRawBox.hidden = true;
+}
+
+function stopScenario(report = true, stopped = false) {
   if (!runner) return;
   if (report) {
     const r = runner.report();
-    ui.scnReport.textContent = JSON.stringify(r, null, 1);
+    showReport(r, stopped);
     console.info('testbed report', JSON.stringify(r));
   }
   runner = null;
+}
+/** Back to the viewer: character at the origin, fixtures as the checkbox says. */
+function leaveScenario() {
+  if (!inScenario) return;
+  stopScenario(false);
+  inScenario = false;
+  if (current) { current.group.position.set(0, 0, 0); current.group.rotation.y = 0; }
   showFixtures();
 }
 ui.run.onclick = () => {
@@ -574,10 +678,15 @@ ui.run.onclick = () => {
   ui.treadmill.checked = false;
   playing = true;
   ui.play.textContent = 'Pause';
+  current.lods.forEach((l) => l.mixer.stopAllAction());   // a clean start, whatever played before
+  action = [];
+  inScenario = true;
   runner = new Runner(sc, stage());
   showFixtures();
-  ui.scnReport.textContent = `running ${sc.id} …`;
+  centreOnCharacter('chase');
+  clearReport(`Running ${sc.name} …`);
 };
+ui.scenario.onchange = () => clearReport();
 // Dev hook for headless checks: ?scenario=<id> runs that scenario once the character has loaded.
 const autoScenario = new URLSearchParams(location.search).get('scenario');
 if (autoScenario) {
@@ -589,8 +698,10 @@ if (autoScenario) {
   }, 200);
 }
 ui.stopScn.onclick = () => {
-  stopScenario();
-  if (current) { current.group.position.set(0, 0, 0); current.group.rotation.y = 0; setClip(ui.clip.value); }
+  if (!inScenario) return;
+  stopScenario(true, true);
+  leaveScenario();
+  setClip(ui.clip.value);
 };
 
 // ---------------------------------------------------------------- loop
@@ -602,11 +713,7 @@ renderer.setAnimationLoop(() => {
   const dt = clock.getDelta();
   const rate = Number(ui.rate.value) || 1;
   if (playing && runner) {
-    const before = current!.group.position.clone();
     runner.update(dt * rate);
-    const moved = current!.group.position.clone().sub(before);
-    camera.position.add(moved);                    // the camera rides along with the character
-    controls.target.add(moved);
     if (runner.done) stopScenario();
   }
   if (playing) current?.lods.forEach((l) => l.mixer.update(dt * rate));
@@ -617,6 +724,14 @@ renderer.setAnimationLoop(() => {
     treadmillT += dt * rate;
     grid.position.z = -((clipInfo.referenceSpeed * treadmillT) % 1); // character faces +Z, ground moves −Z
   } else if (!ui.treadmill.checked) grid.position.z = 0;
+  if (ui.follow.checked && current) {
+    // Smoothly keep the pelvis centred; the camera keeps its angle and distance (orbit and zoom work).
+    const goal = focusPoint(new THREE.Vector3());
+    followPt.lerp(goal, 1 - Math.exp(-dt * 10));
+    const delta = followPt.clone().sub(controls.target);
+    controls.target.add(delta);
+    camera.position.add(delta);
+  }
   controls.update();
   renderer.render(scene, camera);
   labels.render(scene, camera);
@@ -634,3 +749,6 @@ renderer.setAnimationLoop(() => {
     `textures     ${renderer.info.memory.textures}`,
   ].filter(Boolean).join('\n');
 });
+
+// Dev hook for headless checks: ?debug exposes the scene and the loaded package as window.wb.
+if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { wb: { scene, camera, controls, get current() { return current; } } });

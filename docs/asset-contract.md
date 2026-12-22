@@ -89,6 +89,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 Some gear can be removed in play, for example a helmet that is shot off.
 
 - **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
+- **Baked shading:** removable items never occlude in the baked maps of the parts that stay (skin, hair, clothing). Their AO would stay behind as dark shapes once they are removed. The worn item's own contact shadow comes from real-time lighting.
 - **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
 - **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
 - **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.

@@ -2,7 +2,7 @@
 
 The workbench has a fixed traversal course and scripted scenarios that run a character package through it. Use it to check foot contact, body clearance, timing, facing and the hand-off back to locomotion with the clips that ship. The game owns collision, movement, foot IK and traversal eligibility; the testbed only presents.
 
-Source: [workbench/src/testbed.ts](../workbench/src/testbed.ts). Open the workbench (`npm run dev`), tick **Show fixtures**, pick a scenario and press **Run**. When it ends, the panel and the browser console show the report.
+Source: [workbench/src/testbed.ts](../workbench/src/testbed.ts). Open the workbench (`npm run dev`), tick **Show fixtures**, pick a scenario and press **Run**. **Fixture labels** switches the name and dimension labels. The camera starts in a raised view from behind and follows the character's pelvis; untick **Follow the character** in the Camera section to roam freely. When the scenario ends, the character stays among the fixtures and the panel shows a short report (the full JSON is under **Raw report**, and in the browser console). Picking a clip or pressing **Stop** returns the character to the origin.
 
 ## Frame
 

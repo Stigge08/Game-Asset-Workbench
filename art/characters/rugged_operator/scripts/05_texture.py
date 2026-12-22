@@ -41,18 +41,20 @@ _spec = importlib.util.spec_from_file_location("lod09", HERE / "09_lod_export.py
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)          # helpers only: 09 runs main() under __main__
 
-PASS = "05a"
+PASS = "05b"
 TEX = 2048
 MASTER = C.ASSET_DIR / "textures_master"
 
 # roughness per material (metalness is 0 everywhere: buckles, mags and the holster are polymer)
 ROUGH = {
-    "body.body": 0.50, "body.low-poly": 0.08, "body.eyebrow001": 0.60, "body.eyelashes01": 0.60, "M_hair": 0.55,
+    "body.body": 0.70, "body.low-poly": 0.08, "body.eyebrow001": 0.60, "body.eyelashes01": 0.60, "M_hair": 0.80,
     "M_clothing": 0.93, "M_carrier": 0.86, "M_pouch": 0.86, "M_webbing": 0.80, "M_patch": 0.92,
     "M_helmet": 0.82, "M_hardware": 0.50, "M_sole": 0.88, "M_boot": 0.80, "M_glove": 0.68,
     "M_glove_guard": 0.55, "M_headset": 0.55, "M_holster": 0.45, "M_padcap": 0.50, "M_magazine": 0.45,
 }
 SKIN_GAIN = 2.2
+BROW = (0.20, 0.13, 0.09)          # sRGB: softer than the hair, not black (review 05b-6)
+SKIN_TARGET = (0.66, 0.48, 0.38)   # sRGB mean of the skin: sun-tanned (pass 05b; set with the helmet-free AO)
 CAMO = {"M_clothing", "M_carrier", "M_helmet", "M_pouch"}
 NYLON = {"M_pouch", "M_webbing", "M_patch", "M_carrier"}
 HARD = {"M_hardware", "M_holster", "M_padcap", "M_magazine", "M_headset", "M_glove_guard"}
@@ -63,7 +65,25 @@ PAL = {
     "olive": (0.40, 0.39, 0.27), "dark": (0.18, 0.13, 0.09), "speck": (0.60, 0.55, 0.44), "coyote": (0.42, 0.34, 0.24),
     "dirt": (0.30, 0.25, 0.19), "dust": (0.62, 0.56, 0.46), "mud_wet": (0.12, 0.09, 0.06),
     "mud_dry": (0.42, 0.35, 0.26), "stubble": (0.16, 0.11, 0.08), "grime": (0.33, 0.27, 0.21),
+    "hair": (0.15, 0.10, 0.07),
+    "stubble_cool": (0.15, 0.13, 0.12),     # dark brown, not black (reference head studies; 01_body HAIR_TINT)
 }
+
+# Hairline height (z, m) by azimuth around the ear axis: the same table 03_gear.py cuts the hair shell
+# with (HAIRLINE, ear centre y from the 03 report).
+HAIRLINE = [(0, 1.793), (14, 1.795), (30, 1.801), (44, 1.797), (56, 1.780), (66, 1.748), (74, 1.726),
+            (82, 1.736), (92, 1.750), (106, 1.750), (120, 1.726), (138, 1.690), (158, 1.664), (180, 1.656)]
+EAR_Y = -0.072
+
+
+def hairline_height(p):
+    ph = np.abs(np.degrees(np.arctan2(p[:, 0], -(p[:, 1] - EAR_Y))))
+    a = np.array([h[0] for h in HAIRLINE], np.float32)
+    zs = np.array([h[1] for h in HAIRLINE], np.float32)
+    i = np.clip(np.searchsorted(a, ph) - 1, 0, len(a) - 2)
+    t = np.clip((ph - a[i]) / (a[i + 1] - a[i]), 0, 1)
+    t = t * t * (3 - 2 * t)
+    return zs[i] + (zs[i + 1] - zs[i]) * t
 
 
 def lin(c):
@@ -168,6 +188,52 @@ def emit_bake(objs, label, color_of):
     return px
 
 
+
+def bake_skin_ao(objs, report):
+    """Skin AO without the removable gear (review 05b-6). Stage 04 baked the skin AO with the helmet
+    and headset as occluders, so the chin strap and ear cup left a stair-stepped shadow band down the
+    cheek and neck that stays when the helmet comes off. A texture cannot follow a removable item, so
+    the skin is baked here with only the clothing and the fixed gear as occluders (as in 04
+    otherwise: 64 samples, the body mesh alone, world AO distance). Returns the AO map and the names
+    of the body's materials (whose texels it replaces)."""
+    body = next(o for o in objs if o.name == "body_game")
+    removable = [o.name for o in objs if L.node_of(o.name) in ("helmet", "headset")]
+    keep = {o.name for o in objs if L.tex_set(o.name) != "skin" and o.name not in removable} | {body.name}
+    hidden = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and o.name not in keep]
+    for o in hidden:
+        o.hide_render = True
+    report["skin_ao"] = {"occluders_hidden": sorted(n for n in removable)}
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 64
+    b = sc.render.bake
+    b.use_selected_to_active = False
+    b.margin, b.margin_type, b.use_clear = 16, "EXTEND", True
+    img = bpy.data.images.new("skin_ao_bare", TEX, TEX, alpha=True, float_buffer=True)
+    img.generated_color = (1, 1, 1, 0)
+    undo = []
+    for slot in body.material_slots:
+        nt = slot.material.node_tree
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = img
+        nt.nodes.active = tn
+        undo.append((nt, tn))
+    body.data.uv_layers.active = body.data.uv_layers["atlas"]
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    t0 = __import__("time").time()
+    bpy.ops.object.bake(type="AO", target="IMAGE_TEXTURES")
+    report["skin_ao"]["seconds"] = round(__import__("time").time() - t0, 1)
+    ao = np.array(img.pixels[:], np.float32).reshape(TEX, TEX, 4)[..., 0].copy()
+    for nt, tn in undo:
+        nt.nodes.remove(tn)
+    bpy.data.images.remove(img)
+    for o in hidden:
+        o.hide_render = False
+    return ao, {s.material.name for s in body.material_slots}
+
 def load_master(name, kind):
     p = MASTER / f"{name}_{kind}.png"
     if not p.exists():
@@ -217,11 +283,19 @@ def synth(name, objs, report):
     mid = np.rint(ids[..., 0] * 64.0).astype(np.int32)
     ao = load_master(name, "ao")
     ao = np.ones((TEX, TEX), np.float32) if ao is None else ao
+    if name == "skin":
+        bare_ao, body_mats = bake_skin_ao(objs + [o for o in L.shipped() if o not in objs], report)
+        body_px = np.isin(np.array([""] + mats)[mid], list(body_mats)) & filled
+        report["skin_ao"]["texels"] = int(body_px.sum())
+        report["skin_ao"]["mean_before_after"] = [round(float(ao[body_px].mean()), 3), round(float(bare_ao[body_px].mean()), 3)]
+        ao = np.where(body_px, bare_ao, ao)
     curv = load_master(name, "curvature")
     curv = np.full((TEX, TEX), 0.5, np.float32) if curv is None else curv
     report.setdefault("curvature_range", {})[name] = [round(float(np.percentile(curv[filled], q)), 3) for q in (5, 50, 95)]
 
     sel = filled
+    opaque = None
+    thin = None
     p = pos[sel][:, :3]
     m = mid[sel]
     rgb = base[sel][:, :3]
@@ -312,6 +386,11 @@ def synth(name, objs, report):
         # MPFB's tone mix leaves the CC0 skin very dark (mean albedo ~0.05); lift it to a weathered tan
         lum = (col[body] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[:, None]
         col[body] = mix(col[body] * SKIN_GAIN, lum * SKIN_GAIN, 0.2)
+        # Pass 05b: set the mean to a light sun-tanned tone. The gain alone left sRGB (0.53, 0.36, 0.29),
+        # which reads dark red-brown under the game lighting (ACES, sun 2.2), not as the reference's
+        # weathered white man. Variation and the darkening below are kept relative to this mean.
+        report["skin_mean_before_srgb"] = [round(float(x), 3) for x in srgb(col[body].mean(0))]
+        col[body] = np.clip(col[body] * (lin(SKIN_TARGET) / col[body].mean(0)), 0, 1)
         col[body] = mix(col[body], col[body] * 0.85, sstep(0.9, 0.5, a[body]) * 0.5)
         arm = body & (np.abs(p[:, 0]) > 0.30) & (z < 1.42)
         grime = sstep(0.48, 0.62, fbm(p, 8.0, 191, 4)) * 0.6
@@ -319,17 +398,34 @@ def synth(name, objs, report):
         hx, hy, hz = report["head_ref"]
         rel = p - np.array([hx, hy, hz], np.float32)
         # lower face: in front of the ears, from the throat to the upper lip
-        face = sstep(0.03, -0.01, rel[:, 1]) * sstep(-0.09, -0.06, rel[:, 2]) * sstep(0.045, 0.02, rel[:, 2])
-        cheek = sstep(0.075, 0.055, np.abs(rel[:, 0]))
+        # Review 05b #2: the band was set from head_ref and stopped above the chin. It is now measured
+        # from the eye centres: cheek line 4.5 cm below them, down under the jaw (about 16 cm).
+        eyes_z = float(z[names == "body.low-poly"].mean()) if (names == "body.low-poly").any() else hz + 0.04
+        ez = z - eyes_z
+        report["eyes_z"] = round(eyes_z, 3)
+        # Review 05b-6: the |x| cut at the side of the face drew a vertical streak down the cheek and
+        # neck. The beard now wraps back to the ears (in front of the ear plane) and its cheek line
+        # drops toward the side, with 2.5-3.5 cm fades on every edge.
+        top = -0.052 - 0.020 * np.clip(np.abs(rel[:, 0]) / 0.07, 0, 1)
+        face = sstep(0.0, -0.03, rel[:, 1]) * sstep(-0.215, -0.180, ez) * sstep(top, top - 0.028, ez)
+        cheek = np.ones_like(ez)
         chin = sstep(0.045, 0.02, np.abs(rel[:, 0])) * sstep(-0.01, -0.06, rel[:, 1])   # chin and upper lip
-        stub = np.clip(face * cheek * (0.65 + 0.5 * chin), 0, 1) * (0.85 + 0.15 * sstep(0.35, 0.65, fbm(p, 300.0, 211, 1)))
+        dots = fbm(p, 300.0, 211, 1)              # a light grain: thresholded dots read as dirt patches (05b check)
+        stub = np.clip(face * cheek * (0.85 + 0.30 * chin), 0, 1) * (0.80 + 0.20 * dots)
         stub = np.where(body, stub, 0.0)
         report["stubble_texels"] = int((stub > 0.3).sum())
-        col = mix(col, col * 0.45 + P["stubble"] * 0.55, stub * 0.8)
+        # Review 05b-7: jaw 20% darker than the cheekbone (sRGB) did not read; aim for about 35%, cooler.
+        col = mix(col, col * 0.30 + P["stubble_cool"] * 0.70, stub * 0.95)
+        mottle = (fbm(p, 18.0, 213, 3) - 0.5) * 0.16                                     # uneven, sun-worn skin
+        col[body] = col[body] * (1.0 + mottle[body])[:, None]
         head = body & (rel[:, 2] > -0.12)
         smudge = sstep(0.62, 0.74, fbm(p, 14.0, 197, 3)) * 0.25
         col[head] = mix(col[head], np.broadcast_to(P["grime"], col[head].shape), smudge[head])
-        rough[body] += (fbm(p[body], 40.0, 223, 2) - 0.5) * 0.12 + stub[body] * 0.1
+        rough[body] += (fbm(p[body], 40.0, 223, 2) - 0.5) * 0.12 + (fbm(p[body], 6.0, 225, 2) - 0.5) * 0.14 + stub[body] * 0.12
+        jaw, upper = body & (stub > 0.6), body & (face < 0.05) & (ez > -0.03) & (ez < 0.0) & (rel[:, 1] < -0.03)
+        report["stubble_check_srgb"] = {"jaw": [round(float(x), 3) for x in srgb(col[jaw]).mean(0)] if jaw.any() else None,
+                                        "cheekbone": [round(float(x), 3) for x in srgb(col[upper]).mean(0)] if upper.any() else None,
+                                        "texels_jaw": int(jaw.sum())}
         # eyes: the MPFB eye shader does not bake; sclera, iris and pupil from the rest position
         eye = names == "body.low-poly"
         for side in (-1, 1):
@@ -344,11 +440,53 @@ def synth(name, objs, report):
             ec = mix(ec, np.broadcast_to(lin((0.30, 0.22, 0.14)), ec.shape), sstep(0.88, 0.90, front))
             ec = mix(ec, np.broadcast_to(lin((0.03, 0.03, 0.03)), ec.shape), sstep(0.975, 0.98, front))
             col[e] = ec
+        # 3f. hair (pass 05b, user 2026-12-22: the bare head read as a black cap). Dark brown in
+        # sRGB, matte, with a fine grain; it fades to the scalp's own tone over the last 2.5 cm to
+        # the hairline, and the scalp under the hair takes the hair tone, so the 0.8 mm feather
+        # (where hair and scalp depth-fight in a browser) shows no colour flicker.
+        over = p[:, 2] - hairline_height(p)
+        hair = names == "M_hair"
+        scalp = body & (over > -0.004) & (rel[:, 2] > -0.08)   # the nape hairline is 4.5 cm below head_ref
+        tone = col[body & (rel[:, 2] > -0.02) & (over < -0.01)].mean(0)            # forehead and temples
+        grain = (0.72 + 0.50 * fbm(p, 260.0, 241, 2) + 0.20 * (fbm(p, 7.0, 243, 3) - 0.5)
+                 + 0.30 * (fbm(p, 55.0, 247, 2) - 0.5))                                   # strands and clumps
+        hair_col = np.clip(np.broadcast_to(P["hair"], (len(p), 3)) * grain[:, None], 0, 1)
+        skin_dark = mix(np.broadcast_to(tone, (len(p), 3)), np.broadcast_to(P["hair"], (len(p), 3)), 0.35)
+        over_n = over + (fbm(p, 90.0, 245, 2) - 0.5) * 0.012                              # ragged, not a straight band
+        w = sstep(0.0, 0.030, over_n)[:, None]
+        col[hair] = mix(skin_dark[hair], hair_col[hair], 0.45 + 0.55 * w[hair])           # some scalp at the edge, not balding
+        col[scalp] = mix(col[scalp], hair_col[scalp], (0.35 + 0.6 * w[scalp]) * sstep(-0.004, 0.006, over[scalp])[:, None])
+        rough[hair] = 0.92 + 0.05 * (grain[hair] - 0.9)                                   # no glossy cap
+        rough[scalp] = mix(rough[scalp], 0.78, sstep(-0.004, 0.006, over[scalp]))
+        report["hair"] = {"texels": int(hair.sum()), "scalp_texels": int(scalp.sum()),
+                          "tone_srgb": [round(float(x), 3) for x in srgb(tone)],
+                          "hair_mean_srgb": [round(float(x), 3) for x in srgb(col[hair]).mean(0)] if hair.any() else None}
+        # brows and lashes: the hair's dark brown, not black
+        hairy = np.isin(names, ["body.eyebrow001", "body.eyelashes01"])
+        brow = names == "body.eyebrow001"
+        lash = names == "body.eyelashes01"
+        col[brow] = np.broadcast_to(lin(BROW), (brow.sum(), 3)) * grain[brow][:, None]
+        rough[brow] = 0.88
+        col[lash] = np.broadcast_to((P["hair"] * 0.65 + tone * 0.35) * 0.8, (lash.sum(), 3))   # not an eyeliner ring
+        thin = np.where(lash, 0.62, np.where(brow, 0.72, 1.0))                            # alpha scale: thinner lines at the MASK cutoff
+        # Only brows and lashes are cut out by alpha. Body, hair and eyes are opaque: a soft alpha at
+        # UV seams cut thin holes along the jaw and neck that showed the dark inside.
+        opaque = ~hairy
+        arm = body & (np.abs(p[:, 0]) > 0.30) & (z < 1.42)
+        facem = body & (rel[:, 2] > -0.10) & (rel[:, 1] < 0.0) & (over < -0.01)
+        report["skin_regions_srgb"] = {"face": [round(float(x), 3) for x in srgb(col[facem].mean(0))],
+                                       "forearms": [round(float(x), 3) for x in srgb(col[arm].mean(0))]}
     rough = rough + (n_fine - 0.5) * 0.06
 
     # write back, dilate into the empty texels
     out = base.copy()
     out[sel, :3] = srgb(col)                       # and encode again: pixels are written as stored
+    if opaque is not None:
+        full = np.zeros((TEX, TEX), bool)
+        full[sel] = opaque
+        out[full, 3] = 1.0                         # dilated below, so the gutters around them are opaque too
+        a_scaled = out[sel, 3] * thin
+        out[sel, 3] = a_scaled
     orm = np.zeros((TEX, TEX, 4), np.float32)
     orm[..., 3] = 1.0
     orm[..., 0] = ao
@@ -426,6 +564,14 @@ def review_renders(objs, report):
     torso = C.render_views(f"{PASS}_torso", views=("front", "back"), hide=hide, res=(720, 720),
                            frame=(0.85, 1.65))
     C.contact_sheet(head + boots + torso, f"{PASS}_detail")
+    # bare head (helmet, headset and the pressed hair removed, the bare-head hair shown), as the
+    # workbench's "Removable gear worn" switch and the game show it
+    gear = [o.name for o in bpy.data.objects if o.type == "MESH" and not o.hide_render
+            and any(k in o.name.lower() for k in ("helmet", "headset", "chin", "nvg", "shroud"))]
+    report["bare_head_hidden"] = gear
+    bare = C.render_views(f"{PASS}_bare_head", views=("front", "three_quarter", "left", "back"), hide=gear,
+                          res=(720, 720), frame=(hz - 0.16, hz + 0.20))
+    C.contact_sheet(bare, f"{PASS}_bare_head")
 
 
 # ------------------------------------------------------------------ main

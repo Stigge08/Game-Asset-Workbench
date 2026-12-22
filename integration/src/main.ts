@@ -71,6 +71,8 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.4);
 sun.position.set(3, 6, 4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;      // no shadow acne (striped self-shadowing) on skin and weapons
+sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
 scene.add(sun, new THREE.HemisphereLight(0xdfe6ee, 0x4a4036, 0.9));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 1 }));

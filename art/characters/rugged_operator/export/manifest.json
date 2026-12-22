@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "character.rugged_operator",
   "type": "character",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "files": {
     "lods": [
       {
@@ -493,5 +493,5 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). 0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, hit_torso, hit_arm_l, hit_arm_r (reference frame 0). 0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and pairings with the generic weapon blockouts. 0.1.0: first export."
+  "notes": "0.5.2: bare-head hair (hidden by default) re-textured: dark brown instead of near-black, matte, opaque with a soft hairline. 0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). 0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, hit_torso, hit_arm_l, hit_arm_r (reference frame 0). 0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and pairings with the generic weapon blockouts. 0.1.0: first export."
 }

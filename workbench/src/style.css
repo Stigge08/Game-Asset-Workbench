@@ -10,7 +10,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
-#viewport { position: absolute; inset: 0 300px 0 0; }
+#viewport { position: absolute; inset: 0 300px 0 0; overflow: hidden; }
 #panel { position: absolute; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 12px 14px; }
 h1 { font-size: 15px; margin: 0 0 10px; letter-spacing: .02em; }
 h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
