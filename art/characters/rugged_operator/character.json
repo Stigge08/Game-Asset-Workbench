@@ -3,8 +3,12 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.7.0",
+    "version": "0.7.1",
     "changelog": [
+      {
+        "version": "0.7.1",
+        "notes": "the weapon.pistol_generic pairing adds ready_light, so the character names animations.male_operator ^1.1.0; built with humanoid template 1.4.0; meshes and textures unchanged."
+      },
       {
         "version": "0.7.0",
         "notes": "clips move to the shared animation package animations.male_operator (^1.0.0, the same 37 clips); the manifest names it in animations and records bodyClass and template; meshes rebuilt from the humanoid template (no visible change)."

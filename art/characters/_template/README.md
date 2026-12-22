@@ -40,7 +40,7 @@ npm run renders:prune -- [<asset>] [--apply] # delete superseded review images (
 
 `char:new` copies the spec of `--from` (default `rugged_operator`) with version 0.1.0 and an empty
 `references`; edit the face, look and palette before the first build. A character that is not its
-body class's reference skips the clip stages 08 to 08d (about 35 minutes for a full build instead of
+body class's reference skips the clip stages 08 to 08e (about 35 minutes for a full build instead of
 about 55): its manifest names the class animation package, and its weapon pairings come from the
 reference character's manifest.
 
@@ -62,12 +62,13 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08b_weapon_anim` | weapon clips for the standard loadout |
 | `08c_motion` | turns, jump, vault_low (legacy), downed, hits |
 | `08d_motion` | traversal, crouch, downed recovery |
+| `08e_locomotion` | sprint, backward and sideways locomotion, pistol ready; layered previews (legs plus weapon upper body) |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
 
 Stage flags (environment variables, passed through by the runner): `NO_RENDER=1` skips review
-renders (08–08d); `ONLY=a,b` builds only some clips and merges the report without saving (08b–08d);
+renders (08–08e); `ONLY=a,b` builds only some clips and merges the report without saving (08b–08e);
 `DIAG`, `DIAG08D=<clip>` print per-frame diagnostics. Stage 10 takes `-- norender`.
 
 ## Character spec and body classes
@@ -110,8 +111,13 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.4.0** (2026-12-22): clip batch 1. New stage `08e_locomotion` (after `08d`, which it loads, so
+  the 37 earlier clips are unchanged): `sprint`, `walk_back`, `run_back`, `walk_strafe_l`/`_r`,
+  `run_strafe_l`/`_r` and `ready_light`, with `moveDirection`, and the rule for layering weapon
+  clips over locomotion legs (asset contract 0.10). `animations.male_operator` 1.1.0. The pistol aim body in `08b` moves to
+  module constants (`AIM_LIGHT`, `POLES_LIGHT`) with no change to its clips.
 - **1.3.0** (2026-12-22): tools. `char:new`, `char:rebuild-all`, `renders:prune`; a character that is
-  not its class's reference skips stages 08 to 08d and exports from `07_skin`.
+  not its class's reference skips stages 08 to 08d (08e from 1.4.0) and exports from `07_skin`.
 - **1.2.0** (2026-12-22): shared clips. Stage 09 writes the body class animation package
   (`animations.male_operator` 1.0.0) from the reference character; character manifests name it and
   record `bodyClass` and `template` (asset contract 0.9). Version moves to `template.json`.

@@ -2,6 +2,27 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
+## animations.male_operator 1.1.0 and character.rugged_operator 0.7.1 (2026-12-22)
+
+Contract 0.10, clip batch 1. Built from the humanoid template 1.4.0 (new stage `08e_locomotion`).
+
+| Package | Version | Notes |
+|---|---|---|
+| `animations.male_operator` | 1.1.0 | 45 clips: the 37 of 1.0.0 with identical samples, plus `sprint`, `walk_back`, `run_back`, `walk_strafe_l`/`_r`, `run_strafe_l`/`_r`, `ready_light`; `moveDirection` on the new locomotion, `layerYawDeg` on the held clips; 677 KB |
+| `character.rugged_operator` | 0.7.1 | the pistol pairing adds `ready_light`; names `^1.1.0`; LOD and ragdoll files byte-identical to 0.7.0 |
+| weapons | unchanged | as for 0.6.0 |
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` | 6 packages, 0 errors, 0 warnings |
+| `npm test` | passed, with new checks: invalid `moveDirection`, `moveDirection` without `referenceSpeed`, invalid `layerYawDeg` |
+| `npm run build`, `npm run integration:build` | passed |
+| Earlier clips against 1.0.0 | all 37 clips sample-identical in the GLB; manifest fields unchanged apart from the added `layerYawDeg` |
+| Stage 08e checks (renders/08e_locomotion_report.json) | no joint-limit overshoot in any new clip; planted-foot slide in the ground frame 0.01–0.09 mm/frame (sprint, backward), 2.8 mm/frame at toe-off (walk strafes), about 8 mm/frame at the push-off frame (run strafes, where the ground moves 80 mm per frame) |
+| Independent scene, pinned `character.rugged_operator@0.7.1` + `animations.male_operator@1.1.0` | all eight checks passed (new: layers). The muzzle over locomotion legs with `layerYawDeg` stays within ±3.5° of ahead for the new clips and within ±6.4° for `walk` and `run`; without it, it is 14–26° off. Other values as for 0.7.0 (45 clips loaded, support gap 0 mm, `mag_out` 0.517 s, `mag_in` 2.067 s, hit peaks 32.6° / 7.8° / 18.7°, LOD1 from 9.0 m). 24 pairs: LOD0 CPU 3.37 ms, GPU 7.96 ms; LOD1 CPU 3.29 ms, GPU 5.99 ms; first download 6,335 KB |
+
+Still outstanding: as for 0.6.0; first-person clips come with the first-person project.
+
 ## character.rugged_operator 0.7.0 and animations.male_operator 1.0.0 (2026-12-22)
 
 Contract 0.9: the clips move out of the character into the shared animation package of its body

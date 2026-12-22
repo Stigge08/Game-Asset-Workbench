@@ -164,6 +164,24 @@ Stride = speed ÷ (cadence ÷ 2 ÷ 60). Round the clip to whole frames and recor
 - **Swing knee** flexes about 90–110°. Arms bend about 90° at the elbow and swing mostly forward and back, slightly across the body **[T]**.
 - **Trunk lean:** evidence on it is inconclusive **[S]**. Use a slight forward lean from the ankles (about 5–8°) plus the load lean from §5.
 
+### Sprint, backward and sideways (clip batch 1) [S]/[T]
+
+These clips play under the weapon upper bodies (`aim_*`, `ready_*`), which the game layers from `spine_01` up. The legs therefore keep the pelvis facing forward: its yaw only oscillates around zero, like the forward gaits.
+
+| Clip | Speed | Cadence (steps/min) | Stride | Stance | Frames @ 30 fps |
+|---|---|---|---|---|---|
+| `sprint` | 5.2 m/s | 189 | 3.29 m | 28 % | 19 |
+| `walk_back` | 0.97 m/s | 106 | 1.10 m | 66 % | 34 |
+| `run_back` | 2.5 m/s | 180 | 1.67 m | 40 % | 20 |
+| `walk_strafe_l`, `walk_strafe_r` | 0.93 m/s | 180 | 0.62 m | 60 % | 20 |
+| `run_strafe_l`, `run_strafe_r` | 2.4 m/s | 240 | 1.20 m | 30 % | 15 |
+
+- **Loaded sprint:** the unloaded `sprint` reference is 6.0 m/s (table above). Data on sprinting in armour is thin. Fit and load slow the sprint, but no study gives a clean percentage **[S]**. The game asked for about 5.2 m/s, so use the loaded rule from §5: a shorter stride and a cadence close to the unloaded one. Land on the forefoot or midfoot **[S]**, with the heel only brushing the ground. Use contact of about 0.18 s, a 12–15° forward lean (sprint plus load), and arms at about 90° at the elbow with a bigger swing than `run` **[T]**.
+- **Backward walking:** it is slower than forward walking, with shorter steps, usually a lower cadence and a longer stance **[S]**. Contact goes toe first, then the heel; the foot leaves the ground heel last. Hip, knee and ankle patterns are close to a time-reversed forward walk **[S]** (Thorstensson 1986; Grasso et al. 1998). So build `walk_back` as a forward gait with backward-walking numbers, played in reverse.
+- **Backward running:** it has a higher stride frequency and a shorter stride than forward running at the same speed. Stride length is what limits its speed **[S]**. The toe lands first. Build it the same way as `walk_back`.
+- **Sideways while aiming:** step sideways without crossing the feet, hips square to the front **[T]**: lead foot out, trailing foot in. A long sidestep is about 0.6 m **[S]**. The stance width stays between about 0.2 and 0.8 m between the ankles, so the stride (one lead step plus one trailing step) is short. A natural sideways walk is therefore slower than a forward walk. The fast variant adds a flight phase (a shuffle): duty factor under 0.5, knees bent in an athletic stance.
+- **Speed range in the game:** the game may play a locomotion clip up to 1.5× its `referenceSpeed`. The game wants 1.4 m/s and 3.5 m/s in every direction. The walking and running variants reach those within 1.5× (0.97 × 1.5 = 1.46, 0.93 × 1.5 = 1.40, 2.5 × 1.5 = 3.75, 2.4 × 1.5 = 3.6) without overstretching the gait.
+
 ## 5. Load carriage (the operator's gear)
 
 **Weight on the body [S]:**
@@ -359,6 +377,20 @@ Every pose must pass these checks:
 - [Running technique and economy (PubMed 28263283)](https://pubmed.ncbi.nlm.nih.gov/28263283/)
 - [Running biomechanics meta-analysis 2024 (Sports Med)](https://link.springer.com/content/pdf/10.1007/s40279-024-01997-3.pdf)
 - [Running gait variables (PMC8323463)](https://pmc.ncbi.nlm.nih.gov/articles/PMC8323463)
+
+**Backward and sideways gait**
+
+- Thorstensson A. 1986, How is the normal locomotor program modified to produce backward walking? Exp Brain Res 61:664–668.
+- Grasso R, Bianchi L, Lacquaniti F. 1998, Motor patterns for human gait: backward versus forward locomotion. J Neurophysiol 80:1868–1885.
+- [Backward walking: spatiotemporal parameters (PMC9674413)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9674413/)
+- [Backward walking gait analysis, Donno et al. 2023 (Sensors 23:4671)](https://re.public.polimi.it/retrieve/67fbaf94-3969-4805-beb5-c00192b730b5/7.%20Donno%20Sensors-23-04671.pdf)
+- [Backward walking: complexity, symmetry and variability, Walsh & Taylor 2019](https://radar.brookes.ac.uk/radar/file/5253486a-e714-4c9d-9ffd-9e48db30db4b/1/Complexity%20symmetry%20variability%20-%202019%20-%20Walsh%20Taylor.pdf)
+- [Backward running mechanics (University of Oregon)](https://pages.uoregon.edu/btbates/backward/alan2.htm)
+- [Backward running: stride frequency and length (CORE 161882308)](https://core.ac.uk/download/161882308.pdf)
+- [Sidestep and crossover strategies (PMC4362666)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4362666)
+- [Lateral step length (PMC6501204, figure 3)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6501204/figure/F3)
+- [Sprinting with body armour and load (DTIC ADA617177)](https://apps.dtic.mil/sti/pdfs/ADA617177.pdf)
+- [Armour fit and mobility (Montana State ScholarWorks 1/8704)](https://scholarworks.montana.edu/handle/1/8704)
 
 **Load carriage**
 

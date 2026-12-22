@@ -317,6 +317,7 @@ function setClip(name: string) {
   }
   const speed = clipInfo?.referenceSpeed;
   ui.clipInfo.textContent = `${clip.duration.toFixed(3)} s · ${Math.round(clip.duration * 30)} frames @30` + (speed ? ` · ${speed} m/s reference` : '')
+    + (clipInfo?.moveDirection && clipInfo.moveDirection !== 'forward' ? ` · moves ${clipInfo.moveDirection}` : '')
     + (clipInfo?.turnDeg ? ` · turns ${clipInfo.turnDeg}°` : '') + (clipInfo?.holdLastFrame ? ' · holds last frame' : '');
   ui.treadmill.disabled = !speed;
   if (!speed) ui.treadmill.checked = false;
@@ -792,8 +793,11 @@ renderer.setAnimationLoop(() => {
   updateLoadout();
   if (ui.treadmill.checked && clipInfo?.referenceSpeed && playing) {
     treadmillT += dt * rate;
-    grid.position.z = -((clipInfo.referenceSpeed * treadmillT) % 1); // character faces +Z, ground moves −Z
-  } else if (!ui.treadmill.checked) grid.position.z = 0;
+    // The character faces +Z (its left is +X); the ground moves opposite moveDirection.
+    const d = ({ forward: [0, 1], backward: [0, -1], left: [1, 0], right: [-1, 0] } as Record<string, number[]>)[clipInfo.moveDirection ?? 'forward'];
+    const s = (clipInfo.referenceSpeed * treadmillT) % 1;
+    grid.position.set(-d[0] * s, grid.position.y, -d[1] * s);
+  } else if (!ui.treadmill.checked) grid.position.set(0, grid.position.y, 0);
   if (ui.follow.checked && current) {
     // Smoothly keep the pelvis centred; the camera keeps its angle and distance (orbit and zoom work).
     const goal = focusPoint(new THREE.Vector3());

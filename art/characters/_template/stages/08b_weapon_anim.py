@@ -220,6 +220,11 @@ SQUARE = dict(READY, foot_l=(0.03, -0.04, 10.0), foot_r=(-0.03, 0.04, 14.0), pel
               twist=4.0, head_z=0.0)
 
 
+# Pistol (light) aim body and elbow poles; 08e's ready_light starts from them.
+AIM_LIGHT = dict(SQUARE, neck=4.0, head_x=4.0, flex=14.0, clav_r=4.0, clav_l=4.0, curl_l=2.4)   # aggressive, shoulders forward
+POLES_LIGHT = {"r": Vector((-0.55, 0.20, 0.70)), "l": Vector((0.55, 0.20, 0.70))}
+
+
 def mix(a, b, e):
     out = {}
     for k in a:
@@ -829,9 +834,9 @@ def define_clips(rig, body, W):
     clips.append(Clip("reload_medium", rifle, keys, markers=[("mag_out", 0.50), ("mag_in", 2.05)], mag=(0.50, 2.05)))
 
     # --- light (pistol) --------------------------------------------------------------
-    aim_l = dict(SQUARE, neck=4.0, head_x=4.0, flex=14.0, clav_r=4.0, clav_l=4.0, curl_l=2.4)   # aggressive, shoulders forward
+    aim_l = AIM_LIGHT
     W_aim_l = lambda r, b: aim_frame(b, pistol, "light", relief=0.40)[0]  # noqa: E731   arms' reach
-    poles_l = {"r": Vector((-0.55, 0.20, 0.70)), "l": Vector((0.55, 0.20, 0.70))}
+    poles_l = POLES_LIGHT
     clips.append(Clip("aim_light", pistol, [Key(0, aim_l, W_aim_l, "grip", "support", poles_l),
                                             Key(3.0, aim_l, W_aim_l, "grip", "support", poles_l)], loop=True))
     grasp_l = ("frame", lambda r, b: grip_target(r, stowed(r, "light")))

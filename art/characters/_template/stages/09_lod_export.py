@@ -452,7 +452,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08d reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08e reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -469,7 +469,8 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion"):     # 08c: turns, jump/fall/land, downed, hits; 08d: traversal, crouch
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light
         mpath = C.RENDERS / f"{stage}_report.json"
         motion.update(json.loads(mpath.read_text())["clips"] if mpath.exists() else {})
     for name, d in motion.items():
@@ -482,7 +483,7 @@ def class_clips():
             c["turnDeg"] = meta["turnDeg"]
         if meta.get("holdLastFrame"):
             c["holdLastFrame"] = True
-        for k in ("referenceSpeed", "travel", "traversal", "stairs", "startPose", "blendIn"):   # contract section 8
+        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn"):   # contract section 8
             if k in meta:
                 c[k] = meta[k]
         if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand
@@ -557,7 +558,7 @@ def manifest(rig, report):
             "skeleton": {"root": "root", "boneCount": len(bones)},
             "clips": clips,
             "provenance": {
-                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) "
+                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08e) "
                             f"on the {CLASS} skeleton"],
                 "license": "Original work of this project",
                 "authoredWith": f"Blender {bpy.app.version_string}",

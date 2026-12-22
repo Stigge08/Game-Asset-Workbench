@@ -2,10 +2,10 @@
   "manifestVersion": 1,
   "id": "animations.male_operator",
   "type": "animations",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.3.0",
-  "builtFrom": "character.rugged_operator@0.7.0",
+  "template": "humanoid_base@1.4.0",
+  "builtFrom": "character.rugged_operator@0.7.1",
   "files": {
     "animations": "male_operator_anims.glb"
   },
@@ -50,11 +50,13 @@
     },
     {
       "name": "ready_medium",
-      "loop": true
+      "loop": true,
+      "layerYawDeg": -8.3
     },
     {
       "name": "aim_medium",
-      "loop": true
+      "loop": true,
+      "layerYawDeg": -20.0
     },
     {
       "name": "draw_medium",
@@ -92,7 +94,8 @@
     },
     {
       "name": "aim_light",
-      "loop": true
+      "loop": true,
+      "layerYawDeg": -4.0
     },
     {
       "name": "draw_light",
@@ -130,7 +133,8 @@
     },
     {
       "name": "aim_heavy",
-      "loop": true
+      "loop": true,
+      "layerYawDeg": -25.7
     },
     {
       "name": "draw_heavy",
@@ -471,14 +475,131 @@
     {
       "name": "downed_wave",
       "loop": true
+    },
+    {
+      "name": "sprint",
+      "loop": true,
+      "referenceSpeed": 5.1995,
+      "moveDirection": "forward",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.317
+        }
+      ]
+    },
+    {
+      "name": "walk_back",
+      "loop": true,
+      "referenceSpeed": 0.9706,
+      "moveDirection": "backward",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.019
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.585
+        }
+      ]
+    },
+    {
+      "name": "run_back",
+      "loop": true,
+      "referenceSpeed": 2.5005,
+      "moveDirection": "backward",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.333
+        }
+      ]
+    },
+    {
+      "name": "walk_strafe_l",
+      "loop": true,
+      "referenceSpeed": 0.93,
+      "moveDirection": "left",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.333
+        }
+      ]
+    },
+    {
+      "name": "walk_strafe_r",
+      "loop": true,
+      "referenceSpeed": 0.93,
+      "moveDirection": "right",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.333
+        }
+      ]
+    },
+    {
+      "name": "run_strafe_l",
+      "loop": true,
+      "referenceSpeed": 2.4,
+      "moveDirection": "left",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.125
+        }
+      ]
+    },
+    {
+      "name": "run_strafe_r",
+      "loop": true,
+      "referenceSpeed": 2.4,
+      "moveDirection": "right",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.375
+        }
+      ]
+    },
+    {
+      "name": "ready_light",
+      "loop": true,
+      "layerYawDeg": -4.0
     }
   ],
   "provenance": {
     "sources": [
-      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) on the male_operator skeleton"
+      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08e) on the male_operator skeleton"
     ],
     "license": "Original work of this project",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
+  "notes": "1.1.0: Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready); held clips carry layerYawDeg for playing over locomotion legs. The 37 clips of 1.0.0 are unchanged. 1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
 }

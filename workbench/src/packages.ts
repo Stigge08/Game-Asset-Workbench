@@ -15,6 +15,8 @@ export interface ClipInfo {
                 exitDistance?: number; approachSpeed?: number; hand?: string | null; leadLeg?: string };
   /** Stair clip (contract section 8): step size it was authored for; start it at entryDistance from the first riser. */
   stairs?: { rise: number; going: number; stepsPerCycle: number; entryDistance?: number };
+  /** In-place locomotion: the direction the entity moves at referenceSpeed (missing = forward). */
+  moveDirection?: 'forward' | 'backward' | 'left' | 'right';
   /** Clip that starts from a ragdoll: the pose it starts in, and the blend from the ragdoll pose in seconds. */
   startPose?: string; blendIn?: number;
 }

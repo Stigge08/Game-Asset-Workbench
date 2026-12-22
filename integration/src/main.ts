@@ -6,6 +6,8 @@
  *                 the one pinned in packages.json and must be inside the range the character names
  *   2. frame      height and facing (contract §1: +Y up, character faces +Z)
  *   3. rifle      attach to socket_hand_r with no offset; support hand on support_hand in aim
+ *   3b. layers    legs from each locomotion clip, upper body (spine_01 down) from aim_medium with
+ *                 spine_01 keeping the clip's rotation (contract 0.10): the muzzle aims as authored
  *   4. reload     marker lookup; magazine to socket_hand_l at mag_out, seated again at mag_in
  *   5. hits       hit region lookup → additive clip over walk and run; blends back
  *   6. lod        switch by the manifest's screenHeightMin; LOD1 visible beyond the threshold
@@ -24,7 +26,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import refs from '../packages.json';
 
 // ---------------------------------------------------------------- package access (manifest only)
-interface ClipInfo { name: string; loop?: boolean; additive?: boolean; referenceFrame?: number; referenceSpeed?: number; markers?: { name: string; time: number }[] }
+interface ClipInfo { name: string; loop?: boolean; additive?: boolean; referenceFrame?: number; referenceSpeed?: number; moveDirection?: string; markers?: { name: string; time: number }[] }
 interface Pairing { with: string; versions: string; slot?: string; stowSockets?: string[]; handSocket?: string; supportNode?: string; clips?: string[]; offset?: unknown }
 interface Manifest {
   id: string; version: string; type: string;
@@ -97,6 +99,7 @@ interface Check { name: string; ok: boolean; detail: Record<string, unknown> }
 const checks: Check[] = [];
 const check = (name: string, ok: boolean, detail: Record<string, unknown>) => { checks.push({ name, ok, detail }); render(); };
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
+const r1 = (n: number) => Math.round(n * 10) / 10;
 const wpos = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
 const angleDeg = (a: THREE.Quaternion, b: THREE.Quaternion) => THREE.MathUtils.radToDeg(a.angleTo(b));
 
@@ -203,8 +206,58 @@ async function main() {
     supportGap_m: r3(supportGap), muzzleForward_m: r3(bore.z), muzzleHeight_m: r3(wpos(muzzle).y),
   });
 
-  // 4. reload: markers drive the magazine (presentation only) ------------------
+  // 3b. layers: locomotion legs + weapon upper body; spine_01 keeps the weapon clip's rotation (contract §6) ----
   aim.stop();
+  const upperSet = new Set<string>();
+  hero.node('spine_01')!.traverse((o) => upperSet.add(o.name));
+  const part = (c: THREE.AnimationClip, upper: boolean) =>
+    new THREE.AnimationClip(`${c.name}:${upper ? 'upper' : 'legs'}`, c.duration, c.tracks.filter((t) => upperSet.has(t.name.split('.')[0]) === upper));
+  const spine = hero.node('spine_01')!, pelvis = hero.node('pelvis')!;
+  // A bone's local rotation in a clip at time t (its rest rotation if the clip has no track for it).
+  const restQ: Record<string, THREE.Quaternion> = {};
+  const sample = (c: THREE.AnimationClip, bone: 'pelvis' | 'spine_01', t: number) => {
+    const tr = c.tracks.find((k) => k.name === `${bone}.quaternion`);
+    return tr ? new THREE.Quaternion().fromArray(new THREE.QuaternionLinearInterpolant(tr.times, tr.values, 4, new Float32Array(4)).evaluate(t)) : restQ[bone].clone();
+  };
+  const muzzleDir = () => {
+    hero.group.updateMatrixWorld(true);
+    const b = wpos(muzzle).sub(wpos(handSocket)).normalize();
+    return [r1(THREE.MathUtils.radToDeg(Math.atan2(b.x, b.z))), r1(-THREE.MathUtils.radToDeg(Math.asin(b.y)))];
+  };
+  // rest rotations: from the bind pose of a fresh, unanimated copy of LOD0
+  const bind = lodGltf[0].scene;
+  restQ.pelvis = bind.getObjectByName('pelvis')!.quaternion.clone();
+  restQ.spine_01 = bind.getObjectByName('spine_01')!.quaternion.clone();
+  const aimClip = clip('aim_medium');
+  const upperAim = hero.mixer.clipAction(part(aimClip, true));
+  // reference: the muzzle over the clip's own legs
+  const own = hero.mixer.clipAction(aimClip); own.play(); own.time = aimT; hero.mixer.update(0); const ownDir = muzzleDir(); own.stop();
+  const layerTests: Record<string, { dirDeg: number[][]; plainDeg: number[][] }> = {};
+  for (const legsName of ['walk', 'run', 'walk_back', 'run_back', 'walk_strafe_l', 'walk_strafe_r', 'run_strafe_l', 'run_strafe_r']) {
+    if (!clip(legsName)) continue;
+    const legs = hero.mixer.clipAction(part(clip(legsName), false));
+    legs.play(); upperAim.play();
+    const t: { dirDeg: number[][]; plainDeg: number[][] } = { dirDeg: [], plainDeg: [] };
+    for (let k = 0; k < 4; k++) {
+      legs.time = (clip(legsName).duration * k) / 4; upperAim.time = aimT;
+      hero.mixer.update(0);
+      // plain layering: spine_01 local from the weapon clip (written every frame, as the mixer may skip it)
+      spine.quaternion.copy(sample(aimClip, 'spine_01', aimT));
+      t.plainDeg.push(muzzleDir());
+      // contract: spine_01 = legs pelvis^-1 x weapon-clip pelvis x weapon-clip spine_01
+      spine.quaternion.copy(pelvis.quaternion.clone().invert().multiply(sample(aimClip, 'pelvis', aimT)).multiply(sample(aimClip, 'spine_01', aimT)));
+      t.dirDeg.push(muzzleDir());
+    }
+    legs.stop(); upperAim.stop();
+    layerTests[legsName] = t;
+  }
+  const layerOk = Object.keys(layerTests).length >= 8 && Object.values(layerTests).every((t) =>
+    t.dirDeg.every(([y, p]) => Math.abs(y - ownDir[0]) <= 1 && Math.abs(p - ownDir[1]) <= 1));
+  check('layers: locomotion legs under aim_medium, upper body keeps the clip\'s rotation; muzzle within 1° of its own aim', layerOk, {
+    ownLegsDeg: ownDir, tests: layerTests,
+  });
+
+  // 4. reload: markers drive the magazine (presentation only) ------------------
   const reloadInfo = info('reload_medium')!;
   const reload = hero.mixer.clipAction(clip('reload_medium'));
   reload.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
