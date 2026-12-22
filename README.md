@@ -52,6 +52,7 @@ art/
   characters/<name>/export/    runtime package: GLBs + manifest.json (committed)
   characters/<name>/source/    stage .blend files (gitignored)
   characters/<name>/renders/   review renders + measurement reports (gitignored)
+  animations/<class>/export/   shared clip package per body class (written by its reference character)
   weapons/  vehicles/
 docs/        asset contract, realism reference, integration guide, release checks, traversal testbed
 scripts/     validate.ts, optimize.ts, publish.ts, blender.ts, char.ts, validate.test.ts, shot.mjs (headless screenshots)

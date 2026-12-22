@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.8 (draft) · Manifest version: 1**
+**Contract version: 0.9 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -9,6 +9,7 @@
 0.6: motion clips (turns, jump/fall/land, downed), additive hit reactions and the first traversal clip (`vault_low`); clip fields `additive`, `referenceFrame`, `turnDeg`, `holdLastFrame`, `travel`, `traversal`; optional draft `ragdoll` profile.
 0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
 0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`; character package budget 6.5 MB.
+0.9: shared clips. A body class (characters that share one body shape and so one skeleton) has one animation package, type `animations` (`animations.<body class>`), with the clip file and every clip's fields. A character package no longer ships clips: it names its animation package in `animations` (`id`, `versions`) and records `bodyClass` and `template`. Pairing `clips` name clips of that package. The 6.5 MB budget covers a character plus its animation package.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -30,7 +31,7 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
 
 ## 2. Identity and versions
 
-- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`.
+- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`.
 - **Version:** semver.
 
   | Change | Bump |
@@ -39,7 +40,8 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
   | A new clip, socket or LOD is added | MINOR |
   | Mesh, texture or animation changes keep every name | PATCH |
 
-- Each package directory holds one `manifest.json`: `art/<category>/<name>/export/manifest.json`.
+- Each package directory holds one `manifest.json`: `art/<category>/<name>/export/manifest.json`. Animation packages live in `art/animations/<body class>/export/`.
+- An animation package follows the table for its clips. A character names a compatible range of it (`^x.y.z`); a new clip in the package is a MINOR bump of the package, not of the characters.
 - IDs are unique across the repo. Validation enforces this.
 
 ## 3. Stable names
@@ -162,33 +164,32 @@ A pairing that needs an offset records it in the pairing data. The target is **n
 | File | Contents |
 |---|---|
 | `<name>_lod0.glb`, `<name>_lod1.glb` | Skinned meshes and the skeleton, **no animations**. Both LODs use the same skeleton names. |
-| `<name>_anims.glb` | Skeleton plus every clip; no meshes. It binds by bone name, so clips update without touching meshes. |
+| `<body class>_anims.glb` | In the body class's **animation package**: the class skeleton plus every clip; no meshes. It binds by bone name, so one file drives every character of the class, and clips update without touching meshes. |
 | `<name>.glb` | Weapons and props: single file, mesh plus moving parts and any clips. The manifest names it in `files.model`. |
 | `manifest.json` | Described below. |
 | `textures/*.ktx2` | Only if textures are external. The default is embedded. |
 
 ## 6. Manifest v1
 
-The validator in `scripts/validate.ts` enforces this schema.
+The validator in `scripts/validate.ts` enforces this schema. A character:
 
 ```jsonc
 {
   "manifestVersion": 1,
   "id": "character.rugged_operator",
-  "type": "character",               // character | weapon | vehicle
-  "version": "0.1.0",
+  "type": "character",               // character | weapon | vehicle | animations
+  "version": "0.7.0",
+  "bodyClass": "male_operator",
+  "template": "humanoid_base@1.2.0", // the template version that built it
+  "animations": { "id": "animations.male_operator", "versions": "^0.1.0" },
   "files": {
     "lods": [ { "level": 0, "file": "rugged_operator_lod0.glb", "screenHeightMin": 0.25 },
               { "level": 1, "file": "rugged_operator_lod1.glb" } ],
-    "animations": "rugged_operator_anims.glb"
+    "ragdoll": "rugged_operator_ragdoll.json"
   },
   "skeleton": { "root": "root", "boneCount": 76 },   // 67 deform + 9 sockets
   "sockets": ["socket_hand_r", "socket_hand_l", "socket_back", "socket_back_heavy", "socket_holster_r",
               "socket_grenade_l", "socket_grenade_r", "socket_tool", "socket_head"],
-  "clips": [
-    { "name": "idle", "loop": true },
-    { "name": "walk", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
-  ],
   "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
   "defaultHidden": ["hair"],                     // nodes the game hides at spawn
   "removable": [ { "node": "helmet", "bone": "head", "socket": "socket_head",
@@ -204,11 +205,35 @@ The validator in `scripts/validate.ts` enforces this schema.
 }
 ```
 
+Its animation package, shared by every character of the body class:
+
+```jsonc
+{
+  "manifestVersion": 1,
+  "id": "animations.male_operator",
+  "type": "animations",
+  "version": "0.1.0",
+  "bodyClass": "male_operator",
+  "template": "humanoid_base@1.2.0",
+  "builtFrom": "character.rugged_operator@0.7.0",   // the class's reference character
+  "files": { "animations": "male_operator_anims.glb" },
+  "skeleton": { "root": "root", "boneCount": 76 },
+  "clips": [
+    { "name": "idle", "loop": true },
+    { "name": "walk", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
+  ],
+  "provenance": { "sources": ["…"], "license": "…", "authoredWith": "Blender 5.3.1" }
+}
+```
+
+- **Animation package:** load the character, then the animation package it names, at a version inside `animations.versions`. Every bone the clips animate exists in the character (the validator checks this), and both have the same `bodyClass`. The clip fields below live in the animation package's `clips`.
+- A weapon keeps its own clips (moving parts) in `files.model` and `clips`.
+
 - **LOD switch:** `screenHeightMin` is the fraction of the viewport height the character must cover to use that LOD. The game picks the first LOD (lowest level) whose minimum is met; the last LOD has no minimum and is used below every other threshold. Example: LOD0 at ≥ 0.25, LOD1 otherwise.
-- Clip **names** are the glTF animation names in the animations file.
+- Clip **names** are the glTF animation names in the animation package's file.
 - `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
 - **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. Traversal and downed clips add `hand_l_down` (`vault_medium`: the left hand meets the obstacle top) and `downed_elbow` (`downed_recover`: the left elbow takes the weight). The game owns gameplay outcomes such as reload completion and ammo.
-- **Pairings** list the item packages a character was tested with: `with` (asset id), `versions` (an exact version or `^x.y.z`; the validator fails a package outside the range), `slot`, `stowSockets`, `handSocket`, `supportNode`, the `clips` that play with it, and `offset` (null: attaches with no offset). Retest and update a pairing when either package's geometry, transforms or markers change.
+- **Pairings** (in the character) list the item packages a character was tested with: `with` (asset id), `versions` (an exact version or `^x.y.z`; the validator fails a package outside the range), `slot`, `stowSockets`, `handSocket`, `supportNode`, the `clips` that play with it (names in its animation package), and `offset` (null: attaches with no offset). Retest and update a pairing when either package's geometry, transforms or markers change.
 - **Additive clips** (`"additive": true`) are stored as full poses. The pose at `referenceFrame` (seconds = frame / 30; `0` = the first frame) is the reference: play the clip as the difference from it, on top of whatever is playing (three.js: `AnimationUtils.makeClipAdditive(clip, referenceFrame)` and `AdditiveAnimationBlendMode`). The hit reactions `hit_head`, `hit_torso`, `hit_arm_l` and `hit_arm_r` move only the upper body, peak at 0.07 s and settle by 0.55 s, so they layer over idle, walk, run and the weapon clips.
 - **Turns in place** (`turn_l_90`, `turn_r_90`) carry `turnDeg` (+ is to the character's left, about +Y). `root` stays still and the body ends turned: when the clip ends, rotate the entity by `turnDeg` and go on with an untransformed clip. Markers `foot_*_down` mark the steps.
 - **Jump, fall and land** are in place, like locomotion. `jump_start` ends in the air (`takeoff` marker at the moment the feet leave the floor), `fall` loops, `land` starts on touchdown and ends in the relaxed stand (`idle`'s first pose). The game moves the entity and decides when each starts.
@@ -233,7 +258,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
 | Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
-| Package download (all files) | ≤ 6.5 MB total (raised from 6 MB in contract 0.8 for the traversal, stair, crouch and downed clips) | — |
+| First download: character package plus its animation package | ≤ 6.5 MB total (raised from 6 MB in contract 0.8 for the traversal, stair, crouch and downed clips). A further character of the same body class adds only its own package. | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
 | Item | Weapon |

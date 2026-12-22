@@ -5,7 +5,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { packages, type ClipInfo, type Package, type Ragdoll } from './packages';
+import { animationPackageOf, packages, type ClipInfo, type Package, type Ragdoll } from './packages';
 import { buildFixtures, Runner, SCENARIOS, type Stage } from './testbed';
 
 // ---------------------------------------------------------------- DOM
@@ -88,6 +88,8 @@ const loadGltf = (url: string) => {
 interface Lod { level: number; root: THREE.Object3D; mixer: THREE.AnimationMixer; tris: number; bones: number; materials: number }
 interface Loaded {
   pkg: Package; group: THREE.Group; lods: Lod[]; clips: THREE.AnimationClip[]; height: number;
+  /** Clip info from the manifest that holds the clips: the class animation package for a character. */
+  clipInfos: ClipInfo[];
   /** Additive clips, converted to differences from their reference frame (asset contract §6). */
   additive: Map<string, THREE.AnimationClip>;
 }
@@ -147,20 +149,24 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
     lods.push({ level: def.level, root, mixer: new THREE.AnimationMixer(root), ...measure(root) });
   }
   let clips: THREE.AnimationClip[] = [];
-  const animUrl = m.type === 'character' ? pkg.url(m.files.animations) : pkg.url(m.files.model);
-  if (m.files.animations && !animUrl) fail(`${m.id}: animations file '${m.files.animations}' is missing.`);
+  // A character plays its body class's animation package (contract 0.9); a weapon its own model's clips.
+  const ap = m.type === 'character' ? animationPackageOf(m) : undefined;
+  if (m.type === 'character' && !ap) fail(`${m.id}: animation package '${m.animations?.id ?? '(not set)'}' not found; export the body class reference character.`);
+  const clipInfos = (ap ? ap.manifest.clips : m.clips) ?? [];
+  const animUrl = ap ? ap.url(ap.manifest.files.animations) : m.type === 'character' ? undefined : pkg.url(m.files.model);
+  if (ap && !animUrl) fail(`${ap.manifest.id}: animations file '${ap.manifest.files.animations}' is missing.`);
   if (animUrl) clips = (await loadGltf(animUrl)).animations;
-  for (const c of m.clips ?? []) {
-    if (!clips.some((k) => k.name === c.name)) fail(`${m.id}: clip '${c.name}' is in manifest.json but not in the animation file.`);
+  for (const c of clipInfos) {
+    if (!clips.some((k) => k.name === c.name)) fail(`${ap?.manifest.id ?? m.id}: clip '${c.name}' is in manifest.json but not in the animation file.`);
   }
   const additive = new Map<string, THREE.AnimationClip>();
-  for (const c of m.clips ?? []) {
+  for (const c of clipInfos) {
     const clip = clips.find((k) => k.name === c.name);
     if (c.additive && clip) additive.set(c.name, THREE.AnimationUtils.makeClipAdditive(clip.clone(), c.referenceFrame ?? 0, undefined, 30));
   }
   if (m.files.ragdoll && !pkg.json(m.files.ragdoll)) fail(`${m.id}: ragdoll profile '${m.files.ragdoll}' is listed but missing.`);
   const box = new THREE.Box3().setFromObject(group);
-  return { pkg, group, lods, clips, additive, height: box.isEmpty() ? 0 : box.max.y - box.min.y };
+  return { pkg, group, lods, clips, clipInfos, additive, height: box.isEmpty() ? 0 : box.max.y - box.min.y };
 }
 
 /** Object3D.clone() does not rebind skeletons; use SkeletonUtils-style rebinding by name. */
@@ -285,7 +291,7 @@ function setClip(name: string) {
   if (!current) return;
   current.group.rotation.y = 0;
   const clip = current.clips.find((c) => c.name === name);
-  clipInfo = current.pkg.manifest.clips?.find((c) => c.name === name);
+  clipInfo = current.clipInfos.find((c) => c.name === name);
   ui.markers.innerHTML = '';
   if (!clip) {
     ui.clipInfo.textContent = current.clips.length ? '' : 'No clips exported yet.';
@@ -470,7 +476,8 @@ async function selectPackage(id: string) {
   current = await loadPackage(pkg);
   scene.add(current.group);
   const m = pkg.manifest;
-  ui.pkgInfo.textContent = `${m.type} · v${m.version} · ${current.lods.length} LOD(s) · ${current.clips.length} clip(s)`;
+  const ap = animationPackageOf(m);
+  ui.pkgInfo.textContent = `${m.type} · v${m.version} · ${current.lods.length} LOD(s) · ${current.clips.length} clip(s)${ap ? ` from ${ap.manifest.id} ${ap.manifest.version}` : ''}`;
   ui.lod.innerHTML = '';
   current.lods.forEach((l) => option(ui.lod, String(l.level), `LOD${l.level} · ${l.tris.toLocaleString()} tris`));
   ui.clip.innerHTML = '';
@@ -596,6 +603,7 @@ ui.follow.onchange = applyFollow;
 applyFollow();
 
 for (const p of packages) {
+  if (p.manifest.type === 'animations') continue;     // clips only: shown through the characters that use them
   option(ui.pkg, p.manifest.id, `${p.manifest.id} (${p.manifest.version})`);
   if (p.manifest.type === 'weapon') option(ui.weapon, p.manifest.id, p.manifest.id);
 }
@@ -629,7 +637,7 @@ applyLabels();
 const stage = (): Stage => ({
   group: current!.group,
   version: `${current!.pkg.manifest.id}@${current!.pkg.manifest.version}`,
-  info: (name) => current!.pkg.manifest.clips?.find((c) => c.name === name),
+  info: (name) => current!.clipInfos.find((c) => c.name === name),
   hit: (name) => fireHit(name),
   feet: () => {
     const root = current!.lods.find((l) => l.level === activeLod)?.root;
@@ -682,7 +690,7 @@ const stage = (): Stage => ({
       return a;
     });
     action = next;
-    clipInfo = current!.pkg.manifest.clips?.find((c) => c.name === name);
+    clipInfo = current!.clipInfos.find((c) => c.name === name);
     if ([...ui.clip.options].some((o) => o.value === name)) ui.clip.value = name;
     ui.scrub.max = String(clip.duration);
     return clip.duration;

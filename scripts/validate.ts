@@ -5,6 +5,9 @@
  *   npm run validate                 # all packages, budgets are warnings
  *   npm run validate -- --strict     # budget misses fail the run
  *   npm run validate -- --root <dir> # validate another tree (tests, release checkouts)
+ *
+ * Contract 0.9: a character names its body class's animation package (type `animations`) instead of
+ * shipping clips; the cross-package checks below resolve that reference.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -27,6 +30,8 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024 },
+  /** Average clip-file bytes per clip (asset contract §7). */
+  clipBytes: 200 * 1024,
 };
 // Standard loadout sockets (asset contract 0.2).
 const CHARACTER_SOCKETS = [
@@ -42,7 +47,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -70,8 +75,13 @@ interface Clip {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations';
   version: string;
+  /** Character: the body class's animation package (contract 0.9). */
+  animations?: { id: string; versions: string };
+  bodyClass?: string;
+  template?: string;
+  builtFrom?: string;
   slot?: string;
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };
@@ -185,7 +195,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -272,9 +282,13 @@ function dirBytes(dir: string): number {
   return total;
 }
 
-async function validatePackage(path: string, m: Manifest) {
+/** What the cross-package checks need from each package. */
+interface Checked { lod0?: GlbStats; anims?: GlbStats; bytes: number }
+
+async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   const dir = dirname(path);
   const where = `${m.id ?? relative(root, path)}`;
+  const out: Checked = { bytes: dirBytes(dir) };
 
   if (m.type === 'character') {
     const lods = m.files.lods ?? [];
@@ -320,13 +334,27 @@ async function validatePackage(path: string, m: Manifest) {
       const missing = [...a.nodes].filter((n) => isBone(n) && !b.nodes.has(n));
       if (missing.length) report('error', where, `LODs do not share the skeleton; missing in a lower LOD: ${missing.slice(0, 5).join(', ')}`, 'Export every LOD from the same armature.');
     }
-    const anims = m.files.animations ? await load(where, dir, m.files.animations, 'animations') : null;
-    if (anims && a) {
-      for (const n of anims.nodes) if (isBone(n) && !a.nodes.has(n)) report('error', where, `animation file targets bone '${n}' that LOD0 lacks`, 'Re-export clips from the shipping skeleton.');
+    out.lod0 = a;
+    if (!m.animations || typeof m.animations.id !== 'string' || typeof m.animations.versions !== 'string') {
+      report('error', where, 'animations is not set (contract 0.9: { "id": "animations.<body class>", "versions": "^x.y.z" })',
+        'Name the body class animation package; re-run the export stage 09.');
     }
-    checkClips(m, where, anims ? anims.animations : null);
+    if (m.files.animations || m.clips?.length) {
+      report('error', where, 'character lists its own animations file or clips', 'Contract 0.9: clips live in the body class animation package; re-run stage 09.');
+    }
     if (m.files.ragdoll) checkRagdoll(where, join(dir, m.files.ragdoll), a ?? null);
-    budget(where, 'package size', Math.round(dirBytes(dir) / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
+  } else if (m.type === 'animations') {
+    const s = await load(where, dir, m.files.animations, 'animations');
+    if (s) {
+      out.anims = s;
+      if (s.tris > 0) report('warn', where, `animation file contains ${s.tris} triangles`, 'Export the skeleton only (asset-contract §5).');
+      if (!s.nodes.has(m.skeleton?.root ?? 'root')) report('error', where, `skeleton root '${m.skeleton?.root ?? 'root'}' not found`, 'Export the class skeleton with the clips.');
+      const n = m.clips?.length ?? 0;
+      if (!n) report('error', where, 'no clips listed', 'List every clip of the animation file.');
+      else budget(where, 'average clip size', Math.round(statSync(join(dir, m.files.animations!)).size / n / 1024), Math.round(BUDGET.clipBytes / 1024), ' KB');
+    }
+    if (!m.bodyClass) report('error', where, 'bodyClass is not set', 'Name the body class the clips were built for.');
+    checkClips(m, where, s ? s.animations : null);
   } else if (m.type === 'weapon') {
     const slot = m.slot ?? 'medium';
     if (!(slot in WEAPON_NODES)) report('error', where, `slot '${slot}' is not ${Object.keys(WEAPON_NODES).join('|')}`, 'Fix "slot" (asset-contract §3).');
@@ -344,6 +372,7 @@ async function validatePackage(path: string, m: Manifest) {
     report('warn', where, 'vehicle validation is not defined yet (post v0.1)');
   }
   if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
+  return out;
 }
 
 function isBone(name: string) {
@@ -371,9 +400,34 @@ async function main() {
     }
     if (checkShape(m, rel)) wellFormed.add(path);
   }
+  const checked = new Map<string, Checked>();
   for (const { path, m } of manifests) {
     if (!wellFormed.has(path)) continue;
-    await validatePackage(path, m);
+    checked.set(m.id, await validatePackage(path, m));
+  }
+  const byId = (id: string) => manifests.find((x) => x.m.id === id && wellFormed.has(x.path))?.m;
+  for (const { path, m } of manifests) {
+    if (!wellFormed.has(path)) continue;
+    // A character's animation package: present, in range, same body class, skeleton covered.
+    let clipSource: Manifest = m;
+    if (m.type === 'character' && m.animations && typeof m.animations.id === 'string') {
+      const at = `${m.id} animations`;
+      const a = byId(m.animations.id);
+      if (!a || a.type !== 'animations') report('error', at, `names unknown animation package '${m.animations.id}'`, 'Export the body class reference character (stage 09) or fix the id.');
+      else {
+        clipSource = a;
+        const ok = satisfies(m.animations.versions, a.version);
+        if (ok === false) report('error', at, `'${a.id}' is ${a.version}, outside '${m.animations.versions}'`, 'Re-test the character with that clip set and update versions (asset-contract §2).');
+        else if (ok === null) report('warn', at, `version range '${m.animations.versions}' is not checked`, 'Use an exact version or ^x.y.z.');
+        if (m.bodyClass && a.bodyClass && m.bodyClass !== a.bodyClass) report('error', at, `body class '${m.bodyClass}' differs from the clips' '${a.bodyClass}'`, 'Use the animation package of the character\'s body class.');
+        const lod0 = checked.get(m.id)?.lod0, anims = checked.get(a.id)?.anims;
+        if (lod0 && anims) {
+          for (const n of anims.nodes) if (isBone(n) && !lod0.nodes.has(n)) report('error', at, `animation file targets bone '${n}' that LOD0 lacks`, 'Characters of a body class share its skeleton; rebuild from the template.');
+        }
+        const total = (checked.get(m.id)?.bytes ?? 0) + (checked.get(a.id)?.bytes ?? 0);
+        budget(m.id, 'first download (character + animation package)', Math.round(total / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
+      }
+    }
     for (const [i, p] of (m.pairings ?? []).entries()) {
       if (!ids.has(p.with)) report('error', `${m.id} pairings[${i}]`, `pairs with unknown asset '${p.with}'`, 'Fix the id or add that package.');
       else if (p.versions) {
@@ -384,7 +438,7 @@ async function main() {
         else if (ok === null && other) report('warn', `${m.id} pairings[${i}]`, `version range '${p.versions}' is not checked`, 'Use an exact version or ^x.y.z.');
       }
       for (const c of p.clips ?? []) {
-        if (!(m.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that the package does not list`, 'Add the clip or fix the name.');
+        if (!(clipSource.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that ${clipSource === m ? 'the package' : clipSource.id} does not list`, 'Add the clip or fix the name.');
       }
     }
   }

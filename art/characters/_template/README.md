@@ -1,6 +1,6 @@
 # humanoid_base (character template)
 
-Version **1.1.0**. The shared mold for every human character: the Blender build stages, skeleton,
+Version **1.2.0** (in [template.json](template.json), which the stages write into every manifest). The shared mold for every human character: the Blender build stages, skeleton,
 skinning rules, clips, export and checks. A character folder in `art/characters/<name>/` holds only
 what makes that character different. Design and roadmap: [docs/humanoid-template.md](../../../docs/humanoid-template.md).
 
@@ -54,7 +54,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08c_motion` | turns, jump, vault_low (legacy), downed, hits |
 | `08d_motion` | traversal, crouch, downed recovery |
 | `05_texture` | procedural base colour and ORM maps |
-| `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile |
+| `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
 
 Stage flags (environment variables, passed through by the runner): `NO_RENDER=1` skips review
@@ -85,6 +85,13 @@ A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, ma
 its skeleton and clips, so these values are not per character. Classes: `male_operator`
 (1.83 m, 86 kg; the Rugged Operator).
 
+The class file also names its `reference_character` and the version and changelog of its
+**animation package** (`animations.<class>`, in `art/animations/<class>/export/`, asset contract
+0.9). Stage 09 of the reference character writes that package: the clip file and every clip's
+fields. Every character of the class names it in its manifest and ships no clips. A clip change
+bumps `animations.version` in the class file; rebuild the reference character from the changed
+08 stage and re-validate the others.
+
 ## Changing the template
 
 1. Change the stage scripts here, bump the version above and add a changelog line. A change to a
@@ -94,6 +101,9 @@ its skeleton and clips, so these values are not per character. Classes: `male_op
 
 ## Changelog
 
+- **1.2.0** (2026-12-22): shared clips. Stage 09 writes the body class animation package
+  (`animations.male_operator` 0.1.0) from the reference character; character manifests name it and
+  record `bodyClass` and `template` (asset contract 0.9). Version moves to `template.json`.
 - **1.1.0** (2026-12-22): per-character values move to `<character>/character.json` and the shared
   body shape to `body_classes/male_operator.json`; the stages read them. Same output as 1.0.0.
 - **1.0.0** (2026-12-22): extracted from the Rugged Operator v1 stage scripts (package 0.6.0) with

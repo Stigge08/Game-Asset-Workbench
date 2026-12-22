@@ -1,0 +1,484 @@
+{
+  "manifestVersion": 1,
+  "id": "animations.male_operator",
+  "type": "animations",
+  "version": "0.1.0",
+  "bodyClass": "male_operator",
+  "template": "humanoid_base@1.2.0",
+  "builtFrom": "character.rugged_operator@0.7.0",
+  "files": {
+    "animations": "male_operator_anims.glb"
+  },
+  "skeleton": {
+    "root": "root",
+    "boneCount": 76
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "loop": true,
+      "referenceSpeed": 1.4062,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.5333
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "loop": true,
+      "referenceSpeed": 3.4773,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.3667
+        }
+      ]
+    },
+    {
+      "name": "ready_medium",
+      "loop": true
+    },
+    {
+      "name": "aim_medium",
+      "loop": true
+    },
+    {
+      "name": "draw_medium",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_hand",
+          "time": 0.55
+        }
+      ]
+    },
+    {
+      "name": "stow_medium",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_stow",
+          "time": 0.95
+        }
+      ]
+    },
+    {
+      "name": "reload_medium",
+      "loop": false,
+      "markers": [
+        {
+          "name": "mag_out",
+          "time": 0.5
+        },
+        {
+          "name": "mag_in",
+          "time": 2.05
+        }
+      ]
+    },
+    {
+      "name": "aim_light",
+      "loop": true
+    },
+    {
+      "name": "draw_light",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_hand",
+          "time": 0.45
+        }
+      ]
+    },
+    {
+      "name": "stow_light",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_stow",
+          "time": 0.85
+        }
+      ]
+    },
+    {
+      "name": "reload_light",
+      "loop": false,
+      "markers": [
+        {
+          "name": "mag_out",
+          "time": 0.4
+        },
+        {
+          "name": "mag_in",
+          "time": 1.65
+        }
+      ]
+    },
+    {
+      "name": "aim_heavy",
+      "loop": true
+    },
+    {
+      "name": "draw_heavy",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_hand_l",
+          "time": 0.36
+        },
+        {
+          "name": "attach_hand",
+          "time": 0.82
+        }
+      ]
+    },
+    {
+      "name": "stow_heavy",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_hand_l",
+          "time": 1.23
+        },
+        {
+          "name": "attach_stow",
+          "time": 1.69
+        }
+      ]
+    },
+    {
+      "name": "grenade_throw",
+      "loop": false,
+      "markers": [
+        {
+          "name": "grenade_spawn",
+          "time": 0.45
+        },
+        {
+          "name": "grenade_pin",
+          "time": 0.76
+        },
+        {
+          "name": "grenade_release",
+          "time": 1.22
+        }
+      ]
+    },
+    {
+      "name": "turn_l_90",
+      "loop": false,
+      "turnDeg": 90.0,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.5
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.85
+        }
+      ]
+    },
+    {
+      "name": "turn_r_90",
+      "loop": false,
+      "turnDeg": -90.0,
+      "markers": [
+        {
+          "name": "foot_r_down",
+          "time": 0.5
+        },
+        {
+          "name": "foot_l_down",
+          "time": 0.85
+        }
+      ]
+    },
+    {
+      "name": "jump_start",
+      "loop": false,
+      "markers": [
+        {
+          "name": "takeoff",
+          "time": 0.4
+        }
+      ]
+    },
+    {
+      "name": "fall",
+      "loop": true
+    },
+    {
+      "name": "land",
+      "loop": false,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.0
+        }
+      ]
+    },
+    {
+      "name": "downed",
+      "loop": false,
+      "holdLastFrame": true,
+      "markers": [
+        {
+          "name": "downed_ground",
+          "time": 1.25
+        }
+      ]
+    },
+    {
+      "name": "hit_head",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "hit_torso",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "hit_arm_l",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "hit_arm_r",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0
+    },
+    {
+      "name": "vault_low",
+      "loop": false,
+      "referenceSpeed": 1.4,
+      "travel": {
+        "forward": 2.8,
+        "left": 0.0,
+        "up": 0.0
+      },
+      "traversal": {
+        "fixture": "vault_low",
+        "obstacleHeight": 0.5,
+        "obstacleDepth": 0.25,
+        "entryDistance": 1.1,
+        "exitDistance": 1.45,
+        "approachSpeed": 1.4,
+        "hand": null,
+        "leadLeg": "r",
+        "technique": "step_on"
+      },
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.64
+        },
+        {
+          "name": "foot_l_down",
+          "time": 1.12
+        },
+        {
+          "name": "foot_r_down",
+          "time": 1.54
+        },
+        {
+          "name": "foot_l_down",
+          "time": 2.0
+        }
+      ]
+    },
+    {
+      "name": "vault_low_run",
+      "loop": false,
+      "referenceSpeed": 3.5,
+      "travel": {
+        "forward": 3.5,
+        "left": 0.0,
+        "up": 0.0
+      },
+      "traversal": {
+        "fixture": "vault_low",
+        "obstacleHeight": 0.5,
+        "obstacleDepth": 0.25,
+        "entryDistance": 1.5,
+        "exitDistance": 1.75,
+        "approachSpeed": 3.5,
+        "hand": null,
+        "leadLeg": "r"
+      },
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.6
+        },
+        {
+          "name": "foot_l_down",
+          "time": 1.0
+        }
+      ]
+    },
+    {
+      "name": "vault_medium",
+      "loop": false,
+      "referenceSpeed": 3.5,
+      "travel": {
+        "forward": 3.383,
+        "left": 0.0,
+        "up": 0.0
+      },
+      "traversal": {
+        "fixture": "vault_medium",
+        "obstacleHeight": 1.0,
+        "obstacleDepth": 0.3,
+        "entryDistance": 1.42,
+        "exitDistance": 1.663,
+        "approachSpeed": 3.5,
+        "hand": "l",
+        "leadLeg": "r",
+        "technique": "speed_vault"
+      },
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "hand_l_down",
+          "time": 0.34
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.6
+        },
+        {
+          "name": "foot_l_down",
+          "time": 0.967
+        }
+      ]
+    },
+    {
+      "name": "stairs_up",
+      "loop": true,
+      "referenceSpeed": 0.467,
+      "stairs": {
+        "rise": 0.175,
+        "going": 0.28,
+        "stepsPerCycle": 2,
+        "entryDistance": 0.258
+      },
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.6
+        }
+      ]
+    },
+    {
+      "name": "stairs_down",
+      "loop": true,
+      "referenceSpeed": 0.509,
+      "stairs": {
+        "rise": 0.175,
+        "going": 0.28,
+        "stepsPerCycle": 2,
+        "entryDistance": 0.218
+      },
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.55
+        }
+      ]
+    },
+    {
+      "name": "crouch_idle",
+      "loop": true
+    },
+    {
+      "name": "stand_to_crouch",
+      "loop": false
+    },
+    {
+      "name": "crouch_to_stand",
+      "loop": false
+    },
+    {
+      "name": "crouch_walk",
+      "loop": true,
+      "referenceSpeed": 0.838,
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.567
+        }
+      ]
+    },
+    {
+      "name": "downed_recover",
+      "loop": false,
+      "startPose": "supine",
+      "blendIn": 0.4,
+      "markers": [
+        {
+          "name": "downed_elbow",
+          "time": 1.15
+        }
+      ]
+    },
+    {
+      "name": "downed_wave",
+      "loop": true
+    }
+  ],
+  "provenance": {
+    "sources": [
+      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) on the male_operator skeleton"
+    ],
+    "license": "Original work of this project",
+    "authoredWith": "Blender 5.3.1"
+  },
+  "notes": "0.1.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
+}

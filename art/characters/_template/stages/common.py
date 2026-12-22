@@ -69,7 +69,11 @@ _check(CHARACTER["palette"], PALETTE_KEYS, f"{NAME}/character.json palette")
 BODY = _load_json(TEMPLATE_DIR / "body_classes" / f"{CHARACTER['body_class']}.json", "body class")
 _check(BODY, ("height_m", "mass_kg", "macros", "sided_targets", "targets", "upper_arm_weight", "girth_targets"),
        f"body class {CHARACTER['body_class']}")
+_check(BODY, ("reference_character", "animations.version", "animations.changelog"), f"body class {CHARACTER['body_class']}")
 SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
+# Template identity, recorded in every manifest the stages write.
+TEMPLATE = _load_json(TEMPLATE_DIR / "template.json", "template version file")
+TEMPLATE_REF = f"{TEMPLATE['id']}@{TEMPLATE['version']}"
 
 # docs/character-realism-reference.md §1 (Drillis & Contini ratios × 1.83 m).
 LANDMARK_RATIOS = {

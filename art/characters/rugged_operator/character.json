@@ -3,8 +3,12 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.6.0",
+    "version": "0.7.0",
     "changelog": [
+      {
+        "version": "0.7.0",
+        "notes": "clips move to the shared animation package animations.male_operator (^0.1.0, the same 37 clips); the manifest names it in animations and records bodyClass and template; meshes rebuilt from the humanoid template (no visible change)."
+      },
       {
         "version": "0.6.0",
         "notes": "08d clips: vault_low re-keyed at walking speed (1.4 m/s, no slow-down) and vault_low_run (3.5 m/s), vault_medium (one-hand speed vault of the 1.0 m wall, carbine in hand), stairs_up and stairs_down on the standard 0.175/0.28 m stair (stairs), crouch_idle, crouch_walk, stand_to_crouch, crouch_to_stand, downed_recover (startPose supine, blendIn after the ragdoll) and downed_wave; draw_heavy and stow_heavy over the left shoulder (attach_hand_l); grenade_throw pin pull (grenade_pin); head-up ready and aim; stronger arm hits; jump and land arms."

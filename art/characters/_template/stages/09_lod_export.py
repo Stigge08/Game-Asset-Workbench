@@ -1,4 +1,5 @@
-"""Stage 09 - runtime package for a humanoid character: LOD0, LOD1, clips and manifest.
+"""Stage 09 - runtime package for a humanoid character (LOD0, LOD1, manifest) and, for the body class's
+reference character, the class animation package (art/animations/<class>/export/).
 
     npm run char -- <character> --stage 09
 
@@ -18,8 +19,9 @@ Pass 09a (first export; stage 05 maps are used once textures_master/*_basecolor.
        LOD1  meshoptimizer simplify to <= 12k triangles on the same skeleton, 512 textures (AO 256)
      Package budget 6 MB: AO is low-frequency so it ships at half size; normal maps use UASTC RDO 2.
        anims skeleton plus idle, walk, run; no meshes
-  6. export/manifest.json from the stage 08 report (clips, reference speeds, markers), then
-     `npm run validate`.
+  6. export/manifest.json (meshes, sockets, pairings; names the class animation package) and, for the
+     reference character, art/animations/<class>/export/manifest.json from the 08 reports (clips,
+     reference speeds, markers), then `npm run validate`.
   7. Review renders of the exported files re-imported into an empty scene: LOD0 and LOD1 side by
      side, rest and walk.
 
@@ -43,6 +45,14 @@ import common as C  # noqa: E402
 PASS = "09a"
 NAME = C.NAME
 VERSION = C.CHARACTER["package"]["version"]   # character.json; changelog there too
+# Shared clips (contract 0.9): one animation package per body class, built by the class's reference
+# character. Other characters of the class name it in their manifest and export no clips.
+CLASS = C.CHARACTER["body_class"]
+IS_REFERENCE = C.BODY["reference_character"] == NAME
+ANIM_ID = f"animations.{CLASS}"
+ANIM_VERSION = C.BODY["animations"]["version"]
+ANIM_EXPORT = C.REPO / "art" / "animations" / CLASS / "export"
+ANIM_FILE = f"{CLASS}_anims.glb"
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -429,10 +439,15 @@ def optimize_all(report):
     # 0.5.0: LOD1 has no normal maps (below ~270 px they add little); that pays for the stage 05 maps
     node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--drop-normals",
              "--simplify", ratio, "--simplify-error", err)
-    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb", "--anim-quantize", "--keep-keys")
+    (exp / f"{NAME}_anims.glb").unlink(missing_ok=True)       # before contract 0.9 the clips shipped here
+    if IS_REFERENCE:
+        ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
+        node_run(opt, RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
     report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
     report["lod1_simplify"] = {"ratio": round(ratio, 3), "error": round(err, 4)}
     report["files_kb"] = {p.name: round(p.stat().st_size / 1024) for p in sorted(exp.glob("*.glb"))}
+    if IS_REFERENCE:
+        report["files_kb"][ANIM_FILE] = round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024)
 
 
 # ------------------------------------------------------------------ 6. manifest
@@ -487,12 +502,14 @@ def manifest(rig, report):
         "id": f"character.{NAME}",
         "type": "character",
         "version": VERSION,
+        "bodyClass": CLASS,
+        "template": C.TEMPLATE_REF,
+        "animations": {"id": ANIM_ID, "versions": f"^{ANIM_VERSION}"},
         "files": {"lods": [{"level": 0, "file": f"{NAME}_lod0.glb", "screenHeightMin": 0.25},
                            {"level": 1, "file": f"{NAME}_lod1.glb"}],
-                  "animations": f"{NAME}_anims.glb", "ragdoll": f"{NAME}_ragdoll.json"},
+                  "ragdoll": f"{NAME}_ragdoll.json"},
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "sockets": sockets,
-        "clips": clips,
         "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
         "defaultHidden": ["hair"],
         "removable": [{"node": "helmet", "bone": "head", "socket": "socket_head",
@@ -514,6 +531,29 @@ def manifest(rig, report):
         "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.CHARACTER["package"]["changelog"]),
     }
     (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
+    if IS_REFERENCE:
+        a = {
+            "manifestVersion": 1,
+            "id": ANIM_ID,
+            "type": "animations",
+            "version": ANIM_VERSION,
+            "bodyClass": CLASS,
+            "template": C.TEMPLATE_REF,
+            "builtFrom": f"character.{NAME}@{VERSION}",
+            "files": {"animations": ANIM_FILE},
+            "skeleton": {"root": "root", "boneCount": len(bones)},
+            "clips": clips,
+            "provenance": {
+                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) "
+                            f"on the {CLASS} skeleton"],
+                "license": "Original work of this project",
+                "authoredWith": f"Blender {bpy.app.version_string}",
+            },
+            "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.BODY["animations"]["changelog"]),
+        }
+        ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
+        (ANIM_EXPORT / "manifest.json").write_text(json.dumps(a, indent=2) + "\n")
+    report["clips"] = len(clips)
     report["bone_count"] = len(bones)
     report["deform_bones"] = sum(1 for b in rig.data.bones if b.use_deform)
     report["sockets"] = sockets

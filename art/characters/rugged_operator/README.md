@@ -8,7 +8,7 @@ Realistic special-operations soldier. This is the first character in the pipelin
 
 ## Build stages
 
-Built from the shared humanoid template ([_template/README.md](../_template/README.md)); the stage scripts live in `art/characters/_template/stages/`. Rebuild with `npm run char -- rugged_operator` (all stages) or `npm run char -- rugged_operator --from <stage>`. This is the template's reference character. His face, look, camo palette and package version are in [character.json](character.json); his body shape is the template's `male_operator` body class. Each stage:
+Built from the shared humanoid template ([_template/README.md](../_template/README.md)); the stage scripts live in `art/characters/_template/stages/`. Rebuild with `npm run char -- rugged_operator` (all stages) or `npm run char -- rugged_operator --from <stage>`. This is the template's reference character. His face, look, camo palette and package version are in [character.json](character.json); his body shape is the template's `male_operator` body class. He is that class's reference character, so his stage 09 also writes the shared clip package `animations.male_operator` (`art/animations/male_operator/export/`). Each stage:
 
 - loads the previous stage's `source/*.blend`
 - saves its own `.blend`

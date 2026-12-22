@@ -2,7 +2,8 @@
  * Independent integration scene: loads the *published* packages (release/) the way a game would,
  * using only the manifest and the asset contract, and checks the handoff:
  *
- *   1. load       every listed file and clip
+ *   1. load       every listed file and clip; the character's animation package (contract 0.9) is
+ *                 the one pinned in packages.json and must be inside the range the character names
  *   2. frame      height and facing (contract §1: +Y up, character faces +Z)
  *   3. rifle      attach to socket_hand_r with no offset; support hand on support_hand in aim
  *   4. reload     marker lookup; magazine to socket_hand_l at mag_out, seated again at mag_in
@@ -10,8 +11,8 @@
  *   6. lod        switch by the manifest's screenHeightMin; LOD1 visible beyond the threshold
  *   7. perf       same scene, camera and load (N character-rifle pairs walking): LOD0 vs LOD1
  *
- * The package reference is integration/packages.json ("<id>@<version>"); ?character= and
- * ?rifle= override it. The report is shown in the panel and logged as `integration report {…}`.
+ * The package references are integration/packages.json ("<id>@<version>", like a game's lock
+ * file); ?character=, ?animations= and ?rifle= override them. The report is shown in the panel and logged as `integration report {…}`.
  * ?perf=0 skips the timing run; ?pairs=<n> sets the load (default 24); ?show=lod ends on LOD0 and
  * LOD1 side by side at the switch distance.
  */
@@ -27,13 +28,14 @@ interface ClipInfo { name: string; loop?: boolean; additive?: boolean; reference
 interface Pairing { with: string; versions: string; slot?: string; stowSockets?: string[]; handSocket?: string; supportNode?: string; clips?: string[]; offset?: unknown }
 interface Manifest {
   id: string; version: string; type: string;
+  animations?: { id: string; versions: string };
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
   clips?: ClipInfo[]; pairings?: Pairing[]; hitRegions?: Record<string, string[]>; defaultHidden?: string[]; sockets?: string[];
 }
 interface Pkg { id: string; version: string; base: string; manifest: Manifest; bytes: number }
 
 const q = new URLSearchParams(location.search);
-const refOf = (k: 'character' | 'rifle') => q.get(k) ?? (refs as Record<string, string>)[k];
+const refOf = (k: 'character' | 'animations' | 'rifle') => q.get(k) ?? (refs as Record<string, string>)[k];
 
 async function openPackage(ref: string): Promise<Pkg> {
   const [id, version] = ref.split('@');
@@ -138,29 +140,35 @@ class Actor {
 
 async function main() {
   const t0 = performance.now();
-  const charRef = refOf('character'), rifleRef = refOf('rifle');
-  document.getElementById('refs')!.textContent = `${charRef} · ${rifleRef}`;
+  const charRef = refOf('character'), animRef = refOf('animations'), rifleRef = refOf('rifle');
+  document.getElementById('refs')!.textContent = `${charRef} · ${animRef} · ${rifleRef}`;
   const ch = await openPackage(charRef);
+  const an = await openPackage(animRef);
   const rf = await openPackage(rifleRef);
   const m = ch.manifest;
+  const want = m.animations;
+  if (!want || want.id !== an.id || !satisfies(an.version, want.versions)) {
+    throw new Error(`${charRef} needs ${want ? `${want.id}@${want.versions}` : 'an animation package'}; packages.json pins ${animRef}`);
+  }
 
   // 1. load ------------------------------------------------------------------
   const lodDefs = (m.files.lods ?? []).slice().sort((a, b) => a.level - b.level);
   const lodGltf = await Promise.all(lodDefs.map((d) => load(ch, d.file)));
-  const anims = (await load(ch, m.files.animations!)).animations;
+  const anims = (await load(an, an.manifest.files.animations!)).animations;
   const rifleGltf = await load(rf, rf.manifest.files.model!);
-  const missingClips = (m.clips ?? []).map((c) => c.name).filter((n) => !anims.some((a) => a.name === n));
+  const missingClips = (an.manifest.clips ?? []).map((c) => c.name).filter((n) => !anims.some((a) => a.name === n));
   const pairing = (m.pairings ?? []).find((p) => p.with === rf.id);
   check('load: files and clips from the manifest', missingClips.length === 0 && lodGltf.length >= 2, {
-    character: `${ch.id}@${ch.version}`, rifle: `${rf.id}@${rf.version}`, lods: lodDefs.map((d) => d.file),
-    clips: anims.length, missingClips, downloadKB: Math.round((ch.bytes + rf.bytes) / 1024), loadMs: Math.round(performance.now() - t0),
+    character: `${ch.id}@${ch.version}`, animations: `${an.id}@${an.version} (character needs ${want.versions})`, rifle: `${rf.id}@${rf.version}`,
+    lods: lodDefs.map((d) => d.file), clips: anims.length, missingClips,
+    downloadKB: Math.round((ch.bytes + an.bytes + rf.bytes) / 1024), loadMs: Math.round(performance.now() - t0),
   });
   check('pairing: rifle version within the tested range', !!pairing && satisfies(rf.version, pairing.versions), {
     pairing: pairing ? { versions: pairing.versions, handSocket: pairing.handSocket, offset: pairing.offset, clips: pairing.clips } : null,
   });
 
   const clip = (n: string) => anims.find((a) => a.name === n)!;
-  const info = (n: string) => (m.clips ?? []).find((c) => c.name === n);
+  const info = (n: string) => (an.manifest.clips ?? []).find((c) => c.name === n);
   const src = lodDefs.map((d, i) => ({ level: d.level, scene: lodGltf[i].scene, min: d.screenHeightMin ?? 0 }));
   const hero = new Actor(src, m.defaultHidden ?? []);
   scene.add(hero.group);
@@ -323,7 +331,7 @@ async function main() {
     const l1 = perf.lod1 as { cpuMs: number; triangles: number; drawCalls: number };
     const g0 = (perf.lod0 as { gpuMs: number }).gpuMs, g1 = (perf.lod1 as { gpuMs: number }).gpuMs;
     perf.lod1VsLod0 = { cpuMs: r3(l1.cpuMs / l0.cpuMs), gpuMs: g0 > 0 ? r3(g1 / g0) : 'not available', triangles: r3(l1.triangles / l0.triangles), drawCalls: r3(l1.drawCalls / l0.drawCalls) };
-    perf.files = await fileSizes(ch);
+    perf.files = { ...(await fileSizes(ch)), ...(await fileSizes(an)) };
     perf.device = { userAgent: navigator.userAgent, renderer: gpuName(), viewport: [view.clientWidth, view.clientHeight], pixelRatio: 1 };
     scene.add(hero.group, show1.group);
     camera.position.set(0.4, 1.35, 4.2); camera.lookAt(0.1, 0.95, 0);
@@ -395,7 +403,7 @@ function measure(crowd: Actor[], ms: number): Promise<Record<string, number>> {
 
 async function fileSizes(pkg: Pkg) {
   const out: Record<string, number> = {};
-  for (const f of [...(pkg.manifest.files.lods ?? []).map((l) => l.file), pkg.manifest.files.animations!]) {
+  for (const f of [...(pkg.manifest.files.lods ?? []).map((l) => l.file), pkg.manifest.files.animations].filter((x): x is string => !!x)) {
     const r = await fetch(pkg.base + f, { method: 'HEAD' });
     out[f] = Math.round(Number(r.headers.get('content-length') ?? 0) / 1024);
   }

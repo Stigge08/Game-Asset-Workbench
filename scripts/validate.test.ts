@@ -42,20 +42,26 @@ async function main() {
   const root = mkdtempSync(join(tmpdir(), 'gaw-validate-'));
   let failed = 0;
   try {
-    // Valid character + weapon; then a broken copy.
+    // Valid animation package + character + weapon (contract 0.9); then broken copies.
+    const okA = pkg(root, 'animations', 'good_class', {
+      manifestVersion: 1, id: 'animations.good_class', type: 'animations', version: '0.1.0', bodyClass: 'good_class',
+      files: { animations: 'good_class_anims.glb' }, skeleton: { root: 'root' },
+      clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }] }],
+      provenance: { sources: ['test'] },
+    });
+    await glb(join(okA, 'good_class_anims.glb'), ['root', 'pelvis', 'head'], { name: 'walk', duration: 1.07 });
     const ok = pkg(root, 'characters', 'good', {
-      manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0',
-      files: { lods: [{ level: 0, file: 'good_lod0.glb' }], animations: 'good_anims.glb' },
+      manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0', bodyClass: 'good_class',
+      animations: { id: 'animations.good_class', versions: '^0.1.0' },
+      files: { lods: [{ level: 0, file: 'good_lod0.glb' }] },
       skeleton: { root: 'root' },
       sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'],
-      clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }] }],
       hitRegions: { head: ['head'] },
       pairings: [{ with: 'weapon.rifle', versions: '^0.1.0', clips: ['walk'] }],
       provenance: { sources: ['test'] },
     });
     const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'];
     await glb(join(ok, 'good_lod0.glb'), bones);
-    await glb(join(ok, 'good_anims.glb'), ['root', 'pelvis', 'head'], { name: 'walk', duration: 1.07 });
     const w = pkg(root, 'weapons', 'rifle', {
       manifestVersion: 1, id: 'weapon.rifle', type: 'weapon', version: '0.1.0', files: { model: 'rifle.glb' },
       provenance: { sources: ['test'] },
@@ -69,17 +75,27 @@ async function main() {
       console.log('✗ valid fixtures should pass\n' + good.stdout);
     } else console.log('✓ valid fixtures pass');
 
+    const badA = pkg(root, 'animations', 'bad_class', {
+      manifestVersion: 1, id: 'animations.bad_class', type: 'animations', version: '0.1.0', bodyClass: 'bad_class',
+      files: { animations: 'bad_anims.glb' }, skeleton: { root: 'root' },
+      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] }],
+    });
+    await glb(join(badA, 'bad_anims.glb'), ['root', 'spine_77'], { name: 'idle', duration: 2 });
     const bad = pkg(root, 'characters', 'bad', {
-      manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0',
+      manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0', bodyClass: 'other_class',
+      animations: { id: 'animations.bad_class', versions: '^0.2.0' },
       files: { lods: [{ level: 0, file: 'bad_lod0.glb' }, { level: 1, file: 'missing_lod1.glb' }], animations: 'bad_anims.glb' },
       skeleton: { root: 'root' },
       sockets: ['socket_hand_r', 'socket_typo'],
-      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] }],
       hitRegions: { torso: ['spine_99'] },
       pairings: [{ with: 'weapon.nope', clips: ['reload'] }, { with: 'weapon.rifle', versions: '^0.2.0' }],
     });
     await glb(join(bad, 'bad_lod0.glb'), ['root', 'socket_hand_r']);
-    await glb(join(bad, 'bad_anims.glb'), ['root'], { name: 'idle', duration: 2 });
+    pkg(root, 'characters', 'noanims', {
+      manifestVersion: 1, id: 'character.noanims', type: 'character', version: '0.1.0',
+      files: { lods: [{ level: 0, file: 'noanims_lod0.glb' }] }, skeleton: { root: 'root' },
+    });
+    await glb(join(root, 'art', 'characters', 'noanims', 'export', 'noanims_lod0.glb'), bones);
     pkg(root, 'characters', 'badver', {
       manifestVersion: 1, id: 'character.badver', type: 'character', version: '0.1', files: { lods: [] },
     });
@@ -96,6 +112,12 @@ async function main() {
       ['missing hit bone', /missing bone 'spine_99'/],
       ['unknown pairing', /pairs with unknown asset 'weapon\.nope'/],
       ['pairing version range', /'weapon\.rifle' is 0\.1\.0, outside the tested range '\^0\.2\.0'/],
+      ['pairing clip not in the animation package', /references clip 'reload' that animations\.bad_class does not list/],
+      ['animation package version range', /'animations\.bad_class' is 0\.1\.0, outside '\^0\.2\.0'/],
+      ['animation package body class', /body class 'other_class' differs from the clips' 'bad_class'/],
+      ['animation bone missing in the character', /animation file targets bone 'spine_77' that LOD0 lacks/],
+      ['character ships its own clips', /character lists its own animations file or clips/],
+      ['character without animation package', /character\.noanims: animations is not set/],
       ['actionable fix line', /→ /],
     ];
     for (const [label, re] of expect) {

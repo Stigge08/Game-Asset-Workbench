@@ -14,7 +14,7 @@ release/
     SHA256SUMS                                checksums of the runtime files
 ```
 
-Pin an exact reference such as `character.rugged_operator@0.5.1`. A published version never changes. A new version means re-testing what you use from it (asset contract §2 says what may change within a compatible version).
+Pin exact references such as `character.rugged_operator@0.7.0` and the animation package it names, `animations.male_operator@0.1.0` (see `integration/packages.json`). A published version never changes. A new version means re-testing what you use from it (asset contract §2 says what may change within a compatible version).
 
 ## 2. Load
 
@@ -25,8 +25,14 @@ const ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(render
 const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
 const m = await (await fetch(`${base}manifest.json`)).json();
 const lods = await Promise.all(m.files.lods.map((l) => loader.loadAsync(base + l.file)));
-const clips = (await loader.loadAsync(base + m.files.animations)).animations;   // one file, every clip
+// Clips live in the body class's animation package (contract 0.9), shared by every character of the
+// class: pin a version inside m.animations.versions and load it once.
+const animBase = `./packages/${m.animations.id}/0.1.0/`;
+const a = await (await fetch(`${animBase}manifest.json`)).json();          // a.clips: loop, speeds, markers, …
+const clips = (await loader.loadAsync(animBase + a.files.animations)).animations;   // one file, every clip
 ```
+
+- One animation package drives every character of a body class: load it once and play its clips on each character's mixer (they bind by bone name).
 
 - Units are metres, +Y is up and the character faces +Z. The origin is between the feet, on the floor.
 - Hide the `defaultHidden` nodes (the bare-head `hair`). Each `removable` entry names the node to toggle and the hair variant to show.
@@ -47,7 +53,7 @@ A stowed item goes on `pairing.stowSockets[0]` in the same way. In a held clip, 
 
 ## 4. Markers
 
-Markers are presentation cues in clip seconds (`manifest.clips[].markers`). Fire them when the action time crosses them. The game decides the outcome (ammunition, reload completion), not the marker.
+Markers are presentation cues in clip seconds (`clips[].markers` in the animation package). Fire them when the action time crosses them. The game decides the outcome (ammunition, reload completion), not the marker.
 
 | Marker | Do this |
 |---|---|
