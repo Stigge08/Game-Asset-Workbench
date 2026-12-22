@@ -2,7 +2,7 @@
 
     npm run blender -- art/characters/rugged_operator/scripts/09_lod_export.py
 
-Pass 09a (first export; textures are placeholders until stage 05):
+Pass 09a (first export; stage 05 maps are used once textures_master/*_basecolor.png and *_orm.png exist):
   1. Base colour per texture set (skin, cloth, gear) baked at 2K from the current materials onto
      the shared "atlas" UVs, with the skin set's alpha (eyebrows, eyelashes, hair cards). Stage 05
      replaces these with the final painted maps. Normal and AO come from the stage 04 masters.
@@ -42,7 +42,7 @@ import common as C  # noqa: E402
 
 PASS = "09a"
 NAME = "rugged_operator"
-VERSION = "0.4.0"   # 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
+VERSION = "0.5.0"   # 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -182,7 +182,26 @@ def gltf_output_group():
     return g
 
 
-def export_material(name, base):
+def stage05(name):
+    """Stage 05 maps (base colour, ORM) downsized to the shipping size, or None before stage 05 has run."""
+    d = C.ASSET_DIR / "textures_master"
+    if not (d / f"{name}_basecolor.png").exists() or not (d / f"{name}_orm.png").exists():
+        return None
+    out = {}
+    for kind in ("basecolor", "orm"):
+        im = bpy.data.images.load(str(d / f"{name}_{kind}.png"))
+        im.colorspace_settings.name = "sRGB" if kind == "basecolor" else "Non-Color"
+        if im.size[0] != TEX:
+            im.scale(TEX, TEX)
+        im.filepath_raw = str(WORK / f"{name}_{kind}.png")
+        im.file_format = "PNG"
+        WORK.mkdir(parents=True, exist_ok=True)
+        im.save()
+        out[kind] = im
+    return out
+
+
+def export_material(name, base, orm=None):
     m = bpy.data.materials.new(f"M_{name}")
     m.use_nodes = True
     nt = m.node_tree
@@ -209,10 +228,13 @@ def export_material(name, base):
     nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
     ta = nt.nodes.new("ShaderNodeTexImage")
-    ta.image = master(name, "ao")
+    ta.image = orm if orm is not None else master(name, "ao")
     nt.links.new(uv.outputs[0], ta.inputs["Vector"])
     sep = nt.nodes.new("ShaderNodeSeparateColor")
     nt.links.new(ta.outputs["Color"], sep.inputs[0])
+    if orm is not None:                      # stage 05: R = AO, G = roughness, B = metalness (one texture)
+        nt.links.new(sep.outputs[1], bsdf.inputs["Roughness"])
+        nt.links.new(sep.outputs[2], bsdf.inputs["Metallic"])
     grp = nt.nodes.new("ShaderNodeGroup")
     grp.node_tree = gltf_output_group()
     nt.links.new(sep.outputs[0], grp.inputs["Occlusion"])
@@ -393,7 +415,8 @@ def optimize_all(report):
     exp = C.EXPORT
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
-    r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 3)   # 0.3.0: RDO 3 keeps the package under 6 MB
+    r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
+                  "--color-quality", 176)   # 0.5.0: RDO 5 and ETC1S 176 keep the textured package under 6 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
     ratio, err, lod1 = 0.34, 0.01, None
     for _ in range(6):
@@ -403,7 +426,8 @@ def optimize_all(report):
         if lod1 is not None and lod1 <= LOD1_TRIS:
             break
         ratio, err = ratio * 0.8, err * 1.4
-    node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--normal-rdo", 2,
+    # 0.5.0: LOD1 has no normal maps (below ~270 px they add little); that pays for the stage 05 maps
+    node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--drop-normals",
              "--simplify", ratio, "--simplify-error", err)
     node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb", "--anim-quantize")
     report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
@@ -481,13 +505,12 @@ def manifest(rig, report):
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
+        "notes": "0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
                  "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, "
                  "fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, "
                  "hit_torso, hit_arm_l, hit_arm_r (reference frame 0). "
                  "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and "
-                 "pairings with the generic weapon blockouts. 0.1.0: first export. Textures are placeholders "
-                 "until stage 05.",
+                 "pairings with the generic weapon blockouts. 0.1.0: first export.",
     }
     (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
     report["bone_count"] = len(bones)
@@ -565,12 +588,19 @@ def main():
     report["shipped_meshes"] = len(objs)
     for o in objs:
         o.hide_render = False                       # the bake and the exporter see every variant
-    imgs, cover = {}, {}
+    imgs, orms, cover = {}, {}, {}
     for s in ("skin", "cloth", "gear"):
-        imgs[s], cover[s] = bake_set(s, [o for o in objs if tex_set(o.name) == s])
-        C.log("baked", s, "coverage", cover[s])
+        st = stage05(s)
+        if st:
+            imgs[s], orms[s] = st["basecolor"], st["orm"]
+            C.log("stage 05 maps", s)
+        else:
+            imgs[s], cover[s] = bake_set(s, [o for o in objs if tex_set(o.name) == s])
+            orms[s] = None
+            C.log("baked placeholder", s, "coverage", cover[s])
     report["basecolor_uv_coverage"] = cover
-    mats = {s: export_material(s, imgs[s]) for s in imgs}
+    report["textures"] = "stage 05" if all(orms.values()) else "placeholder"
+    mats = {s: export_material(s, imgs[s], orms[s]) for s in imgs}
     report["removed_control_bones"] = len(strip_rig(rig))
     rag = ragdoll(rig)
     C.EXPORT.mkdir(parents=True, exist_ok=True)

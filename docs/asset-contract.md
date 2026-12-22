@@ -1,12 +1,13 @@
 # Asset contract
 
-**Contract version: 0.6 (draft) · Manifest version: 1**
+**Contract version: 0.7 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
 0.4: weapon `slot` and the required nodes per slot; `sight` node; hand sockets turned by the 18° grip angle; grenade sockets on the cummerbund sides; weapon manifest `envelope`, `referenceDimensions`, `nodeFrames`.
 0.5: held clips `ready_medium` and `aim_<slot>`, reloads `reload_<slot>`; the magazine hand-off at `mag_out` / `mag_in`; pairing fields `slot`, `stowSockets`, `handSocket`, `supportNode`, `magazine`; `nodeFrames` carry `up`; the validator checks pairing version ranges.
 0.6: motion clips (turns, jump/fall/land, downed), additive hit reactions and the first traversal clip (`vault_low`); clip fields `additive`, `referenceFrame`, `turnDeg`, `holdLastFrame`, `travel`, `traversal`; optional draft `ragdoll` profile.
+0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -225,7 +226,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Joints in skin | ≤ 80 | same skeleton |
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
-| Texture size | ≤ 2048 (AO at half size) | ≤ 1024 (shipped: 512, AO 256) |
+| Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
 | Package download (all files) | ≤ 6 MB total | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
@@ -234,6 +235,8 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Triangles | ≤ 8,000 |
 | Materials | ≤ 2 |
 | Texture size | ≤ 1024 |
+
+Texture maps per material: base colour (sRGB; alpha for the skin set's cards), tangent-space normal, and one packed **ORM** texture (R occlusion, G roughness, B metalness) used by both `occlusionTexture` and `metallicRoughnessTexture`. Occlusion and roughness are low-frequency, so ORM ships at half the base colour size. LOD1 has no normal map: it shows below about a quarter of the screen height, where the baked AO in ORM carries the shape.
 
 Runtime compression:
 
