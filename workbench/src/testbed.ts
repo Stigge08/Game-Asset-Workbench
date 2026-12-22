@@ -82,6 +82,19 @@ export const FIXTURES: Fixture[] = [
   { name: 'clearance_1.35', kind: 'bar', x: LANE.climb, z: 14.5, w: 2.0, d: 0.08, h: 1.35, dims: { clearance: 1.35, clip: 'crouch_walk' } },
 ];
 
+/**
+ * Standard stair flights (contract section 8) in "up" terms: walking `dir` along Z climbs. riser0 is
+ * the Z of the first riser going up. At distance s = dir × (z − riser0) past it, the pitch line
+ * through the tread middles is base + rise × (s / going + 0.5), for s in (−going/2, (n − 0.5) × going).
+ * Lane B's down flight is an up flight walked from the far end.
+ */
+export interface Flight { name: string; x: number; w: number; dir: 1 | -1; riser0: number; n: number; rise: number; going: number; base: number }
+export const FLIGHTS: Flight[] = [
+  { name: 'stair_up', x: LANE.steps, w: 1.6, dir: 1, riser0: 2.0, n: 6, rise: STAIR.rise, going: STAIR.going, base: 0 },
+  { name: 'stair_down', x: LANE.steps, w: 1.6, dir: -1, riser0: +(2.0 + 6 * STAIR.going + 1.5 + 5 * STAIR.going).toFixed(3), n: 6,
+    rise: STAIR.rise, going: STAIR.going, base: 0 },
+];
+
 /** Height of the walkable surface under (x, z): the highest walkable fixture there, else 0. */
 export function groundHeight(x: number, z: number): number {
   let y = 0;
