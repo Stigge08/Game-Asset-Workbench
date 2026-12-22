@@ -49,7 +49,16 @@ game owns gameplay rules, network replication and physics simulation.
   inputs from the start. Extract the template once that asset ships, and
   prove the extraction by rebuilding it to match the shipped package.
 - Keep only the latest render of each view per asset, plus report files.
-  Delete superseded images once a pass is approved.
+  Delete superseded images once a pass is approved
+  (`npm run renders:prune -- <asset> --apply`).
+- Humanoid characters (art/characters/_template/README.md):
+  - New character: `npm run char:new -- <name>`, edit its `character.json`,
+    then `npm run char -- <name>`. A body class's reference character
+    also builds the class clips; the others use its animation package.
+  - Template change: edit `_template/`, bump `template.json` and the
+    changelog, run `npm run char:rebuild-all -- --from <stage>`, validate,
+    and review the reference character. A clip change also bumps the body
+    class's `animations.version`.
 
 ## First and third person
 

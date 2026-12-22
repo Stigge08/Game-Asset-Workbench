@@ -3,10 +3,10 @@
   "description": "Adult male, athletic military build. Every character of this class shares the skeleton and clips built from this body; height and mass apply at scale 1.",
   "reference_character": "rugged_operator",
   "animations": {
-    "version": "0.1.0",
+    "version": "1.0.0",
     "changelog": [
       {
-        "version": "0.1.0",
+        "version": "1.0.0",
         "notes": "First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
       }
     ]

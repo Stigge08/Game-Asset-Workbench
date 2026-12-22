@@ -41,7 +41,7 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
   | Mesh, texture or animation changes keep every name | PATCH |
 
 - Each package directory holds one `manifest.json`: `art/<category>/<name>/export/manifest.json`. Animation packages live in `art/animations/<body class>/export/`.
-- An animation package follows the table for its clips. A character names a compatible range of it (`^x.y.z`); a new clip in the package is a MINOR bump of the package, not of the characters.
+- An animation package follows the table for its clips. A character names a compatible range of it (`^x.y.z`); a new clip in the package is a MINOR bump of the package, not of the characters. Animation packages start at 1.0.0, so a character's `^1.0.0` accepts every later clip batch (1.1.0, 1.2.0, …) without a new character version; below 1.0.0 a caret range would stop at the next minor version.
 - IDs are unique across the repo. Validation enforces this.
 
 ## 3. Stable names
@@ -181,7 +181,7 @@ The validator in `scripts/validate.ts` enforces this schema. A character:
   "version": "0.7.0",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.2.0", // the template version that built it
-  "animations": { "id": "animations.male_operator", "versions": "^0.1.0" },
+  "animations": { "id": "animations.male_operator", "versions": "^1.0.0" },
   "files": {
     "lods": [ { "level": 0, "file": "rugged_operator_lod0.glb", "screenHeightMin": 0.25 },
               { "level": 1, "file": "rugged_operator_lod1.glb" } ],
@@ -212,7 +212,7 @@ Its animation package, shared by every character of the body class:
   "manifestVersion": 1,
   "id": "animations.male_operator",
   "type": "animations",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.2.0",
   "builtFrom": "character.rugged_operator@0.7.0",   // the class's reference character

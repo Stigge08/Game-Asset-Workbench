@@ -2,15 +2,16 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
-## character.rugged_operator 0.7.0 and animations.male_operator 0.1.0 (2026-12-22)
+## character.rugged_operator 0.7.0 and animations.male_operator 1.0.0 (2026-12-22)
 
 Contract 0.9: the clips move out of the character into the shared animation package of its body
-class. Built from the humanoid template 1.2.0.
+class. Built from the humanoid template 1.3.0. The animation package starts at 1.0.0 so the character's
+`^1.0.0` accepts later clip batches (1.1.0, …) without a new character version.
 
 | Package | Version | Notes |
 |---|---|---|
-| `character.rugged_operator` | 0.7.0 | meshes, sockets, pairings, ragdoll; names `animations.male_operator` `^0.1.0`; 5,643 KB |
-| `animations.male_operator` | 0.1.0 | the 37 clips of 0.6.0, clip file byte-identical; 590 KB |
+| `character.rugged_operator` | 0.7.0 | meshes, sockets, pairings, ragdoll; names `animations.male_operator` `^1.0.0`; 5,643 KB |
+| `animations.male_operator` | 1.0.0 | the 37 clips of 0.6.0, clip file byte-identical; 590 KB |
 | weapons | unchanged | as for 0.6.0 |
 
 | Check | Result |
@@ -18,9 +19,10 @@ class. Built from the humanoid template 1.2.0.
 | `npm run validate -- --strict` (run by the publisher) | 6 packages, 0 errors, 0 warnings; first download (meshes and clips) 6,210 KB of 6,656 KB |
 | `npm test` | passed, with new checks: animation package unknown, out of range, other body class, bone missing in the character, character still shipping clips, pairing clip missing from the animation package |
 | `npm run build`, `npm run integration:build` | passed |
+| New character end to end (`char:new` copy of this spec, built as a non-reference character, then deleted) | built in 36 min without the 08 stages; reports 01 to 07 and 10, LOD triangles per node, bones, sockets, ragdoll and pairings identical to this character (only timings differ); its manifest names `animations.male_operator` `^1.0.0` |
 | Clip data against 0.6.0 | clip file identical (SHA-256); the 37 clip entries identical; pairings identical |
 | Traversal testbed, all 12 scenarios, headless Chrome | ran with no errors; stairs −3.5 / +0.9 cm, crouch −3.4 / +1.3 cm, vault entries as in the clips |
-| Independent scene, pinned `character.rugged_operator@0.7.0` + `animations.male_operator@0.1.0` | all seven checks passed, same values as 0.6.0 (37 clips, support gap 0 mm, `mag_out` 0.517 s, `mag_in` 2.067 s, hit peaks 32.6° / 7.8° / 18.7°, LOD1 from 9.0 m); 24 pairs: LOD0 CPU 3.15 ms, GPU 8.04 ms; LOD1 CPU 3.14 ms, GPU 7.15 ms |
+| Independent scene, pinned `character.rugged_operator@0.7.0` + `animations.male_operator@1.0.0` | all seven checks passed, same values as 0.6.0 (37 clips, support gap 0 mm, `mag_out` 0.517 s, `mag_in` 2.067 s, hit peaks 32.6° / 7.8° / 18.7°, LOD1 from 9.0 m); 24 pairs: LOD0 CPU 3.15 ms, GPU 8.04 ms; LOD1 CPU 3.14 ms, GPU 7.15 ms |
 
 Still outstanding: as for 0.6.0.
 

@@ -7,7 +7,7 @@
     "changelog": [
       {
         "version": "0.7.0",
-        "notes": "clips move to the shared animation package animations.male_operator (^0.1.0, the same 37 clips); the manifest names it in animations and records bodyClass and template; meshes rebuilt from the humanoid template (no visible change)."
+        "notes": "clips move to the shared animation package animations.male_operator (^1.0.0, the same 37 clips); the manifest names it in animations and records bodyClass and template; meshes rebuilt from the humanoid template (no visible change)."
       },
       {
         "version": "0.6.0",

@@ -1,5 +1,5 @@
 {
   "character": "character.rugged_operator@0.7.0",
-  "animations": "animations.male_operator@0.1.0",
+  "animations": "animations.male_operator@1.0.0",
   "rifle": "weapon.rifle_generic@0.1.4"
 }

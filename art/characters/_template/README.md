@@ -1,6 +1,6 @@
 # humanoid_base (character template)
 
-Version **1.2.0** (in [template.json](template.json), which the stages write into every manifest). The shared mold for every human character: the Blender build stages, skeleton,
+Version **1.3.0** (in [template.json](template.json), which the stages write into every manifest). The shared mold for every human character: the Blender build stages, skeleton,
 skinning rules, clips, export and checks. A character folder in `art/characters/<name>/` holds only
 what makes that character different. Design and roadmap: [docs/humanoid-template.md](../../../docs/humanoid-template.md).
 
@@ -29,11 +29,20 @@ These steps are done once per machine.
 ## Building a character
 
 ```sh
+npm run char:new -- <name> [--from <character>] [--title "<Title>"]   # new folder with a starter spec
 npm run char -- <character>                  # every stage, in build order
 npm run char -- <character> --from 06        # a stage and everything after it
 npm run char -- <character> --stage 08d,09   # only these stages
 npm run char -- <character> --list           # print the stages a command would run
+npm run char:rebuild-all -- --from 06        # every character, each class's reference first
+npm run renders:prune -- [<asset>] [--apply] # delete superseded review images (dry run by default)
 ```
+
+`char:new` copies the spec of `--from` (default `rugged_operator`) with version 0.1.0 and an empty
+`references`; edit the face, look and palette before the first build. A character that is not its
+body class's reference skips the clip stages 08 to 08d (about 35 minutes for a full build instead of
+about 55): its manifest names the class animation package, and its weapon pairings come from the
+reference character's manifest.
 
 `<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
 stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
@@ -101,8 +110,10 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.3.0** (2026-12-22): tools. `char:new`, `char:rebuild-all`, `renders:prune`; a character that is
+  not its class's reference skips stages 08 to 08d and exports from `07_skin`.
 - **1.2.0** (2026-12-22): shared clips. Stage 09 writes the body class animation package
-  (`animations.male_operator` 0.1.0) from the reference character; character manifests name it and
+  (`animations.male_operator` 1.0.0) from the reference character; character manifests name it and
   record `bodyClass` and `template` (asset contract 0.9). Version moves to `template.json`.
 - **1.1.0** (2026-12-22): per-character values move to `<character>/character.json` and the shared
   body shape to `body_classes/male_operator.json`; the stages read them. Same output as 1.0.0.

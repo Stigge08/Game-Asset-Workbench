@@ -1,6 +1,6 @@
 # Humanoid template
 
-Status: agreed 2026-12-22. Steps 1 to 3 done (template 1.2.0); steps 4 and 5 to follow.
+Status: agreed 2026-12-22. Steps 1 to 4 done (template 1.3.0); step 5 to follow.
 
 All human characters are built from one shared, versioned template,
 `humanoid_base`, in `art/characters/_template/`. A character folder holds
@@ -54,7 +54,7 @@ Paths come from the character being built, never from the script location.
 | Gear builders | Signature extras, if any |
 | Validation, testbed scenarios, review checklists | Reviews, latest renders, export package |
 
-## Commands (step 4)
+## Commands (step 4, done)
 
 - `npm run char -- <name> [--from <stage>]` builds one character (done in step 1).
 - `npm run char:rebuild-all -- --from <stage>` rebuilds every character from

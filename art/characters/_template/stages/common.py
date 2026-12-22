@@ -71,6 +71,22 @@ _check(BODY, ("height_m", "mass_kg", "macros", "sided_targets", "targets", "uppe
        f"body class {CHARACTER['body_class']}")
 _check(BODY, ("reference_character", "animations.version", "animations.changelog"), f"body class {CHARACTER['body_class']}")
 SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
+# The body class's reference character builds the class clips (stages 08 to 08d) and its animation
+# package; every other character of the class skips those stages and uses the package.
+IS_REFERENCE = BODY["reference_character"] == NAME
+ANIM_STAGES = ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
+
+
+def animated_stage() -> str:
+    """The .blend to export from: the last clip stage for the reference character, else the skinned one."""
+    if not IS_REFERENCE:
+        return "07_skin"
+    s = next((s for s in ANIM_STAGES if (SOURCE / f"{s}.blend").exists()), None)
+    if s is None:
+        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08d first.")
+    return s
+
+
 # Template identity, recorded in every manifest the stages write.
 TEMPLATE = _load_json(TEMPLATE_DIR / "template.json", "template version file")
 TEMPLATE_REF = f"{TEMPLATE['id']}@{TEMPLATE['version']}"

@@ -48,7 +48,7 @@ VERSION = C.CHARACTER["package"]["version"]   # character.json; changelog there 
 # Shared clips (contract 0.9): one animation package per body class, built by the class's reference
 # character. Other characters of the class name it in their manifest and export no clips.
 CLASS = C.CHARACTER["body_class"]
-IS_REFERENCE = C.BODY["reference_character"] == NAME
+IS_REFERENCE = C.IS_REFERENCE
 ANIM_ID = f"animations.{CLASS}"
 ANIM_VERSION = C.BODY["animations"]["version"]
 ANIM_EXPORT = C.REPO / "art" / "animations" / CLASS / "export"
@@ -451,14 +451,9 @@ def optimize_all(report):
 
 
 # ------------------------------------------------------------------ 6. manifest
-def manifest(rig, report):
+def class_clips():
+    """Clip fields and weapon pairings from the 08 to 08d reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
-    bones = [b.name for b in rig.data.bones]
-    sockets = [b for b in bones if b.startswith("socket_")]
-    side = lambda s, pre: [b for b in bones if b.endswith(f"_{s}") and b.startswith(pre)]  # noqa: E731
-    arm = ("clavicle", "upperarm", "lowerarm", "hand", "helper_deltoid", "helper_elbow", "thumb", "index",
-           "middle", "ring", "pinky")
-    leg = ("thigh", "calf", "foot", "ball", "helper_glute", "helper_knee")
     clips = []
     for name in ("idle", "walk", "run"):
         c = {"name": name, "loop": True}
@@ -497,6 +492,24 @@ def manifest(rig, report):
         if d["markers"]:
             c["markers"] = [{"name": mk["name"], "time": round(mk["time"], 3)} for mk in d["markers"]]
         clips.append(c)
+    return clips, weapon["pairings"]
+
+
+def manifest(rig, report):
+    bones = [b.name for b in rig.data.bones]
+    sockets = [b for b in bones if b.startswith("socket_")]
+    side = lambda s, pre: [b for b in bones if b.endswith(f"_{s}") and b.startswith(pre)]  # noqa: E731
+    arm = ("clavicle", "upperarm", "lowerarm", "hand", "helper_deltoid", "helper_elbow", "thumb", "index",
+           "middle", "ring", "pinky")
+    leg = ("thigh", "calf", "foot", "ball", "helper_glute", "helper_knee")
+    if IS_REFERENCE:
+        clips, pairings = class_clips()
+    else:
+        # The class clips and sockets are the reference character's: so are the tested pairings.
+        ref = C.REPO / "art" / "characters" / C.BODY["reference_character"] / "export" / "manifest.json"
+        if not ref.exists():
+            raise SystemExit(f"export the {CLASS} reference character first: {ref.relative_to(C.REPO)} is missing")
+        clips, pairings = [], json.loads(ref.read_text())["pairings"]
     m = {
         "manifestVersion": 1,
         "id": f"character.{NAME}",
@@ -521,7 +534,7 @@ def manifest(rig, report):
             **{f"arm_{s}": [b for p in arm for b in side(s, p)] for s in ("l", "r")},
             **{f"leg_{s}": [b for p in leg for b in side(s, p)] for s in ("l", "r")},
         },
-        "pairings": weapon["pairings"],
+        "pairings": pairings,
         "provenance": {
             "sources": ["MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, "
                         "hair, skin texture", "Everything else authored in this repo by script"],
@@ -566,8 +579,13 @@ def review_renders(report):
     lod0 = list(bpy.context.selected_objects)
     bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_lod1_review.glb"))
     lod1 = list(bpy.context.selected_objects)
-    bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_anims.glb"))
-    anim_objs = list(bpy.context.selected_objects)
+    ref = C.BODY["reference_character"]
+    raw_anims = RAW / f"{NAME}_anims.glb" if IS_REFERENCE else \
+        C.REPO / "art" / "characters" / ref / "source" / "export_raw" / f"{ref}_anims.glb"
+    anim_objs = []
+    if raw_anims.exists():                          # absent for a non-reference character until the reference is built
+        bpy.ops.import_scene.gltf(filepath=str(raw_anims))
+        anim_objs = list(bpy.context.selected_objects)
     acts = {a.name: a for a in bpy.data.actions}
     report["reimport"] = {"lod0_objects": sorted(o.name for o in lod0 if o.type == "MESH"),
                           "lod1_objects": sorted(o.name for o in lod1 if o.type == "MESH"),
@@ -622,8 +640,7 @@ def review_renders(report):
 # ------------------------------------------------------------------ main
 def main():
     # The last animation stage: 08b adds the weapon clips to 08's locomotion, 08c and 08d the motion clips.
-    C.load_stage(next(s for s in ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
-                      if (C.SOURCE / f"{s}.blend").exists()))
+    C.load_stage(C.animated_stage())
     report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}
     rig = bpy.data.objects["rig"]
     objs = shipped()
@@ -653,7 +670,8 @@ def main():
     report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
     RAW.mkdir(parents=True, exist_ok=True)
     gltf(RAW / f"{NAME}_lod0.glb", [rig, *nodes.values()], animations=False)
-    gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
+    if IS_REFERENCE:
+        gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
     C.save_stage("09_lod_export")
     manifest(rig, report)
     optimize_all(report)
