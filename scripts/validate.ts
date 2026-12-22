@@ -65,6 +65,7 @@ interface Marker { name: string; time: number }
 interface Clip {
   name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
   additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean;
+  travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
 }
 interface Manifest {
   manifestVersion: number;
@@ -215,6 +216,12 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       report('error', at, `invalid turnDeg ${clip.turnDeg}`, 'Degrees about +Y, non-zero, within ±360.');
     }
     if (clip.holdLastFrame !== undefined && clip.loop) report('error', at, 'holdLastFrame on a looping clip', 'A held clip must not loop.');
+    if (clip.travel !== undefined) {
+      const t = clip.travel;
+      if (![t.forward, t.left, t.up].every((v) => typeof v === 'number' && Number.isFinite(v))) report('error', at, 'travel needs numeric forward, left and up (m)', 'asset-contract §6: traversal clips.');
+      if (clip.loop) report('error', at, 'travel on a looping clip', 'Traversal clips with travel play once.');
+    }
+    if (clip.traversal !== undefined && typeof clip.traversal.fixture !== 'string') report('error', at, 'traversal.fixture must name the reference fixture', 'See docs/traversal-testbed.md.');
     (clip.markers ?? []).forEach((mk, j) => {
       if (typeof mk.time !== 'number' || mk.time < 0) report('error', `${at} markers[${j}] '${mk.name}'`, `invalid time ${mk.time}`, 'Marker times are seconds ≥ 0.');
       else if (duration !== undefined && mk.time > duration + 1e-3) {

@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { packages, type ClipInfo, type Package, type Ragdoll } from './packages';
+import { buildFixtures, Runner, SCENARIOS, type Stage } from './testbed';
 
 // ---------------------------------------------------------------- DOM
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -15,6 +16,8 @@ const ui = {
   scrub: $<HTMLInputElement>('scrub'), markers: $('markers'), clipInfo: $('clip-info'), treadmill: $<HTMLInputElement>('treadmill'),
   skeleton: $<HTMLInputElement>('skeleton'), sockets: $<HTMLInputElement>('sockets'), wire: $<HTMLInputElement>('wire'),
   ruler: $<HTMLInputElement>('ruler'), ragdoll: $<HTMLInputElement>('ragdoll'), applyTurn: $<HTMLInputElement>('applyturn'),
+  testbed: $<HTMLInputElement>('testbed'), scenario: $<HTMLSelectElement>('scenario'), run: $<HTMLButtonElement>('run'),
+  stopScn: $<HTMLButtonElement>('stopscn'), scnReport: $('scnreport'),
   hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
@@ -432,8 +435,8 @@ ui.pkg.onchange = () => selectPackage(ui.pkg.value);
 ui.lod.onchange = () => setLod(Number(ui.lod.value));
 ui.clip.onchange = () => setClip(ui.clip.value);
 /** Play an additive reaction once on top of the playing clip, on every LOD. */
-function fireHit() {
-  const add = current?.additive.get(ui.hit.value);
+function fireHit(name = ui.hit.value) {
+  const add = current?.additive.get(name);
   if (!current || !add) return;
   for (const l of current.lods) {
     const a = l.mixer.clipAction(add);
@@ -442,12 +445,12 @@ function fireHit() {
     a.reset().play();
   }
 }
-ui.fire.onclick = fireHit;
+ui.fire.onclick = () => fireHit();
 setInterval(() => ui.autoHit.checked && playing && fireHit(), 2000);
 
 /** A finished turn rotates the character by turnDeg and starts again from there (as the game would). */
 function onFinished(e: { action: THREE.AnimationAction }) {
-  if (!current || e.action !== action[0]) return;
+  if (!current || runner || e.action !== action[0]) return;
   if (clipInfo?.turnDeg && ui.applyTurn.checked) {
     current.group.rotation.y += THREE.MathUtils.degToRad(clipInfo.turnDeg);
     action.forEach((a) => a.reset().play());
@@ -507,6 +510,89 @@ else selectPackage(packages.find((p) => p.manifest.type === 'character')?.manife
   ui.pkg.value = current?.pkg.manifest.id ?? '';
 }).catch((e) => fail(String(e)));
 
+// ---------------------------------------------------------------- traversal testbed
+const fixtures = buildFixtures();
+let runner: Runner | null = null;
+SCENARIOS.forEach((sc) => option(ui.scenario, sc.id, sc.name));
+const showFixtures = () => (fixtures.parent ? !ui.testbed.checked && !runner && scene.remove(fixtures) : (ui.testbed.checked || runner) && scene.add(fixtures));
+ui.testbed.onchange = () => { showFixtures(); };
+
+/** The viewer as the runner sees it: crossfades on every LOD, hits, foot positions. */
+const stage = (): Stage => ({
+  group: current!.group,
+  version: `${current!.pkg.manifest.id}@${current!.pkg.manifest.version}`,
+  info: (name) => current!.pkg.manifest.clips?.find((c) => c.name === name),
+  hit: (name) => fireHit(name),
+  feet: () => {
+    const root = current!.lods.find((l) => l.level === activeLod)?.root;
+    return ['ball_l', 'ball_r'].map((n) => root?.getObjectByName(n)?.getWorldPosition(new THREE.Vector3())).filter((v): v is THREE.Vector3 => !!v);
+  },
+  settle: () => {
+    current!.lods.forEach((l) => l.mixer.update(0));
+    current!.group.updateMatrixWorld(true);
+  },
+  play: (name, fade, once) => {
+    const clip = current!.clips.find((c) => c.name === name);
+    if (!clip) return 0;
+    const next = current!.lods.map((l, i) => {
+      const a = l.mixer.clipAction(clip);
+      const prev = action[i];
+      a.enabled = true;
+      a.setEffectiveTimeScale(1).setEffectiveWeight(1);
+      a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      a.clampWhenFinished = true;
+      a.reset().play();
+      if (prev && prev !== a) {
+        if (fade > 0) prev.crossFadeTo(a, fade, false);
+        else prev.stop();
+      }
+      return a;
+    });
+    action = next;
+    clipInfo = current!.pkg.manifest.clips?.find((c) => c.name === name);
+    if ([...ui.clip.options].some((o) => o.value === name)) ui.clip.value = name;
+    ui.scrub.max = String(clip.duration);
+    return clip.duration;
+  },
+});
+
+function stopScenario(report = true) {
+  if (!runner) return;
+  if (report) {
+    const r = runner.report();
+    ui.scnReport.textContent = JSON.stringify(r, null, 1);
+    console.info('testbed report', JSON.stringify(r));
+  }
+  runner = null;
+  showFixtures();
+}
+ui.run.onclick = () => {
+  if (!current || current.pkg.manifest.type !== 'character') return;
+  stopScenario(false);
+  const sc = SCENARIOS.find((x) => x.id === ui.scenario.value);
+  if (!sc) return;
+  ui.treadmill.checked = false;
+  playing = true;
+  ui.play.textContent = 'Pause';
+  runner = new Runner(sc, stage());
+  showFixtures();
+  ui.scnReport.textContent = `running ${sc.id} …`;
+};
+// Dev hook for headless checks: ?scenario=<id> runs that scenario once the character has loaded.
+const autoScenario = new URLSearchParams(location.search).get('scenario');
+if (autoScenario) {
+  const wait = setInterval(() => {
+    if (!current || current.pkg.manifest.type !== 'character') return;
+    clearInterval(wait);
+    ui.scenario.value = autoScenario;
+    ui.run.click();
+  }, 200);
+}
+ui.stopScn.onclick = () => {
+  stopScenario();
+  if (current) { current.group.position.set(0, 0, 0); current.group.rotation.y = 0; setClip(ui.clip.value); }
+};
+
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let frameMs = 16;
@@ -515,6 +601,14 @@ renderer.setAnimationLoop(() => {
   const t0 = performance.now();
   const dt = clock.getDelta();
   const rate = Number(ui.rate.value) || 1;
+  if (playing && runner) {
+    const before = current!.group.position.clone();
+    runner.update(dt * rate);
+    const moved = current!.group.position.clone().sub(before);
+    camera.position.add(moved);                    // the camera rides along with the character
+    controls.target.add(moved);
+    if (runner.done) stopScenario();
+  }
   if (playing) current?.lods.forEach((l) => l.mixer.update(dt * rate));
   const a = action[0];
   if (a && playing) ui.scrub.value = String(a.time);

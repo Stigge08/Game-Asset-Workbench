@@ -8,6 +8,11 @@ export interface ClipInfo {
   /** Turn in place: rotate the entity by this many degrees (+ = left, about +Y) when the clip ends. */
   turnDeg?: number;
   holdLastFrame?: boolean;
+  /** Traversal clip: how far the body ends from where it started (the root stays): move the entity. */
+  travel?: { forward: number; left: number; up: number };
+  /** Traversal clip: the fixture it was authored against and its reference dimensions. */
+  traversal?: { fixture: string; obstacleHeight?: number; obstacleDepth?: number; entryDistance?: number;
+                exitDistance?: number; approachSpeed?: number; hand?: string | null; leadLeg?: string };
 }
 /** Draft ragdoll profile (asset contract §6): shapes in bone-local frames, joint limits in degrees. */
 export interface Ragdoll {

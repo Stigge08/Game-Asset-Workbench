@@ -1,7 +1,8 @@
 """Stage 08c: turn, jump / fall / land, downed and additive hit reactions (Phase D).
 
     npm run blender -- art/characters/rugged_operator/scripts/08c_motion.py
-    NO_RENDER=1 ...   skip the review renders;  ONLY=turn_l_90,downed ...   build only these
+    NO_RENDER=1 ...   skip the review renders;  ONLY=turn_l_90,downed ...   build only these (for
+    iteration: merges into the report and does not save the stage; run all clips before 09)
 
 Loads 08b_weapon_anim (idle, walk, run and the loadout clips) and adds the remaining clips of
 ASSET_PIPELINE_IMPLEMENTATION.md step 4:
@@ -46,7 +47,7 @@ X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 # Body parameters: 08b's RELAX plus arms (adduction from the rest A-pose, forward flex, true elbow
 # angle, pronation) and a whole-body turn G = (rx, ry, rz deg, tx, ty, tz) about PIVOT.
 HANG = {"l": (31.0, 7.0, 16.0, 20.0), "r": (28.0, 3.0, 11.0, 20.0)}
-BASE = dict(WA.RELAX, arm_l=HANG["l"], arm_r=HANG["r"], curl=1.1, G=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0))
+BASE = dict(WA.RELAX, arm_l=HANG["l"], arm_r=HANG["r"], curl=1.1, G=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), ik_l=0.0, ik_r=0.0)
 PIVOT = Vector()
 
 
@@ -100,7 +101,7 @@ def blend_spec(s, a, b, e):
 
 
 # ------------------------------------------------------------------ pose
-def pose(rig, b, feet, lifts=None):
+def pose(rig, b, feet, lifts=None, hands=None):
     """Pose the body from parameters b and foot specs feet {side: spec} (standing frame), then
     turn the whole body by G about PIVOT."""
     R.reset_pose(rig)
@@ -134,6 +135,14 @@ def pose(rig, b, feet, lifts=None):
         R.rotate(rig, f"hand_{s}", dl, -sx * pr)
     A.relax_hands(rig, b["curl"])
     bpy.context.view_layer.update()
+    for s, sx in SIDES:                              # hand IK onto a fixture (vault plant), blended by ik_<s>
+        w, T = b.get(f"ik_{s}", 0.0), (hands or {}).get(s)
+        if T is not None and w > 1e-3:
+            sh = P[f"upperarm_{s}"].head
+            R.move_to(rig, f"ctrl_elbow_pole_{s}", pos=sh + Vector((sx * 0.45, 0.40, -0.20)))
+            rig[f"ik_arm_{s}"] = min(1.0, w)
+            P[f"ctrl_hand_ik_{s}"].matrix = T
+            bpy.context.view_layer.update()
     A.place_poles(rig, A.FEET)
     rx, ry, rz, tx, ty, tz = b["G"]
     if any(abs(v) > 1e-6 for v in b["G"]):
@@ -154,8 +163,11 @@ class Key:
 
 
 class Clip:
-    def __init__(self, name, keys, loop=False, additive=False, meta=None, markers=None, floor_from=None):
+    def __init__(self, name, keys, loop=False, additive=False, meta=None, markers=None, floor_from=None, hands=None,
+                 fixture=None):
         self.name, self.keys, self.loop, self.additive = name, keys, loop, additive
+        self.hands = hands or {}               # hand IK targets {side: matrix} for keys with ik_<side> > 0
+        self.fixture = fixture                 # (min, max) corners of a box the meshes must stay out of
         self.floor_from = floor_from          # from this time on, lift whole frames clear of the floor
         self.meta, self.markers = meta or {}, markers or []
         self.N = int(round(keys[-1].t * FPS))
@@ -165,7 +177,7 @@ class Clip:
         ks = self.keys
         up = (lambda b: b) if not lift else (lambda b: dict(b, G=tuple(b["G"][:5]) + (b["G"][5] + lift,)))
         if t <= ks[0].t:
-            pose(rig, up(ks[0].body), ks[0].feet)
+            pose(rig, up(ks[0].body), ks[0].feet, None, self.hands)
             return
         for k0, k1 in zip(ks, ks[1:]):
             if t <= k1.t + 1e-9:
@@ -173,9 +185,9 @@ class Clip:
                 e = smooth(u)
                 feet = {s: blend_spec(s, k0.feet[s], k1.feet[s], e) for s, _ in SIDES}
                 lifts = {s: k1.arc.get(s, 0.0) * math.sin(math.pi * u) for s, _ in SIDES}   # stepping foot: up and over
-                pose(rig, up(mix(k0.body, k1.body, e)), feet, lifts)
+                pose(rig, up(mix(k0.body, k1.body, e)), feet, lifts, self.hands)
                 return
-        pose(rig, up(ks[-1].body), ks[-1].feet)
+        pose(rig, up(ks[-1].body), ks[-1].feet, None, self.hands)
 
 
 # ------------------------------------------------------------------ measurement
@@ -202,6 +214,27 @@ def lowest_z(objs, step=1, who=None):
     return lo
 
 
+def box_penetration(objs, lo, hi, step=2):
+    """Deepest mesh vertex inside the box (lo, hi corners), in metres (0 if none)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    deep, who, at = 0.0, None, None
+    for o in objs:
+        e = o.evaluated_get(dg)
+        me = e.to_mesh()
+        mw = o.matrix_world
+        vs = me.vertices
+        for i in range(0, len(vs), step):
+            p = mw @ vs[i].co
+            if lo.x < p.x < hi.x and lo.y < p.y < hi.y and lo.z < p.z < hi.z:
+                d = min(p.x - lo.x, hi.x - p.x, p.y - lo.y, hi.y - p.y, p.z - lo.z, hi.z - p.z)
+                if d > deep:
+                    deep, who, at = d, o.name, p.copy()
+        e.to_mesh_clear()
+    if os.environ.get("FIXDBG") and at is not None:
+        print("FIXAT", who, tuple(round(c, 3) for c in at))
+    return deep, who
+
+
 def floor_key(rig, key, objs):
     """Lift the key's whole-body turn so its lowest mesh point rests on the floor."""
     pose(rig, key.body, key.feet)
@@ -220,6 +253,7 @@ def check(rig, clip, act, slot, objs, limits, orders):
     A.play(rig, act, slot)
     P, B = rig.pose.bones, rig.data.bones
     viol, floor, slide, low_at = {}, 0.0, [0.0, None], None
+    fix = [0.0, None, None]
     prev = {}
     for f in range(clip.N + 1):
         bpy.context.scene.frame_set(f)
@@ -229,6 +263,12 @@ def check(rig, clip, act, slot, objs, limits, orders):
                 over = max(lim[k][0] - a[k], a[k] - lim[k][1], 0.0)
                 if over > 1.5:
                     viol[n] = max(viol.get(n, 0.0), round(over, 1))
+        if clip.fixture is not None:
+            d, nm = box_penetration(objs, *clip.fixture)
+            if os.environ.get("FIXDBG") and d > 0:
+                print("FIXDBG", f, round(d * 1000, 1), nm)
+            if d > fix[0]:
+                fix = [d, f, nm]
         if f % 3 == 0 or f == clip.N:
             who = []
             z = lowest_z(objs, 4, who)
@@ -247,7 +287,9 @@ def check(rig, clip, act, slot, objs, limits, orders):
     A.stop(rig)
     return {"frames": clip.N, "seconds": round(clip.N / FPS, 2), "loop": clip.loop, "additive": clip.additive,
             "limit_overshoot_deg": viol, "floor_penetration_mm": round(min(0.0, floor) * 1000, 1), "lowest_at": low_at,
-            "planted_slide_mm_per_frame": round(slide[0] * 1000, 2), "planted_slide_at": slide[1]}
+            "planted_slide_mm_per_frame": round(slide[0] * 1000, 2), "planted_slide_at": slide[1],
+            **({"fixture_penetration_mm": round(fix[0] * 1000, 1), "fixture_penetration_at": fix[1:]}
+               if clip.fixture is not None else {})}
 
 
 # ------------------------------------------------------------------ clips
@@ -380,6 +422,79 @@ def downed_clip(rig, objs):
                 meta={"holdLastFrame": True, "note": "ends lying on the front; hold the last frame"}), floors
 
 
+# Low vault fixture (Blender frame: the character faces -Y). Shared with the workbench testbed
+# (workbench/src/testbed.ts, docs/traversal-testbed.md).
+VAULT_LOW = {"height": 0.50, "depth": 0.25, "front": 0.55, "width": 2.0}
+VAULT_TRAVEL = 1.60
+
+
+def flat_hand(rig, s, wrist, fingers):
+    """Hand IK target for a flat palm-down plant: wrist at `wrist`, fingers along `fingers`, the back
+    of the hand up (palm direction from the 03 gear report, as in 08)."""
+    from mathutils import Matrix
+    Rr = rig.data.bones[f"hand_{s}"].matrix_local.to_3x3()
+    e1 = Vector((0, 1, 0))
+    back = Rr.inverted() @ (-A.PALM[s])
+    e2 = (back - e1 * back.dot(e1)).normalized()
+    w1 = fingers.normalized()
+    w2 = (Z - w1 * Z.dot(w1)).normalized()
+    L = Matrix((e1, e2, e1.cross(e2))).transposed()
+    W = Matrix((w1, w2, w1.cross(w2))).transposed()
+    M = (W @ L.inverted()).to_4x4()
+    M.translation = wrist
+    return M
+
+
+def vault_clip(rig):
+    """Step-over vault of a knee-high wall: the left arm reaches forward for balance (no hand plant:
+    a loaded soldier steps over at this height), the right leg leads over, the left follows; the
+    body travels VAULT_TRAVEL forward (root stays: the game moves the entity by `travel` when the
+    clip ends, as with turnDeg)."""
+    h, dep, fr = VAULT_LOW["height"], VAULT_LOW["depth"], VAULT_LOW["front"]
+    yb = -(fr + dep)                                  # back face (y)
+    px0, py0, pz0, yaw0, roll0 = BASE["pelvis"]
+
+    def B_(py, pz=0.0, **kw):
+        return dict(BASE, breath=0.0, pelvis=(px0, py0 + py, pz0 + pz, yaw0, roll0), **kw)
+
+    def f(dy, lift=0.0, pitch=0.0, dx=0.0):
+        return std(dx=dx, dy=dy, lift=lift, pitch=pitch)
+    reach = (20.0, 50.0, 35.0, -10.0)                 # left arm forward and down, for balance, palm down
+    over_y = -(fr + dep * 0.5) + 0.05                 # ball above the middle of the wall
+    T = VAULT_TRAVEL
+    keys = [
+        Key(0.00, B_(0.0), {"l": f(0.0), "r": f(0.0)}),
+        Key(0.30, B_(-0.14, -0.02, flex=9.0, hinge=6.0, head_x=10.0, arm_l=(22.0, 30.0, 30.0, 10.0)),
+            {"l": f(-0.08), "r": f(0.0, pitch=-15.0)}, arc={"l": 0.07}),
+        Key(0.50, B_(-0.30, -0.06, flex=10.0, hinge=12.0, lean=-4.0, head_x=-4.0, arm_l=reach, arm_r=(-15.0, -12.0, 40.0, 0.0)),
+            {"l": f(-0.08, pitch=-18.0), "r": f(0.04, pitch=-35.0)}),
+        Key(0.64, B_(-0.42, 0.0, flex=10.0, hinge=14.0, lean=-6.0, head_x=-6.0, arm_l=reach, arm_r=(-28.0, -22.0, 45.0, 0.0)),
+            {"l": f(-0.08, pitch=-24.0), "r": f(-0.22, lift=0.58, pitch=8.0)}),
+        Key(0.82, B_(-0.60, 0.06, flex=10.0, hinge=14.0, lean=-8.0, head_x=-6.0, arm_l=(16.0, 60.0, 30.0, -10.0), arm_r=(-28.0, -18.0, 50.0, 0.0)),
+            {"l": f(-0.08, pitch=-34.0), "r": f(over_y, lift=h + 0.20, pitch=8.0)}, arc={"r": 0.18}),
+        Key(0.92, B_(-0.66, 0.07, flex=10.0, hinge=13.0, lean=-7.0, head_x=-5.0, arm_r=(-26.0, -16.0, 45.0, 0.0), arm_l=(20.0, 50.0, 35.0, -5.0)),
+            {"l": f(-0.32, lift=0.58, pitch=-10.0), "r": f(yb - 0.24, lift=0.26, pitch=5.0)}, arc={"l": 0.12, "r": 0.06}),
+        Key(1.00, B_(-0.72, 0.07, flex=10.0, hinge=12.0, lean=-6.0, head_x=-4.0, arm_r=(-38.0, -18.0, 40.0, 0.0), arm_l=(22.0, 40.0, 40.0, 0.0)),
+            {"l": f(over_y - 0.08, lift=h + 0.27, pitch=10.0), "r": f(yb - 0.28)}, arc={"r": 0.06, "l": 0.04}),
+        Key(1.12, B_(-0.78, 0.07, flex=10.0, hinge=12.0, lean=-4.0, arm_r=(-36.0, -14.0, 40.0, 0.0), arm_l=(22.0, 30.0, 40.0, 10.0)),
+            {"l": f(over_y - 0.30, lift=h + 0.16, pitch=5.0, dx=0.02), "r": f(yb - 0.28, pitch=-5.0)}),
+        Key(1.26, B_(-0.98, 0.04, flex=8.0, hinge=8.0, lean=-2.0, arm_r=(-26.0, -8.0, 35.0, 0.0), arm_l=(22.0, 25.0, 40.0, 20.0)),
+            {"l": f(-1.06, lift=0.22, pitch=-5.0, dx=0.02), "r": f(yb - 0.28, pitch=-15.0)}, arc={"l": 0.10}),
+        Key(1.46, B_(-1.32, -0.02, flex=7.0, arm_l=(26.0, 10.0, 22.0, 20.0)),
+            {"l": f(-1.38), "r": f(yb - 0.28, pitch=-25.0)}, arc={"l": 0.08}),
+        Key(1.70, B_(-T + 0.04), {"l": f(-1.38), "r": f(-T)}, arc={"r": 0.06}),
+        Key(1.92, B_(-T), {"l": f(-T), "r": f(-T)}, arc={"l": 0.05}),
+    ]
+    lo, hi = Vector((-VAULT_LOW["width"] / 2, yb, 0.0)), Vector((VAULT_LOW["width"] / 2, -fr, h))
+    meta = {"travel": {"forward": T, "left": 0.0, "up": 0.0},
+            "traversal": {"fixture": "vault_low", "obstacleHeight": h, "obstacleDepth": dep,
+                          "entryDistance": fr, "exitDistance": round(T - fr - dep, 3), "approachSpeed": 1.4,
+                          "hand": None, "leadLeg": "r"},
+            "note": "start square to the wall with the toes about 0.43 m from its face; move the entity forward by travel at the end"}
+    return Clip("vault_low", keys, fixture=(lo, hi), meta=meta,
+                markers=[("foot_r_down", 1.00), ("foot_l_down", 1.46)])
+
+
 def hit_clip(name, peak):
     """Additive hit: frame 0 is the reference; a snap to the peak in 0.07 s, recovery by 0.55 s."""
     base = dict(BASE, breath=0.0)
@@ -391,7 +506,7 @@ def hit_clip(name, peak):
 
 
 def define_clips(rig, objs):
-    clips = [turn_clip(rig, "l"), turn_clip(rig, "r")] + jump_clips()
+    clips = [turn_clip(rig, "l"), turn_clip(rig, "r")] + jump_clips() + [vault_clip(rig)]
     downed, floors = downed_clip(rig, objs)
     clips.append(downed)
     hl, hr = HANG["l"], HANG["r"]
@@ -447,8 +562,17 @@ def main():
         out["meta"] = clip.meta
         report["clips"][clip.name] = out
         C.log(clip.name, json.dumps(out))
-    C.write_report("08c_motion_report", report)
-    C.save_stage("08c_motion")
+    if only:          # partial run: merge into the last full report and never save a stage missing clips
+        prev_path = C.RENDERS / "08c_motion_report.json"
+        if prev_path.exists():
+            prev = json.loads(prev_path.read_text())
+            prev["clips"].update(report["clips"])
+            prev["floor_solve"].update(report["floor_solve"])
+            report = prev
+        C.write_report("08c_motion_report", report)
+    else:
+        C.write_report("08c_motion_report", report)
+        C.save_stage("08c_motion")
     if os.environ.get("NO_RENDER"):
         return
     for o in [o for o in bpy.data.objects if ":" in o.name]:      # 08b's prop copies, saved with its stage
@@ -464,11 +588,30 @@ def main():
             strip(rig, act, slot, props, name, [n], "left_high", res=(1400, 900), frame=(-1.0, 1.3), target_y=-0.75)
         elif name.startswith("hit_"):
             strip(rig, act, slot, props, name, [0, 2, 4, 7, 12, n], "three_quarter_r")
+        elif name == "vault_low":
+            wall = fixture_box(clip.fixture)
+            strip(rig, act, slot, props, name, [0, 9, 15, 20, 25, 30, 34, 38, 44, n], "left", res=(560, 1080), follow=True)
+            strip(rig, act, slot, props, name, [16, 23, 30, 37], "three_quarter_high", res=(900, 900), frame=(-0.2, 1.9),
+                  target_y=-0.7)
+            bpy.data.objects.remove(wall)
         elif name.startswith("turn_"):
             strip(rig, act, slot, props, name, [0, 5, 10, 15, 20, 26, 33], "front")
         else:
             fr = sorted({0, n // 4, n // 2, 3 * n // 4, n})
             strip(rig, act, slot, props, name, fr, "left", res=(560, 1080))
+
+
+def fixture_box(fx):
+    lo, hi = fx
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(lo + hi) / 2)
+    o = bpy.context.active_object
+    o.name = "review_fixture"
+    o.scale = hi - lo
+    m = bpy.data.materials.new("review_fixture")
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.45, 0.42, 0.38, 1.0)
+    o.data.materials.append(m)
+    return o
 
 
 def floor_plane():
@@ -483,13 +626,14 @@ def floor_plane():
     pl.data.materials.append(m)
 
 
-def strip(rig, act, slot, props, name, frames, view, res=(420, 1080), frame=None, target_y=0.0):
+def strip(rig, act, slot, props, name, frames, view, res=(420, 1080), frame=None, target_y=0.0, follow=False):
     A.play(rig, act, slot)
     paths = []
     for f in frames:
         bpy.context.scene.frame_set(f)
         props.place(None, f)
-        paths += C.render_views(f"{PASS}_{name}_{view}_f{f:03d}", views=(view,), res=res, frame=frame, target_y=target_y)
+        ty = (rig.matrix_world @ rig.pose.bones["pelvis"].head).y if follow else target_y    # follow a travelling clip
+        paths += C.render_views(f"{PASS}_{name}_{view}_f{f:03d}", views=(view,), res=res, frame=frame, target_y=ty)
     C.contact_sheet(paths, f"{PASS}_{name}_{view}")
     for p in paths:
         p.unlink()
