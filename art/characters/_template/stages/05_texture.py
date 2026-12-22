@@ -1,6 +1,6 @@
 """Stage 05 - procedural textures for the Rugged Operator (base colour and ORM per texture set).
 
-    npm run blender -- art/characters/rugged_operator/scripts/05_texture.py
+    npm run char -- <character> --stage 05
 
 Everything is generated here from our own noise functions and the stage 04 bakes; nothing is
 painted from or projected out of the reference sheets.

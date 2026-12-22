@@ -1,6 +1,6 @@
 """Stage 01 - anatomical body base for the Rugged Operator.
 
-    npm run blender -- art/characters/rugged_operator/scripts/01_body.py
+    npm run char -- <character> --stage 01
 
 Creates the MPFB2 (MakeHuman, CC0 output) male base, solves the height macro to
 1.83 m, adds eyes/brows/lashes/hair, skin and the game-engine rig, then measures

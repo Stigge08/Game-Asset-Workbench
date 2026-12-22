@@ -1,6 +1,6 @@
 """Stage 09 - runtime package for the Rugged Operator: LOD0, LOD1, clips and manifest.
 
-    npm run blender -- art/characters/rugged_operator/scripts/09_lod_export.py
+    npm run char -- <character> --stage 09
 
 Pass 09a (first export; stage 05 maps are used once textures_master/*_basecolor.png and *_orm.png exist):
   1. Base colour per texture set (skin, cloth, gear) baked at 2K from the current materials onto
@@ -41,7 +41,7 @@ import numpy as np  # noqa: E402
 import common as C  # noqa: E402
 
 PASS = "09a"
-NAME = "rugged_operator"
+NAME = C.NAME
 VERSION = "0.6.0"   # 0.6.0: 08d traversal, stairs, crouch, downed recovery; launcher draw over the left shoulder; 0.5.2: bare-head hair texture (dark brown, matte, opaque, soft hairline); 0.5.1: stronger hit_torso (release gate); 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
 TEX = 2048
 LOD1_TRIS = 12_000

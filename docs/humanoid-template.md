@@ -1,6 +1,6 @@
 # Humanoid template
 
-Status: design, agreed 2026-12-22. Implementation starts with step 1 below.
+Status: agreed 2026-12-22. Step 1 done (template 1.0.0); steps 2 to 5 to follow.
 
 All human characters are built from one shared, versioned template,
 `humanoid_base`, in `art/characters/_template/`. A character folder holds
@@ -25,8 +25,8 @@ is the first character and the template's reference character.
 art/characters/
   _template/                    humanoid_base, versioned (semver)
     README.md                   version, what it provides, changelog
-    lib/                        shared Blender Python used by every stage
-    stages/                     thin entry points 01_body.py … 10_pairing.py
+    stages/                     build stages 01_body.py … 10_pairing.py and common.py
+    lib/                        (step 2) shared code split out of the stages
     gear/                       parametric gear builders (boots, gloves, belt,
                                 carrier, helmet, holster, pads)
     export/                     humanoid_anims.glb and its manifest
@@ -55,7 +55,7 @@ Paths come from the character being built, never from the script location.
 
 ## Commands (step 4)
 
-- `npm run char -- <name> [--from <stage>]` builds one character.
+- `npm run char -- <name> [--from <stage>]` builds one character (done in step 1).
 - `npm run char:rebuild-all -- --from <stage>` rebuilds every character from
   a stage onwards.
 - `npm run char:new -- <name>` creates a character folder with a starter spec.
@@ -78,8 +78,8 @@ Paths come from the character being built, never from the script location.
 
 | Step | Work | Done when |
 |---|---|---|
-| 1. Extract | Move the stage scripts into `_template/lib` and `stages`, with paths taken from the character. No behaviour change. | A full rebuild of the Rugged Operator matches 0.6.0: same triangle counts, bone count, clips and report numbers. |
-| 2. Separate data | Move his values into `rugged_operator/character.json`; the template gets neutral defaults. | The rebuild still matches 0.6.0. |
+| 1. Extract | Move the stage scripts unchanged into `_template/stages`, with paths taken from the character (`CHARACTER`, set by `npm run char`). No behaviour change. | A full rebuild of the Rugged Operator matches 0.6.0: same triangle counts, bone count, clips and report numbers. |
+| 2. Separate data | Move his values into `rugged_operator/character.json`; the template gets neutral defaults. Split shared code into `lib/`. Manifests record the template version. | The rebuild still matches 0.6.0. |
 | 3. Shared clips | One `humanoid_anims` package for all characters. Update the contract, workbench and integration scene. | The Rugged Operator plays the shared clips in the testbed with the same scenario results. |
 | 4. Tools | The commands above; AGENTS.md workflow update. | A new character folder builds end to end. |
 | 5. Prove it | A second operator that differs in body, face and outfit. | It ships using only its own folder plus the template. |

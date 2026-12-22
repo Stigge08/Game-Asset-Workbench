@@ -13,7 +13,7 @@ Blender → browser asset pipeline for realistic characters, weapons and vehicle
 
 - Node 20+
 - Blender 5.3+. The default path is `/Applications/Blender.app`; override it with `BLENDER=/path/to/blender`.
-- Character authoring also needs the MPFB add-on and the MakeHuman system assets. See [art/characters/rugged_operator/README.md](art/characters/rugged_operator/README.md#setup).
+- Character authoring also needs the MPFB add-on and the MakeHuman system assets. See [art/characters/_template/README.md](art/characters/_template/README.md#setup).
 
 ## Commands
 
@@ -48,13 +48,13 @@ Git holds the scripts, the docs and the small runtime exports under `art/**/expo
 
 ```text
 art/
-  characters/<name>/scripts/   numbered Blender stages (01_body.py …), common.py
+  characters/_template/        humanoid template: stages/ (01_body.py …, common.py), README
   characters/<name>/export/    runtime package: GLBs + manifest.json (committed)
   characters/<name>/source/    stage .blend files (gitignored)
   characters/<name>/renders/   review renders + measurement reports (gitignored)
   weapons/  vehicles/
 docs/        asset contract, realism reference, integration guide, release checks, traversal testbed
-scripts/     validate.ts, optimize.ts, publish.ts, blender.ts, validate.test.ts, shot.mjs (headless screenshots)
+scripts/     validate.ts, optimize.ts, publish.ts, blender.ts, char.ts, validate.test.ts, shot.mjs (headless screenshots)
 workbench/   Vite + TypeScript + Three.js viewer
 integration/ independent scene that loads the published release like a game (no workbench code)
 release/     published packages (gitignored; upload this folder)

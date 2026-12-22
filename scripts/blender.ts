@@ -1,7 +1,9 @@
 /**
  * Run a Blender pipeline script headless.
  *
- *   npm run blender -- art/characters/rugged_operator/scripts/01_body.py [-- script args]
+ *   npm run blender -- art/weapons/rifle_generic/scripts/<script>.py [-- script args]
+ *
+ * Character stages run through npm run char (scripts/char.ts), which sets CHARACTER.
  *
  * Set BLENDER=/path/to/blender to override the default macOS location.
  */

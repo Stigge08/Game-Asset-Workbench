@@ -1,7 +1,9 @@
-"""Shared helpers for the Rugged Operator build stages (run inside headless Blender).
+"""Shared helpers for the humanoid template build stages (run inside headless Blender).
 
-Every stage loads the previous stage's .blend from source/ (gitignored), does one job,
-saves its own .blend and writes review renders to renders/ (gitignored).
+The character being built comes from the CHARACTER environment variable: the name of its
+folder in art/characters/ (npm run char sets it). Every stage loads the previous stage's
+.blend from that folder's source/ (gitignored), does one job, saves its own .blend and
+writes review renders and reports to its renders/ (gitignored).
 """
 from __future__ import annotations
 
@@ -15,8 +17,13 @@ import addon_utils
 import bpy
 from mathutils import Vector
 
-ASSET_DIR = Path(__file__).resolve().parent.parent
-REPO = ASSET_DIR.parents[2]
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent
+REPO = TEMPLATE_DIR.parents[2]
+NAME = os.environ.get("CHARACTER", "")
+ASSET_DIR = REPO / "art" / "characters" / NAME
+if not NAME or NAME.startswith("_") or not ASSET_DIR.is_dir():
+    raise SystemExit(f"CHARACTER={NAME!r} is not a character folder in art/characters/. "
+                     "Run the stages with: npm run char -- <name> [--from <stage>]")
 SOURCE = ASSET_DIR / "source"
 RENDERS = ASSET_DIR / "renders"
 EXPORT = ASSET_DIR / "export"
@@ -37,7 +44,7 @@ LENGTH_RATIOS = {
 
 
 def log(*a):
-    print("[rugged_operator]", *a, flush=True)
+    print(f"[{NAME}]", *a, flush=True)
 
 
 def script_args() -> list[str]:
@@ -51,7 +58,7 @@ _MPFB = "bl_ext.user_default.mpfb"
 def mpfb():
     """Enable MPFB and return its services module namespace."""
     if not any(m.__name__ == _MPFB for m in addon_utils.modules()):
-        raise RuntimeError("MPFB is not installed. See art/characters/rugged_operator/README.md (setup).")
+        raise RuntimeError("MPFB is not installed. See art/characters/_template/README.md (setup).")
     addon_utils.enable(_MPFB, default_set=True)
     import importlib
     services = importlib.import_module(_MPFB + ".services")

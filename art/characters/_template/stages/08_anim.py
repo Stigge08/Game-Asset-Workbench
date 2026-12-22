@@ -1,6 +1,6 @@
 """Stage 08 - idle, walk and run for the Rugged Operator, in place, at reference speeds.
 
-    npm run blender -- art/characters/rugged_operator/scripts/08_anim.py
+    npm run char -- <character> --stage 08
 
 Pass 08a. Numbers from docs/character-realism-reference.md sections 4 (locomotion) and 5 (load):
   walk  32 frames @ 30 fps, stride 1.50 m -> 1.406 m/s; stance 60 %, heel strike -> foot flat ->

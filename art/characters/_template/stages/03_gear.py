@@ -1,6 +1,6 @@
 """Stage 03 - gear for the Rugged Operator, built in review passes.
 
-    npm run blender -- art/characters/rugged_operator/scripts/03_gear.py
+    npm run char -- <character> --stage 03
 
 Pass 03a (this script so far): boots, gloves, knee pads and the battle belt with pouches.
 Later passes add the plate carrier (03b), helmet and headset (03c), holster, pistol and the
