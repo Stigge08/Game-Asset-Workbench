@@ -9,7 +9,7 @@ Game03 gets assets only through GitHub:
 1. Build, validate and commit the export packages in this repo, then merge them to `main` through a pull request and push.
 2. In Game03 on the Mac, run `npm run update-assets`.
 
-An export that is not on GitHub's `main` does not reach Game03. When this was written, Game03 was pinned to workbench commit `ff1630c` (`character.rugged_operator` 0.6.0 and the four generic weapons).
+An export that is not on GitHub's `main` does not reach Game03. When this was written, Game03 was pinned to workbench commit `ff1630c` (`character.rugged_operator` 0.6.0 and the four generic weapons). `main` now has 0.7.0, whose clips live in `animations.male_operator` 1.0.0, so Game03's loader needs that change before it updates.
 
 Game03's tests compare clip names, durations, markers, `travel` and speeds with the manifest. Keep bone, socket and clip names, the 37 existing clips' timing, the upper/lower split at `spine_01`, and the manifest fields `referenceSpeed`, `markers`, `travel` and `entryDistance`.
 
@@ -17,10 +17,8 @@ Game03's tests compare clip names, durations, markers, `travel` and speeds with 
 
 | Branch | State |
 |---|---|
-| `feat/playtest` | Pushed, no pull request yet. The workbench playtest (Drop in ▸) with Game03's controls, this handover and [game-build-recommendations.md](game-build-recommendations.md). Typecheck, build, tests and validation pass; two review passes are fixed. |
-| `feat/humanoid-template` | Pushed by the template session, no pull request yet. Shared humanoid template; contract 0.9 moves the clips out of the character manifest into `animations.male_operator` 1.0.0, and `character.rugged_operator` 0.7.0 references it with `animations: { id, versions: "^1.0.0" }`. Clip names, timing, markers, speeds and the clip file are unchanged. |
-
-The two branches conflict in README.md and `workbench/src/main.ts`. After both are merged, `enterPlaytest` in main.ts must fill `PlayHost.clipInfos` from `current.clipInfos` (or `animationPackageOf(manifest)`) instead of `manifest.clips`. The merge order is the owner's choice.
+| `feat/humanoid-template` | Merged to `main` (pull request #2). Shared humanoid template; contract 0.9 moves the clips out of the character manifest into `animations.male_operator` 1.0.0, and `character.rugged_operator` 0.7.0 references it with `animations: { id, versions: "^1.0.0" }`. Clip names, timing, markers, speeds and the clip file are unchanged. |
+| `feat/playtest` | Pushed, up to date with `main`, no pull request yet. The workbench playtest (Drop in ▸) with Game03's controls, this handover and [game-build-recommendations.md](game-build-recommendations.md). The playtest reads its clip data from the animation package (`PlayHost.clipInfos`). Typecheck, build, tests and validation pass; two review passes are fixed. |
 
 Agreed release order with Game03: merge the template work with a migration note for Game03's loader, then clip batch 1, then the weapons project, revive, traversal and swim. New clips go into `animations.male_operator` as minor versions (1.1.0, 1.2.0), so the character's `^1.0.0` range picks them up.
 
@@ -51,7 +49,6 @@ Also from the playtest:
 
 ## Open questions
 
-- **Merge order** of `feat/humanoid-template` and `feat/playtest`, and who resolves the conflicts.
 - **Draw calls:** Game03 measured about 3000 draw calls for 32 soldiers. The generic weapons add about 54 meshes per soldier (rifle 21, launcher 15, pistol 10, grenades 8). Merging each weapon's static parts into fewer meshes is weapons-project work. Its measurement method and the target are open.
 - **Playtest by hand:** the controls were checked only in headless runs without pointer lock. Play them once in a browser with a mouse.
 - **First person:** the camera socket and the first-person conventions must go into the asset contract before any arms-only meshes are authored (AGENTS.md, *First and third person*).

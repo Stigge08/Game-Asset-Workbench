@@ -66,6 +66,8 @@ Decided by the owner:
 
 ## What it uses from the package
 
+The clips and their fields come from the body class's animation package (`animations.male_operator` for the Rugged Operator). Pairings, `hitRegions`, `removable` and the ragdoll profile come from the character package.
+
 | Package data | Used for |
 |---|---|
 | Locomotion clips and `referenceSpeed` | Speed scaling, and phase-matched switches between walk, run and crouch walk |
@@ -92,7 +94,7 @@ These are simple so that the assets can be seen. The game owns the real ones.
 
 ## What the playtest shows is missing
 
-As of `character.rugged_operator` 0.6.0:
+As of `character.rugged_operator` 0.7.0 with `animations.male_operator` 1.0.0:
 
 - **No leg hit reactions.** `hitRegions` has `leg_l` and `leg_r`, but there is no `hit_leg_l` or `hit_leg_r`; the playtest plays `hit_torso` instead.
 - **No strafe, backpedal or sprint clips.** The legs face the movement and the spine twists up to 100° toward the aim. Walking backwards while aiming plays `walk` in reverse, and sprint plays `run` at ×1.49.
@@ -109,5 +111,4 @@ As of 2026-12-22:
 The wider handover, with branches, owner decisions and the clip wishlist, is in [handover.md](handover.md).
 
 - **Not yet played by hand.** The controls have been checked only in headless runs, which skip the pointer lock. Check the pointer lock, Tab and Esc pausing, mouse look and Alt walking in a real browser with a mouse.
-- **Merge with the humanoid template branch.** `feat/humanoid-template` moves clip data out of the character manifest into the body class's animation package (contract 0.9). After both merge, `enterPlaytest` in main.ts must fill `PlayHost.clipInfos` from `current.clipInfos` (or `animationPackageOf(manifest)`) instead of `manifest.clips`. README.md and main.ts also conflict.
 - **Game03 gets assets only through GitHub.** Push exports before Game03 can use them (`npm run update-assets` in Game03). Keep the "Shared with Game03" numbers in step with Game03's `shared/sim.js` when either side changes them.

@@ -6,28 +6,9 @@ Realistic special-operations soldier. This is the first character in the pipelin
 - **Spec:** 183 cm, 86 kg, athletic male, 34.
 - **Research to check against:** [docs/character-realism-reference.md](../../../docs/character-realism-reference.md)
 
-## Setup
-
-These steps are done once per machine.
-
-1. **Install the MPFB 2.0.18 add-on** (MakeHuman for Blender, GPL-3 code). The game uses its *output*, which is CC0.
-
-   ```sh
-   curl -L -o /tmp/mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip"
-   shasum -a 256 /tmp/mpfb.zip   # c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad
-   /Applications/Blender.app/Contents/MacOS/Blender -c extension install-file -r user_default -e /tmp/mpfb.zip
-   ```
-
-2. **Install the MakeHuman system assets (CC0, 267 MB)** into MPFB's user data folder:
-
-   ```sh
-   curl -L -o /tmp/mh_assets.zip https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
-   cd "$HOME/Library/Application Support/Blender/5.3/extensions/.user/user_default/mpfb/data" && unzip -o /tmp/mh_assets.zip
-   ```
-
 ## Build stages
 
-Run the stages in order with `npm run blender -- art/characters/rugged_operator/scripts/<stage>.py`. Each stage:
+Built from the shared humanoid template ([_template/README.md](../_template/README.md)); the stage scripts live in `art/characters/_template/stages/`. Rebuild with `npm run char -- rugged_operator` (all stages) or `npm run char -- rugged_operator --from <stage>`. This is the template's reference character. His face, look, camo palette and package version are in [character.json](character.json); his body shape is the template's `male_operator` body class. He is that class's reference character, so his stage 09 also writes the shared clip package `animations.male_operator` (`art/animations/male_operator/export/`). Each stage:
 
 - loads the previous stage's `source/*.blend`
 - saves its own `.blend`
@@ -49,7 +30,7 @@ Run the stages in order with `npm run blender -- art/characters/rugged_operator/
 | `09_lod_export.py` | exported 0.6.0; released 0.5.1 ([release checks](../../../docs/release-checks.md)) | package 0.6.0: stage 08d clips (37 clips; clip file 581 KB with baked keys kept and compact JSON); 0.5.2: bare-head hair and skin tone (pass 05b); 0.5.1: stronger `hit_torso` (release gate); 0.5.0: stage 05 maps (base colour, ORM); LOD0 34.0k tris, LOD1 11.9k tris without normal maps, 27 clips (rest-value channels dropped per clip, int16 rotations, 506 KB), draft ragdoll profile `rugged_operator_ragdoll.json` (16 bodies, 15 joints), pairings with the four weapons; LOD0 normals at UASTC RDO 5, base colour ETC1S 176; 0.5.2 was 6,137 KB, 0.6.0 is 6,232 KB of 6,656 KB (budget raised to 6.5 MB in contract 0.8) |
 | `10_pairing.py` | check | full loadout on the stow sockets: body and gear clearance per weapon, carbine-launcher back pair (13 mm), review renders `10a_stow_*` |
 
-**Order from here** (follows `ASSET_PIPELINE_IMPLEMENTATION.md`): 06 rig → 07 skin → 08 idle/walk/run → 09 first export to the workbench → rifle blockout held from `socket_hand_r` without offsets (doc step 2) → aim and reload (doc step 3) → 05 textures → **final polish pass**: a full review of the exported character in the browser workbench, then all deferred low findings fixed together.
+**Original build order** (follows `ASSET_PIPELINE_IMPLEMENTATION.md`): 06 rig → 07 skin → 08 idle/walk/run → 09 first export to the workbench → rifle blockout held from `socket_hand_r` without offsets (doc step 2) → aim and reload (doc step 3) → 05 textures → **final polish pass**: a full review of the exported character in the browser workbench, then all deferred low findings fixed together.
 
 ## Body measurements (stage 01)
 

@@ -2,6 +2,70 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
+## character.rugged_operator 0.7.0 and animations.male_operator 1.0.0 (2026-12-22)
+
+Contract 0.9: the clips move out of the character into the shared animation package of its body
+class. Built from the humanoid template 1.3.0. The animation package starts at 1.0.0 so the character's
+`^1.0.0` accepts later clip batches (1.1.0, …) without a new character version.
+
+| Package | Version | Notes |
+|---|---|---|
+| `character.rugged_operator` | 0.7.0 | meshes, sockets, pairings, ragdoll; names `animations.male_operator` `^1.0.0`; 5,643 KB |
+| `animations.male_operator` | 1.0.0 | the 37 clips of 0.6.0, clip file byte-identical; 590 KB |
+| weapons | unchanged | as for 0.6.0 |
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` (run by the publisher) | 6 packages, 0 errors, 0 warnings; first download (meshes and clips) 6,210 KB of 6,656 KB |
+| `npm test` | passed, with new checks: animation package unknown, out of range, other body class, bone missing in the character, character still shipping clips, pairing clip missing from the animation package |
+| `npm run build`, `npm run integration:build` | passed |
+| New character end to end (`char:new` copy of this spec, built as a non-reference character, then deleted) | built in 36 min without the 08 stages; reports 01 to 07 and 10, LOD triangles per node, bones, sockets, ragdoll and pairings identical to this character (only timings differ); its manifest names `animations.male_operator` `^1.0.0` |
+| Clip data against 0.6.0 | clip file identical (SHA-256); the 37 clip entries identical; pairings identical |
+| Traversal testbed, all 12 scenarios, headless Chrome | ran with no errors; stairs −3.5 / +0.9 cm, crouch −3.4 / +1.3 cm, vault entries as in the clips |
+| Independent scene, pinned `character.rugged_operator@0.7.0` + `animations.male_operator@1.0.0` | all seven checks passed, same values as 0.6.0 (37 clips, support gap 0 mm, `mag_out` 0.517 s, `mag_in` 2.067 s, hit peaks 32.6° / 7.8° / 18.7°, LOD1 from 9.0 m); 24 pairs: LOD0 CPU 3.15 ms, GPU 8.04 ms; LOD1 CPU 3.14 ms, GPU 7.15 ms |
+
+Still outstanding: as for 0.6.0.
+
+## character.rugged_operator 0.6.0 (2026-12-22)
+
+| Package | Version | Notes |
+|---|---|---|
+| `character.rugged_operator` | 0.6.0 | contract 0.8; 37 clips (08d traversal, crouch, downed recovery); LOD0 34.0k tris, LOD1 11.9k tris; 6,232 KB of 6,656 KB |
+| `weapon.rifle_generic` | 0.1.4 | blockout; paired `^0.1.4` |
+| `weapon.pistol_generic` | 0.1.1 | blockout |
+| `weapon.launcher_generic` | 0.1.3 | blockout |
+| `weapon.grenade_generic` | 0.1.2 | blockout |
+
+Published with `npm run publish:packages`. The weapons are unchanged from 0.5.1.
+
+### Automated checks run
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` (run by the publisher) | 5 packages, 0 errors, 0 warnings |
+| `npm test`, `npm run build`, `npm run integration:build` | passed |
+| Traversal testbed, headless Chrome (results in [traversal-testbed.md](traversal-testbed.md)) | all scenarios ran; vaults, stairs, crouch and downed as recorded there |
+| Full rebuild from the humanoid template 1.0.0 (`npm run char -- rugged_operator`) | reports, manifest and clip file identical to 0.6.0; renders pixel-identical; AO bake noise ≤ 4/255 in a few cloth and gear pixels, so the released LOD0 was kept |
+
+### Independent browser scene (`integration/`, loads `release/` only)
+
+`integration/packages.json` changed from `@0.5.1` to `@0.6.0`; nothing else. Headless Chrome 159 (ANGLE Metal, Apple M1, 8 GB), 1600 × 1000, pixel ratio 1. All seven checks passed.
+
+| Check | Result |
+|---|---|
+| Load every file and clip listed in the manifest | 37 clips, none missing; download 6,240 KB; parse 194 ms (local) |
+| Pairing range: rifle 0.1.4 against `^0.1.4` | in range |
+| Height and facing | 1.857 m (with helmet), floor at 0, toes 0.131 m ahead of the ankle on +Z |
+| Rifle on `socket_hand_r` with no offset; `aim_medium` | support-hand gap 0.000 m; muzzle 0.546 m forward, 1.490 m high |
+| Reload marker lookup | `mag_out` fired at 0.517 s, `mag_in` at 2.067 s (markers 0.50 and 2.05); magazine seat error 4 mm |
+| Hit region → additive clip | `hit_arm_l` over walk 32.6° peak; `hit_torso` over run 7.8°; `hit_head` over walk 18.7°; all 0.0° after 0.6 s |
+| LOD switch by `screenHeightMin` 0.25 | LOD1 from 9.0 m at a 45° FOV; animation carries over |
+| Performance, 24 pairs | LOD0 CPU 3.31 ms, GPU 7.89 ms; LOD1 CPU 3.24 ms, GPU 6.40 ms; 793 draw calls (same as 0.5.1) |
+
+### Still manual or outstanding
+
+As for 0.5.1, plus the accepted 08d items in [08d_motion_pass2.md](../art/characters/rugged_operator/reviews/08d_motion_pass2.md): `draw_heavy` left grip, grenade shoulder, `stow_heavy` helmet contact, `vault_medium` hip 2.1°, `crouch_walk` floor −10 mm. The launcher pose and back position are to be reworked with the final launcher model.
+
 ## character.rugged_operator 0.5.1 (2026-12-22)
 
 | Package | Version | Notes |

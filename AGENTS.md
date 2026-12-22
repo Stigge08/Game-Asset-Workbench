@@ -28,6 +28,55 @@ game owns gameplay rules, network replication and physics simulation.
 - Start with near and far meshes on the shared rig. Add reduced-bone variants
   after measuring the need, then remap weights and verify playback.
 
+## Shared templates
+
+- Build every asset family (characters, weapons, vehicles, tools) from one
+  shared, versioned template in `art/<family>/_template/`. It holds the
+  scripts, skeleton or node layout, animation, export settings and checks
+  that all assets of the family share. The humanoid template is described
+  in docs/humanoid-template.md.
+- An asset folder holds only what makes that asset different: a spec file
+  (for example `character.json`), optional per-stage overrides, README,
+  reviews, latest renders and the export package. Never copy template
+  scripts into an asset folder.
+- Make shared improvements in the template, bump its version and record
+  the change in its changelog. Rebuild the affected assets from the changed
+  stage, validate them and review the family's reference asset. Each
+  manifest records the template version it was built with.
+- When an asset does not fit, add a setting or a variant class (for example
+  a body class or vehicle class) to the template instead of forking it.
+- For the first asset of a new family, take paths and per-asset values as
+  inputs from the start. Extract the template once that asset ships, and
+  prove the extraction by rebuilding it to match the shipped package.
+- Keep only the latest render of each view per asset, plus report files.
+  Delete superseded images once a pass is approved
+  (`npm run renders:prune -- <asset> --apply`).
+- Humanoid characters (art/characters/_template/README.md):
+  - New character: `npm run char:new -- <name>`, edit its `character.json`,
+    then `npm run char -- <name>`. A body class's reference character
+    also builds the class clips; the others use its animation package.
+  - Template change: edit `_template/`, bump `template.json` and the
+    changelog, run `npm run char:rebuild-all -- --from <stage>`, validate,
+    and review the reference character. A clip change also bumps the body
+    class's `animations.version`.
+
+## First and third person
+
+- Design every character, weapon, grenade, tool and clip for both views:
+  third person, as every other player sees it, and first person, for the
+  local player.
+- Weapons, grenades and tools use one model in both views, with the same
+  sockets and markers. Give each a close-up detail level for first person,
+  with texture and modelled detail where the player looks: sights, grip,
+  top of the receiver and the hands' contact points.
+- First person uses arms-only meshes that the template cuts from each
+  character's own outfit, on the shared skeleton, and its own clip set
+  posed for the camera, built in the same pipeline. Define the camera
+  socket and first-person conventions in the asset contract before
+  authoring them.
+- Once the first-person view exists in the workbench, check new work in
+  both views.
+
 ## Asset pairings
 
 - Define attachment frames and animation marker conventions in the asset

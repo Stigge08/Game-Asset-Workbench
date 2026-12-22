@@ -1,6 +1,6 @@
-"""Stage 07 - skin weights for the Rugged Operator.
+"""Stage 07 - skin weights for a humanoid character.
 
-    npm run blender -- art/characters/rugged_operator/scripts/07_skin.py
+    npm run char -- <character> --stage 07
 
 Pass 07a:
   1. Body (`body`, full MakeHuman mesh): keep MakeHuman's game-engine joint weights and add

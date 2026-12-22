@@ -1,6 +1,6 @@
 """Stage 08c: turn, jump / fall / land, downed and additive hit reactions (Phase D).
 
-    npm run blender -- art/characters/rugged_operator/scripts/08c_motion.py
+    npm run char -- <character> --stage 08c
     NO_RENDER=1 ...   skip the review renders;  ONLY=turn_l_90,downed ...   build only these (for
     iteration: merges into the report and does not save the stage; run all clips before 09)
 

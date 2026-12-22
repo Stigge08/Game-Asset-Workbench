@@ -1,6 +1,6 @@
-"""Stage 03 - gear for the Rugged Operator, built in review passes.
+"""Stage 03 - gear for a humanoid character (template outfit), built in review passes.
 
-    npm run blender -- art/characters/rugged_operator/scripts/03_gear.py
+    npm run char -- <character> --stage 03
 
 Pass 03a (this script so far): boots, gloves, knee pads and the battle belt with pouches.
 Later passes add the plate carrier (03b), helmet and headset (03c), holster, pistol and the
@@ -1199,8 +1199,7 @@ def build_helmet(baked, bones, co, hair, mats, low, high, report):
 # around the top of the ear, tapering down to the nape.
 # Review 03e-1/2: gentler slopes (steep drops cut square notches), a slight M at the temples, a
 # softer sideburn and a nape raised 1.5 cm.
-HAIRLINE = [(0, 1.793), (14, 1.795), (30, 1.801), (44, 1.797), (56, 1.780), (66, 1.748), (74, 1.726),
-            (82, 1.736), (92, 1.750), (106, 1.750), (120, 1.726), (138, 1.690), (158, 1.664), (180, 1.656)]
+HAIRLINE = [tuple(h) for h in C.CHARACTER["look"]["hairline"]["heights"]]   # character.json
 
 
 def hairline_z(ph):

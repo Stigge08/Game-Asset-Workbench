@@ -27,7 +27,12 @@ export interface Ragdoll {
 export interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations';
+  /** Character: its body class's animation package (contract 0.9), which holds the clips and clip info. */
+  animations?: { id: string; versions: string };
+  bodyClass?: string;
+  /** Template that built the package, e.g. "humanoid_base@1.2.0". */
+  template?: string;
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
   slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
   version: string;
@@ -67,3 +72,8 @@ export const packages: Package[] = Object.entries(manifests)
     };
   })
   .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
+
+/** The animation package a character names (contract 0.9), if it is in the repo. */
+export function animationPackageOf(m: Manifest): Package | undefined {
+  return m.animations ? packages.find((p) => p.manifest.id === m.animations!.id && p.manifest.type === 'animations') : undefined;
+}

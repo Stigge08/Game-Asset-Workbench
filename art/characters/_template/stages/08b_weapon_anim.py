@@ -1,6 +1,6 @@
 """Stage 08b: weapon clips for the standard loadout (Phase C).
 
-    npm run blender -- art/characters/rugged_operator/scripts/08b_weapon_anim.py
+    npm run char -- <character> --stage 08b
     PROBE=1 ...   only report how far each hand reaches the stowed grips
 
 Loads 08_anim (idle, walk, run) and adds the loadout clips named by the asset contract

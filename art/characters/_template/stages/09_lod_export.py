@@ -1,6 +1,7 @@
-"""Stage 09 - runtime package for the Rugged Operator: LOD0, LOD1, clips and manifest.
+"""Stage 09 - runtime package for a humanoid character (LOD0, LOD1, manifest) and, for the body class's
+reference character, the class animation package (art/animations/<class>/export/).
 
-    npm run blender -- art/characters/rugged_operator/scripts/09_lod_export.py
+    npm run char -- <character> --stage 09
 
 Pass 09a (first export; stage 05 maps are used once textures_master/*_basecolor.png and *_orm.png exist):
   1. Base colour per texture set (skin, cloth, gear) baked at 2K from the current materials onto
@@ -18,8 +19,9 @@ Pass 09a (first export; stage 05 maps are used once textures_master/*_basecolor.
        LOD1  meshoptimizer simplify to <= 12k triangles on the same skeleton, 512 textures (AO 256)
      Package budget 6 MB: AO is low-frequency so it ships at half size; normal maps use UASTC RDO 2.
        anims skeleton plus idle, walk, run; no meshes
-  6. export/manifest.json from the stage 08 report (clips, reference speeds, markers), then
-     `npm run validate`.
+  6. export/manifest.json (meshes, sockets, pairings; names the class animation package) and, for the
+     reference character, art/animations/<class>/export/manifest.json from the 08 reports (clips,
+     reference speeds, markers), then `npm run validate`.
   7. Review renders of the exported files re-imported into an empty scene: LOD0 and LOD1 side by
      side, rest and walk.
 
@@ -41,8 +43,16 @@ import numpy as np  # noqa: E402
 import common as C  # noqa: E402
 
 PASS = "09a"
-NAME = "rugged_operator"
-VERSION = "0.6.0"   # 0.6.0: 08d traversal, stairs, crouch, downed recovery; launcher draw over the left shoulder; 0.5.2: bare-head hair texture (dark brown, matte, opaque, soft hairline); 0.5.1: stronger hit_torso (release gate); 0.5.0: stage 05 textures (base colour, ORM); 0.4.0: vault_low (travel, traversal); 0.3.0: turn, jump/fall/land, downed, hits (08c); 0.2.0: weapon clips
+NAME = C.NAME
+VERSION = C.CHARACTER["package"]["version"]   # character.json; changelog there too
+# Shared clips (contract 0.9): one animation package per body class, built by the class's reference
+# character. Other characters of the class name it in their manifest and export no clips.
+CLASS = C.CHARACTER["body_class"]
+IS_REFERENCE = C.IS_REFERENCE
+ANIM_ID = f"animations.{CLASS}"
+ANIM_VERSION = C.BODY["animations"]["version"]
+ANIM_EXPORT = C.REPO / "art" / "animations" / CLASS / "export"
+ANIM_FILE = f"{CLASS}_anims.glb"
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -278,7 +288,7 @@ RAG_BODIES = [
     (f"calf_{s}", [f"calf_{s}"], "capsule", 0.0465, f"thigh_{s}"),
     (f"foot_{s}", [f"foot_{s}"], "box", 0.0145, f"calf_{s}"))]
 HINGES = ("lowerarm_", "calf_")
-BODY_MASS = 86.0
+BODY_MASS = float(C.SPEC["mass_kg"])
 
 
 def ragdoll(rig):
@@ -429,21 +439,21 @@ def optimize_all(report):
     # 0.5.0: LOD1 has no normal maps (below ~270 px they add little); that pays for the stage 05 maps
     node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--drop-normals",
              "--simplify", ratio, "--simplify-error", err)
-    node_run(opt, RAW / f"{NAME}_anims.glb", exp / f"{NAME}_anims.glb", "--anim-quantize", "--keep-keys")
+    (exp / f"{NAME}_anims.glb").unlink(missing_ok=True)       # before contract 0.9 the clips shipped here
+    if IS_REFERENCE:
+        ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
+        node_run(opt, RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
     report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
     report["lod1_simplify"] = {"ratio": round(ratio, 3), "error": round(err, 4)}
     report["files_kb"] = {p.name: round(p.stat().st_size / 1024) for p in sorted(exp.glob("*.glb"))}
+    if IS_REFERENCE:
+        report["files_kb"][ANIM_FILE] = round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024)
 
 
 # ------------------------------------------------------------------ 6. manifest
-def manifest(rig, report):
+def class_clips():
+    """Clip fields and weapon pairings from the 08 to 08d reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
-    bones = [b.name for b in rig.data.bones]
-    sockets = [b for b in bones if b.startswith("socket_")]
-    side = lambda s, pre: [b for b in bones if b.endswith(f"_{s}") and b.startswith(pre)]  # noqa: E731
-    arm = ("clavicle", "upperarm", "lowerarm", "hand", "helper_deltoid", "helper_elbow", "thumb", "index",
-           "middle", "ring", "pinky")
-    leg = ("thigh", "calf", "foot", "ball", "helper_glute", "helper_knee")
     clips = []
     for name in ("idle", "walk", "run"):
         c = {"name": name, "loop": True}
@@ -482,17 +492,37 @@ def manifest(rig, report):
         if d["markers"]:
             c["markers"] = [{"name": mk["name"], "time": round(mk["time"], 3)} for mk in d["markers"]]
         clips.append(c)
+    return clips, weapon["pairings"]
+
+
+def manifest(rig, report):
+    bones = [b.name for b in rig.data.bones]
+    sockets = [b for b in bones if b.startswith("socket_")]
+    side = lambda s, pre: [b for b in bones if b.endswith(f"_{s}") and b.startswith(pre)]  # noqa: E731
+    arm = ("clavicle", "upperarm", "lowerarm", "hand", "helper_deltoid", "helper_elbow", "thumb", "index",
+           "middle", "ring", "pinky")
+    leg = ("thigh", "calf", "foot", "ball", "helper_glute", "helper_knee")
+    if IS_REFERENCE:
+        clips, pairings = class_clips()
+    else:
+        # The class clips and sockets are the reference character's: so are the tested pairings.
+        ref = C.REPO / "art" / "characters" / C.BODY["reference_character"] / "export" / "manifest.json"
+        if not ref.exists():
+            raise SystemExit(f"export the {CLASS} reference character first: {ref.relative_to(C.REPO)} is missing")
+        clips, pairings = [], json.loads(ref.read_text())["pairings"]
     m = {
         "manifestVersion": 1,
         "id": f"character.{NAME}",
         "type": "character",
         "version": VERSION,
+        "bodyClass": CLASS,
+        "template": C.TEMPLATE_REF,
+        "animations": {"id": ANIM_ID, "versions": f"^{ANIM_VERSION}"},
         "files": {"lods": [{"level": 0, "file": f"{NAME}_lod0.glb", "screenHeightMin": 0.25},
                            {"level": 1, "file": f"{NAME}_lod1.glb"}],
-                  "animations": f"{NAME}_anims.glb", "ragdoll": f"{NAME}_ragdoll.json"},
+                  "ragdoll": f"{NAME}_ragdoll.json"},
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "sockets": sockets,
-        "clips": clips,
         "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
         "defaultHidden": ["hair"],
         "removable": [{"node": "helmet", "bone": "head", "socket": "socket_head",
@@ -504,26 +534,39 @@ def manifest(rig, report):
             **{f"arm_{s}": [b for p in arm for b in side(s, p)] for s in ("l", "r")},
             **{f"leg_{s}": [b for p in leg for b in side(s, p)] for s in ("l", "r")},
         },
-        "pairings": weapon["pairings"],
+        "pairings": pairings,
         "provenance": {
             "sources": ["MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, "
                         "hair, skin texture", "Everything else authored in this repo by script"],
             "license": "Original work of this project; MakeHuman-derived data is CC0",
             "authoredWith": f"Blender {bpy.app.version_string}",
         },
-        "notes": "0.6.0: 08d clips: vault_low re-keyed at walking speed (1.4 m/s, no slow-down) and vault_low_run (3.5 m/s), "
-                 "vault_medium (one-hand speed vault of the 1.0 m wall, carbine in hand), stairs_up and stairs_down on the "
-                 "standard 0.175/0.28 m stair (stairs), crouch_idle, crouch_walk, stand_to_crouch, crouch_to_stand, "
-                 "downed_recover (startPose supine, blendIn after the ragdoll) and downed_wave; draw_heavy and stow_heavy "
-                 "over the left shoulder (attach_hand_l); grenade_throw pin pull (grenade_pin); head-up ready and aim; "
-                 "stronger arm hits; jump and land arms. 0.5.2: bare-head hair (hidden by default) re-textured: dark brown instead of near-black, matte, opaque with a soft hairline. 0.5.1: hit_torso peak raised (flex -14, twist 11); no other change. 0.5.0: stage 05 procedural textures: generic camo, wear, dust, mud, stubble; ORM map (occlusion R, roughness G, metalness B) replaces the separate AO map. 0.4.0: vault_low step-over of the 0.5 m testbed wall (travel, traversal; docs/traversal-testbed.md). "
-                 "0.3.0: turn_l_90/turn_r_90 (turnDeg: rotate the entity when the clip ends), jump_start, "
-                 "fall (loop), land, downed (hold the last frame) and additive hit reactions hit_head, "
-                 "hit_torso, hit_arm_l, hit_arm_r (reference frame 0). "
-                 "0.2.0: standard-loadout weapon clips (draw, stow, ready, aim, reload, grenade throw) and "
-                 "pairings with the generic weapon blockouts. 0.1.0: first export.",
+        "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.CHARACTER["package"]["changelog"]),
     }
     (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
+    if IS_REFERENCE:
+        a = {
+            "manifestVersion": 1,
+            "id": ANIM_ID,
+            "type": "animations",
+            "version": ANIM_VERSION,
+            "bodyClass": CLASS,
+            "template": C.TEMPLATE_REF,
+            "builtFrom": f"character.{NAME}@{VERSION}",
+            "files": {"animations": ANIM_FILE},
+            "skeleton": {"root": "root", "boneCount": len(bones)},
+            "clips": clips,
+            "provenance": {
+                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) "
+                            f"on the {CLASS} skeleton"],
+                "license": "Original work of this project",
+                "authoredWith": f"Blender {bpy.app.version_string}",
+            },
+            "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.BODY["animations"]["changelog"]),
+        }
+        ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
+        (ANIM_EXPORT / "manifest.json").write_text(json.dumps(a, indent=2) + "\n")
+    report["clips"] = len(clips)
     report["bone_count"] = len(bones)
     report["deform_bones"] = sum(1 for b in rig.data.bones if b.use_deform)
     report["sockets"] = sockets
@@ -536,8 +579,13 @@ def review_renders(report):
     lod0 = list(bpy.context.selected_objects)
     bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_lod1_review.glb"))
     lod1 = list(bpy.context.selected_objects)
-    bpy.ops.import_scene.gltf(filepath=str(RAW / f"{NAME}_anims.glb"))
-    anim_objs = list(bpy.context.selected_objects)
+    ref = C.BODY["reference_character"]
+    raw_anims = RAW / f"{NAME}_anims.glb" if IS_REFERENCE else \
+        C.REPO / "art" / "characters" / ref / "source" / "export_raw" / f"{ref}_anims.glb"
+    anim_objs = []
+    if raw_anims.exists():                          # absent for a non-reference character until the reference is built
+        bpy.ops.import_scene.gltf(filepath=str(raw_anims))
+        anim_objs = list(bpy.context.selected_objects)
     acts = {a.name: a for a in bpy.data.actions}
     report["reimport"] = {"lod0_objects": sorted(o.name for o in lod0 if o.type == "MESH"),
                           "lod1_objects": sorted(o.name for o in lod1 if o.type == "MESH"),
@@ -592,8 +640,7 @@ def review_renders(report):
 # ------------------------------------------------------------------ main
 def main():
     # The last animation stage: 08b adds the weapon clips to 08's locomotion, 08c and 08d the motion clips.
-    C.load_stage(next(s for s in ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
-                      if (C.SOURCE / f"{s}.blend").exists()))
+    C.load_stage(C.animated_stage())
     report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}
     rig = bpy.data.objects["rig"]
     objs = shipped()
@@ -623,7 +670,8 @@ def main():
     report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
     RAW.mkdir(parents=True, exist_ok=True)
     gltf(RAW / f"{NAME}_lod0.glb", [rig, *nodes.values()], animations=False)
-    gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
+    if IS_REFERENCE:
+        gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
     C.save_stage("09_lod_export")
     manifest(rig, report)
     optimize_all(report)

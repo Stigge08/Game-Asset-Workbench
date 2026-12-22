@@ -94,7 +94,7 @@ Make the server authoritative from the first prototype. Adding authority later m
 - **Other characters:** interpolate about 100 ms behind the newest snapshot.
 - **Replicate state, not bones:** position, velocity, body yaw, aim yaw and pitch, stance, the equipped and wanted slot, and the current action (id and start tick). Each client derives the clips from that, so animation costs no bandwidth.
 - **Hits:** the server rewinds hitboxes to the shooter's view time (lag compensation) and decides the hit. Start with simple server capsules (head sphere, torso and limb capsules from the ragdoll profile in the rest pose). Use posed bone hitboxes only if play shows the difference matters. The animations file has no meshes or textures, so evaluating clips on the server in Node is feasible, but prove it with a spike first.
-- **Checks:** validate fire rate, reload timing and movement speed on the server against the clip durations and reference speeds in the manifest.
+- **Checks:** validate fire rate, reload timing and movement speed on the server against the clip durations and reference speeds in the animation package's manifest.
 
 ## 5. Movement and levels
 

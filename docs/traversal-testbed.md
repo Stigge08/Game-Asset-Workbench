@@ -12,7 +12,7 @@ Metres, +Y up. The character faces +Z at the start, and the course runs along +Z
 
 ## Fixtures
 
-The vault, stair and clearance fixtures follow the traversal standards in [asset-contract.md](asset-contract.md) section 8; the clips are authored against the same dimensions in [08d_motion.py](../art/characters/rugged_operator/scripts/08d_motion.py).
+The vault, stair and clearance fixtures follow the traversal standards in [asset-contract.md](asset-contract.md) section 8; the clips are authored against the same dimensions in [08d_motion.py](../art/characters/_template/stages/08d_motion.py).
 
 | Lane (x) | Fixture | Dimensions (m) | Clip |
 |---|---|---|---|
