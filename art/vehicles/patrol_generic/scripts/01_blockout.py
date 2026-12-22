@@ -41,8 +41,9 @@ for k, (f, s) in DOORS.items():
     v.bone(f"door_{k}", (f, 1.2, s * 1.075))
 v.bone("hood", (0.99, 1.38, 0))
 v.bone("turret", (-0.42, ROOF, 0))
-v.bone("socket_turret_weapon", (0.02, 2.16, 0), "turret")
-v.bone("steering_wheel", (0.38, 1.28, 0.50), axis=(-0.82, 0.57, 0))
+v.bone("socket_turret_weapon", (0.05, 2.16, 0), "turret")
+STEER, COLUMN = (0.34, 1.28, 0.50), (-0.722, 0.692)          # wheel centre; column direction (fwd, up), square to the rim
+v.bone("steering_wheel", STEER, axis=(*COLUMN, 0))
 for k, s in SIDES.items():
     v.bone(f"wiper_{k}", (0.95, 1.40, s * 0.62), axis=(0.69, 0.72, 0))
     v.bone(f"mirror_{k}", (0.80, 1.50, s * 1.05))
@@ -89,11 +90,12 @@ for k, (f, s) in CORNERS.items():
                    "side": s, "steer": front, "drive": True, "handbrake": not front, "centre": VL.gltf((f, R, s * HT)), "radius": R, "width": TW})
 
 # Interaction frames: seats (hip point), hands, feet, grips and door-side standing points for the enter and exit clips.
-SEATS = {"driver": (-0.10, 0.92, 0.50, "fl"), "passenger": (-0.10, 0.92, -0.50, "fr"),
-         "rear_l": (-0.82, 0.92, 0.60, "rl"), "rear_r": (-0.82, 0.92, -0.60, "rr"), "gunner": (-0.42, 1.55, 0, None)}
+# Placed with seat_check.py. The gunner hangs from the turret ring and turns with it.
+SEATS = {"driver": (-0.10, 0.95, 0.50, "fl"), "passenger": (-0.10, 0.95, -0.50, "fr"),
+         "rear_l": (-0.88, 0.95, 0.60, "rl"), "rear_r": (-0.88, 0.95, -0.60, "rr"), "gunner": (-0.50, 1.61, 0, None)}
 seats = []
 for n, (f, u, l, door) in SEATS.items():
-    v.bone(f"seat_{n}", (f, u, l))
+    v.bone(f"seat_{n}", (f, u, l), "turret" if n == "gunner" else "body")
     seats.append({"name": n, "node": f"seat_{n}", "door": f"door_{door}" if door else None, "entry": f"entry_{door}" if door else None})
 for k, (hf, s) in DOORS.items():
     rear = hf - (0.99 if k[0] == "f" else 0.72)
@@ -102,10 +104,10 @@ for k, (hf, s) in DOORS.items():
     v.bone(f"step_{k}", (rear + 0.45, 0.52, s * 1.02))
     v.bone(f"grab_{k}", ((0.40, 1.72, s * 0.86) if k[0] == "f" else (-0.33, 1.70, s * 0.88)))
 for k, s in SIDES.items():
-    v.bone(f"hand_wheel_{k}", (0.38, 1.28, 0.50 + s * 0.19), "steering_wheel")
+    v.bone(f"hand_wheel_{k}", (STEER[0], STEER[1], STEER[2] + s * 0.19), "steering_wheel")
     v.bone(f"light_head_{k}", (2.36, 0.99, s * 0.78))
-v.bone("foot_throttle", (0.80, 0.70, 0.40))
-v.bone("foot_brake", (0.80, 0.72, 0.54))
+v.bone("foot_throttle", (0.825, 0.725, 0.40))
+v.bone("foot_brake", (0.81, 0.78, 0.52))
 
 # ---------------------------------------------------------------- body shell
 ARCH_T, ARCH_B, ARCH_U = 0.38, 0.70, (1.12, 0.58)       # wheel opening: half length at top and bottom, heights
@@ -132,6 +134,11 @@ def grow(poly, d):
     return out
 
 
+def WIPE(l, b, s):
+    """Point just off the outside of the windscreen (b 0 top .. 1 bottom). Parked, the wipers lie along the lower edge."""
+    return (0.36 + 0.64 * b + 0.014, ROOF - 0.62 * b + 0.014, s * l)
+
+
 for k, s in SIDES.items():
     side = lambda a, b, s=s: (a, b, s * half(b))                                     # noqa: E731
     inn = (0, 0, -s)
@@ -144,8 +151,9 @@ for k, s in SIDES.items():
     v.sheet(f"fender_top_{k}", [(1.0, 0.80), (2.27, 0.80), (2.27, 1.07), (1.0, 1.07)],
             lambda a, b, s=s: (a, 1.33 - 0.14 * (a - 1.0) / 1.27, s * b), (0, -1, 0), 0.03)
     v.box(f"well_f_{k}", (1.62, 0.92, s * 0.445), (1.28, 0.52, 0.02), colour="dark", bevel=0)
-    v.box(f"well_r_{k}", (-1.65, 0.90, s * 0.50), (1.40, 0.50, 0.02), colour="dark", bevel=0)
-    v.box(f"well_top_r_{k}", (-1.65, 1.15, s * 0.77), (1.40, 0.02, 0.56), colour="dark", bevel=0)
+    # The rear wheel house stops at its sloped front wall, clear of the rear seats.
+    v.sheet(f"well_r_{k}", [(-2.35, 1.16), (-2.35, 0.65), (-0.985, 0.65), (-1.265, 1.13), (-1.265, 1.16)], lambda a, b, s=s: (a, b, s * 0.49), (0, 0, s), 0.02, colour="dark", bevel=0)
+    v.box(f"well_top_r_{k}", (-1.81, 1.15, s * 0.77), (1.08, 0.02, 0.56), colour="dark", bevel=0)
     for ax, c, g in (("f", fa, -1), ("r", ra, 1)):                                     # sloped wall between wheel house and cab
         v.sheet(f"well_slope_{ax}{k}", [(0, 0.49), (1, 0.49), (1, 1.05), (0, 1.05)],
                 lambda t, b, s=s, c=c, g=g: (c + g * (ARCH_T + (ARCH_B - ARCH_T) * t), 1.13 - 0.55 * t, s * b), (g, 0.6, 0), 0.02, colour="dark", bevel=0)
@@ -192,11 +200,11 @@ for k, s in SIDES.items():
     v.box(f"can_tray_{k}", (-2.46, 0.79, s * 0.68), (0.19, 0.025, 0.36), colour="dark")
     v.box(f"can_strap_{k}", (-2.47, 0.95, s * 0.68), (0.155, 0.03, 0.33), colour="dark")
     # wipers, along the glass
-    v.pipe(f"wiper_arm_{k}", [(0.955, 1.405, s * 0.62), (0.77, 1.60, s * 0.40)], 0.006, f"wiper_{k}", segs=6)
-    v.pipe(f"wiper_blade_{k}", [(0.87, 1.495, s * 0.30), (0.67, 1.69, s * 0.50)], 0.007, f"wiper_{k}", "rubber", 6)
+    v.pipe(f"wiper_arm_{k}", [WIPE(0.62, 0.915, s), WIPE(0.40, 0.835, s)], 0.006, f"wiper_{k}", segs=6)
+    v.pipe(f"wiper_blade_{k}", [WIPE(0.53, 0.852, s), WIPE(0.10, 0.80, s)], 0.007, f"wiper_{k}", "rubber", 6)
 
 v.sheet("roof", [(-1.275, -0.90), (0.36, -0.90), (0.36, 0.90), (-1.275, 0.90)], lambda a, b: (a, ROOF, b), (0, -1, 0), 0.05,
-        holes=([(-0.42 + 0.39 * __import__("math").cos(t * 0.19635), 0.39 * __import__("math").sin(t * 0.19635)) for t in range(32)],), bevel=0.012)
+        holes=([(-0.42 + 0.425 * __import__("math").cos(t * 0.19635), 0.425 * __import__("math").sin(t * 0.19635)) for t in range(32)],), bevel=0.012)
 ws = lambda a, b: (0.36 + 0.64 * b, ROOF - 0.62 * b, a)                                  # noqa: E731  windscreen plane, b 0 top .. 1 bottom
 v.sheet("windscreen_frame", [(-0.90, 0), (0.90, 0), (1.07, 1), (-1.07, 1)], ws, (-0.7, -0.7, 0), 0.05,
         holes=[[(s * 0.05, 0.11), (s * 0.78, 0.11), (s * 0.90, 0.80), (s * 0.05, 0.80)] for s in (1, -1)])
@@ -250,11 +258,11 @@ v.cyl("cargo_roll_m", (-1.60, 1.585, -0.72), (-1.60, 1.585, 0.72), 0.12, "cargo_
 for l in (-0.42, 0.42):
     v.cyl(f"cargo_strap_{l}", (-1.60, 1.585, l - 0.02), (-1.60, 1.585, l + 0.02), 0.124, "cargo_roll", "dark", 20)
 # turret: ring, open-back shield with a gun slot
-v.lathe("turret_ring_fixed", (0, 0, 0), [(0.40, 0), (0.49, 0), (0.49, 0.03), (0.40, 0.03)], "body", "dark", 40, closed=True).data.transform(
+v.lathe("turret_ring_fixed", (0, 0, 0), [(0.435, 0), (0.525, 0), (0.525, 0.03), (0.435, 0.03)], "body", "dark", 40, closed=True).data.transform(
     __import__("mathutils").Matrix.Translation(VL.W(-0.42, ROOF, 0)) @ __import__("mathutils").Matrix.Rotation(-1.5707963, 4, "Y"))
-v.lathe("turret_ring", (0, 0, 0), [(0.395, 0.03), (0.475, 0.03), (0.475, 0.07), (0.395, 0.07)], "turret", "steel", 40, closed=True).data.transform(
+v.lathe("turret_ring", (0, 0, 0), [(0.43, 0.03), (0.51, 0.03), (0.51, 0.07), (0.43, 0.07)], "turret", "steel", 40, closed=True).data.transform(
     __import__("mathutils").Matrix.Translation(VL.W(-0.42, ROOF, 0)) @ __import__("mathutils").Matrix.Rotation(-1.5707963, 4, "Y"))
-PLAN = [(-0.30, 0.52), (0.22, 0.52), (0.50, 0.24), (0.50, 0.10)]
+PLAN = [(-0.30, 0.55), (0.24, 0.55), (0.53, 0.26), (0.53, 0.10)]
 for s in (1, -1):
     for i, (a, b) in enumerate(zip(PLAN, PLAN[1:])):
         import math
@@ -264,33 +272,37 @@ for s in (1, -1):
         L = math.dist(a, b)
         fn = lambda t, u, a=a, b=b, L=L, s=s, out=out: (-0.42 + a[0] + (b[0] - a[0]) * t / L + out[0] * 0.08 * (u - 2.02),   # noqa: E731
                                                        u, s * (a[1] + (b[1] - a[1]) * t / L + out[1] * 0.08 * (u - 2.02)))
-        win = ([(L / 2 - 0.09, 2.18), (L / 2 + 0.09, 2.18), (L / 2 + 0.09, 2.31), (L / 2 - 0.09, 2.31)],) if L > 0.3 else ()
-        v.sheet(f"shield_{s}{i}", [(-0.012, 2.02), (L + 0.012, 2.02), (L + 0.004, 2.37), (-0.004, 2.37)], fn, (out[0], 0, s * out[1]), 0.02, bone="turret", holes=win)
+        win = ([(L / 2 - 0.125, 2.19), (L / 2 + 0.125, 2.19), (L / 2 + 0.125, 2.36), (L / 2 - 0.125, 2.36)],) if L > 0.3 else ()
+        v.sheet(f"shield_{s}{i}", [(-0.012, 2.02), (L + 0.012, 2.02), (L + 0.004, 2.41), (-0.004, 2.41)], fn, (out[0], 0, s * out[1]), 0.02, bone="turret", holes=win)
         if win:
             v.sheet(f"shield_glass_{s}{i}", win[0], lambda t, u, fn=fn, out=out, s=s: tuple(x + y * 0.006 for x, y in zip(fn(t, u), (out[0], 0, s * out[1]))),
-                    (out[0], 0, s * out[1]), 0.01, bone="turret", colour="glass", bevel=0, clear_inside=False)
-v.box("shield_sill", (0.085, 2.08, 0), (0.02, 0.12, 0.20), "turret")
-v.cyl("mount_post", (0.02, 2.02, 0), (0.02, 2.14, 0), 0.03, "turret", "steel")
+                    (out[0], 0, s * out[1]), 0.01, bone="turret", colour="glass", bevel=0)
+v.box("shield_sill", (0.115, 2.08, 0), (0.02, 0.12, 0.20), "turret")
+v.cyl("mount_post", (0.05, 2.02, 0), (0.05, 2.14, 0), 0.03, "turret", "steel")
 
 # ---------------------------------------------------------------- interior blockout
 for n, (f, u, l, door) in SEATS.items():
     if n == "gunner":
-        v.box("gunner_strap", (f, u - 0.06, 0), (0.12, 0.02, 0.36), colour="fabric")
+        v.box("gunner_strap", (f - 0.045, u - 0.12, 0), (0.18, 0.02, 0.38), "turret", "fabric", rot=(0, 55, 0))
+        v.box("gunner_step", (f + 0.03, 0.645, 0), (0.46, 0.05, 0.50), colour="dark", bevel=0.01)
         for s in (1, -1):
-            v.pipe(f"gunner_sling_{s}", [(f, u - 0.06, s * 0.18), (f, ROOF - 0.04, s * 0.37)], 0.008, segs=6)
+            v.pipe(f"gunner_sling_{s}", [(f - 0.045, u - 0.12, s * 0.19), (f - 0.02, ROOF + 0.045, s * 0.42)], 0.008, "turret", segs=6)
         continue
-    v.box(f"seat_base_{n}", (f + 0.06, u - 0.21, l), (0.40, 0.18, 0.40), colour="interior", bevel=0.02)
-    v.box(f"seat_cushion_{n}", (f + 0.08, u - 0.10, l), (0.48, 0.10, 0.44), colour="fabric", bevel=0.03)
-    v.box(f"seat_back_{n}", (f - 0.17, u + 0.24, l), (0.09, 0.62, 0.42), colour="fabric", bevel=0.03, rot=(0, -9, 0))
+    rear = n.startswith("rear")
+    base = u - 0.15 - 0.62
+    v.box(f"seat_base_{n}", (f + (0.10 if rear else 0.06), 0.62 + base / 2, l), (0.32 if rear else 0.40, base, 0.40), colour="interior", bevel=0.02)
+    v.box(f"seat_cushion_{n}", (f + 0.08, u - 0.10, l), (0.48, 0.10, 0.44), colour="fabric", bevel=0.03, rot=(0, -9, 0))
+    # Set back far enough for a plate carrier; the rear ones are thinner and steeper, against the cab wall.
+    v.box(f"seat_back_{n}", (f - (0.23 if rear else 0.245), u + 0.26, l), (0.06 if rear else 0.09, 0.62, 0.42), colour="fabric", bevel=0.025, rot=(0, -5 if rear else -9, 0), top=(1, 0.86))
 v.box("dash", (0.72, 1.20, 0), (0.28, 0.26, 1.92), colour="interior", bevel=0.03)
-v.pipe("steering_column", [(0.70, 1.06, 0.50), (0.39, 1.273, 0.50)], 0.022)
+v.pipe("steering_column", [(STEER[0] - 0.80 * COLUMN[0], STEER[1] - 0.80 * COLUMN[1], 0.50), (STEER[0] - 0.01 * COLUMN[0], STEER[1] - 0.01 * COLUMN[1], 0.50)], 0.022)
 rim = v.ring("steering_rim", (0, 0, 0), 0.19, 0.014, "up", "steering_wheel", "dark", 28, 8)
 M = __import__("mathutils").Matrix
-rim.data.transform(M.Translation(VL.W(0.38, 1.28, 0.50)) @ VL.W(0, 1).rotation_difference(VL.W(-0.57, 0.82)).to_matrix().to_4x4())
-v.pipe("steering_spoke", [(0.38, 1.28, 0.31), (0.38, 1.28, 0.69)], 0.012, "steering_wheel")
-v.pipe("steering_spoke2", [(0.38, 1.28, 0.50), (0.38 - 0.19 * 0.82, 1.28 - 0.19 * 0.57, 0.50)], 0.012, "steering_wheel")
-v.box("pedal_throttle", (0.82, 0.70, 0.40), (0.02, 0.14, 0.05), colour="dark", rot=(0, -25, 0))
-v.box("pedal_brake", (0.82, 0.72, 0.54), (0.02, 0.08, 0.09), colour="dark", rot=(0, -25, 0))
+rim.data.transform(M.Translation(VL.W(*STEER)) @ VL.W(0, 1).rotation_difference(VL.W(*COLUMN)).to_matrix().to_4x4())
+v.pipe("steering_spoke", [(STEER[0], 1.28, 0.31), (STEER[0], 1.28, 0.69)], 0.012, "steering_wheel")
+v.pipe("steering_spoke2", [STEER, (STEER[0] - 0.19 * COLUMN[1], STEER[1] + 0.19 * COLUMN[0], 0.50)], 0.012, "steering_wheel")
+v.box("pedal_throttle", (0.826, 0.7265, 0.40), (0.02, 0.14, 0.05), colour="dark", rot=(0, 58, 0))
+v.box("pedal_brake", (0.82, 0.77, 0.52), (0.02, 0.08, 0.09), colour="dark", rot=(0, 50, 0))
 v.box("tunnel", (0.55, 0.72, 0), (0.80, 0.20, 0.34), colour="interior", bevel=0.03)
 
 # ---------------------------------------------------------------- chassis and running gear
@@ -419,7 +431,7 @@ deg = lambda b, axis, lo, hi, **k: {"bone": b, "axis": axis, "minDeg": lo, "maxD
 joints = [deg(f"door_{k}", [0, 1, 0], *((0, 68) if s < 0 else (-68, 0)), kind="door") for k, (_, s) in DOORS.items()]
 joints += [deg("hood", [1, 0, 0], -55, 0, kind="hood"), deg("turret", [0, 1, 0], -180, 180, kind="turret", continuous=True),
            deg("steering_wheel", [0, 1, 0], -450, 450, kind="steering"),
-           deg("wiper_l", [0, 1, 0], -70, 0, kind="wiper"), deg("wiper_r", [0, 1, 0], 0, 70, kind="wiper")]
+           deg("wiper_l", [0, 1, 0], -80, 0, kind="wiper"), deg("wiper_r", [0, 1, 0], 0, 80, kind="wiper")]
 swing = lambda b, hz, z, lever, lim, kind="mount": {"bones": [b], "kind": kind, "hz": hz, "damping": z, "leverM": lever, "maxDeg": lim}  # noqa: E731
 secondary = [{"bones": [f"antenna_{i:02d}" for i in range(1, 6)], "weights": [0.10, 0.16, 0.22, 0.26, 0.26], "kind": "whip", "hz": 1.25, "damping": 0.07, "leverM": 1.1, "maxDeg": 60},
              {"bones": [f"antenna_{i:02d}" for i in range(1, 6)], "weights": [0.5, 0.35, -0.35, -0.75, -0.75], "kind": "whip", "hz": 4.6, "damping": 0.06, "leverM": 0.45, "maxDeg": 14}]

@@ -417,7 +417,7 @@
           1,
           0
         ],
-        "minDeg": -70,
+        "minDeg": -80,
         "maxDeg": 0,
         "kind": "wiper"
       },
@@ -429,7 +429,7 @@
           0
         ],
         "minDeg": 0,
-        "maxDeg": 70,
+        "maxDeg": 80,
         "kind": "wiper"
       }
     ],
@@ -645,7 +645,7 @@
       "topSpeed": 31
     }
   },
-  "triangles": 49028,
+  "triangles": 49144,
   "provenance": {
     "sources": [
       "Authored in this repo by script (art/vehicles/patrol_generic/scripts)"

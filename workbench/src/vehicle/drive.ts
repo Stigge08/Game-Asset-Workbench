@@ -184,7 +184,7 @@ const CAMS: Cam[] = [
   { name: 'Chase', from: [0.4, 3.1, -8.4], at: [0, 1.2, 0.6] }, { name: 'Side', from: [8.2, 1.3, 0.3], at: [0, 1, 0] },
   { name: 'Front', from: [-2.6, 1.2, 7.4], at: [0, 1.0, 0] },
   { name: 'Front wheel', from: [2.9, 0.85, 3.6], at: [0.75, 0.6, 1.6] }, { name: 'Under', from: [0.2, 0.32, 4.6], at: [0, 0.55, 1.5] },
-  { name: 'Driver', from: [0.5, 1.68, -0.02], at: [0.45, 1.6, 1.2], rigid: true },
+  { name: 'Driver', from: [0.5, 1.657, -0.08], at: [0.5, 1.6, 1.2], rigid: true },
 ];
 let cam = 0;
 const lastPos = new THREE.Vector3(), target = new THREE.Vector3();
@@ -277,7 +277,7 @@ function frame(dt: number) {
   }
   rig.setJoint('turret', Number(input('turret').value));
   wiper = input('wipers').checked ? wiper + dt * 4.2 : 0;
-  const sweep = 35 * (1 - Math.cos(wiper));
+  const sweep = 40 * (1 - Math.cos(wiper));
   rig.setJoint('wiper_l', -sweep); rig.setJoint('wiper_r', sweep);
   rig.updateSecondary(dt, sim.specificForce);
   root.updateMatrixWorld(true);

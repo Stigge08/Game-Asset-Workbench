@@ -16,6 +16,21 @@
     "tieOffset": 0.21, "tieUp": 0.50, "tieInner": 0.34,
     "steerMaxDeg": 34
   },
+  "seating": {
+    "comment": "Static check poses, not animation. Degrees: + leans forward, spine lists spine_01, 02, 03, neck, head. Hands: a palm point with finger and thumb-side directions, or degrees above level on the wheel rim.",
+    "driver": { "pelvis": -20, "spine": [-16, -12, -7, 0, 2],
+      "legs": { "r": { "heel": [0.655, 0.62, 0.40], "toes_up": 32, "out": 0.05, "yaw": 0 }, "l": { "heel": [0.52, 0.62, 0.64], "toes_up": 4, "out": 0.15, "yaw": 6 } },
+      "hands": { "l": { "on": "wheel", "clock": 20 }, "r": { "on": "wheel", "clock": 20 } } },
+    "passenger": { "pelvis": -20, "spine": [-16, -12, -7, 0, 2],
+      "legs": { "r": { "heel": [0.50, 0.62, -0.64], "toes_up": 4, "out": 0.15 }, "l": { "heel": [0.46, 0.62, -0.38], "toes_up": 2, "out": 0.12 } },
+      "hands": { "r": { "on": "thigh", "palm": [0.20, 1.12, -0.62], "fingers": [1, -0.12, 0.25], "thumb": [-0.2, 0, 1] }, "l": { "on": "thigh", "palm": [0.18, 1.12, -0.39], "fingers": [1, -0.12, -0.25], "thumb": [-0.2, 0, -1] } } },
+    "rear_l": { "pelvis": -16, "spine": [-13, -9, -4, 2, 2],
+      "legs": { "l": { "heel": [-0.54, 0.62, 0.76], "toes_up": 2, "out": 0.25, "yaw": 10 }, "r": { "heel": [-0.54, 0.62, 0.46], "toes_up": 2, "out": 0.25, "yaw": 6 } },
+      "hands": { "l": { "on": "thigh", "palm": [-0.58, 1.12, 0.72], "fingers": [1, -0.12, -0.25], "thumb": [-0.2, 0, -1] }, "r": { "on": "thigh", "palm": [-0.58, 1.12, 0.48], "fingers": [1, -0.12, 0.25], "thumb": [-0.2, 0, 1] } } },
+    "gunner": { "pelvis": -4, "spine": [2, 6, 8, 3, 0], "shoulders_fwd": 14,
+      "legs": { "r": { "heel": [-0.54, 0.67, -0.15], "toes_up": 0, "yaw": 8 }, "l": { "heel": [-0.42, 0.67, 0.15], "toes_up": 0, "yaw": 8 } },
+      "hands": { "r": { "on": "gun", "elbow": [-0.2, -1, -0.45], "palm": [-0.07, 2.09, -0.11], "fingers": [0.9, 0.1, 0.35], "thumb": [-0.1, 0.8, 0.6], "curl": [60, 110, 140] }, "l": { "on": "gun", "elbow": [-0.2, -1, 0.45], "palm": [-0.07, 2.09, 0.11], "fingers": [0.9, 0.1, -0.35], "thumb": [-0.1, 0.8, -0.6], "curl": [60, 110, 140] } } }
+  },
   "colours": {
     "paint": [0.46, 0.35, 0.20], "dark": [0.045, 0.047, 0.05], "rubber": [0.03, 0.028, 0.026], "steel": [0.16, 0.16, 0.16],
     "fabric": [0.20, 0.19, 0.11], "interior": [0.09, 0.09, 0.08], "spring": [0.55, 0.40, 0.05], "red": [0.5, 0.03, 0.02],

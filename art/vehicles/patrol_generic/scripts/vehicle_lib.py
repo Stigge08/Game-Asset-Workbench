@@ -94,6 +94,8 @@ class Vehicle:
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         me.set_sharp_from_angle(angle=math.radians(smooth))
         o.vertex_groups.new(name=bone).add(range(len(me.vertices)), 1.0, "REPLACE")
+        part = me.attributes.new("part", "INT", "FACE")          # lets the checks name what they hit
+        part.data.foreach_set("value", [len(self.parts)] * len(me.polygons))
         self.parts.append(o)
         return o
 
@@ -242,6 +244,7 @@ class Vehicle:
             if b["parent"]:
                 e.parent = ad.edit_bones[b["parent"]]
         bpy.ops.object.mode_set(mode="OBJECT")
+        names = [o.name for o in self.parts]
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.parts:
             o.select_set(True)
@@ -249,6 +252,7 @@ class Vehicle:
         bpy.ops.object.join()
         self.mesh = bpy.context.view_layer.objects.active
         self.mesh.name = self.mesh.data.name = self.name
+        self.mesh["parts"] = names
         self.mesh.parent = self.arm
         self.mesh.modifiers.new("rig", "ARMATURE").object = self.arm
 
