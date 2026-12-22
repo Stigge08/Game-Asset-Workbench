@@ -64,7 +64,7 @@ Markers are presentation cues in clip seconds (`manifest.clips[].markers`). Fire
 
 ## 5. Hit reactions
 
-`hitRegions` maps bones to regions. A region `r` has the additive clip `hit_<r>` (`additive: true`, `referenceFrame: 0`). Layer it over whatever is playing:
+`hitRegions` maps bones to regions. A region `r` has the additive clip `hit_<r>` (`additive: true`, `referenceFrame: 0`) when the package ships one. `character.rugged_operator` 0.6.0 has none for `leg_l` and `leg_r` yet, so play `hit_torso` for them. Layer the clip over whatever is playing:
 
 ```ts
 const region = Object.entries(m.hitRegions).find(([, bones]) => bones.includes(hitBone))[0];
