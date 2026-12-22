@@ -1,0 +1,659 @@
+{
+  "manifestVersion": 1,
+  "id": "vehicle.patrol_generic",
+  "type": "vehicle",
+  "version": "0.1.0",
+  "vehicleClass": "light_4x4",
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "patrol_generic_lod0.glb"
+      }
+    ]
+  },
+  "skeleton": {
+    "root": "root",
+    "boneCount": 103
+  },
+  "nodes": [
+    "entry_fl",
+    "entry_fr",
+    "entry_rl",
+    "entry_rr",
+    "foot_brake",
+    "foot_throttle",
+    "grab_fl",
+    "grab_fr",
+    "grab_rl",
+    "grab_rr",
+    "hand_wheel_l",
+    "hand_wheel_r",
+    "handle_fl",
+    "handle_fr",
+    "handle_rl",
+    "handle_rr",
+    "light_head_l",
+    "light_head_r",
+    "seat_driver",
+    "seat_gunner",
+    "seat_passenger",
+    "seat_rear_l",
+    "seat_rear_r",
+    "socket_turret_weapon",
+    "step_fl",
+    "step_fr",
+    "step_rl",
+    "step_rr"
+  ],
+  "vehicle": {
+    "body": "body",
+    "wheelbase": 3.3,
+    "track": 1.9,
+    "bounds": {
+      "fwd": [
+        -2.75,
+        2.692
+      ],
+      "up": [
+        -0.003,
+        3.071
+      ],
+      "left": [
+        -1.32,
+        1.32
+      ]
+    },
+    "wheels": [
+      {
+        "name": "fl",
+        "wheel": "wheel_fl",
+        "upright": "upright_fl",
+        "armLower": "arm_lower_fl",
+        "armUpper": "arm_upper_fl",
+        "side": 1,
+        "steer": true,
+        "drive": true,
+        "handbrake": false,
+        "centre": [
+          0.95,
+          0.49,
+          1.65
+        ],
+        "radius": 0.49,
+        "width": 0.32
+      },
+      {
+        "name": "fr",
+        "wheel": "wheel_fr",
+        "upright": "upright_fr",
+        "armLower": "arm_lower_fr",
+        "armUpper": "arm_upper_fr",
+        "side": -1,
+        "steer": true,
+        "drive": true,
+        "handbrake": false,
+        "centre": [
+          -0.95,
+          0.49,
+          1.65
+        ],
+        "radius": 0.49,
+        "width": 0.32
+      },
+      {
+        "name": "rl",
+        "wheel": "wheel_rl",
+        "upright": "upright_rl",
+        "armLower": "arm_lower_rl",
+        "armUpper": "arm_upper_rl",
+        "side": 1,
+        "steer": false,
+        "drive": true,
+        "handbrake": true,
+        "centre": [
+          0.95,
+          0.49,
+          -1.65
+        ],
+        "radius": 0.49,
+        "width": 0.32
+      },
+      {
+        "name": "rr",
+        "wheel": "wheel_rr",
+        "upright": "upright_rr",
+        "armLower": "arm_lower_rr",
+        "armUpper": "arm_upper_rr",
+        "side": -1,
+        "steer": false,
+        "drive": true,
+        "handbrake": true,
+        "centre": [
+          -0.95,
+          0.49,
+          -1.65
+        ],
+        "radius": 0.49,
+        "width": 0.32
+      }
+    ],
+    "suspension": {
+      "type": "double_wishbone",
+      "bump": 0.1,
+      "droop": 0.14,
+      "steerMaxDeg": 34,
+      "kinematics": {
+        "travel": [
+          -0.14,
+          -0.12,
+          -0.1,
+          -0.08,
+          -0.06,
+          -0.04,
+          -0.02,
+          -0.0,
+          0.02,
+          0.04,
+          0.06,
+          0.08,
+          0.1
+        ],
+        "lateral": [
+          -0.04775,
+          -0.0369,
+          -0.02755,
+          -0.01959,
+          -0.01292,
+          -0.00746,
+          -0.00317,
+          0.0,
+          0.00207,
+          0.00307,
+          0.00299,
+          0.00184,
+          -0.0004
+        ],
+        "camberDeg": [
+          -0.485,
+          -0.631,
+          -0.689,
+          -0.671,
+          -0.589,
+          -0.447,
+          -0.25,
+          0.0,
+          0.303,
+          0.659,
+          1.071,
+          1.542,
+          2.075
+        ],
+        "lowerDeg": [
+          -19.826,
+          -16.821,
+          -13.892,
+          -11.026,
+          -8.213,
+          -5.443,
+          -2.708,
+          -0.0,
+          2.687,
+          5.36,
+          8.026,
+          10.69,
+          13.359
+        ],
+        "upperDeg": [
+          -26.117,
+          -22.088,
+          -18.201,
+          -14.424,
+          -10.734,
+          -7.112,
+          -3.538,
+          -0.0,
+          3.518,
+          7.028,
+          10.543,
+          14.076,
+          17.64
+        ]
+      },
+      "steering": {
+        "rack": "steering_rack",
+        "armM": 0.21,
+        "wheel": "steering_wheel",
+        "wheelRatio": 14
+      }
+    },
+    "links": [
+      {
+        "bone": "damper_body_fl",
+        "target": "damper_rod_fl"
+      },
+      {
+        "bone": "damper_rod_fl",
+        "target": "damper_body_fl"
+      },
+      {
+        "bone": "spring_fl",
+        "target": "damper_rod_fl",
+        "stretch": true
+      },
+      {
+        "bone": "halfshaft_fl",
+        "target": "target_shaft_fl",
+        "stretch": true
+      },
+      {
+        "bone": "tie_rod_fl",
+        "target": "target_tie_fl",
+        "stretch": true
+      },
+      {
+        "bone": "damper_body_fr",
+        "target": "damper_rod_fr"
+      },
+      {
+        "bone": "damper_rod_fr",
+        "target": "damper_body_fr"
+      },
+      {
+        "bone": "spring_fr",
+        "target": "damper_rod_fr",
+        "stretch": true
+      },
+      {
+        "bone": "halfshaft_fr",
+        "target": "target_shaft_fr",
+        "stretch": true
+      },
+      {
+        "bone": "tie_rod_fr",
+        "target": "target_tie_fr",
+        "stretch": true
+      },
+      {
+        "bone": "damper_body_rl",
+        "target": "damper_rod_rl"
+      },
+      {
+        "bone": "damper_rod_rl",
+        "target": "damper_body_rl"
+      },
+      {
+        "bone": "spring_rl",
+        "target": "damper_rod_rl",
+        "stretch": true
+      },
+      {
+        "bone": "halfshaft_rl",
+        "target": "target_shaft_rl",
+        "stretch": true
+      },
+      {
+        "bone": "tie_rod_rl",
+        "target": "target_tie_rl",
+        "stretch": true
+      },
+      {
+        "bone": "damper_body_rr",
+        "target": "damper_rod_rr"
+      },
+      {
+        "bone": "damper_rod_rr",
+        "target": "damper_body_rr"
+      },
+      {
+        "bone": "spring_rr",
+        "target": "damper_rod_rr",
+        "stretch": true
+      },
+      {
+        "bone": "halfshaft_rr",
+        "target": "target_shaft_rr",
+        "stretch": true
+      },
+      {
+        "bone": "tie_rod_rr",
+        "target": "target_tie_rr",
+        "stretch": true
+      }
+    ],
+    "propshafts": [
+      {
+        "bone": "propshaft_f",
+        "ratio": 3.9
+      },
+      {
+        "bone": "propshaft_r",
+        "ratio": 3.9
+      }
+    ],
+    "joints": [
+      {
+        "bone": "door_fl",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -68,
+        "maxDeg": 0,
+        "kind": "door"
+      },
+      {
+        "bone": "door_fr",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 68,
+        "kind": "door"
+      },
+      {
+        "bone": "door_rl",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -68,
+        "maxDeg": 0,
+        "kind": "door"
+      },
+      {
+        "bone": "door_rr",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 68,
+        "kind": "door"
+      },
+      {
+        "bone": "hood",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -55,
+        "maxDeg": 0,
+        "kind": "hood"
+      },
+      {
+        "bone": "turret",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -180,
+        "maxDeg": 180,
+        "kind": "turret",
+        "continuous": true
+      },
+      {
+        "bone": "steering_wheel",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -450,
+        "maxDeg": 450,
+        "kind": "steering"
+      },
+      {
+        "bone": "wiper_l",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "wiper"
+      },
+      {
+        "bone": "wiper_r",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 70,
+        "kind": "wiper"
+      }
+    ],
+    "secondary": [
+      {
+        "bones": [
+          "antenna_01",
+          "antenna_02",
+          "antenna_03",
+          "antenna_04",
+          "antenna_05"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.25,
+        "damping": 0.07,
+        "leverM": 1.1,
+        "maxDeg": 60
+      },
+      {
+        "bones": [
+          "antenna_01",
+          "antenna_02",
+          "antenna_03",
+          "antenna_04",
+          "antenna_05"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 4.6,
+        "damping": 0.06,
+        "leverM": 0.45,
+        "maxDeg": 14
+      },
+      {
+        "bones": [
+          "mirror_l"
+        ],
+        "kind": "mount",
+        "hz": 9.0,
+        "damping": 0.1,
+        "leverM": 0.18,
+        "maxDeg": 1.6
+      },
+      {
+        "bones": [
+          "mirror_r"
+        ],
+        "kind": "mount",
+        "hz": 9.0,
+        "damping": 0.1,
+        "leverM": 0.18,
+        "maxDeg": 1.6
+      },
+      {
+        "bones": [
+          "shackle_fl"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "shackle_fr"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "shackle_rl"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "shackle_rr"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "jerrycan_l"
+        ],
+        "kind": "mount",
+        "hz": 6.0,
+        "damping": 0.18,
+        "leverM": 0.25,
+        "maxDeg": 2.0
+      },
+      {
+        "bones": [
+          "jerrycan_r"
+        ],
+        "kind": "mount",
+        "hz": 6.0,
+        "damping": 0.18,
+        "leverM": 0.25,
+        "maxDeg": 2.0
+      },
+      {
+        "bones": [
+          "spare_wheel"
+        ],
+        "kind": "mount",
+        "hz": 7.5,
+        "damping": 0.15,
+        "leverM": 0.25,
+        "maxDeg": 0.8
+      },
+      {
+        "bones": [
+          "cargo_box"
+        ],
+        "kind": "mount",
+        "hz": 4.5,
+        "damping": 0.25,
+        "leverM": 0.2,
+        "maxDeg": 2.0
+      },
+      {
+        "bones": [
+          "cargo_bag"
+        ],
+        "kind": "mount",
+        "hz": 3.2,
+        "damping": 0.25,
+        "leverM": 0.15,
+        "maxDeg": 5.0
+      },
+      {
+        "bones": [
+          "cargo_roll"
+        ],
+        "kind": "mount",
+        "hz": 3.8,
+        "damping": 0.25,
+        "leverM": 0.15,
+        "maxDeg": 4.0
+      }
+    ],
+    "seats": [
+      {
+        "name": "driver",
+        "node": "seat_driver",
+        "door": "door_fl",
+        "entry": "entry_fl"
+      },
+      {
+        "name": "passenger",
+        "node": "seat_passenger",
+        "door": "door_fr",
+        "entry": "entry_fr"
+      },
+      {
+        "name": "rear_l",
+        "node": "seat_rear_l",
+        "door": "door_rl",
+        "entry": "entry_rl"
+      },
+      {
+        "name": "rear_r",
+        "node": "seat_rear_r",
+        "door": "door_rr",
+        "entry": "entry_rr"
+      },
+      {
+        "name": "gunner",
+        "node": "seat_gunner",
+        "door": null,
+        "entry": null
+      }
+    ],
+    "tuning": {
+      "massKg": 3400,
+      "cogUp": 0.9,
+      "unsprungKgPerWheel": 90,
+      "rideHz": 1.5,
+      "dampingBump": 0.38,
+      "dampingRebound": 0.7,
+      "tyreStiffness": 450000,
+      "friction": 0.8,
+      "driveForceN": 12000,
+      "powerW": 150000,
+      "brakeG": 0.75,
+      "engineBrakeG": 0.06,
+      "topSpeed": 31
+    }
+  },
+  "triangles": 49028,
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/vehicles/patrol_generic/scripts)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Moving blockout: proportions and rig for approval, not final art."
+    ]
+  }
+}

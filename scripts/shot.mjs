@@ -7,8 +7,9 @@
  * workbench package info mentions "LOD"), lets three frames settle, then saves
  * <out-prefix>.png. With --click, it clicks each selector in turn and saves
  * <out-prefix>_<n>.png after each one. --print writes the value of an expression to stdout.
+ * --steps "<js>;;<js>" runs each expression in turn and saves <out-prefix>_s<n>.png after it.
  * Console errors are printed. Set CHROME to the browser
- * binary if it is not the default macOS path.
+ * binary if it is not at the default macOS or Windows path.
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -23,11 +24,13 @@ const waitExpr = opt('--wait', "(document.getElementById('pkg-info')?.textConten
 const clicks = (opt('--click', '') || '').split(',').filter(Boolean);
 const printExpr = opt('--print', '');
 const [w, h] = opt('--size', '1600x1000').split('x').map(Number);
-const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const win = process.platform === 'win32';
+const chrome = process.env.CHROME || (win ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+const steps = (opt('--steps', '') || '').split(';;').map((x) => x.trim()).filter(Boolean);
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), 'shot-'));
 const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-  '--use-angle=metal', `--window-size=${w},${h}`, 'about:blank'], { stdio: 'ignore' });
+  `--use-angle=${win ? 'd3d11' : 'metal'}`, `--window-size=${w},${h}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let ws, seq = 0;
@@ -81,6 +84,10 @@ try {
   await sleep(1500);
   await shoot(`${out}.png`);
   if (printExpr) console.log(await evalJs(printExpr));
+  for (let i = 0; i < steps.length; i++) {
+    await evalJs(steps[i]);
+    await shoot(`${out}_s${i + 1}.png`);
+  }
   for (let i = 0; i < clicks.length; i++) {
     await evalJs(`document.querySelector(${JSON.stringify(clicks[i])})?.click()`);
     await sleep(600);

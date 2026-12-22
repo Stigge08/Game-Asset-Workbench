@@ -1,0 +1,320 @@
+/** Vehicle test drive page (workbench/drive.html): loads the shipped package and drives it over the course. */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { packages } from '../packages';
+import { VehicleRig, type VehicleDef } from './rig';
+import { VehicleSim, type Input } from './sim';
+import { buildTrack, FEATURES, height, LENGTH } from './track';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = (id: string) => $<HTMLInputElement>(id);
+const fail = (e: unknown) => { $('errors').textContent += `${e}\n`; console.error(e); };
+const params = new URLSearchParams(location.search);
+
+const view = $('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+view.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+view.appendChild(labels.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb9c2c9);
+scene.fog = new THREE.Fog(0xb9c2c9, 90, 260);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+const sun = new THREE.DirectionalLight(0xfff1dc, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target, new THREE.HemisphereLight(0xdfe9f2, 0x6b5d45, 0.7), buildTrack());
+for (const f of FEATURES) scene.add(label(f.name, new THREE.Vector3(-5.6, 1.1, f.z)));
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 600);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.enablePan = false;
+orbit.maxPolarAngle = Math.PI * 0.62;
+function resize() {
+  const { clientWidth: w, clientHeight: h } = view;
+  renderer.setSize(w, h); labels.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+function label(text: string, at?: THREE.Vector3) {
+  const div = document.createElement('div');
+  div.className = 'label3d';
+  div.textContent = text;
+  const o = new CSS2DObject(div);
+  if (at) o.position.copy(at);
+  return o;
+}
+
+// ---------------------------------------------------------------- vehicle
+const vehicles = packages.filter((p) => p.manifest.type === 'vehicle');
+let rig: VehicleRig, sim: VehicleSim, def: VehicleDef, root: THREE.Object3D;
+const frames = new THREE.Group();
+let shells: { solid: THREE.SkinnedMesh; core: THREE.SkinnedMesh; shell: THREE.SkinnedMesh }[] = [];
+/** Split the body mesh for the see-through view: the shell (body, doors, hood above the floor) fades, the
+ * wheels, suspension and chassis stay solid. */
+function split(m: THREE.SkinnedMesh) {
+  const g = m.geometry, idx = g.index!, sk = g.attributes.skinIndex, col = g.attributes.color, p = new THREE.Vector3();
+  const fades = m.skeleton.bones.map((b) => /^(body|door_|hood|turret|mirror_|wiper_|cargo_|jerrycan_|steering_wheel)/.test(b.name));
+  const parts: [number[], number[]] = [[], []];
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i);
+    let top = 0;
+    for (let k = 0; k < 3; k++) { m.getVertexPosition(idx.getX(i + k), p); top = Math.max(top, p.applyMatrix4(m.matrixWorld).y); }
+    const paint = !!col && col.getX(a) > 0.4 && col.getX(a) < 0.52;             // blockout: the paint's vertex colour
+    parts[fades[sk.getX(a)] && (paint || top > 0.75) ? 1 : 0].push(a, idx.getX(i + 1), idx.getX(i + 2));
+  }
+  const make = (ix: number[], mat: THREE.Material) => {
+    const geo = new THREE.BufferGeometry();
+    for (const [k, v] of Object.entries(g.attributes)) geo.setAttribute(k, v);
+    geo.setIndex(ix);
+    const s = new THREE.SkinnedMesh(geo, mat);
+    s.bind(m.skeleton, m.bindMatrix);
+    s.frustumCulled = s.visible = false;
+    m.parent!.add(s);
+    return s;
+  };
+  const ghost = (m.material as THREE.MeshStandardMaterial).clone();
+  Object.assign(ghost, { transparent: true, opacity: 0.16, depthWrite: false });
+  shells.push({ solid: m, core: make(parts[0], m.material as THREE.Material), shell: make(parts[1], ghost) });
+}
+const xray = () => shells.forEach((s) => { s.solid.visible = !input('xray').checked; s.core.visible = s.shell.visible = input('xray').checked; });
+async function load(id: string) {
+  const p = vehicles.find((x) => x.manifest.id === id)!;
+  const url = p.url(p.manifest.files.lods?.[0]?.file);
+  if (!url) throw new Error(`${id}: LOD0 was not exported`);
+  const loader = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer)).setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.loadAsync(url);
+  if (root) scene.remove(root.parent!);
+  scene.add(gltf.scene);
+  root = gltf.scene.getObjectByName('root')!;
+  let tris = 0, draws = 0;
+  shells = [];
+  const opaque: THREE.SkinnedMesh[] = [];
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isMesh) return;
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    tris += m.geometry.index!.count / 3; draws++;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (!mat.transparent) opaque.push(m);
+  });
+  opaque.forEach(split);
+  xray();
+  def = (p.manifest as unknown as { vehicle: VehicleDef }).vehicle;
+  rig = new VehicleRig(root, def);
+  sim = new VehicleSim(def, height);
+  $('info').textContent = `${p.manifest.version} · ${tris.toLocaleString()} triangles · ${draws} draw calls`;
+  buildJoints();
+  frames.clear();
+  for (const n of p.manifest.nodes ?? []) {
+    const o = root.getObjectByName(n);
+    if (!o) { fail(`${id}: node '${n}' is missing`); continue; }
+    const ax = new THREE.AxesHelper(0.12);
+    (ax.material as THREE.Material).depthTest = false;
+    ax.add(label(n));
+    ax.visible = false;
+    ax.userData.frame = true;
+    o.add(ax);
+  }
+  showFrames();
+  defaults();
+  restart(0, 6);
+}
+function restart(x = 0, z = 6, yaw = 0) {
+  sim.reset(x, z, yaw);
+  rig.resetSecondary();
+  sim.apply(root);
+  root.updateMatrixWorld(true);
+  follow(1, true);
+}
+
+// ---------------------------------------------------------------- input
+const keys = new Set<string>();
+const DRIVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
+/** S brakes to a stop and holds there; only pressing it again at a standstill reverses. */
+let reverse = false;
+addEventListener('keydown', (e) => {
+  if ((e.code === 'KeyS' || e.code === 'ArrowDown') && !e.repeat) reverse = sim.speed < 0.8;
+  if (DRIVE.includes(e.code)) { e.preventDefault(); keys.add(e.code); auto = false; (document.activeElement as HTMLElement)?.blur(); }
+  if (e.code === 'KeyR') restart(sim.pos.x, sim.pos.z, yawOf());
+  if (e.code === 'KeyC') setCam((cam + 1) % CAMS.length);
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+let auto = params.has('auto');
+/** Speeds the automatic drive holds from each z on (km/h). */
+const PLAN: [number, number][] = [[-99, 25], [18, 18], [50, 32], [76, 14], [94, 20], [128, 18], [150, 45], [172, 30], [204, 22], [LENGTH, 45]];
+function controls(): Input {
+  if (auto) {
+    const f = new THREE.Vector3(0, 0, 1).applyQuaternion(sim.quat), yaw = Math.atan2(f.x, f.z);
+    const past = sim.pos.z > LENGTH + 5;
+    const kmh = PLAN.filter(([z]) => sim.pos.z >= z).at(-1)![1], e = kmh / 3.6 - sim.speed;
+    if (sim.pos.z > LENGTH + 90) restart();
+    // After the course: a slalom at speed, then back to the start.
+    const steer = past ? Math.sin((sim.pos.z - LENGTH) / 9) * 0.9 : THREE.MathUtils.clamp(-sim.pos.x * 0.25 - yaw * 2, -1, 1);
+    return { throttle: THREE.MathUtils.clamp(e * 0.8, 0, 1), brake: THREE.MathUtils.clamp(-e * 0.3, 0, 1), steer, handbrake: false };
+  }
+  const has = (...k: string[]) => k.some((x) => keys.has(x));
+  const fwd = has('KeyW', 'ArrowUp'), back = has('KeyS', 'ArrowDown');
+  const brake = (back && (sim.speed > 0.8 || !reverse)) || (fwd && sim.speed < -0.8);
+  return { throttle: brake ? 0 : fwd ? 1 : back ? -0.6 : 0, brake: brake ? 1 : 0, handbrake: has('Space'),
+           steer: (has('KeyA', 'ArrowLeft') ? 1 : 0) - (has('KeyD', 'ArrowRight') ? 1 : 0) };
+}
+
+// ---------------------------------------------------------------- cameras
+type Cam = { name: string; from: [number, number, number]; at: [number, number, number]; rigid?: boolean };
+const CAMS: Cam[] = [
+  { name: 'Chase', from: [0.4, 3.1, -8.4], at: [0, 1.2, 0.6] }, { name: 'Side', from: [8.2, 1.3, 0.3], at: [0, 1, 0] },
+  { name: 'Front', from: [-2.6, 1.2, 7.4], at: [0, 1.0, 0] },
+  { name: 'Front wheel', from: [2.9, 0.85, 3.6], at: [0.75, 0.6, 1.6] }, { name: 'Under', from: [0.2, 0.32, 4.6], at: [0, 0.55, 1.5] },
+  { name: 'Driver', from: [0.5, 1.68, -0.02], at: [0.45, 1.6, 1.2], rigid: true },
+];
+let cam = 0;
+const lastPos = new THREE.Vector3(), target = new THREE.Vector3();
+let lastYaw = 0;
+CAMS.forEach((c, i) => {
+  const b = document.createElement('button');
+  b.textContent = c.name;
+  b.onclick = () => setCam(i);
+  $('cams').appendChild(b);
+});
+function setCam(i: number) { cam = i; follow(1, true); }
+const yawOf = () => { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(sim.quat); return Math.atan2(f.x, f.z); };
+/** Move the camera with the vehicle: it follows position and heading, not lean, so sway stays visible. */
+function follow(dt: number, snap = false) {
+  const c = CAMS[cam], Y = new THREE.Vector3(0, 1, 0);
+  if (c.rigid) {
+    orbit.enabled = false;
+    camera.position.set(...c.from).applyMatrix4(root.matrixWorld);
+    camera.up.copy(Y).applyQuaternion(root.quaternion);
+    camera.lookAt(target.set(...c.at).applyMatrix4(root.matrixWorld));
+    return;
+  }
+  orbit.enabled = true;
+  camera.up.copy(Y);
+  const base = new THREE.Vector3(sim.pos.x, height(sim.pos.x, sim.pos.z), sim.pos.z), yaw = yawOf();
+  if (snap) {
+    lastPos.copy(base); lastYaw = yaw;
+    orbit.target.set(...c.at).applyAxisAngle(Y, yaw).add(base);
+    camera.position.set(...c.from).applyAxisAngle(Y, yaw).add(base);
+  } else {
+    const turn = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw)) * Math.min(1, dt * 4);
+    base.y = lastPos.y + (base.y - lastPos.y) * Math.min(1, dt * 5);
+    for (const v of [camera.position, orbit.target]) v.sub(lastPos).applyAxisAngle(Y, turn).add(base);
+    lastYaw += turn; lastPos.copy(base);
+  }
+  orbit.update();
+}
+
+// ---------------------------------------------------------------- panel
+const goal = new Map<string, number>();
+function buildJoints() {
+  $('joints').innerHTML = '';
+  goal.clear();
+  for (const j of def.joints.filter((x) => x.kind === 'door' || x.kind === 'hood')) {
+    const b = document.createElement('button');
+    b.textContent = j.bone.replace('_', ' ');
+    const open = Math.abs(j.minDeg) > Math.abs(j.maxDeg) ? j.minDeg : j.maxDeg;
+    b.onclick = () => goal.set(j.bone, goal.get(j.bone) ? 0 : open);
+    $('joints').appendChild(b);
+  }
+}
+function tune() {
+  const t = def.tuning, k = Number(input('damp').value);
+  sim.tune.rideHz = Number(input('hz').value);
+  sim.tune.dampingBump = t.dampingBump * k;
+  sim.tune.dampingRebound = t.dampingRebound * k;
+  rig.sway = Number(input('sway').value);
+  $('hz-v').textContent = `${sim.tune.rideHz.toFixed(2)} Hz`;
+  $('damp-v').textContent = `× ${k.toFixed(2)}`;
+  $('sway-v').textContent = `× ${rig.sway.toFixed(2)}`;
+}
+function defaults() { input('hz').value = String(def.tuning.rideHz); input('damp').value = input('sway').value = '1'; tune(); }
+for (const id of ['hz', 'damp', 'sway']) input(id).oninput = tune;
+$('defaults').onclick = defaults;
+const showFrames = () => root?.traverse((o) => {
+  if (!o.userData.frame) return;
+  o.visible = input('frames').checked;
+  (o.children[0] as CSS2DObject).element.style.display = o.visible ? '' : 'none';
+});
+input('frames').onchange = showFrames;
+input('xray').onchange = xray;
+$('auto').onclick = () => { auto = !auto; if (auto && sim.pos.z > LENGTH) restart(); };
+const go = $<HTMLSelectElement>('goto');
+go.append(new Option('Start', '6'), ...FEATURES.map((f) => new Option(f.name, String(f.z - 9))), new Option('Slalom cones (open field)', 'slalom'));
+go.onchange = () => { if (go.value === 'slalom') restart(-20, 0); else restart(0, Number(go.value)); go.blur(); };
+const pick = $<HTMLSelectElement>('pkg');
+for (const p of vehicles) pick.append(new Option(p.manifest.id, p.manifest.id));
+pick.onchange = () => load(pick.value).catch(fail);
+
+// ---------------------------------------------------------------- loop
+let last = performance.now(), wiper = 0, ready = false, fps = 60;
+const peak = { roll: 0, pitch: 0 };
+function frame(dt: number) {
+  sim.update(dt, controls());
+  sim.apply(root);
+  rig.pose(sim.wheels, sim.steer);
+  for (const [b, g] of goal) {
+    const a = rig.jointAngles.get(b) ?? 0;
+    rig.setJoint(b, a + (g - a) * (1 - Math.exp(-dt * 5)));
+  }
+  rig.setJoint('turret', Number(input('turret').value));
+  wiper = input('wipers').checked ? wiper + dt * 4.2 : 0;
+  const sweep = 35 * (1 - Math.cos(wiper));
+  rig.setJoint('wiper_l', -sweep); rig.setJoint('wiper_r', sweep);
+  rig.updateSecondary(dt, sim.specificForce);
+  root.updateMatrixWorld(true);
+  const a = sim.attitude(), d = Math.exp(-dt * 0.7);
+  peak.roll = Math.max(Math.abs(a.roll), peak.roll * d); peak.pitch = Math.max(Math.abs(a.pitch), peak.pitch * d);
+}
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), real = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (!ready) return;
+  if (!frozen) frame(real * (input('slow').checked ? 0.25 : 1));
+  if (!frozen) follow(real);
+  draw(real);
+});
+let frozen = false;
+function draw(real: number) {
+  sun.target.position.copy(sim.pos);
+  sun.position.copy(sim.pos).add(new THREE.Vector3(7, 14, 5));
+  renderer.render(scene, camera);
+  labels.render(scene, camera);
+  fps += (1 / Math.max(real, 1e-3) - fps) * 0.05;
+  const a = sim.attitude(), bar = (t: number) => {
+    const n = Math.round(((t + def.suspension.droop) / (def.suspension.bump + def.suspension.droop)) * 16);
+    return '▕' + '█'.repeat(Math.max(0, Math.min(16, n))).padEnd(16, '·') + '▏';
+  };
+  $('stats').textContent = [
+    `speed   ${(sim.speed * 3.6).toFixed(0).padStart(4)} km/h`, `lean    ${a.roll.toFixed(1).padStart(5)}°  (recent ${peak.roll.toFixed(1)}°)`,
+    `pitch   ${a.pitch.toFixed(1).padStart(5)}°  (recent ${peak.pitch.toFixed(1)}°)`, '', 'wheel travel (full = compressed)',
+    ...sim.wheels.map((w, i) => `${def.wheels[i].name} ${bar(w.travel)} ${(w.travel * 100).toFixed(1).padStart(5)} cm`), '',
+    `draw calls ${renderer.info.render.calls} · ${fps.toFixed(0)} fps`].join('\n');
+  ($('auto') as HTMLButtonElement).textContent = auto ? 'Stop automatic driving' : 'Drive the course for me';
+}
+if (!vehicles.length) fail('No vehicle packages under art/vehicles/*/export/.');
+else load(vehicles[0].manifest.id).then(() => { ready = true; document.body.dataset.ready = '1'; }).catch(fail);
+
+// Dev hook for headless checks (?debug): step to an exact moment instead of waiting in real time.
+if (params.has('debug')) Object.assign(window, { drive: {
+  get sim() { return sim; }, get rig() { return rig; }, setCam, goal, restart, set auto(v: boolean) { auto = v; },
+  advance(seconds: number) { frozen = true; for (let t = 0; t < seconds; t += 1 / 60) { frame(1 / 60); follow(1 / 60); } draw(1 / 60); },
+} });

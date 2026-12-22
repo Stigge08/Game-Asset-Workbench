@@ -1,0 +1,320 @@
+"""Shared helpers for vehicle builds (run inside headless Blender).
+
+Vehicle space: (fwd, up, left) in metres from the ground at the wheelbase centre. In Blender that is
+forward = -Y, up = +Z, left = +X, so the glTF export gives +Z forward, +Y up, +X left.
+
+Every part is a mesh skinned 100 % to one bone, and all parts are joined into one skinned mesh: a
+vehicle draws in one call per material however many parts move. Bones carry the asset-root axes
+(contract section 4) unless a bone is given an axis (springs: local +Y runs along the coil).
+
+Nothing here names an asset: this file moves to art/vehicles/_template/ once the first vehicle ships.
+"""
+from __future__ import annotations
+
+import math
+import subprocess
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.geometry import tessellate_polygon
+
+REPO = Path(__file__).resolve().parents[4]
+
+
+def W(f, u, l=0.0) -> Vector:
+    return Vector((l, -f, u))
+
+
+def gltf(p) -> list[float]:
+    """Vehicle-space (fwd, up, left) to glTF [x, y, z] = [left, up, fwd]."""
+    return [round(p[2], 4), round(p[1], 4), round(p[0], 4)]
+
+
+class Vehicle:
+    def __init__(self, spec: dict, asset_dir: Path):
+        self.spec, self.name, self.dir = spec, spec["name"], asset_dir
+        self.renders, self.source, self.export = (asset_dir / d for d in ("renders", "source", "export"))
+        for d in (self.renders, self.source, self.export):
+            d.mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.bones: dict[str, dict] = {}
+        self.parts: list[bpy.types.Object] = []
+        self.mats = {"body": self._material("body"), "glass": self._material("glass"), "glass_in": self._material("glass_in")}
+        self.mesh = self.arm = None
+
+    # ------------------------------------------------------------ materials
+    def _material(self, key):
+        m = bpy.data.materials.new(f"M_{self.name}_{key}")
+        m.use_nodes = True
+        nt = m.node_tree
+        b = nt.nodes["Principled BSDF"]
+        if key.startswith("glass"):       # one-sided: dark from outside, clear for the people inside
+            b.inputs["Base Color"].default_value = (0.016, 0.024, 0.030, 1)
+            b.inputs["Roughness"].default_value = 0.08
+            b.inputs["Alpha"].default_value = 0.86 if key == "glass" else 0.16
+            m.use_backface_culling = True
+            m.surface_render_method = "BLENDED"
+        else:                      # blockout: one opaque material, part colours in the vertices
+            c = nt.nodes.new("ShaderNodeVertexColor")
+            c.layer_name = "Color"
+            nt.links.new(c.outputs["Color"], b.inputs["Base Color"])
+            b.inputs["Roughness"].default_value = 0.62
+        return m
+
+    # ------------------------------------------------------------ bones
+    def bone(self, name, pos, parent="body", axis=None):
+        assert name not in self.bones, name
+        self.bones[name] = {"pos": tuple(pos), "parent": parent, "axis": axis}
+        return name
+
+    # ------------------------------------------------------------ part assembly
+    def _add(self, name, bm, bone, colour, bevel=0.0, smooth=35, segments=2):
+        assert bone in self.bones, f"{name}: unknown bone {bone}"
+        me = bpy.data.meshes.new(name)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(o)
+        glass = colour == "glass"
+        me.materials.append(self.mats["glass" if glass else "body"])
+        if bevel:
+            mod = o.modifiers.new("bevel", "BEVEL")
+            mod.width, mod.segments, mod.limit_method = bevel, segments, "ANGLE"
+            mod.angle_limit = math.radians(35)
+            mod.use_clamp_overlap = True
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        me = o.data
+        c = (0, 0, 0) if glass else self.spec["colours"][colour]
+        attr = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+        attr.data.foreach_set("color", [*c, 1.0] * len(me.loops))
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        me.set_sharp_from_angle(angle=math.radians(smooth))
+        o.vertex_groups.new(name=bone).add(range(len(me.vertices)), 1.0, "REPLACE")
+        self.parts.append(o)
+        return o
+
+    # ------------------------------------------------------------ shapes
+    def box(self, name, c, size, bone="body", colour="paint", bevel=0.006, rot=(0, 0, 0), top=(1, 1)):
+        """size (length fwd, height up, width left); rot degrees (roll about fwd, pitch about left, yaw
+        about up); top scales the upper face (length, width)."""
+        L, H, Wd = size
+        bm = bmesh.new()
+        v = [bm.verts.new((x * Wd * (top[1] if z > 0 else 1), y * L * (top[0] if z > 0 else 1), z * H))
+             for z in (-.5, .5) for y in (-.5, .5) for x in (-.5, .5)]
+        for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+            bm.faces.new([v[i] for i in q])
+        r = [math.radians(a) for a in rot]
+        R = Matrix.Rotation(r[2], 4, "Z") @ Matrix.Rotation(r[1], 4, "X") @ Matrix.Rotation(-r[0], 4, "Y")
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(W(*c)) @ R, verts=bm.verts)
+        return self._add(name, bm, bone, colour, bevel)
+
+    def cyl(self, name, a, b, r, bone="body", colour="dark", segs=16, r2=None, bevel=0.0, smooth=50):
+        A, B = W(*a), W(*b)
+        d = B - A
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r if r2 is None else r2, depth=d.length)
+        rot = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((A + B) / 2) @ rot, verts=bm.verts)
+        return self._add(name, bm, bone, colour, bevel, smooth)
+
+    def pipe(self, name, pts, r, bone="body", colour="dark", segs=10, closed=False):
+        """Round bar through points, with mitred joints."""
+        P = [W(*p) for p in pts]
+        n = len(P)
+        bm = bmesh.new()
+        rings = []
+        up = None
+        for i, p in enumerate(P):
+            prev = P[i - 1] if (i > 0 or closed) else None
+            nxt = P[(i + 1) % n] if (i < n - 1 or closed) else None
+            d0 = (p - prev).normalized() if prev is not None else None
+            d1 = (nxt - p).normalized() if nxt is not None else None
+            t = (d0 + d1).normalized() if d0 is not None and d1 is not None else (d0 if d1 is None else d1)
+            if up is None:
+                up = Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))
+            x = up.cross(t).normalized()
+            y = t.cross(x).normalized()
+            up = y
+            stretch = 1 / max(0.5, math.sqrt((1 + d0.dot(d1)) / 2)) if d0 is not None and d1 is not None else 1.0
+            bend = (d1 - d0) if d0 is not None and d1 is not None else None
+            ring = []
+            for k in range(segs):
+                a = 2 * math.pi * k / segs
+                o = x * math.cos(a) * r + y * math.sin(a) * r
+                if bend is not None and bend.length > 1e-4:
+                    b = bend.normalized()
+                    o += b * o.dot(b) * (stretch - 1)
+                ring.append(bm.verts.new(p + o))
+            rings.append(ring)
+        for i in range(n if closed else n - 1):
+            a, b = rings[i], rings[(i + 1) % n]
+            for k in range(segs):
+                bm.faces.new((a[k], a[(k + 1) % segs], b[(k + 1) % segs], b[k]))
+        if not closed:
+            bm.faces.new(rings[0])
+            bm.faces.new(rings[-1])
+        return self._add(name, bm, bone, colour, 0, 60)
+
+    def ring(self, name, c, R, r, axis, bone, colour, segs=20, tube=8):
+        """Torus about an axis ('fwd', 'up' or 'left')."""
+        pts = []
+        for k in range(segs):
+            a = 2 * math.pi * k / segs
+            s, q = R * math.sin(a), R * math.cos(a)
+            d = {"fwd": (0, s, q), "up": (s, 0, q), "left": (s, q, 0)}[axis]
+            pts.append(tuple(c[i] + d[i] for i in range(3)))
+        return self.pipe(name, pts, r, bone, colour, tube, closed=True)
+
+    def lathe(self, name, c, profile, bone, colour, segs=32, sign=1, smooth=40, closed=False):
+        """Revolve (radius, offset along left x sign) about the left axis through c."""
+        bm = bmesh.new()
+        rows = []
+        for r, x in profile:
+            rows.append([bm.verts.new(W(c[0] + r * math.sin(2 * math.pi * k / segs), c[1] + r * math.cos(2 * math.pi * k / segs),
+                                        c[2] + sign * x)) for k in range(segs)] if r > 1e-6 else [bm.verts.new(W(c[0], c[1], c[2] + sign * x))])
+        pairs = list(zip(rows, rows[1:])) + ([(rows[-1], rows[0])] if closed else [])
+        for a, b in pairs:
+            for k in range(segs):
+                q = (k + 1) % segs
+                if len(a) == 1:
+                    bm.faces.new((a[0], b[k], b[q]))
+                elif len(b) == 1:
+                    bm.faces.new((a[k], a[q], b[0]))
+                else:
+                    bm.faces.new((a[k], a[q], b[q], b[k]))
+        return self._add(name, bm, bone, colour, 0, smooth)
+
+    def sheet(self, name, outer, to3d, inward, thick, bone="body", colour="paint", holes=(), cuts=(), bevel=0.004, clear_inside=True):
+        """Flat outline (2D loops, with holes) mapped to 3D and thickened along `inward`.
+        to3d(a, b) returns vehicle space; cuts are b values where the surface may bend."""
+        loops = [list(outer)] + [list(h) for h in holes]
+        flat = [p for lp in loops for p in lp]
+        bm = bmesh.new()
+        vs = [bm.verts.new((a, b, 0)) for a, b in flat]
+        for t in tessellate_polygon([[Vector((a, b, 0)) for a, b in lp] for lp in loops]):
+            try:
+                bm.faces.new([vs[i] for i in t])
+            except ValueError:
+                pass
+        for b in cuts:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, b, 0), plane_no=(0, 1, 0))
+        bmesh.ops.dissolve_limit(bm, angle_limit=0.001, verts=bm.verts[:], edges=[
+            e for e in bm.edges if not any(abs(e.verts[0].co.y - c) < 1e-6 and abs(e.verts[1].co.y - c) < 1e-6 for c in cuts)
+            and len(e.link_faces) == 2])
+        inv = W(*inward).normalized() * thick
+        front = list(bm.faces)
+        boundary = [e for e in bm.edges if len(e.link_faces) == 1]
+        back = {}
+        for v in list(bm.verts):
+            p = W(*to3d(v.co.x, v.co.y))
+            v.co = p
+            back[v] = bm.verts.new(p + inv)
+        for f in front:
+            bm.faces.new([back[v] for v in reversed(f.verts)])
+        for e in boundary:
+            a, b = e.verts
+            bm.faces.new((a, b, back[b], back[a]))
+        o = self._add(name, bm, bone, colour, bevel)
+        if colour == "glass":
+            o.data.materials.append(self.mats["glass_in"])
+            for p in o.data.polygons:
+                p.material_index = 1 if clear_inside and p.normal.dot(inv) > 0 else 0
+        return o
+
+    # ------------------------------------------------------------ assembly and output
+    def assemble(self):
+        ad = bpy.data.armatures.new(f"{self.name}_rig")
+        self.arm = bpy.data.objects.new(f"{self.name}_rig", ad)
+        bpy.context.scene.collection.objects.link(self.arm)
+        bpy.context.view_layer.objects.active = self.arm
+        bpy.ops.object.mode_set(mode="EDIT")
+        for n, b in self.bones.items():
+            e = ad.edit_bones.new(n)
+            e.head = W(*b["pos"])
+            d = W(*b["axis"]).normalized() if b["axis"] else Vector((0, 0, 1))
+            e.tail = e.head + d * 0.1
+            e.align_roll(Vector((0, -1, 0)))
+            e.use_deform = True
+            if b["parent"]:
+                e.parent = ad.edit_bones[b["parent"]]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in self.parts:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = self.parts[0]
+        bpy.ops.object.join()
+        self.mesh = bpy.context.view_layer.objects.active
+        self.mesh.name = self.mesh.data.name = self.name
+        self.mesh.parent = self.arm
+        self.mesh.modifiers.new("rig", "ARMATURE").object = self.arm
+
+    def triangles(self):
+        return sum(len(p.vertices) - 2 for p in self.mesh.data.polygons)
+
+    def bounds(self):
+        co = [v.co for v in self.mesh.data.vertices]
+        return {"fwd": [round(min(-c.y for c in co), 3), round(max(-c.y for c in co), 3)],
+                "up": [round(min(c.z for c in co), 3), round(max(c.z for c in co), 3)],
+                "left": [round(min(c.x for c in co), 3), round(max(c.x for c in co), 3)]}
+
+    def save(self, stage):
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.source / f"{self.name}_{stage}.blend"))
+
+    def export_glb(self, out_name, tex=2048):
+        raw = self.source / f"{self.name}_raw.glb"
+        bpy.ops.object.select_all(action="DESELECT")
+        self.arm.select_set(True)
+        self.mesh.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=str(raw), export_format="GLB", use_selection=True, export_yup=True,
+                                  export_animations=False, export_def_bones=False, export_influence_nb=4,
+                                  export_cameras=False, export_lights=False)
+        out = self.export / out_name
+        subprocess.run(["node", str(REPO / "node_modules/tsx/dist/cli.mjs"), "scripts/optimize.ts", str(raw), str(out), "--tex", str(tex)],
+                       cwd=REPO, check=True)
+        return out
+
+    def render_views(self, tag, views, size=(1600, 1000)):
+        """views: name -> (kind, target, direction, distance or ortho width)."""
+        sc = bpy.context.scene
+        sc.render.engine = "BLENDER_EEVEE"
+        sc.render.resolution_x, sc.render.resolution_y = size
+        sc.view_settings.view_transform = "AgX"
+        w = bpy.data.worlds.new("w")
+        sc.world = w
+        w.use_nodes = True
+        w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.62, 0.64, 0.66, 1)
+        w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
+        sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+        sun.data.energy, sun.data.angle = 3.5, 0.05
+        sun.rotation_euler = (math.radians(48), 0, math.radians(35))
+        sc.collection.objects.link(sun)
+        gm = bpy.data.meshes.new("ground")
+        gm.from_pydata([(-30, -30, 0), (30, -30, 0), (30, 30, 0), (-30, 30, 0)], [], [(0, 1, 2, 3)])
+        g = bpy.data.objects.new("ground", gm)
+        mat = bpy.data.materials.new("ground")
+        mat.use_nodes = True
+        mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.42, 0.42, 0.42, 1)
+        mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
+        gm.materials.append(mat)
+        sc.collection.objects.link(g)
+        cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+        for n, (kind, tgt, d, dist) in views.items():
+            z = W(*d).normalized()
+            hint = Vector((0, 0, 1)) if abs(z.z) < 0.95 else Vector((1, 0, 0))
+            x = hint.cross(z).normalized()
+            cam.matrix_world = Matrix((x, z.cross(x), z)).transposed().to_4x4()
+            g.hide_render = z.z < -0.05
+            if kind == "ortho":
+                cam.data.type, cam.data.ortho_scale = "ORTHO", dist
+                cam.location = W(*tgt) + z * 20
+            else:
+                cam.data.type, cam.data.lens = "PERSP", 50
+                cam.location = W(*tgt) + z * dist
+            sc.render.filepath = str(self.renders / f"{tag}_{n}.png")
+            bpy.ops.render.render(write_still=True)

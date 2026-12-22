@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.9 (draft) · Manifest version: 1**
+**Contract version: 0.11 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -10,6 +10,7 @@
 0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
 0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`; character package budget 6.5 MB.
 0.9: shared clips. A body class (characters that share one body shape and so one skeleton) has one animation package, type `animations` (`animations.<body class>`), with the clip file and every clip's fields. A character package no longer ships clips: it names its animation package in `animations` (`id`, `versions`) and records `bodyClass` and `template`. Pairing `clips` name clips of that package. The 6.5 MB budget covers a character plus its animation package.
+0.11: vehicles (section 10): the `vehicle` record with wheels, suspension kinematics, links, joints, secondary motion, seats and interaction nodes. (0.10 is the locomotion clip batch on `feat/clips-batch1`.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -25,7 +26,7 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
 | Left | glTF **+X** is the asset's **left**. |
 | Character origin | On the floor, between the feet, under the pelvis. A standing character has `min.y = 0`. |
 | Weapon origin | At the `grip` node. The weapon's front (muzzle) points **+Z**. |
-| Vehicle origin | On the ground plane, at the centre of the wheelbase. Front is **+Z**. (Defined later.) |
+| Vehicle origin | On the ground plane, at the centre of the wheelbase. Front is **+Z**. See section 10. |
 | Scale | All exported scales are 1. Transforms are applied in Blender before export. |
 | Time | Seconds. Clips are authored at **30 fps**. |
 
@@ -288,8 +289,46 @@ Clips are authored against these dimensions, and the game's levels should use th
 
 Traversal clips keep the approach speed: the body's average forward speed over the clip equals the `approachSpeed` in its `traversal` record, so the entity moves at a constant speed through it.
 
+| Item | Vehicle LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Triangles | ≤ 60,000 | ≤ 20,000 | ≤ 5,000 |
+| Materials (draw calls) | ≤ 4 | ≤ 4 | ≤ 4 |
+| Joints in skin | ≤ 128 | same rig | same rig |
+| Texture size | ≤ 2048 | ≤ 1024 | ≤ 512 |
+| Package, one paint scheme | ≤ 8 MB | | |
+
 ## 9. Changing this contract
 
 - Bump the contract version.
 - Note the change in the package versions it affects.
 - Re-run `npm run validate` and the workbench checks.
+
+## 10. Vehicles (draft)
+
+A vehicle is **one skinned mesh** in which every part is weighted 100 % to one bone, so it draws in one call per material however many parts move. `files.lods` lists the LODs; all share the rig. The package ships geometry, rig data and starting values. **The game owns the physics**, seat occupancy, damage and every outcome.
+
+**Frames.** Bones rest with the asset-root axes (+X left, +Y up, +Z forward), so a rotation about +X rolls a wheel forward, +Y steers left and +Z leans to the right. Exceptions: shafts, rods, springs and other bones with a long axis carry it on their local **+Y**.
+
+**Hierarchy.** `root` (ground, wheelbase centre; the game moves this with its chassis body) → `body` (free for extra presentation lean; stays at rest when physics tilts the root) → everything else. Wheels are `wheel_<c>` under `upright_<c>`, with corners `fl`, `fr`, `rl`, `rr`.
+
+The manifest's `vehicle` record:
+
+| Field | Meaning |
+|---|---|
+| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width` |
+| `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `steerMaxDeg`, `kinematics`, `steering` (rack bone, steer arm length, steering wheel bone and ratio) |
+| `suspension.kinematics` | Columns sampled over `travel` for the left wheel: `lateral` (hub shift, outboard +), `camberDeg` (top inboard +), `lowerDeg`, `upperDeg` (arm angles, outboard end up +) |
+| `links[]` | `bone` always points at `target`; with `stretch`, it also scales along +Y to reach it (coils, plunging shafts) |
+| `propshafts[]` | Turn about +Y at `ratio` × the axle's mean wheel spin |
+| `joints[]` | Parts the game opens or turns: `axis` (bone-local), limits in degrees around the closed pose 0, `kind` (door, hood, turret, wiper, steering) |
+| `secondary[]` | Parts that sway: a damped oscillator per entry (see below) |
+| `seats[]` | `node` (hip point), `door` and `entry` (standing point on the ground beside the door) |
+| `tuning` | Starting values: mass, centre of mass height, ride frequency, damping ratios, tyre stiffness, drive and brake |
+
+**Posing a corner.** From the game's wheel travel *t* (suspension compression relative to rest, clamped to −droop … bump) and steer angle: move the upright by (side × lateral(t), t, 0) and turn it by side × camber(t) about +Z, then by the steer angle about its own +Y; turn both arms about +Z by side × their angle; roll the wheel about +X. Then resolve `links`. `workbench/src/vehicle/rig.ts` is a complete reference player with no physics in it.
+
+**Landings.** A plain spring and damper throws a heavy vehicle back into the air after a jump, because the bump stops and tyres return the energy they took. In the game's physics, let both push back with only a small part of their force on the way out (the workbench uses 12 to 15 %), and let the damper resist a fast rebound more than a slow one. `workbench/src/vehicle/sim.ts` shows it; the workbench truck is still about 1 s after a 0.8 m drop.
+
+**Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`. It is presentation only and can be skipped for far vehicles.
+
+**Interaction nodes.** `seat_<name>`, `entry_<door>`, `handle_<door>` (moves with the door), `grab_<door>`, `step_<door>`, `hand_wheel_l/r` (turn with the steering wheel), `foot_throttle`, `foot_brake`, `light_head_l/r`, `socket_turret_weapon`. They are the contact targets for the enter, seated and exit clips. **Draft:** their positions are confirmed when the first character is seated.
