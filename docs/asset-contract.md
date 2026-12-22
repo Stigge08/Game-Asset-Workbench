@@ -1,0 +1,270 @@
+# Asset contract
+
+**Contract version: 0.8 (draft) · Manifest version: 1**
+
+0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
+0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
+0.4: weapon `slot` and the required nodes per slot; `sight` node; hand sockets turned by the 18° grip angle; grenade sockets on the cummerbund sides; weapon manifest `envelope`, `referenceDimensions`, `nodeFrames`.
+0.5: held clips `ready_medium` and `aim_<slot>`, reloads `reload_<slot>`; the magazine hand-off at `mag_out` / `mag_in`; pairing fields `slot`, `stowSockets`, `handSocket`, `supportNode`, `magazine`; `nodeFrames` carry `up`; the validator checks pairing version ranges.
+0.6: motion clips (turns, jump/fall/land, downed), additive hit reactions and the first traversal clip (`vault_low`); clip fields `additive`, `referenceFrame`, `turnDeg`, `holdLastFrame`, `travel`, `traversal`; optional draft `ragdoll` profile.
+0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
+0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`; character package budget 6.5 MB.
+
+This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
+
+Read [character-realism-reference.md](character-realism-reference.md) before authoring humanoids.
+
+## 1. Units and axes
+
+| Convention | Rule |
+|---|---|
+| Units | 1 unit = **1 meter**. |
+| Up | glTF **+Y** (Blender +Z; the exporter converts). |
+| Front | glTF **+Z**, which is the glTF spec's "front" (Blender **−Y**). |
+| Left | glTF **+X** is the asset's **left**. |
+| Character origin | On the floor, between the feet, under the pelvis. A standing character has `min.y = 0`. |
+| Weapon origin | At the `grip` node. The weapon's front (muzzle) points **+Z**. |
+| Vehicle origin | On the ground plane, at the centre of the wheelbase. Front is **+Z**. (Defined later.) |
+| Scale | All exported scales are 1. Transforms are applied in Blender before export. |
+| Time | Seconds. Clips are authored at **30 fps**. |
+
+## 2. Identity and versions
+
+- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`.
+- **Version:** semver.
+
+  | Change | Bump |
+  |---|---|
+  | A bone, node, socket, clip or marker is renamed or removed | MAJOR |
+  | A new clip, socket or LOD is added | MINOR |
+  | Mesh, texture or animation changes keep every name | PATCH |
+
+- Each package directory holds one `manifest.json`: `art/<category>/<name>/export/manifest.json`.
+- IDs are unique across the repo. Validation enforces this.
+
+## 3. Stable names
+
+### Character deform skeleton
+
+The skeleton is shared by every LOD and every clip file.
+
+```
+root
+└─ pelvis
+   ├─ spine_01 ─ spine_02 ─ spine_03
+   │                         ├─ neck_01 ─ head
+   │                         ├─ clavicle_l ─ upperarm_l ─ lowerarm_l ─ hand_l ─ (fingers)
+   │                         │               ├─ upperarm_twist_01_l   ├─ lowerarm_twist_01_l
+   │                         │               └─ helper_deltoid_l      └─ helper_elbow_l
+   │                         └─ clavicle_r … (mirror)
+   ├─ thigh_l ─ calf_l ─ foot_l ─ ball_l
+   │  ├─ thigh_twist_01_l
+   │  ├─ helper_glute_l
+   │  └─ helper_knee_l   (at the knee joint centre; turns half as far as calf_l)
+   └─ thigh_r … (mirror)
+```
+
+- **Fingers:** `thumb_01..03_<s>` (`thumb_01` is the CMC/metacarpal), then `index_`, `middle_`, `ring_`, `pinky_01..03_<s>`.
+- Side suffix is `_l` / `_r`. Left means the character's left (+X).
+- `root` stays at the origin and carries no motion in in-place clips.
+
+### Sockets
+
+Sockets are non-deforming bones. They are exported as nodes and found by exact name.
+
+| Socket | Parent | Purpose |
+|---|---|---|
+| `socket_hand_r` | `hand_r` | primary weapon grip (see *Hand socket frame*) |
+| `socket_hand_l` | `hand_l` | support hand / off-hand item |
+| `socket_back` | `spine_03` | medium weapon (carbine) on the back, muzzle down toward the left hip, stock over the right shoulder blade, grip toward the right hip |
+| `socket_back_heavy` | `spine_03` | heavy weapon (launcher) on the back, muzzle end over the left shoulder, lying flat (sight toward the back), outer layer |
+| `socket_holster_r` | `thigh_r` | light weapon (pistol) in the drop-leg holster |
+| `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`); fuze up, oriented for the same-side hand to take it |
+| `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
+| `socket_head` | `head` | helmet / headgear |
+
+**Hand socket frame.** The origin is the centre of the grip handle, 2 cm off the palm, between the heel of the hand and the knuckles. A pistol grip rakes forward at the top by **18°** (`GRIP_ANGLE_DEG` in `06_rig.py`), so the socket's +Y (weapon up) and +Z (bore) are the hand's pinky→index and finger axes turned by that angle about the palm normal. A weapon whose `grip` node is its origin with identity rotation, and whose handle is raked 18°, attaches with no offset. A weapon with a different grip angle records the difference as its pairing offset.
+
+### Removable gear
+
+Some gear can be removed in play, for example a helmet that is shot off.
+
+- **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
+- **Baked shading:** removable items never occlude in the baked maps of the parts that stay (skin, hair, clothing). Their AO would stay behind as dark shapes once they are removed. The worn item's own contact shadow comes from real-time lighting.
+- **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
+- **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
+- **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.
+- **Shared textures:** the prop uses the same texture file as the character's gear set; it references the file rather than embedding a copy. A loose item adds no texture download.
+- **Ownership:** the game hides the worn copy, spawns the prop, and owns the hit, the physics and the outcome. This package supplies only the meshes, the socket and a draft collider.
+
+### Standard loadout
+
+Every character is designed and animated for the same loadout, so weapons and characters can be swapped freely.
+
+| Slot | Example | Stowed at | In use at |
+|---|---|---|---|
+| Heavy | launcher | `socket_back_heavy` | `socket_hand_r` + `support_hand` |
+| Medium | carbine | `socket_back` | `socket_hand_r` + `support_hand` |
+| Light | pistol | `socket_holster_r` | `socket_hand_r` |
+| Grenades | hand grenade | `socket_grenade_l`, `socket_grenade_r` (on the cummerbund) | `socket_hand_r` |
+| Tool (optional) | breaching or entrenching tool | `socket_tool` | `socket_hand_r` |
+
+- **One item in hand.** Everything else stays stowed. For example, a pistol is in hand while the carbine and launcher are both on the back.
+- **Both back sockets at once.** The carbine and the launcher cross diagonally on the back without clipping each other, the carrier or the helmet. The launcher is the outer layer. Check this with blockouts in every compatible pose.
+- **Size envelopes.** Each slot has a maximum size so any weapon of that class fits its stow socket and the clips. Record the envelope in the pairing data when the first blockout of each class is made.
+- **No slings for now.** Weapons are stowed without slings (user decision, 2026-12-21). If slings are added later, they belong to the weapon model, never to the character.
+- **Clips per slot:** `draw_<slot>` and `stow_<slot>` (slots: `heavy`, `medium`, `light`, `tool`), plus `grenade_throw`. Slot changes chain a stow and a draw.
+  - Held loops: `ready_medium` (low ready) and `aim_<slot>` (`aim_medium`, `aim_light`, `aim_heavy`). A draw ends in its held pose: `draw_medium` at `ready_medium`, `draw_light` at `aim_light`, `draw_heavy` at `aim_heavy`; a stow starts there.
+  - Reloads: `reload_medium` starts and ends at `ready_medium`; `reload_light` at `aim_light`. A single-shot heavy weapon has no reload clip.
+  - Loadout clips are in place, like locomotion. The lower body may be blended with locomotion by the game; that is its choice.
+- **Markers:**
+  - `attach_hand` and `attach_stow` mark the frame the item moves between sockets.
+  - `attach_hand_l` (`draw_heavy`, `stow_heavy`): the left hand carries the item between its stow socket and the right hand. At `attach_hand_l`, parent the item to `socket_hand_l` keeping its world transform. At the next `attach_hand` (draw) it goes to `socket_hand_r` with the usual grip alignment; at the next `attach_stow` (stow) it goes back to its stow socket with the usual alignment. The clip brings the item to within a few millimetres of each of those places, so the switch does not jump.
+  - `grenade_spawn` marks when the grenade appears in the hand; `grenade_pin` marks the left hand pulling the pin (presentation only); `grenade_release` marks when it leaves the hand.
+  - `mag_out` and `mag_in` (reloads): at `mag_out` the magazine node moves to `socket_hand_l`, keeping its world transform; at `mag_in` it returns to the weapon at its own local transform. The clip brings the hand back to the same place relative to the weapon, so the magazine seats exactly. What happens to ammunition is the game's decision.
+  - As with all markers, the game owns which item is equipped and every outcome.
+
+### Weapon nodes
+
+| Node | Meaning |
+|---|---|
+| `grip` | Origin. Aligns to `socket_hand_r`. |
+| `support_hand` | Target frame for `hand_l` (IK or check). |
+| `muzzle` | Front of the bore. +Z is the fire direction. |
+| `magazine` | Magazine attach frame. The magazine mesh is a child. |
+| `stock_butt` | Shoulder contact reference (the butt pad, or the shoulder rest under a launcher tube). |
+| `sight` | Sight line: the eye looks along its +Z. Aim clips place the eye behind it. |
+| `bolt`, `charging_handle`, `slide`, … | Moving parts, if animated. The moving mesh is a child. |
+
+**Required nodes by slot** (the manifest's `slot`; the validator enforces them):
+
+| Slot | Required nodes |
+|---|---|
+| `heavy` | `grip`, `support_hand`, `muzzle`, `stock_butt` |
+| `medium` (default) | `grip`, `support_hand`, `muzzle`, `magazine`, `stock_butt` |
+| `light` | `grip`, `muzzle`, `magazine` |
+| `grenade`, `tool` | `grip` |
+
+A weapon manifest also lists its extra `nodes`, and may carry `envelope` (bounds in weapon space, the slot's size record), `referenceDimensions` (grip angle, bore height, length of pull, travel of moving parts) and `nodeFrames` (each node's origin, `forward` and `up` in weapon space as (forward, up, left), for integrators without a glTF loader).
+
+## 4. Attachment rule
+
+Every attachment frame (socket or weapon node) uses the **asset-root axes**: +Z forward, +Y up, +X left.
+
+**Attach:** `weapon.root.world = socket.world × inverse(grip.local)`.
+
+Because the origin *is* the grip, this reduces to `weapon.root.world = socket.world`. In three.js, `socket.add(weaponRoot)` with an identity local transform does the same.
+
+A pairing that needs an offset records it in the pairing data. The target is **no offset**.
+
+## 5. Package files
+
+| File | Contents |
+|---|---|
+| `<name>_lod0.glb`, `<name>_lod1.glb` | Skinned meshes and the skeleton, **no animations**. Both LODs use the same skeleton names. |
+| `<name>_anims.glb` | Skeleton plus every clip; no meshes. It binds by bone name, so clips update without touching meshes. |
+| `<name>.glb` | Weapons and props: single file, mesh plus moving parts and any clips. The manifest names it in `files.model`. |
+| `manifest.json` | Described below. |
+| `textures/*.ktx2` | Only if textures are external. The default is embedded. |
+
+## 6. Manifest v1
+
+The validator in `scripts/validate.ts` enforces this schema.
+
+```jsonc
+{
+  "manifestVersion": 1,
+  "id": "character.rugged_operator",
+  "type": "character",               // character | weapon | vehicle
+  "version": "0.1.0",
+  "files": {
+    "lods": [ { "level": 0, "file": "rugged_operator_lod0.glb", "screenHeightMin": 0.25 },
+              { "level": 1, "file": "rugged_operator_lod1.glb" } ],
+    "animations": "rugged_operator_anims.glb"
+  },
+  "skeleton": { "root": "root", "boneCount": 76 },   // 67 deform + 9 sockets
+  "sockets": ["socket_hand_r", "socket_hand_l", "socket_back", "socket_back_heavy", "socket_holster_r",
+              "socket_grenade_l", "socket_grenade_r", "socket_tool", "socket_head"],
+  "clips": [
+    { "name": "idle", "loop": true },
+    { "name": "walk", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
+  ],
+  "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
+  "defaultHidden": ["hair"],                     // nodes the game hides at spawn
+  "removable": [ { "node": "helmet", "bone": "head", "socket": "socket_head",
+                   "hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair" },
+                 { "node": "headset", "bone": "head", "socket": "socket_head" } ],
+  "hitRegions": { "head": ["head", "neck_01"], "torso": ["pelvis", "spine_01", "spine_02", "spine_03"],
+                  "arm_l": ["clavicle_l", "…"], "arm_r": ["…"], "leg_l": ["…"], "leg_r": ["…"] },
+  "pairings": [ { "with": "weapon.rifle_generic", "versions": "^0.1.1", "slot": "medium",
+                  "stowSockets": ["socket_back"], "handSocket": "socket_hand_r", "supportNode": "support_hand",
+                  "clips": ["ready_medium", "aim_medium", "draw_medium", "stow_medium", "reload_medium"],
+                  "offset": null, "magazine": "mag_out: … mag_in: …" } ],
+  "provenance": { "sources": ["MPFB2 (CC0)"], "license": "…", "authoredWith": "Blender 5.3.1" }
+}
+```
+
+- **LOD switch:** `screenHeightMin` is the fraction of the viewport height the character must cover to use that LOD. The game picks the first LOD (lowest level) whose minimum is met; the last LOD has no minimum and is used below every other threshold. Example: LOD0 at ≥ 0.25, LOD1 otherwise.
+- Clip **names** are the glTF animation names in the animations file.
+- `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
+- **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. Traversal and downed clips add `hand_l_down` (`vault_medium`: the left hand meets the obstacle top) and `downed_elbow` (`downed_recover`: the left elbow takes the weight). The game owns gameplay outcomes such as reload completion and ammo.
+- **Pairings** list the item packages a character was tested with: `with` (asset id), `versions` (an exact version or `^x.y.z`; the validator fails a package outside the range), `slot`, `stowSockets`, `handSocket`, `supportNode`, the `clips` that play with it, and `offset` (null: attaches with no offset). Retest and update a pairing when either package's geometry, transforms or markers change.
+- **Additive clips** (`"additive": true`) are stored as full poses. The pose at `referenceFrame` (seconds = frame / 30; `0` = the first frame) is the reference: play the clip as the difference from it, on top of whatever is playing (three.js: `AnimationUtils.makeClipAdditive(clip, referenceFrame)` and `AdditiveAnimationBlendMode`). The hit reactions `hit_head`, `hit_torso`, `hit_arm_l` and `hit_arm_r` move only the upper body, peak at 0.07 s and settle by 0.55 s, so they layer over idle, walk, run and the weapon clips.
+- **Turns in place** (`turn_l_90`, `turn_r_90`) carry `turnDeg` (+ is to the character's left, about +Y). `root` stays still and the body ends turned: when the clip ends, rotate the entity by `turnDeg` and go on with an untransformed clip. Markers `foot_*_down` mark the steps.
+- **Jump, fall and land** are in place, like locomotion. `jump_start` ends in the air (`takeoff` marker at the moment the feet leave the floor), `fall` loops, `land` starts on touchdown and ends in the relaxed stand (`idle`'s first pose). The game moves the entity and decides when each starts.
+- **Traversal clips** (`vault_low`, `vault_low_run`, `vault_medium`) carry `referenceSpeed`, `travel` and `traversal`. `travel` is how far the body ends from where it started, in metres in the character's frame (`forward`, `left`, `up`). The root stays still, so when the clip ends the game moves the entity by `travel` and continues with an untransformed clip, as with `turnDeg`. `traversal` names the reference fixture in [traversal-testbed.md](traversal-testbed.md) with the dimensions the clip was authored against: `obstacleHeight`, `obstacleDepth`, `entryDistance` (from the start origin to the obstacle face), `exitDistance` (from the far face to the end origin), `approachSpeed`, `hand` (planted hand or null), `leadLeg` and, when it is not a plain step-over, `technique` (`step_on`: a foot steps onto the top; `speed_vault`: one hand plants and the body turns over the top). Start the clip at `entryDistance` from a matching obstacle; the game decides whether the traversal is allowed. The traversal clips start and end on the `foot_l_down` pose of the gait they belong to (`walk` for `vault_low`, `run` for the others), so the game can enter at that walk or run marker and return to the gait without a blend gap. `vault_medium` is played with the carbine in the right hand; it is listed in that pairing's `clips`.
+- **`holdLastFrame`**: the clip ends in a pose to hold (`downed`: lying on the front, `downed_ground` marker when the body reaches the floor). It is presentation only; the game owns the downed state and any ragdoll.
+- **Downed after a ragdoll** (`downed_recover`, `downed_wave`). The game kills the character into its ragdoll. About 3 s later it blends from the final ragdoll pose to the first frame of `downed_recover` over `blendIn` seconds (0.4) and plays it. `startPose: "supine"` means the clip starts lying on the back, arms and legs loosely out, as a ragdoll settles; use it when the pelvis faces up (a prone variant can follow). `downed_recover` ends propped on the left elbow, head up; `downed_wave` loops from that pose, with the right hand waving, until the game revives or finishes the character. Both are presentation; the game owns the state.
+- **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`, `entryDistance`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8. The game moves the entity along the pitch line through the middles of the treads (height = rise × (distance / going + 0.5) from the foot of the flight, going up) at `referenceSpeed`. To line the feet up with the treads, start the loop with the entity `entryDistance` before the first riser (up) or the first nosing (down); the left foot lands on the first tread at time 0. From a walk, hand over at phase 0.8 of both cycles (right foot planted, left foot high in its swing): start the stair loop at 0.8 × its duration, with the entity `entryDistance` + 0.2 × `stepsPerCycle` × `going` before the first riser or nosing, and the walk at 0.8 of its own cycle. Leave the flight the same way, at phase 0.8 after the right foot lands on the top landing or the floor, and resume the walk at the same phase. Blend the root height between the floor and the pitch line over the crossfade, so the planted foot stays put. Off the standard, the game may add foot IK.
+- **Crouch** (`crouch_idle`, `crouch_walk`, `stand_to_crouch`, `crouch_to_stand`): in place; `crouch_walk` has `referenceSpeed`. The crouched character fits under the crouch clearance in section 8.
+- **`files.ragdoll`** (optional, draft) names a JSON side file: `bodies` (bone, merged `bones`, `mass` in kg, `shape` box with `center`/`halfExtents` or capsule along the bone's +Y with `center`/`radius`/`halfHeight`, all in the bone's local frame) and `joints` (`child`, `parent`, `type` ball | hinge, `limitsDeg` x/y/z as the child bone's local Euler ranges with `eulerOrder`). It is generated from the rest pose: shapes fitted to the skinned meshes, masses from Dempster/Winter on the body mass without gear, limits from the rig. Use it as a starting point for the game's physics engine and verify there; the workbench only draws it.
+- **Hit regions** are presentation labels. The game maps its own hit detection onto them.
+- `meshNodes`, `defaultHidden` and `removable` are optional. When present, every node they name must exist in every LOD (the validator checks this).
+
+## 7. Performance budgets (browser)
+
+The validator reports a budget miss as a **warning**. It fails only with `--strict`.
+
+| Item | LOD0 | LOD1 |
+|---|---|---|
+| Triangles (character + worn gear) | ≤ 40,000 | ≤ 12,000 |
+| Materials | ≤ 3 | ≤ 3 (target 2) |
+| Joints in skin | ≤ 80 | same skeleton |
+| Influences per vertex | 4 (no `JOINTS_1`) | 4 |
+| Morph targets | 0 | 0 |
+| Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
+| Package download (all files) | ≤ 6.5 MB total (raised from 6 MB in contract 0.8 for the traversal, stair, crouch and downed clips) | — |
+| Clip file | ≤ 200 KB per clip, on average | — |
+
+| Item | Weapon |
+|---|---|
+| Triangles | ≤ 8,000 |
+| Materials | ≤ 2 |
+| Texture size | ≤ 1024 |
+
+Texture maps per material: base colour (sRGB; alpha for the skin set's cards), tangent-space normal, and one packed **ORM** texture (R occlusion, G roughness, B metalness) used by both `occlusionTexture` and `metallicRoughnessTexture`. Occlusion and roughness are low-frequency, so ORM ships at half the base colour size. LOD1 has no normal map: it shows below about a quarter of the screen height, where the baked AO in ORM carries the shape.
+
+Runtime compression:
+
+- Geometry: `EXT_meshopt_compression`.
+- Textures: `KTX2` / Basis when `toktx` is installed, otherwise WebP (`EXT_texture_webp`).
+- Animation: resampled keyframes; a clip has no channel for a property that stays at the node's rest value throughout that clip, so a player must use the rest value for a property the clip does not animate (three.js does, alone and in crossfades), and rotation keys are normalized int16 (`KHR_mesh_quantization`, required; three.js `GLTFLoader` reads them). `scripts/optimize.ts --anim-quantize`.
+
+## 8. Traversal standards
+
+Clips are authored against these dimensions, and the game's levels should use them so the motion lines up without correction. The workbench testbed ([traversal-testbed.md](traversal-testbed.md)) builds them.
+
+| Feature | Standard | Clips |
+|---|---|---|
+| Stair step | rise 0.175 m, going (tread depth) 0.28 m; 2 × rise + going = 0.63 m, a common building-code comfort rule. Stairs at least 1.0 m wide, with flat landings. Steps from rise 0.15–0.19 m and going 0.26–0.32 m play acceptably with foot IK in the game | `stairs_up`, `stairs_down` |
+| Low obstacle | 0.50 m high, 0.25 m deep | `vault_low` (walking, 1.4 m/s, step-on over two strides), `vault_low_run` (running, 3.5 m/s, hurdle step) |
+| Medium obstacle | 1.00 m high, 0.30 m deep | `vault_medium` (speed vault, left hand planted on the top) |
+| Crouch clearance | 1.35 m: the crouched character's highest point (helmet) stays below 1.30 m | crouch set |
+
+Traversal clips keep the approach speed: the body's average forward speed over the clip equals the `approachSpeed` in its `traversal` record, so the entity moves at a constant speed through it.
+
+## 9. Changing this contract
+
+- Bump the contract version.
+- Note the change in the package versions it affects.
+- Re-run `npm run validate` and the workbench checks.

@@ -1,0 +1,107 @@
+# Agent instructions
+
+## Purpose
+
+This standalone asset pipeline produces realistic characters, weapons and
+vehicles for a new online browser game. It owns Blender sources, a browser
+workbench, export validation and versioned runtime packages. The integrating
+game owns gameplay rules, network replication and physics simulation.
+
+## Workflow
+
+1. Read README.md and docs/asset-contract.md before changing the pipeline.
+2. Check the branch and working tree. Preserve unrelated work. Use a branch
+   from current main and a pull request for review.
+3. Define the expected behavior and verification before implementation.
+   Deliver small changes through authoring, export and browser preview.
+4. Run relevant checks and report what actually ran. Update the asset
+   contract when the exported format or conventions change.
+
+## Authoring
+
+- Start new 3D assets in Blender and preserve editable sources and provenance.
+- Use realistic proportions, readable silhouettes and natural motion.
+- Maintain documented units, axes, origins and stable bone and node names.
+- Export the deformation skeleton and bake Blender animation controls.
+- Author in-place locomotion by default and record reference speeds.
+  Document reference dimensions for traversal clips when introduced.
+- Start with near and far meshes on the shared rig. Add reduced-bone variants
+  after measuring the need, then remap weights and verify playback.
+
+## Asset pairings
+
+- Define attachment frames and animation marker conventions in the asset
+  contract before authoring paired assets.
+- Match the intended interaction dimensions in Blender blockouts before
+  animating. Check hands, grips, moving parts and timing in the exported pair.
+- Publish tested pairings with asset IDs, versions, compatible clips and
+  any required alignment data. Recheck when geometry, transforms or markers
+  change.
+- Use animation markers as presentation cues. The game decides reload
+  completion, ammo changes, seat occupancy and other gameplay outcomes.
+- Design and animate every character for the standard loadout in the asset
+  contract: a heavy (launcher), medium (carbine) and light (gun) weapon,
+  grenades and an optional tool. One item is in hand; the rest stay stowed,
+  with both heavier weapons on the back at the same time. Weapons, grenades
+  and tools are separate removable assets that are drawn, used and stowed
+  by animation.
+
+## Workbench and animation
+
+- Use TypeScript, Vite and Three.js. Load the same runtime assets that ship.
+- Keep the viewer and movement room focused on repeatable character and
+  equipment tests. Test limb reactions while idle and moving.
+- V0.1 uses a downed clip and has no physics-engine dependency. Preserve a
+  rig suitable for optional ragdoll mapping. Draft collider and joint
+  profiles can be inspected as overlays. Verify actual physics in the game.
+
+## Runtime packages and verification
+
+- Publish GLB assets and a versioned manifest. Document compatibility and
+  preserve existing names within a compatible package version.
+- Keep packages portable. Include only runtime assets, pairing data and
+  documentation needed by integrators.
+- Run the type check, relevant tests and build for code changes. Validate
+  exported files and references for asset changes.
+- Compare browser performance with the same scene, view, device and load.
+- Before a release, load the published package in an independent browser
+  scene and record the results and any outstanding checks.
+
+## Character realism
+
+- Read docs/character-realism-reference.md before authoring, rigging or
+  animating a humanoid. Check proportions, joint limits, gait numbers and
+  cloth rules against it, and update it when new research changes a value.
+
+## Review on every pass
+
+- After every authoring pass, render the stage and always run the
+  `reference-reviewer` agent (.claude/agents/reference-reviewer.md). It
+  compares the renders with the reference sheets and returns a ranked list
+  of differences. Give it the list of changes made in the pass. It reviews
+  only those changes, plus any plainly visible high-severity problem.
+- Save each report in the asset's `reviews/` folder as
+  `<stage>_pass<n>.md`.
+- Always fix every high and medium finding without asking. Fix, render
+  and review again until no high or medium finding remains.
+- Fix a low finding directly too when it is an easy, quick fix. Leave the
+  other low findings for the user. Once all high and medium findings are
+  fixed, show the user the renders, the full review and the remaining low
+  findings, with a recommendation for each. The user decides which of them
+  are fixed, deferred or dismissed.
+- Do not move to the next pass or stage until the user has approved it.
+
+## Tools and authorship
+
+We create every asset ourselves, using only free tools.
+
+- **Authoring:** all meshes, rigs, animation, textures and materials are made in this repo by our own scripts and edits.
+  - No purchased or marketplace assets, asset-store packs, paid scans or paid motion capture.
+  - No ripped or extracted game assets.
+- **Tools:** use only free software.
+  - Currently in use: Blender, MPFB/MakeHuman, Node.js, Vite, TypeScript, Three.js, glTF Transform, meshoptimizer, ktx2-encoder (Basis Universal) and sharp.
+  - Do not introduce paid tools or subscriptions, for example Substance, ZBrush, Marvelous Designer, Maya or Houdini, or any paid add-on.
+  - A free tier that limits commercial use counts as paid.
+- **Free base data:** generated output from free tools may be used as a starting point when its licence allows redistribution in a game, for example MakeHuman CC0 bodies and system assets. Record each in the package `provenance` and in the asset README. Anything else needs approval first.
+- **Images in `Image Reference Library/`** are references only. Never trace, project or ship them as textures.
+- Before adding any dependency, tool, download or asset, check that it is free and that its licence fits. State the licence in the change.

@@ -1,0 +1,70 @@
+# Release checks
+
+What was actually run before each release, the results, and what is still manual. The newest release is first.
+
+## character.rugged_operator 0.5.1 (2026-12-22)
+
+| Package | Version | Notes |
+|---|---|---|
+| `character.rugged_operator` | 0.5.1 | contract 0.7; 27 clips; LOD0 34,048 tris, LOD1 11,897 tris; 6,130 KB of 6,144 KB |
+| `weapon.rifle_generic` | 0.1.4 | blockout; paired `^0.1.4` |
+| `weapon.pistol_generic` | 0.1.1 | blockout |
+| `weapon.launcher_generic` | 0.1.3 | blockout |
+| `weapon.grenade_generic` | 0.1.2 | blockout |
+
+Published with `npm run publish:packages` to `release/packages/<id>/<version>/`.
+
+### Automated checks run
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` (run by the publisher) | 5 packages, 0 errors, 0 warnings |
+| `npm test` (validator self-test with broken fixtures) | passed |
+| `npm run build` (workbench: type check and build) | passed |
+| `npm run integration:build` (independent scene: type check and build) | passed |
+| Publisher immutability: republish 0.1.4 with a changed manifest | refused with "bump the version" (exit 1); identical bytes republish as a no-op |
+| Traversal testbed, 7 scenarios, headless Chrome (0.4.0 meshes and clips; results in [traversal-testbed.md](traversal-testbed.md)) | all ran, no console errors; vault and hits rerun on 0.5.0 |
+
+### Independent browser scene (`integration/`, loads `release/` only)
+
+The scene shares no code with the workbench. It ran in headless Chrome 159 (ANGLE Metal, Apple M1, 8 GB) at a 1600 × 1000 viewport, pixel ratio 1.
+
+| Check | Result |
+|---|---|
+| Load every file and clip listed in the manifest | 27 clips, none missing; download 6,161 KB; parse 170 ms (local) |
+| Pairing range: rifle 0.1.4 against `^0.1.4` | in range |
+| Height and facing | 1.857 m (with helmet), floor at 0, toes 0.131 m ahead of the ankle on +Z |
+| Rifle on `socket_hand_r` with no offset; `aim_medium` | support-hand gap 0.000 m; muzzle 0.546 m forward, 1.409 m high |
+| Reload marker lookup | `mag_out` fired at 0.517 s, `mag_in` at 2.067 s (markers 0.50 and 2.05; 60 Hz steps); magazine seat error 4 mm |
+| Hit region → additive clip | `lowerarm_l` → `hit_arm_l` over walk: 36.5° peak; `spine_02` → `hit_torso` over run: 7.8°; `head` → `hit_head` over walk: 18.7°; all 0.0° after 0.6 s |
+| LOD switch by `screenHeightMin` 0.25 | LOD1 from 9.0 m at a 45° FOV; animation time carried over. At that distance the two LODs look the same (`renders/G_integration_lod_switch.png`) |
+
+### Performance: same scene, camera, device and load
+
+The load is N character–rifle pairs walking (rifle stowed on `socket_back`) with one shadow-casting sun, measured over 3 s after a 30-frame warm-up. GPU time comes from `EXT_disjoint_timer_query_webgl2`. The frame rate is capped at 60 by vsync in both cases.
+
+| Pairs | LOD | CPU ms/frame | GPU ms/frame | Draw calls | Triangles |
+|---|---|---|---|---|---|
+| 24 | LOD0 | 3.17 | 7.84 | 793 | 1,565,378 |
+| 24 | LOD1 | 3.16 | 6.08 | 793 | 576,338 |
+| 96 | LOD0 | 15.28 | 11.72 | 3,169 | 6,261,506 |
+| 96 | LOD1 | 15.01 | 8.00 | 3,169 | 2,305,346 |
+
+What changes with LOD1: triangles −63%, GPU time −22% (24 pairs) to −32% (96 pairs), download 426 KB instead of 5,198 KB for that mesh. CPU time and draw calls do not change: per-pair CPU cost is animation plus 33 draw calls.
+
+Of those 33 draw calls, the rifle blockout's 21 separate meshes are the largest share. Merge the static rifle parts into one mesh (keep `magazine` and `charging_handle` separate) when the final weapon is authored. The reduced-bone variant is not needed on this evidence: the CPU cost is dominated by draw calls, not skinning.
+
+### Release gate
+
+1. Changed one animation in Blender: `hit_torso` peak raised (flex −10° → −14°, twist 8° → 11°) in `08c_motion.py`. Ran 08c in full: no joint-limit overshoot.
+2. Exported 0.5.1 (`09_lod_export.py`), published it, and changed only `integration/packages.json` from `@0.5.0` to `@0.5.1`.
+3. The external scene loaded 0.5.1: the `hit_torso` peak over run went from **6.04° to 7.80°**, and every other check was unchanged and passing.
+
+### Still manual or outstanding
+
+- **Other devices.** Everything ran on one M1 in headless Chrome. Repeat the performance table on the game's target devices (a mid-range Windows laptop, a phone) in a headed browser; vsync and power states differ.
+- **Visual check in a headed browser** of the workbench and the integration scene. The screenshots were reviewed; interactive orbiting was not tested.
+- **Physics.** The ragdoll profile is a draft; verify it in the game.
+- **Weapons are blockouts** (placeholder look); see the draw-call note above.
+- **Deferred traversal clips:** ladder, rope, mantle, medium and high vaults, and a crouch for the clearance bars ([traversal-testbed.md](traversal-testbed.md)).
+- **Deferred low review findings** for the user to decide (listed in the per-stage reviews under `art/characters/rugged_operator/reviews/`).

@@ -1,0 +1,402 @@
+/**
+ * Validate every runtime package under art/<category>/<name>/export/manifest.json
+ * against docs/asset-contract.md.
+ *
+ *   npm run validate                 # all packages, budgets are warnings
+ *   npm run validate -- --strict     # budget misses fail the run
+ *   npm run validate -- --root <dir> # validate another tree (tests, release checkouts)
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Document, ImageUtils, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+
+const args = process.argv.slice(2);
+const strict = args.includes('--strict');
+const rootArg = args.indexOf('--root');
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = rootArg >= 0 ? resolve(args[rootArg + 1]) : repoRoot;
+
+type Level = 'error' | 'warn';
+const issues: { level: Level; where: string; msg: string; fix?: string }[] = [];
+const report = (level: Level, where: string, msg: string, fix?: string) => issues.push({ level, where, msg, fix });
+
+// ---- contract constants (keep in step with docs/asset-contract.md) --------------------
+const BUDGET = {
+  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
+  weapon: { tris: 8_000, materials: 2, tex: 1024 },
+};
+// Standard loadout sockets (asset contract 0.2).
+const CHARACTER_SOCKETS = [
+  'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r',
+  'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head',
+];
+/** Required weapon nodes by loadout slot (asset contract §3). A manifest without a slot is a medium weapon. */
+const WEAPON_NODES: Record<string, string[]> = {
+  heavy: ['grip', 'support_hand', 'muzzle', 'stock_butt'],
+  medium: ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt'],
+  light: ['grip', 'muzzle', 'magazine'],
+  grenade: ['grip'],
+  tool: ['grip'],
+};
+const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
+const ID_RE = /^(character|weapon|vehicle)\.[a-z0-9_]+$/;
+const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
+
+/** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
+ * below 1.0.0 the minor version is the compatibility line). Returns null for other ranges. */
+export function satisfies(range: string, version: string): boolean | null {
+  const parse = (v: string) => v.split('-')[0].split('.').map(Number);
+  if (SEMVER_RE.test(range)) return range === version;
+  if (!range.startsWith('^') || !SEMVER_RE.test(range.slice(1)) || !SEMVER_RE.test(version)) return null;
+  const [a, b, c] = parse(range.slice(1));
+  const [x, y, z] = parse(version);
+  const atLeast = x > a || (x === a && (y > b || (y === b && z >= c)));
+  if (!atLeast) return false;
+  if (a > 0) return x === a;
+  if (b > 0) return x === 0 && y === b;
+  return x === 0 && y === 0 && z === c;
+}
+
+// ---- manifest types --------------------------------------------------------------------
+interface Marker { name: string; time: number }
+interface Clip {
+  name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean;
+  travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
+}
+interface Manifest {
+  manifestVersion: number;
+  id: string;
+  type: 'character' | 'weapon' | 'vehicle';
+  version: string;
+  slot?: string;
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
+  skeleton?: { root: string; boneCount?: number };
+  sockets?: string[];
+  nodes?: string[];
+  clips?: Clip[];
+  hitRegions?: Record<string, string[]>;
+  pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
+  provenance?: { sources?: string[]; license?: string };
+  meshNodes?: string[];
+  defaultHidden?: string[];
+  removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
+}
+
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+
+function findManifests(): string[] {
+  const out: string[] = [];
+  const art = join(root, 'art');
+  if (!existsSync(art)) return out;
+  for (const cat of readdirSync(art)) {
+    const catDir = join(art, cat);
+    if (!statSync(catDir).isDirectory()) continue;
+    for (const name of readdirSync(catDir)) {
+      const m = join(catDir, name, 'export', 'manifest.json');
+      if (existsSync(m)) out.push(m);
+    }
+  }
+  return out;
+}
+
+interface GlbStats {
+  nodes: Set<string>;
+  animations: Map<string, number>; // name -> duration (s)
+  tris: number;
+  materials: number;
+  maxJoints: number;
+  hasJoints1: boolean;
+  morphTargets: number;
+  maxTexture: number;
+}
+
+function stats(doc: Document): GlbStats {
+  const r = doc.getRoot();
+  const s: GlbStats = {
+    nodes: new Set(r.listNodes().map((n) => n.getName())),
+    animations: new Map(),
+    tris: 0,
+    materials: r.listMaterials().length,
+    maxJoints: 0,
+    hasJoints1: false,
+    morphTargets: 0,
+    maxTexture: 0,
+  };
+  for (const anim of r.listAnimations()) {
+    let end = 0;
+    for (const sampler of anim.listSamplers()) {
+      const input = sampler.getInput();
+      if (input) end = Math.max(end, input.getMax([0])[0]);
+    }
+    s.animations.set(anim.getName(), end);
+  }
+  // Count triangles per mesh instance (node), not per mesh definition.
+  for (const node of r.listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    for (const prim of mesh.listPrimitives()) {
+      if (prim.getMode() !== 4) continue;
+      const idx = prim.getIndices();
+      const pos = prim.getAttribute('POSITION');
+      s.tris += (idx ? idx.getCount() : pos ? pos.getCount() : 0) / 3;
+      if (prim.getAttribute('JOINTS_1')) s.hasJoints1 = true;
+      s.morphTargets = Math.max(s.morphTargets, prim.listTargets().length);
+    }
+  }
+  for (const skin of r.listSkins()) s.maxJoints = Math.max(s.maxJoints, skin.listJoints().length);
+  for (const tex of r.listTextures()) {
+    const img = tex.getImage();
+    if (!img) continue;
+    const size = ImageUtils.getSize(img, tex.getMimeType());
+    if (size) s.maxTexture = Math.max(s.maxTexture, size[0], size[1]);
+  }
+  return s;
+}
+
+async function load(where: string, dir: string, file: string | undefined, what: string): Promise<GlbStats | null> {
+  if (!file) {
+    report('error', where, `files.${what} is not set`, `Add the ${what} file name to manifest.json.`);
+    return null;
+  }
+  const path = join(dir, file);
+  if (!existsSync(path)) {
+    report('error', where, `missing file '${file}' (files.${what})`, `Re-run the export script or fix the file name in manifest.json.`);
+    return null;
+  }
+  try {
+    return stats(await io.read(path));
+  } catch (e) {
+    report('error', where, `cannot parse '${file}': ${(e as Error).message}`, 'Re-export the GLB from Blender.');
+    return null;
+  }
+}
+
+function checkShape(m: Manifest, where: string): boolean {
+  let ok = true;
+  const need = (cond: boolean, msg: string, fix: string) => {
+    if (!cond) {
+      report('error', where, msg, fix);
+      ok = false;
+    }
+  };
+  need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
+  need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
+  need(['character', 'weapon', 'vehicle'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle`, 'Fix "type".');
+  need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
+  need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
+  need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
+  return ok;
+}
+
+function checkClips(m: Manifest, where: string, anims: Map<string, number> | null) {
+  const seen = new Set<string>();
+  (m.clips ?? []).forEach((clip, i) => {
+    const at = `${where} clips[${i}] '${clip.name}'`;
+    if (seen.has(clip.name)) report('error', at, 'duplicate clip name', 'Clip names must be unique within a package.');
+    seen.add(clip.name);
+    const duration = anims?.get(clip.name);
+    if (anims && duration === undefined) {
+      report('error', at, `clip not found in animation file (has: ${[...anims.keys()].join(', ') || 'none'})`,
+        'Rename the Blender action or fix the clip name in manifest.json.');
+    }
+    if (LOCOMOTION.test(clip.name) && !(typeof clip.referenceSpeed === 'number' && clip.referenceSpeed > 0)) {
+      report('error', at, 'locomotion clip has no referenceSpeed', 'Record the in-place speed in m/s (see character-realism-reference §4).');
+    }
+    if (clip.additive !== undefined && typeof clip.additive !== 'boolean') report('error', at, 'additive must be a boolean', 'asset-contract §6: additive clips.');
+    if (clip.referenceFrame !== undefined) {
+      if (!clip.additive) report('warn', at, 'referenceFrame on a clip that is not additive', 'Set "additive": true or drop referenceFrame.');
+      if (!Number.isInteger(clip.referenceFrame) || clip.referenceFrame < 0) report('error', at, `invalid referenceFrame ${clip.referenceFrame}`, 'A frame index ≥ 0 (30 fps).');
+      else if (duration !== undefined && clip.referenceFrame / 30 > duration + 1e-3) report('error', at, 'referenceFrame is past the clip end', 'Use a frame inside the clip.');
+    }
+    if (clip.turnDeg !== undefined && !(typeof clip.turnDeg === 'number' && Math.abs(clip.turnDeg) <= 360 && clip.turnDeg !== 0)) {
+      report('error', at, `invalid turnDeg ${clip.turnDeg}`, 'Degrees about +Y, non-zero, within ±360.');
+    }
+    if (clip.holdLastFrame !== undefined && clip.loop) report('error', at, 'holdLastFrame on a looping clip', 'A held clip must not loop.');
+    if (clip.travel !== undefined) {
+      const t = clip.travel;
+      if (![t.forward, t.left, t.up].every((v) => typeof v === 'number' && Number.isFinite(v))) report('error', at, 'travel needs numeric forward, left and up (m)', 'asset-contract §6: traversal clips.');
+      if (clip.loop) report('error', at, 'travel on a looping clip', 'Traversal clips with travel play once.');
+    }
+    if (clip.traversal !== undefined && typeof clip.traversal.fixture !== 'string') report('error', at, 'traversal.fixture must name the reference fixture', 'See docs/traversal-testbed.md.');
+    (clip.markers ?? []).forEach((mk, j) => {
+      if (typeof mk.time !== 'number' || mk.time < 0) report('error', `${at} markers[${j}] '${mk.name}'`, `invalid time ${mk.time}`, 'Marker times are seconds ≥ 0.');
+      else if (duration !== undefined && mk.time > duration + 1e-3) {
+        report('error', `${at} markers[${j}] '${mk.name}'`, `time ${mk.time.toFixed(3)}s is past clip end ${duration.toFixed(3)}s`,
+          'Move the Blender timeline marker inside the action range and re-export.');
+      }
+    });
+  });
+}
+
+/** Optional draft ragdoll profile (asset-contract §6): parses, bones exist in LOD0, sane shapes and joints. */
+function checkRagdoll(where: string, path: string, lod0: GlbStats | null) {
+  const at = `${where} ragdoll`;
+  if (!existsSync(path)) {
+    report('error', at, `missing file '${path}'`, 'Re-run the export or drop files.ragdoll.');
+    return;
+  }
+  let r: { bodies?: { name: string; bone: string; mass: number; shape: string; radius?: number; halfExtents?: number[] }[];
+           joints?: { child: string; parent: string; type: string }[] };
+  try { r = JSON.parse(readFileSync(path, 'utf8')); } catch (e) {
+    report('error', at, `does not parse: ${e}`, 'Re-run the export.');
+    return;
+  }
+  const names = new Set((r.bodies ?? []).map((b) => b.name));
+  for (const b of r.bodies ?? []) {
+    if (lod0 && !lod0.nodes.has(b.bone)) report('error', at, `body '${b.name}' names bone '${b.bone}' that LOD0 lacks`, 'Use deform bone names.');
+    if (!(b.mass > 0)) report('error', at, `body '${b.name}' has no mass`, 'Masses are kg > 0.');
+    const size = b.shape === 'capsule' ? b.radius ?? 0 : Math.min(...(b.halfExtents ?? [0]));
+    if (!(size > 0)) report('error', at, `body '${b.name}' has an empty ${b.shape}`, 'Check the shape fit in the export.');
+  }
+  for (const j of r.joints ?? []) {
+    if (!names.has(j.child) || !names.has(j.parent)) report('error', at, `joint ${j.parent}→${j.child} names a missing body`, 'Joints connect listed bodies.');
+    if (j.type !== 'ball' && j.type !== 'hinge') report('error', at, `joint ${j.child} has type '${j.type}'`, 'ball | hinge.');
+  }
+}
+
+function budget(where: string, label: string, value: number, limit: number, unit = '') {
+  if (value > limit) report('warn', where, `${label} ${value.toLocaleString()}${unit} exceeds budget ${limit.toLocaleString()}${unit}`, 'See asset-contract §7.');
+}
+
+function dirBytes(dir: string): number {
+  let total = 0;
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    const st = statSync(p);
+    total += st.isDirectory() ? dirBytes(p) : f.endsWith('.json') || f.endsWith('.md') ? 0 : st.size;
+  }
+  return total;
+}
+
+async function validatePackage(path: string, m: Manifest) {
+  const dir = dirname(path);
+  const where = `${m.id ?? relative(root, path)}`;
+
+  if (m.type === 'character') {
+    const lods = m.files.lods ?? [];
+    if (!lods.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
+    const levels = new Set<number>();
+    const lodStats: (GlbStats | null)[] = [];
+    for (const [i, lod] of lods.entries()) {
+      if (levels.has(lod.level)) report('error', where, `duplicate LOD level ${lod.level}`, 'Each LOD level appears once.');
+      levels.add(lod.level);
+      const s = await load(`${where} lods[${i}]`, dir, lod.file, `lods[${i}].file`);
+      lodStats.push(s);
+      if (!s) continue;
+      const lw = `${where} ${lod.file}`;
+      const skelRoot = m.skeleton?.root ?? 'root';
+      if (!s.nodes.has(skelRoot)) report('error', lw, `skeleton root node '${skelRoot}' not found`, 'Name the root bone per asset-contract §3.');
+      for (const sock of m.sockets ?? []) {
+        if (!s.nodes.has(sock)) report('error', lw, `socket '${sock}' listed in manifest is missing`, 'Add the socket bone in 06_rig.py or remove it from sockets.');
+      }
+      const toggled = [...(m.meshNodes ?? []), ...(m.defaultHidden ?? []),
+        ...(m.removable ?? []).flatMap((r) => [r.node, r.bone, r.socket, r.hairWhenWorn, r.hairWhenRemoved])]
+        .filter((n): n is string => !!n);
+      for (const n of new Set(toggled)) {
+        if (!s.nodes.has(n)) report('error', lw, `node '${n}' named in meshNodes/defaultHidden/removable is missing`, 'Export the mesh node with this exact name (09 export script) or fix manifest.json.');
+      }
+      for (const [region, bones] of Object.entries(m.hitRegions ?? {})) {
+        for (const b of bones) if (!s.nodes.has(b)) report('error', lw, `hitRegions.${region} references missing bone '${b}'`, 'Fix the bone name.');
+      }
+      if (s.animations.size) report('warn', lw, `LOD file contains ${s.animations.size} animation(s)`, 'Keep clips in the animations file (asset-contract §5).');
+      const B = BUDGET.character;
+      budget(lw, 'triangles', s.tris, lod.level === 0 ? B.lod0Tris : B.lod1Tris);
+      budget(lw, 'materials', s.materials, B.materials);
+      budget(lw, 'skin joints', s.maxJoints, B.joints);
+      budget(lw, 'max texture size', s.maxTexture, lod.level === 0 ? B.lod0Tex : B.lod1Tex, 'px');
+      if (s.hasJoints1) report('warn', lw, 'more than 4 influences per vertex (JOINTS_1 present)', 'Limit weights to 4 in 07_skin.py.');
+      if (s.morphTargets) report('warn', lw, `${s.morphTargets} morph targets`, 'v0.1 uses helper bones instead of morph targets.');
+    }
+    for (const want of CHARACTER_SOCKETS) {
+      if (!(m.sockets ?? []).includes(want)) report('warn', where, `standard socket '${want}' not declared`, 'Characters should expose the standard sockets.');
+    }
+    // LODs must share one skeleton.
+    const [a, ...rest] = lodStats.filter((s): s is GlbStats => !!s);
+    if (a) for (const b of rest) {
+      const missing = [...a.nodes].filter((n) => isBone(n) && !b.nodes.has(n));
+      if (missing.length) report('error', where, `LODs do not share the skeleton; missing in a lower LOD: ${missing.slice(0, 5).join(', ')}`, 'Export every LOD from the same armature.');
+    }
+    const anims = m.files.animations ? await load(where, dir, m.files.animations, 'animations') : null;
+    if (anims && a) {
+      for (const n of anims.nodes) if (isBone(n) && !a.nodes.has(n)) report('error', where, `animation file targets bone '${n}' that LOD0 lacks`, 'Re-export clips from the shipping skeleton.');
+    }
+    checkClips(m, where, anims ? anims.animations : null);
+    if (m.files.ragdoll) checkRagdoll(where, join(dir, m.files.ragdoll), a ?? null);
+    budget(where, 'package size', Math.round(dirBytes(dir) / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
+  } else if (m.type === 'weapon') {
+    const slot = m.slot ?? 'medium';
+    if (!(slot in WEAPON_NODES)) report('error', where, `slot '${slot}' is not ${Object.keys(WEAPON_NODES).join('|')}`, 'Fix "slot" (asset-contract §3).');
+    const s = await load(where, dir, m.files.model, 'model');
+    if (s) {
+      for (const n of [...(WEAPON_NODES[slot] ?? WEAPON_NODES.medium), ...(m.nodes ?? [])]) {
+        if (!s.nodes.has(n)) report('error', where, `required node '${n}' missing`, 'Add an empty with this exact name in the weapon .blend.');
+      }
+      budget(where, 'triangles', s.tris, BUDGET.weapon.tris);
+      budget(where, 'materials', s.materials, BUDGET.weapon.materials);
+      budget(where, 'max texture size', s.maxTexture, BUDGET.weapon.tex, 'px');
+      checkClips(m, where, s.animations.size ? s.animations : (m.clips?.length ? new Map() : null));
+    }
+  } else {
+    report('warn', where, 'vehicle validation is not defined yet (post v0.1)');
+  }
+  if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
+}
+
+function isBone(name: string) {
+  return /^(root|pelvis|spine_|neck_|head$|clavicle_|upperarm|lowerarm|hand_|thumb_|index_|middle_|ring_|pinky_|thigh|calf_|foot_|ball_|helper_|socket_)/.test(name);
+}
+
+async function main() {
+  const files = findManifests();
+  const manifests: { path: string; m: Manifest }[] = [];
+  for (const path of files) {
+    try {
+      manifests.push({ path, m: JSON.parse(readFileSync(path, 'utf8')) });
+    } catch (e) {
+      report('error', relative(root, path), `invalid JSON: ${(e as Error).message}`, 'Fix the JSON syntax.');
+    }
+  }
+  const ids = new Map<string, string>();
+  const wellFormed = new Set<string>();
+  for (const { path, m } of manifests) {
+    const rel = relative(root, path);
+    // Duplicate IDs are reported even when the manifest has other shape errors.
+    if (typeof m.id === 'string') {
+      if (ids.has(m.id)) report('error', rel, `duplicate id '${m.id}' (also in ${ids.get(m.id)})`, 'Asset IDs must be unique across the repo.');
+      else ids.set(m.id, rel);
+    }
+    if (checkShape(m, rel)) wellFormed.add(path);
+  }
+  for (const { path, m } of manifests) {
+    if (!wellFormed.has(path)) continue;
+    await validatePackage(path, m);
+    for (const [i, p] of (m.pairings ?? []).entries()) {
+      if (!ids.has(p.with)) report('error', `${m.id} pairings[${i}]`, `pairs with unknown asset '${p.with}'`, 'Fix the id or add that package.');
+      else if (p.versions) {
+        const other = manifests.find((x) => x.m.id === p.with)?.m;
+        const ok = other ? satisfies(p.versions, other.version) : null;
+        if (ok === false) report('error', `${m.id} pairings[${i}]`, `'${p.with}' is ${other!.version}, outside the tested range '${p.versions}'`,
+          'Re-test the pairing and update its versions, or restore a compatible package version (asset-contract §2).');
+        else if (ok === null && other) report('warn', `${m.id} pairings[${i}]`, `version range '${p.versions}' is not checked`, 'Use an exact version or ^x.y.z.');
+      }
+      for (const c of p.clips ?? []) {
+        if (!(m.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that the package does not list`, 'Add the clip or fix the name.');
+      }
+    }
+  }
+
+  const errors = issues.filter((i) => i.level === 'error' || (strict && i.level === 'warn'));
+  for (const i of issues) {
+    const tag = i.level === 'error' ? '\x1b[31mERROR\x1b[0m' : '\x1b[33mWARN \x1b[0m';
+    console.log(`${tag} ${i.where}: ${i.msg}${i.fix ? `\n       → ${i.fix}` : ''}`);
+  }
+  console.log(`\n${manifests.length} package(s) checked · ${issues.filter((i) => i.level === 'error').length} error(s) · ${issues.filter((i) => i.level === 'warn').length} warning(s)${strict ? ' · strict' : ''}`);
+  if (!manifests.length) console.log('No manifests found under art/*/*/export/.');
+  process.exit(errors.length ? 1 : 0);
+}
+
+main();

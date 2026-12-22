@@ -1,0 +1,28 @@
+# Dependencies and builds
+node_modules/
+dist/
+workbench/dist/
+integration/dist/
+
+# Published release packages (upload these; rebuild with npm run publish:packages)
+release/
+*.tsbuildinfo
+
+# Large authoring sources: rebuild from art/**/scripts (see README)
+*.blend
+*.blend1
+*.blend@
+art/**/source/
+art/**/textures_master/
+art/**/bake/
+art/**/cache/
+art/**/renders/
+tools/vendor/
+
+# OS / editor
+.DS_Store
+**/.DS_Store
+
+# Python
+__pycache__/
+*.pyc

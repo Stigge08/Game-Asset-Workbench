@@ -1,0 +1,816 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { packages, type ClipInfo, type Package, type Ragdoll } from './packages';
+import { buildFixtures, Runner, SCENARIOS, type Stage } from './testbed';
+
+// ---------------------------------------------------------------- DOM
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const ui = {
+  viewport: $('viewport'), pkg: $<HTMLSelectElement>('pkg'), lod: $<HTMLSelectElement>('lod'), pkgInfo: $('pkg-info'),
+  clip: $<HTMLSelectElement>('clip'), play: $<HTMLButtonElement>('play'), rate: $<HTMLInputElement>('rate'),
+  scrub: $<HTMLInputElement>('scrub'), markers: $('markers'), clipInfo: $('clip-info'), treadmill: $<HTMLInputElement>('treadmill'),
+  skeleton: $<HTMLInputElement>('skeleton'), sockets: $<HTMLInputElement>('sockets'), wire: $<HTMLInputElement>('wire'),
+  ruler: $<HTMLInputElement>('ruler'), ragdoll: $<HTMLInputElement>('ragdoll'), applyTurn: $<HTMLInputElement>('applyturn'),
+  testbed: $<HTMLInputElement>('testbed'), scenario: $<HTMLSelectElement>('scenario'), run: $<HTMLButtonElement>('run'),
+  stopScn: $<HTMLButtonElement>('stopscn'), scnReport: $('scnreport'), scnRaw: $('scnraw'), scnRawBox: $<HTMLDetailsElement>('scnrawbox'),
+  fixLabels: $<HTMLInputElement>('fixlabels'), follow: $<HTMLInputElement>('follow'), centre: $<HTMLButtonElement>('centre'),
+  hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
+};
+const errors: string[] = [];
+function fail(msg: string) {
+  errors.push(msg);
+  ui.errors.textContent = errors.join('\n');
+  console.error(msg);
+}
+
+// ---------------------------------------------------------------- renderer / scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+ui.viewport.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+ui.viewport.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x55575c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(2.5, 5, 3.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2.5, bottom: -0.5, near: 0.5, far: 15 });
+// Without a bias, every lit surface shadows itself in fine stripes (shadow acne): it read as netting
+// on the face and darkened the skin. normalBias offsets along the surface normal, in world units.
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, new THREE.HemisphereLight(0xdfe6ee, 0x4a4036, 0.6));
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.35 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+const grid = new THREE.GridHelper(20, 20, 0x8a8c92, 0x6a6c72); // 1 m cells
+scene.add(ground, grid);
+
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
+camera.position.set(0, 1.3, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0);
+controls.enableDamping = true;
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = ui.viewport;
+  renderer.setSize(w, h);
+  labels.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------------------------------------------------------------- loading
+const ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer);
+const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map<string, Promise<GLTF>>();
+const loadGltf = (url: string) => {
+  if (!cache.has(url)) cache.set(url, loader.loadAsync(url));
+  return cache.get(url)!;
+};
+
+interface Lod { level: number; root: THREE.Object3D; mixer: THREE.AnimationMixer; tris: number; bones: number; materials: number }
+interface Loaded {
+  pkg: Package; group: THREE.Group; lods: Lod[]; clips: THREE.AnimationClip[]; height: number;
+  /** Additive clips, converted to differences from their reference frame (asset contract §6). */
+  additive: Map<string, THREE.AnimationClip>;
+}
+let current: Loaded | null = null;
+let activeLod = 0;
+let action: THREE.AnimationAction[] = [];
+let clipInfo: ClipInfo | undefined;
+let playing = true;
+/** True from Run until the user picks a clip or package or presses Stop: the character stays where
+ * the scenario left it, among its fixtures. */
+let inScenario = false;
+const helpers = new THREE.Group();
+scene.add(helpers);
+
+function measure(root: THREE.Object3D) {
+  let tris = 0;
+  const bones = new Set<THREE.Bone>();
+  const mats = new Set<THREE.Material>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) {
+      const g = m.geometry;
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) (m as THREE.SkinnedMesh).skeleton.bones.forEach((b) => bones.add(b));
+    }
+  });
+  return { tris, bones: bones.size, materials: mats.size };
+}
+
+async function loadPackage(pkg: Package): Promise<Loaded> {
+  const m = pkg.manifest;
+  const group = new THREE.Group();
+  group.name = m.id;
+  const lods: Lod[] = [];
+  const lodDefs = m.type === 'character' ? (m.files.lods ?? []) : [{ level: 0, file: m.files.model ?? '' }];
+  for (const def of lodDefs) {
+    const url = pkg.url(def.file);
+    if (!url) {
+      fail(`${m.id}: LOD${def.level} file '${def.file}' is listed in manifest.json but was not exported.`);
+      continue;
+    }
+    const gltf = await loadGltf(url);
+    const root = gltf.scene.clone(true);
+    rebindSkinnedClone(gltf.scene, root);
+    // three.js keeps a skinned mesh's bounds from the pose it was first drawn in. The helmet's stayed at
+    // head height (1.70 m), so a close camera on the downed pose culled the helmet and headset.
+    root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
+    for (const n of m.defaultHidden ?? []) {
+      const node = root.getObjectByName(n);
+      if (node) node.visible = false;
+      else fail(`${m.id}: defaultHidden node '${n}' not found in LOD${def.level}.`);
+    }
+    group.add(root);
+    lods.push({ level: def.level, root, mixer: new THREE.AnimationMixer(root), ...measure(root) });
+  }
+  let clips: THREE.AnimationClip[] = [];
+  const animUrl = m.type === 'character' ? pkg.url(m.files.animations) : pkg.url(m.files.model);
+  if (m.files.animations && !animUrl) fail(`${m.id}: animations file '${m.files.animations}' is missing.`);
+  if (animUrl) clips = (await loadGltf(animUrl)).animations;
+  for (const c of m.clips ?? []) {
+    if (!clips.some((k) => k.name === c.name)) fail(`${m.id}: clip '${c.name}' is in manifest.json but not in the animation file.`);
+  }
+  const additive = new Map<string, THREE.AnimationClip>();
+  for (const c of m.clips ?? []) {
+    const clip = clips.find((k) => k.name === c.name);
+    if (c.additive && clip) additive.set(c.name, THREE.AnimationUtils.makeClipAdditive(clip.clone(), c.referenceFrame ?? 0, undefined, 30));
+  }
+  if (m.files.ragdoll && !pkg.json(m.files.ragdoll)) fail(`${m.id}: ragdoll profile '${m.files.ragdoll}' is listed but missing.`);
+  const box = new THREE.Box3().setFromObject(group);
+  return { pkg, group, lods, clips, additive, height: box.isEmpty() ? 0 : box.max.y - box.min.y };
+}
+
+/** Object3D.clone() does not rebind skeletons; use SkeletonUtils-style rebinding by name. */
+function rebindSkinnedClone(source: THREE.Object3D, clone: THREE.Object3D) {
+  const byName = new Map<string, THREE.Object3D>();
+  clone.traverse((o) => byName.set(o.name, o));
+  const srcMeshes: THREE.SkinnedMesh[] = [];
+  source.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && srcMeshes.push(o as THREE.SkinnedMesh));
+  let i = 0;
+  clone.traverse((o) => {
+    const sm = o as THREE.SkinnedMesh;
+    if (!sm.isSkinnedMesh) return;
+    const src = srcMeshes[i++];
+    const bones = src.skeleton.bones.map((b) => byName.get(b.name) as THREE.Bone);
+    sm.bind(new THREE.Skeleton(bones, src.skeleton.boneInverses), src.bindMatrix);
+  });
+}
+
+// ---------------------------------------------------------------- UI wiring
+function option(sel: HTMLSelectElement, value: string, text: string) {
+  const o = document.createElement('option');
+  o.value = value;
+  o.textContent = text;
+  sel.appendChild(o);
+}
+
+function findNode(name: string): THREE.Object3D | undefined {
+  return current?.lods.find((l) => l.level === activeLod)?.root.getObjectByName(name);
+}
+
+function rebuildHelpers() {
+  helpers.clear();
+  current?.lods.forEach((l) => l.root.traverse((o) => o.children.filter((c) => c.userData.wbHelper).forEach((c) => o.remove(c))));
+  if (!current) return;
+  const lod = current.lods.find((l) => l.level === activeLod);
+  if (!lod) return;
+  if (ui.skeleton.checked) {
+    const sh = new THREE.SkeletonHelper(lod.root);
+    (sh.material as THREE.LineBasicMaterial).depthTest = false;
+    helpers.add(sh);
+  }
+  const m = current.pkg.manifest;
+  if (ui.sockets.checked) {
+    const names = m.type === 'character' ? (m.sockets ?? []) : ['grip', 'support_hand', 'muzzle', 'magazine', ...(m.nodes ?? [])];
+    for (const n of names) {
+      const node = lod.root.getObjectByName(n);
+      if (!node) {
+        fail(`${m.id}: socket/node '${n}' not found in LOD${lod.level}.`);
+        continue;
+      }
+      const axes = new THREE.AxesHelper(0.08);
+      (axes.material as THREE.LineBasicMaterial).depthTest = false;
+      axes.renderOrder = 10;
+      const div = document.createElement('div');
+      div.className = 'label3d';
+      div.textContent = n;
+      const label = new CSS2DObject(div);
+      axes.add(label);
+      axes.userData.wbHelper = true;
+      node.add(axes);
+    }
+  }
+  const rag = m.files.ragdoll ? current.pkg.json<Ragdoll>(m.files.ragdoll) : undefined;
+  if (ui.ragdoll.checked && rag) {
+    // Draft colliders on their bones; joint anchors coloured by type (ball: cyan, hinge: orange).
+    const mat = new THREE.MeshBasicMaterial({ color: 0x7fe0a0, wireframe: true, depthTest: false, transparent: true, opacity: 0.55 });
+    for (const b of rag.bodies) {
+      const bone = lod.root.getObjectByName(b.bone);
+      if (!bone) {
+        fail(`${m.id}: ragdoll bone '${b.bone}' not found in LOD${lod.level}.`);
+        continue;
+      }
+      const geo = b.shape === 'box'
+        ? new THREE.BoxGeometry(...(b.halfExtents ?? [0.05, 0.05, 0.05]).map((v) => v * 2) as [number, number, number])
+        : new THREE.CapsuleGeometry(b.radius ?? 0.05, (b.halfHeight ?? 0) * 2, 4, 10);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.fromArray(b.center);
+      mesh.renderOrder = 9;
+      mesh.userData.wbHelper = true;
+      bone.add(mesh);
+    }
+    for (const j of rag.joints) {
+      const bone = lod.root.getObjectByName(j.child);
+      if (!bone) continue;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6),
+        new THREE.MeshBasicMaterial({ color: j.type === 'hinge' ? 0xffa040 : 0x40d0ff, depthTest: false }));
+      dot.renderOrder = 10;
+      dot.userData.wbHelper = true;
+      bone.add(dot);
+    }
+  }
+  if (ui.ruler.checked && current.height > 0) {
+    const h = current.height;
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.5, 0, 0), new THREE.Vector3(-0.5, h, 0),
+      new THREE.Vector3(-0.58, h, 0), new THREE.Vector3(-0.42, h, 0)]);
+    const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xd0a85c }));
+    const div = document.createElement('div');
+    div.className = 'label3d';
+    div.textContent = `${h.toFixed(3)} m`;
+    const label = new CSS2DObject(div);
+    label.position.set(-0.5, h + 0.05, 0);
+    helpers.add(line, label);
+  }
+  lod.root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((mat) => ((mat as THREE.MeshStandardMaterial).wireframe = ui.wire.checked));
+  });
+}
+
+function setLod(level: number) {
+  activeLod = level;
+  current?.lods.forEach((l) => (l.root.visible = l.level === level));
+  attachWeapon();
+  rebuildHelpers();
+}
+
+function setClip(name: string) {
+  // Stop everything, including actions a scenario crossfaded out: a faded-out action is left
+  // disabled at weight 0, and play() alone would not bring it back (the clip would not move).
+  current?.lods.forEach((l) => l.mixer.stopAllAction());
+  action = [];
+  if (!current) return;
+  current.group.rotation.y = 0;
+  const clip = current.clips.find((c) => c.name === name);
+  clipInfo = current.pkg.manifest.clips?.find((c) => c.name === name);
+  ui.markers.innerHTML = '';
+  if (!clip) {
+    ui.clipInfo.textContent = current.clips.length ? '' : 'No clips exported yet.';
+    return;
+  }
+  action = current.lods.map((l) => {
+    const a = l.mixer.clipAction(clip);
+    a.reset();
+    a.setEffectiveTimeScale(1).setEffectiveWeight(1);
+    a.setLoop(clipInfo?.loop === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+    a.clampWhenFinished = true;
+    return a.play();
+  });
+  playing = true;
+  ui.play.textContent = 'Pause';
+  centreOnCharacter(false);
+  ui.scrub.max = String(clip.duration);
+  for (const mk of clipInfo?.markers ?? []) {
+    const s = document.createElement('span');
+    s.textContent = mk.name;
+    s.style.left = `${(mk.time / clip.duration) * 100}%`;
+    ui.markers.appendChild(s);
+  }
+  const speed = clipInfo?.referenceSpeed;
+  ui.clipInfo.textContent = `${clip.duration.toFixed(3)} s · ${Math.round(clip.duration * 30)} frames @30` + (speed ? ` · ${speed} m/s reference` : '')
+    + (clipInfo?.turnDeg ? ` · turns ${clipInfo.turnDeg}°` : '') + (clipInfo?.holdLastFrame ? ' · holds last frame' : '');
+  ui.treadmill.disabled = !speed;
+  if (!speed) ui.treadmill.checked = false;
+}
+
+/** Stow sockets by loadout slot (asset contract §3, standard loadout). */
+const STOW: Record<string, string[]> = {
+  heavy: ['socket_back_heavy'], medium: ['socket_back'], light: ['socket_holster_r'],
+  grenade: ['socket_grenade_l', 'socket_grenade_r'], tool: ['socket_tool'],
+};
+
+/** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; left?: boolean }
+interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
+let carried: Carried[] = [];
+
+/** Loadout test: every weapon package is loaded once per socket it can occupy; updateLoadout()
+ * shows the right copies each frame, from the picked item or the playing clip's markers. */
+let attachGen = 0;
+async function attachWeapon() {
+  const gen = ++attachGen; // a newer call (LOD, package or loadout change) supersedes this one
+  carried.forEach((c) => [c.hand, ...c.stowed.map((x) => x.root)].forEach((r) => r.removeFromParent()));
+  carried = [];
+  if (!current || current.pkg.manifest.type !== 'character') return;
+  const next: Carried[] = [];
+  for (const w of packages.filter((p) => p.manifest.type === 'weapon')) {
+    const url = w.url(w.manifest.files.model);
+    if (!url) {
+      fail(`${w.manifest.id}: model file not exported.`);
+      continue;
+    }
+    const gltf = await loadGltf(url);
+    if (gen !== attachGen) return;
+    const make = (socketName: string) => {
+      const socket = findNode(socketName);
+      if (!socket) {
+        fail(`${current!.pkg.manifest.id}: ${socketName} missing; cannot attach ${w.manifest.id}.`);
+        return null;
+      }
+      const root = gltf.scene.clone(true);
+      measure(root);
+      socket.add(root); // asset-contract §4: identity transform, origin == grip
+      return root;
+    };
+    const hand = make('socket_hand_r');
+    if (!hand) continue;
+    const stowed = (STOW[w.manifest.slot ?? 'medium'] ?? []).flatMap((socket) => {
+      const root: THREE.Object3D | null = make(socket);
+      return root ? [{ socket, root }] : [];
+    });
+    const node = hand.getObjectByName('magazine');
+    next.push({ pkg: w, hand, stowed, mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
+  }
+  carried = next;
+  updateLoadout();
+}
+
+const markerTime = (name: string) => clipInfo?.markers?.find((m) => m.name === name)?.time;
+
+/** Which item the clip has in hand at time t, by its markers (contract §3). undefined: no pairing. */
+function pairedInHand(t: number): { id: string | null; slot?: string; spawned: boolean; left: boolean } | undefined {
+  const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(clipInfo?.name ?? ''));
+  if (!p) return undefined;
+  const attach = markerTime('attach_hand'), stow = markerTime('attach_stow'), carry = markerTime('attach_hand_l');
+  const spawn = markerTime('grenade_spawn'), release = markerTime('grenade_release');
+  let held = true, left = false;
+  if (attach !== undefined) {
+    held = t >= attach;
+    left = carry !== undefined && t >= carry && t < attach;   // draw: left hand from stow to the right hand
+  } else if (stow !== undefined) {
+    held = t < stow;
+    left = carry !== undefined && t >= carry && t < stow;     // stow: left hand from the right hand to stow
+  } else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
+  return { id: held || left ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, left };
+}
+
+function updateLoadout() {
+  if (!carried.length) return;
+  const t = action[0]?.time ?? 0;
+  const paired = pairedInHand(t);
+  const inHand = paired ? paired.id : ui.weapon.value || null;
+  for (const c of carried) {
+    const held = c.pkg.manifest.id === inHand;
+    c.hand.visible = held;
+    updateLeftCarry(c, held && !!paired?.left, t);
+    for (const s of c.stowed) {
+      // A grenade thrown from socket_grenade_r leaves the left one in place.
+      const takenOut = c.pkg.manifest.slot === 'grenade'
+        ? s.socket === 'socket_grenade_r' && (held || !!(paired?.spawned && paired.slot === 'grenade'))
+        : held;
+      s.root.visible = ui.stow.checked && !takenOut;
+    }
+    if (c.mag) updateMagazine(c, held, t);
+  }
+}
+
+/** attach_hand_l (contract §3): the item is parented to socket_hand_l keeping its world transform,
+ * so its offset from the left hand is the one at the marker, from where it was then (the stowed
+ * copy on a draw, the right-hand copy on a stow). Leaving the window puts it back on
+ * socket_hand_r with the identity grip alignment. Scrubbing re-creates the offset at the marker. */
+function updateLeftCarry(c: Carried, want: boolean, t: number) {
+  if (want === !!c.left) return;
+  const handL = findNode('socket_hand_l'), handR = findNode('socket_hand_r');
+  const lod = current?.lods.find((l) => l.level === activeLod);
+  if (!handL || !handR || !lod) return;
+  handR.add(c.hand);
+  c.hand.position.set(0, 0, 0);
+  c.hand.quaternion.identity();
+  c.hand.scale.set(1, 1, 1);
+  if (want) {
+    const at = markerTime('attach_hand_l')!;
+    const draw = markerTime('attach_hand') !== undefined;
+    lod.mixer.setTime(at);
+    lod.root.updateMatrixWorld(true);
+    const from = draw ? c.stowed[0]?.root ?? c.hand : c.hand;
+    const world = from.matrixWorld.clone();
+    handL.add(c.hand);
+    handL.updateMatrixWorld(true);
+    new THREE.Matrix4().copy(handL.matrixWorld).invert().multiply(world)
+      .decompose(c.hand.position, c.hand.quaternion, c.hand.scale);
+    lod.mixer.setTime(t);
+  }
+  c.left = want;
+}
+
+/** mag_out: the magazine node goes to socket_hand_l keeping its world transform; mag_in: it
+ * returns to the weapon at its own local transform (contract §3). Scrubbing into the middle
+ * re-creates the hand offset at mag_out, as a play-through would. */
+function updateMagazine(c: Carried, held: boolean, t: number) {
+  const mag = c.mag!;
+  const out = markerTime('mag_out'), back = markerTime('mag_in');
+  const want = held && out !== undefined && back !== undefined && t >= out && t < back;
+  if (want === mag.out) return;
+  const handL = findNode('socket_hand_l');
+  const lod = current?.lods.find((l) => l.level === activeLod);
+  if (want && handL && lod) {
+    lod.mixer.setTime(out!);
+    lod.root.updateMatrixWorld(true);
+    mag.home.add(mag.node);
+    mag.node.matrix.copy(mag.local).decompose(mag.node.position, mag.node.quaternion, mag.node.scale);
+    mag.node.updateMatrixWorld(true);
+    handL.attach(mag.node);
+    lod.mixer.setTime(t);
+  } else {
+    mag.home.add(mag.node);
+    mag.local.decompose(mag.node.position, mag.node.quaternion, mag.node.scale);
+  }
+  mag.out = want;
+}
+
+async function selectPackage(id: string) {
+  leaveScenario();
+  if (current) scene.remove(current.group);
+  current = null;
+  const pkg = packages.find((p) => p.manifest.id === id);
+  if (!pkg) return;
+  current = await loadPackage(pkg);
+  scene.add(current.group);
+  const m = pkg.manifest;
+  ui.pkgInfo.textContent = `${m.type} · v${m.version} · ${current.lods.length} LOD(s) · ${current.clips.length} clip(s)`;
+  ui.lod.innerHTML = '';
+  current.lods.forEach((l) => option(ui.lod, String(l.level), `LOD${l.level} · ${l.tris.toLocaleString()} tris`));
+  ui.clip.innerHTML = '';
+  ui.hit.innerHTML = '';
+  current.clips.forEach((c) => option(current!.additive.has(c.name) ? ui.hit : ui.clip, c.name, c.name));
+  if ([...ui.clip.options].some((o) => o.value === 'idle')) ui.clip.value = 'idle';   // start relaxed, not mid-aim
+  ui.hit.disabled = ui.fire.disabled = !current.additive.size;
+  current.lods[0]?.mixer.addEventListener('finished', onFinished);
+  ui.weapon.disabled = m.type !== 'character';
+  setLod(current.lods[0]?.level ?? 0);
+  applyRemovable();
+  setClip(ui.clip.value);
+  centreOnCharacter(true);
+}
+
+ui.pkg.onchange = () => selectPackage(ui.pkg.value);
+ui.lod.onchange = () => setLod(Number(ui.lod.value));
+ui.clip.onchange = () => {
+  leaveScenario();
+  setClip(ui.clip.value);
+};
+/** Play an additive reaction once on top of the playing clip, on every LOD. */
+function fireHit(name = ui.hit.value) {
+  const add = current?.additive.get(name);
+  if (!current || !add) return;
+  for (const l of current.lods) {
+    const a = l.mixer.clipAction(add);
+    a.setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = false;
+    a.reset().play();
+  }
+}
+ui.fire.onclick = () => fireHit();
+setInterval(() => ui.autoHit.checked && playing && fireHit(), 2000);
+
+/** A finished turn rotates the character by turnDeg and starts again from there (as the game would). */
+function onFinished(e: { action: THREE.AnimationAction }) {
+  if (!current || runner || e.action !== action[0]) return;
+  if (clipInfo?.turnDeg && ui.applyTurn.checked) {
+    current.group.rotation.y += THREE.MathUtils.degToRad(clipInfo.turnDeg);
+    action.forEach((a) => a.reset().play());
+  }
+}
+
+ui.play.onclick = () => {
+  if (action[0] && action[0].paused) {           // a finished one-shot clip: play it again
+    action.forEach((a) => a.reset().play());
+    playing = true;
+    ui.play.textContent = 'Pause';
+    return;
+  }
+  playing = !playing;
+  ui.play.textContent = playing ? 'Pause' : 'Play';
+};
+ui.scrub.oninput = () => {
+  playing = false;
+  ui.play.textContent = 'Play';
+  current?.lods.forEach((l) => l.mixer.setTime(Number(ui.scrub.value)));
+};
+[ui.skeleton, ui.sockets, ui.wire, ui.ruler, ui.ragdoll].forEach((el) => (el.onchange = rebuildHelpers));
+
+/** Removable gear test: hide the worn copies and swap the hair variant, as the game would. */
+function applyRemovable() {
+  const worn = ui.helmet.checked;
+  for (const lod of current?.lods ?? []) {
+    for (const r of current!.pkg.manifest.removable ?? []) {
+      const node = lod.root.getObjectByName(r.node);
+      if (!node) {
+        fail(`${current!.pkg.manifest.id}: removable node '${r.node}' not found in LOD${lod.level}.`);
+        continue;
+      }
+      node.visible = worn;
+      const on = lod.root.getObjectByName((worn ? r.hairWhenWorn : r.hairWhenRemoved) ?? '');
+      const off = lod.root.getObjectByName((worn ? r.hairWhenRemoved : r.hairWhenWorn) ?? '');
+      if (on) on.visible = true;
+      if (off) off.visible = false;
+    }
+  }
+}
+ui.helmet.onchange = applyRemovable;
+ui.weapon.onchange = updateLoadout;
+ui.stow.onchange = updateLoadout;
+document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => (b.onclick = () => {
+  centreOnCharacter(false);
+  const d = camera.position.distanceTo(controls.target);
+  const yaw = { front: 0, side: -Math.PI / 2, back: Math.PI }[b.dataset.view as 'front' | 'side' | 'back'] + (current?.group.rotation.y ?? 0);
+  camera.position.set(controls.target.x + Math.sin(yaw) * d, controls.target.y, controls.target.z + Math.cos(yaw) * d);
+}));
+
+// ---------------------------------------------------------------- camera: follow or free roam
+/** The point the camera looks at: the pelvis of the visible LOD (follows vaults, falls and the
+ * downed pose), or the group origin plus hip height for packages without one. */
+function focusPoint(out = new THREE.Vector3()) {
+  if (!current) return out.set(0, 0.95, 0);
+  const pelvis = current.lods.find((l) => l.level === activeLod)?.root.getObjectByName('pelvis');
+  if (pelvis) return pelvis.getWorldPosition(out);
+  current.group.getWorldPosition(out);
+  out.y += Math.min(0.95, current.height * 0.55 || 0.95);
+  return out;
+}
+const followPt = new THREE.Vector3(0, 0.95, 0);
+/** Snap the view onto the character. full: also reset to a front view at the default distance
+ * ('chase': a raised view from behind, which sees over the fixtures ahead and passed); otherwise
+ * keep the current angle and distance. */
+function centreOnCharacter(full: boolean | 'chase') {
+  current?.group.updateMatrixWorld(true);
+  focusPoint(followPt);
+  const offset = camera.position.clone().sub(controls.target);
+  if (full === 'chase') {
+    const yaw = current?.group.rotation.y ?? 0;
+    offset.set(Math.sin(yaw) * -3.4 + Math.cos(yaw) * 1.6, 1.5, Math.cos(yaw) * -3.4 - Math.sin(yaw) * 1.6);
+  } else if (full) {
+    const yaw = current?.group.rotation.y ?? 0;
+    const d = current?.pkg.manifest.type === 'character' ? 4.2 : 1.6;
+    offset.set(Math.sin(yaw) * d, 0.35, Math.cos(yaw) * d);
+  }
+  controls.target.copy(followPt);
+  camera.position.copy(followPt).add(offset);
+}
+ui.centre.onclick = () => centreOnCharacter(true);
+const applyFollow = () => { controls.enablePan = !ui.follow.checked; if (ui.follow.checked) centreOnCharacter(false); };
+ui.follow.onchange = applyFollow;
+applyFollow();
+
+for (const p of packages) {
+  option(ui.pkg, p.manifest.id, `${p.manifest.id} (${p.manifest.version})`);
+  if (p.manifest.type === 'weapon') option(ui.weapon, p.manifest.id, p.manifest.id);
+}
+if (!packages.length) fail('No packages found under art/*/*/export/manifest.json. Run an export script first.');
+else selectPackage(packages.find((p) => p.manifest.type === 'character')?.manifest.id ?? packages[0].manifest.id).then(() => {
+  ui.pkg.value = current?.pkg.manifest.id ?? '';
+}).catch((e) => fail(String(e)));
+
+// ---------------------------------------------------------------- traversal testbed
+const fixtures = buildFixtures();
+let runner: Runner | null = null;
+SCENARIOS.forEach((sc) => option(ui.scenario, sc.id, sc.name));
+/** CSS2DRenderer only updates labels that are in the scene: hide the label elements by hand when
+ * the fixtures leave it, or they stay on screen where they were last drawn. */
+const applyLabels = () => fixtures.traverse((o) => {
+  if (!(o instanceof CSS2DObject)) return;
+  o.visible = ui.fixLabels.checked;
+  if (!fixtures.parent || !o.visible) o.element.style.display = 'none';
+});
+const showFixtures = () => {
+  const want = ui.testbed.checked || inScenario;
+  if (want && !fixtures.parent) scene.add(fixtures);
+  if (!want && fixtures.parent) scene.remove(fixtures);
+  applyLabels();
+};
+ui.testbed.onchange = showFixtures;
+ui.fixLabels.onchange = applyLabels;
+applyLabels();
+
+/** The viewer as the runner sees it: crossfades on every LOD, hits, foot positions. */
+const stage = (): Stage => ({
+  group: current!.group,
+  version: `${current!.pkg.manifest.id}@${current!.pkg.manifest.version}`,
+  info: (name) => current!.pkg.manifest.clips?.find((c) => c.name === name),
+  hit: (name) => fireHit(name),
+  feet: () => {
+    const root = current!.lods.find((l) => l.level === activeLod)?.root;
+    return ['ball_l', 'ball_r'].map((n) => root?.getObjectByName(n)?.getWorldPosition(new THREE.Vector3())).filter((v): v is THREE.Vector3 => !!v);
+  },
+  ragdollPose: (name, seed) => {
+    // No physics in the workbench: the clip's first pose with the limbs thrown loose stands in for a
+    // settled ragdoll, so the blend into the clip (blendIn) can be judged.
+    const src = current!.clips.find((c) => c.name === name);
+    if (!src) return '';
+    let r = seed;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const loose = /upperarm|lowerarm|thigh|calf|head|neck|spine|hand/;
+    const tracks = src.tracks.map((tr) => {
+      const n = tr.getValueSize();
+      const v = Array.from(tr.values.slice(0, n));
+      if (tr instanceof THREE.QuaternionKeyframeTrack && loose.test(tr.name)) {
+        const q = new THREE.Quaternion().fromArray(v);
+        const amt = /head|neck|spine/.test(tr.name) ? 0.18 : 0.35;               // radians
+        q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * amt, rnd() * amt, rnd() * amt))).toArray(v);
+      }
+      const T = tr.constructor as new (n: string, t: number[], v: number[]) => THREE.KeyframeTrack;
+      return new T(tr.name, [0], v);
+    });
+    const clip = new THREE.AnimationClip(`ragdoll_standin_${name}`, 1, tracks);
+    current!.clips = current!.clips.filter((c) => c.name !== clip.name).concat(clip);
+    return clip.name;
+  },
+  settle: () => {
+    current!.lods.forEach((l) => l.mixer.update(0));
+    current!.group.updateMatrixWorld(true);
+  },
+  duration: (name) => current!.clips.find((c) => c.name === name)?.duration ?? 0,
+  play: (name, fade, once, at = 0) => {
+    const clip = current!.clips.find((c) => c.name === name);
+    if (!clip) return 0;
+    const next = current!.lods.map((l, i) => {
+      const a = l.mixer.clipAction(clip);
+      const prev = action[i];
+      a.enabled = true;
+      a.setEffectiveTimeScale(1).setEffectiveWeight(1);
+      a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      a.clampWhenFinished = true;
+      a.reset().play();
+      a.time = at;
+      if (prev && prev !== a) {
+        if (fade > 0) prev.crossFadeTo(a, fade, false);
+        else prev.stop();
+      }
+      return a;
+    });
+    action = next;
+    clipInfo = current!.pkg.manifest.clips?.find((c) => c.name === name);
+    if ([...ui.clip.options].some((o) => o.value === name)) ui.clip.value = name;
+    ui.scrub.max = String(clip.duration);
+    return clip.duration;
+  },
+});
+
+/** The report as a few readable lines; the full JSON stays one click away (and in the console). */
+function showReport(r: ReturnType<Runner['report']>, stopped: boolean) {
+  const fc = r.footClearance_cm;
+  ui.scnReport.innerHTML = '';
+  const lines = [
+    `${stopped ? 'Stopped' : 'Finished'}: ${r.scenario} · ${r.package}`,
+    `${r.distance_m} m in ${r.duration_s} s`,
+    fc.frames ? `Foot clearance ${fc.min} to ${fc.max} cm over ${fc.frames} frames` : '',
+    `Clips: ${r.clips.join(', ')}`,
+    ...r.notes.map((n) => `• ${n}`),
+  ].filter(Boolean);
+  for (const t of lines) {
+    const d = document.createElement('div');
+    d.textContent = t;
+    ui.scnReport.appendChild(d);
+  }
+  ui.scnRaw.textContent = JSON.stringify(r, null, 1);
+  ui.scnRawBox.hidden = false;
+  ui.scnRawBox.open = false;
+}
+function clearReport(text = '') {
+  ui.scnReport.textContent = text;
+  ui.scnRaw.textContent = '';
+  ui.scnRawBox.hidden = true;
+}
+
+function stopScenario(report = true, stopped = false) {
+  if (!runner) return;
+  if (report) {
+    const r = runner.report();
+    showReport(r, stopped);
+    console.info('testbed report', JSON.stringify(r));
+  }
+  runner = null;
+}
+/** Back to the viewer: character at the origin, fixtures as the checkbox says. */
+function leaveScenario() {
+  if (!inScenario) return;
+  stopScenario(false);
+  inScenario = false;
+  if (current) { current.group.position.set(0, 0, 0); current.group.rotation.y = 0; }
+  showFixtures();
+}
+ui.run.onclick = () => {
+  if (!current || current.pkg.manifest.type !== 'character') return;
+  stopScenario(false);
+  const sc = SCENARIOS.find((x) => x.id === ui.scenario.value);
+  if (!sc) return;
+  ui.treadmill.checked = false;
+  playing = true;
+  ui.play.textContent = 'Pause';
+  current.lods.forEach((l) => l.mixer.stopAllAction());   // a clean start, whatever played before
+  action = [];
+  inScenario = true;
+  runner = new Runner(sc, stage());
+  showFixtures();
+  centreOnCharacter('chase');
+  clearReport(`Running ${sc.name} …`);
+};
+ui.scenario.onchange = () => clearReport();
+// Dev hook for headless checks: ?scenario=<id> runs that scenario once the character has loaded.
+const autoScenario = new URLSearchParams(location.search).get('scenario');
+if (autoScenario) {
+  const wait = setInterval(() => {
+    if (!current || current.pkg.manifest.type !== 'character') return;
+    clearInterval(wait);
+    ui.scenario.value = autoScenario;
+    ui.run.click();
+  }, 200);
+}
+ui.stopScn.onclick = () => {
+  if (!inScenario) return;
+  stopScenario(true, true);
+  leaveScenario();
+  setClip(ui.clip.value);
+};
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+let frameMs = 16;
+let treadmillT = 0;
+renderer.setAnimationLoop(() => {
+  const t0 = performance.now();
+  const dt = clock.getDelta();
+  const rate = Number(ui.rate.value) || 1;
+  if (playing && runner) {
+    runner.update(dt * rate);
+    if (runner.done) stopScenario();
+  }
+  if (playing) current?.lods.forEach((l) => l.mixer.update(dt * rate));
+  const a = action[0];
+  if (a && playing) ui.scrub.value = String(a.time);
+  updateLoadout();
+  if (ui.treadmill.checked && clipInfo?.referenceSpeed && playing) {
+    treadmillT += dt * rate;
+    grid.position.z = -((clipInfo.referenceSpeed * treadmillT) % 1); // character faces +Z, ground moves −Z
+  } else if (!ui.treadmill.checked) grid.position.z = 0;
+  if (ui.follow.checked && current) {
+    // Smoothly keep the pelvis centred; the camera keeps its angle and distance (orbit and zoom work).
+    const goal = focusPoint(new THREE.Vector3());
+    followPt.lerp(goal, 1 - Math.exp(-dt * 10));
+    const delta = followPt.clone().sub(controls.target);
+    controls.target.add(delta);
+    camera.position.add(delta);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labels.render(scene, camera);
+  frameMs = frameMs * 0.95 + (performance.now() - t0) * 0.05;
+  const info = renderer.info.render;
+  const lod = current?.lods.find((l) => l.level === activeLod);
+  ui.stats.textContent = [
+    `draw calls   ${info.calls}`,
+    `triangles    ${info.triangles.toLocaleString()}`,
+    `cpu frame    ${frameMs.toFixed(2)} ms`,
+    lod ? `model tris   ${lod.tris.toLocaleString()}` : '',
+    lod ? `bones        ${lod.bones}` : '',
+    lod ? `materials    ${lod.materials}` : '',
+    current ? `height       ${current.height.toFixed(3)} m` : '',
+    `textures     ${renderer.info.memory.textures}`,
+  ].filter(Boolean).join('\n');
+});
+
+// Dev hook for headless checks: ?debug exposes the scene and the loaded package as window.wb.
+if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { wb: { scene, camera, controls, get current() { return current; } } });

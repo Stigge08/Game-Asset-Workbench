@@ -1,0 +1,69 @@
+/** Discover runtime packages (art/<category>/<name>/export/) at build time. */
+
+export interface Marker { name: string; time: number }
+export interface ClipInfo {
+  name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  /** Additive clip: play as the difference from `referenceFrame` (asset contract §6). */
+  additive?: boolean; referenceFrame?: number;
+  /** Turn in place: rotate the entity by this many degrees (+ = left, about +Y) when the clip ends. */
+  turnDeg?: number;
+  holdLastFrame?: boolean;
+  /** Traversal clip: how far the body ends from where it started (the root stays): move the entity. */
+  travel?: { forward: number; left: number; up: number };
+  /** Traversal clip: the fixture it was authored against and its reference dimensions. */
+  traversal?: { fixture: string; obstacleHeight?: number; obstacleDepth?: number; entryDistance?: number;
+                exitDistance?: number; approachSpeed?: number; hand?: string | null; leadLeg?: string };
+  /** Stair clip (contract section 8): step size it was authored for; start it at entryDistance from the first riser. */
+  stairs?: { rise: number; going: number; stepsPerCycle: number; entryDistance?: number };
+  /** Clip that starts from a ragdoll: the pose it starts in, and the blend from the ragdoll pose in seconds. */
+  startPose?: string; blendIn?: number;
+}
+/** Draft ragdoll profile (asset contract §6): shapes in bone-local frames, joint limits in degrees. */
+export interface Ragdoll {
+  bodies: { name: string; bone: string; mass: number; shape: 'box' | 'capsule'; center: number[];
+            halfExtents?: number[]; radius?: number; halfHeight?: number }[];
+  joints: { child: string; parent: string; type: 'ball' | 'hinge'; limitsDeg: Record<'x' | 'y' | 'z', number[]> }[];
+}
+export interface Manifest {
+  manifestVersion: number;
+  id: string;
+  type: 'character' | 'weapon' | 'vehicle';
+  /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
+  slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
+  version: string;
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
+  skeleton?: { root: string; boneCount?: number };
+  sockets?: string[];
+  nodes?: string[];
+  clips?: ClipInfo[];
+  hitRegions?: Record<string, string[]>;
+  /** Mesh nodes the game hides at spawn (e.g. the bare-head hair variant). */
+  defaultHidden?: string[];
+  /** Gear the game can remove in play; the worn copy is toggled by node visibility. */
+  removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
+  /** Tested pairings (asset contract §3 and §6): which clips play with which item. */
+  pairings?: { with: string; versions?: string; slot?: string; stowSockets?: string[]; handSocket?: string; clips?: string[] }[];
+}
+
+export interface Package {
+  manifest: Manifest;
+  /** Resolve a file named in the manifest to a served URL, or undefined if it was not exported. */
+  url(file: string | undefined): string | undefined;
+  /** A JSON side file named in the manifest (e.g. the ragdoll profile), or undefined. */
+  json<T>(file: string | undefined): T | undefined;
+}
+
+const manifests = import.meta.glob('../../art/*/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Manifest>;
+const glbs = import.meta.glob('../../art/*/*/export/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const sideJson = import.meta.glob('../../art/*/*/export/*_ragdoll.json', { eager: true, import: 'default' }) as Record<string, unknown>;
+
+export const packages: Package[] = Object.entries(manifests)
+  .map(([path, manifest]) => {
+    const dir = path.slice(0, path.lastIndexOf('/') + 1);
+    return {
+      manifest,
+      url: (file: string | undefined) => (file ? glbs[dir + file] : undefined),
+      json: <T>(file: string | undefined) => (file ? (sideJson[dir + file] as T | undefined) : undefined),
+    };
+  })
+  .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));

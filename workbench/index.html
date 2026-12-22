@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Asset Workbench</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <aside id="panel">
+      <h1>Asset Workbench</h1>
+
+      <section>
+        <label>Package <select id="pkg"></select></label>
+        <label>LOD <select id="lod"></select></label>
+        <div id="pkg-info" class="muted"></div>
+      </section>
+
+      <section>
+        <h2>Animation</h2>
+        <label>Clip <select id="clip"></select></label>
+        <div class="row">
+          <button id="play">Pause</button>
+          <label class="inline">Speed <input id="rate" type="number" value="1" min="0.05" max="4" step="0.05" /></label>
+        </div>
+        <div id="timeline"><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" /><div id="markers"></div></div>
+        <div id="clip-info" class="muted"></div>
+        <label class="check"><input id="treadmill" type="checkbox" /> Treadmill at reference speed</label>
+        <label class="check"><input id="applyturn" type="checkbox" checked /> Turn clips rotate the character at the end</label>
+      </section>
+
+      <section>
+        <h2>Hit reactions (additive)</h2>
+        <label>Reaction <select id="hit"></select></label>
+        <div class="row">
+          <button id="fire">Play on top</button>
+          <label class="check inline"><input id="autohit" type="checkbox" /> Every 2 s</label>
+        </div>
+        <div class="muted">Layers over the clip above: test while idle, walking or holding a weapon.</div>
+      </section>
+
+      <section>
+        <h2>Traversal testbed</h2>
+        <label class="check"><input id="testbed" type="checkbox" /> Show fixtures</label>
+        <label class="check"><input id="fixlabels" type="checkbox" checked /> Fixture labels (name and dimensions)</label>
+        <label>Scenario <select id="scenario"></select></label>
+        <div class="row"><button id="run">Run</button><button id="stopscn">Stop</button></div>
+        <div id="scnreport" class="muted"></div>
+        <details id="scnrawbox" hidden><summary class="muted">Raw report (JSON)</summary><pre id="scnraw" class="muted"></pre></details>
+      </section>
+
+      <section>
+        <h2>Display</h2>
+        <label class="check"><input id="skeleton" type="checkbox" /> Skeleton</label>
+        <label class="check"><input id="sockets" type="checkbox" /> Sockets</label>
+        <label class="check"><input id="wire" type="checkbox" /> Wireframe</label>
+        <label class="check"><input id="ruler" type="checkbox" checked /> Height ruler</label>
+        <label class="check"><input id="ragdoll" type="checkbox" /> Ragdoll colliders (draft)</label>
+        <label class="check"><input id="helmet" type="checkbox" checked /> Removable gear worn</label>
+        <label>In hand <select id="weapon"><option value="">— none —</option></select></label>
+        <label class="check"><input id="stow" type="checkbox" checked /> Stow the rest of the loadout</label>
+      </section>
+
+      <section>
+        <h2>Camera</h2>
+        <label class="check"><input id="follow" type="checkbox" checked /> Follow the character (off: free roam)</label>
+        <div class="row">
+          <button id="centre">Centre</button><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="back">Back</button>
+        </div>
+        <div class="muted">Following keeps the character centred during clips and scenarios; drag to orbit, scroll to zoom. Free roam also pans (right-drag) and stays put.</div>
+      </section>
+
+      <section>
+        <h2>Stats</h2>
+        <pre id="stats"></pre>
+      </section>
+      <div id="errors"></div>
+    </aside>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

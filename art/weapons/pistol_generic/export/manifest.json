@@ -1,0 +1,155 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.pistol_generic",
+  "type": "weapon",
+  "version": "0.1.1",
+  "slot": "light",
+  "files": {
+    "model": "pistol_generic.glb"
+  },
+  "nodes": [
+    "magazine",
+    "muzzle",
+    "sight",
+    "slide",
+    "support_hand"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.045,
+      0.14
+    ],
+    "up_m": [
+      -0.06,
+      0.079
+    ],
+    "left_m": [
+      -0.015,
+      0.015
+    ],
+    "length_m": 0.185,
+    "height_m": 0.14,
+    "width_m": 0.03
+  },
+  "referenceDimensions": {
+    "gripAngleDeg": 18.0,
+    "boreAboveGripM": 0.05,
+    "slideTravelM": 0.07,
+    "magazineTravel": "out along the grip axis (-up of the magazine node)"
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "slide": {
+      "origin_fwd_up_left_m": [
+        0.0475,
+        0.0575,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "muzzle": {
+      "origin_fwd_up_left_m": [
+        0.14,
+        0.05,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "sight": {
+      "origin_fwd_up_left_m": [
+        -0.04,
+        0.079,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "support_hand": {
+      "origin_fwd_up_left_m": [
+        0.004,
+        -0.004,
+        0.03
+      ],
+      "forward": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "magazine": {
+      "origin_fwd_up_left_m": [
+        -0.0155,
+        -0.0476,
+        0.0
+      ],
+      "forward": [
+        0.951,
+        -0.309,
+        -0.0
+      ],
+      "up": [
+        0.309,
+        0.951,
+        0.0
+      ]
+    }
+  },
+  "triangles": 792,
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/pistol_generic/scripts)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Generic, unbranded blockout. Final art may replace meshes; node names and frames are the stable interface."
+    ]
+  }
+}
