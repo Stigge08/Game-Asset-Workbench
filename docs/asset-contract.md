@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.7 (draft) · Manifest version: 1**
+**Contract version: 0.8 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -8,6 +8,7 @@
 0.5: held clips `ready_medium` and `aim_<slot>`, reloads `reload_<slot>`; the magazine hand-off at `mag_out` / `mag_in`; pairing fields `slot`, `stowSockets`, `handSocket`, `supportNode`, `magazine`; `nodeFrames` carry `up`; the validator checks pairing version ranges.
 0.6: motion clips (turns, jump/fall/land, downed), additive hit reactions and the first traversal clip (`vault_low`); clip fields `additive`, `referenceFrame`, `turnDeg`, `holdLastFrame`, `travel`, `traversal`; optional draft `ragdoll` profile.
 0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
+0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -212,6 +213,9 @@ The validator in `scripts/validate.ts` enforces this schema.
 - **Jump, fall and land** are in place, like locomotion. `jump_start` ends in the air (`takeoff` marker at the moment the feet leave the floor), `fall` loops, `land` starts on touchdown and ends in the relaxed stand (`idle`'s first pose). The game moves the entity and decides when each starts.
 - **Traversal clips** (`vault_low`) carry `travel` and `traversal`. `travel` is how far the body ends from where it started, in metres in the character's frame (`forward`, `left`, `up`). The root stays still, so when the clip ends the game moves the entity by `travel` and continues with an untransformed clip, as with `turnDeg`. `traversal` names the reference fixture in [traversal-testbed.md](traversal-testbed.md) with the dimensions the clip was authored against: `obstacleHeight`, `obstacleDepth`, `entryDistance` (from the start origin to the obstacle face), `exitDistance` (from the far face to the end origin), `approachSpeed`, `hand` (planted hand or null) and `leadLeg`. Start the clip at `entryDistance` from a matching obstacle; the game decides whether the traversal is allowed.
 - **`holdLastFrame`**: the clip ends in a pose to hold (`downed`: lying on the front, `downed_ground` marker when the body reaches the floor). It is presentation only; the game owns the downed state and any ragdoll.
+- **Downed after a ragdoll** (`downed_recover`, `downed_wave`). The game kills the character into its ragdoll. About 3 s later it blends from the final ragdoll pose to the first frame of `downed_recover` over `blendIn` seconds (0.4) and plays it. `startPose: "supine"` means the clip starts lying on the back, arms and legs loosely out, as a ragdoll settles; use it when the pelvis faces up (a prone variant can follow). `downed_recover` ends propped on the left elbow, head up; `downed_wave` loops from that pose, with the right hand waving, until the game revives or finishes the character. Both are presentation; the game owns the state.
+- **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8; the game moves the entity along the stair at `referenceSpeed` and may add foot IK for other steps.
+- **Crouch** (`crouch_idle`, `crouch_walk`, `stand_to_crouch`, `crouch_to_stand`): in place; `crouch_walk` has `referenceSpeed`. The crouched character fits under the crouch clearance in section 8.
 - **`files.ragdoll`** (optional, draft) names a JSON side file: `bodies` (bone, merged `bones`, `mass` in kg, `shape` box with `center`/`halfExtents` or capsule along the bone's +Y with `center`/`radius`/`halfHeight`, all in the bone's local frame) and `joints` (`child`, `parent`, `type` ball | hinge, `limitsDeg` x/y/z as the child bone's local Euler ranges with `eulerOrder`). It is generated from the rest pose: shapes fitted to the skinned meshes, masses from Dempster/Winter on the body mass without gear, limits from the rig. Use it as a starting point for the game's physics engine and verify there; the workbench only draws it.
 - **Hit regions** are presentation labels. The game maps its own hit detection onto them.
 - `meshNodes`, `defaultHidden` and `removable` are optional. When present, every node they name must exist in every LOD (the validator checks this).
@@ -245,7 +249,20 @@ Runtime compression:
 - Textures: `KTX2` / Basis when `toktx` is installed, otherwise WebP (`EXT_texture_webp`).
 - Animation: resampled keyframes; a clip has no channel for a property that stays at the node's rest value throughout that clip, so a player must use the rest value for a property the clip does not animate (three.js does, alone and in crossfades), and rotation keys are normalized int16 (`KHR_mesh_quantization`, required; three.js `GLTFLoader` reads them). `scripts/optimize.ts --anim-quantize`.
 
-## 8. Changing this contract
+## 8. Traversal standards
+
+Clips are authored against these dimensions, and the game's levels should use them so the motion lines up without correction. The workbench testbed ([traversal-testbed.md](traversal-testbed.md)) builds them.
+
+| Feature | Standard | Clips |
+|---|---|---|
+| Stair step | rise 0.175 m, going (tread depth) 0.28 m; 2 × rise + going = 0.63 m, a common building-code comfort rule. Stairs at least 1.0 m wide, with flat landings. Steps from rise 0.15–0.19 m and going 0.26–0.32 m play acceptably with foot IK in the game | `stairs_up`, `stairs_down` |
+| Low obstacle | 0.50 m high, 0.25 m deep | `vault_low` (walking, 1.4 m/s), `vault_low_run` (running, 3.5 m/s) |
+| Medium obstacle | 1.00 m high, 0.30 m deep | `vault_medium` (left hand planted on the top) |
+| Crouch clearance | 1.35 m: the crouched character's highest point (helmet) stays below 1.30 m | crouch set |
+
+Traversal clips keep the approach speed: the body's average forward speed over the clip equals the `approachSpeed` in its `traversal` record, so the entity moves at a constant speed through it.
+
+## 9. Changing this contract
 
 - Bump the contract version.
 - Note the change in the package versions it affects.

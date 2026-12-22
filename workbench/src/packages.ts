@@ -13,6 +13,10 @@ export interface ClipInfo {
   /** Traversal clip: the fixture it was authored against and its reference dimensions. */
   traversal?: { fixture: string; obstacleHeight?: number; obstacleDepth?: number; entryDistance?: number;
                 exitDistance?: number; approachSpeed?: number; hand?: string | null; leadLeg?: string };
+  /** Stair clip (contract section 8): step size it was authored for; start it at entryDistance from the first riser. */
+  stairs?: { rise: number; going: number; stepsPerCycle: number; entryDistance?: number };
+  /** Clip that starts from a ragdoll: the pose it starts in, and the blend from the ragdoll pose in seconds. */
+  startPose?: string; blendIn?: number;
 }
 /** Draft ragdoll profile (asset contract §6): shapes in bone-local frames, joint limits in degrees. */
 export interface Ragdoll {

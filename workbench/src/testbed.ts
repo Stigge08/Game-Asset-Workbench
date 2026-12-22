@@ -19,9 +19,20 @@ export interface Fixture {
   dims: Record<string, number | string>;
 }
 
-const LANE = { slopes: -4.5, steps: -1.5, vaults: 1.5, climb: 4.5, open: 7.5 };
+const LANE = { drops: -7.5, slopes: -4.5, steps: -1.5, vaults: 1.5, climb: 4.5, open: 7.5 };
 const deg = THREE.MathUtils.degToRad;
 const rise = (len: number, a: number) => +(len * Math.tan(deg(a))).toFixed(3);
+
+/** Stair standard (asset contract section 8): rise 0.175 m, going 0.28 m. */
+export const STAIR = { rise: 0.175, going: 0.28 };
+
+/** Steps down from `top`: n risers, the last one onto the floor at z + (n - 1) * run. */
+function stairsDown(x: number, z: number, top: number, n: number, r: number, run: number, w: number, name: string): Fixture[] {
+  return Array.from({ length: n - 1 }, (_, i): Fixture => ({
+    name: `${name}_${i + 1}`, kind: 'box' as const, x, z: z + i * run, w, d: run, h: +(top - r * (i + 1)).toFixed(3), walkable: true,
+    dims: (i === 0 ? { rise: r, going: run, steps: n } : {}) as Fixture['dims'],
+  }));
+}
 
 function stairs(x: number, z: number, base: number, n: number, r: number, run: number, w: number, name: string): Fixture[] {
   return Array.from({ length: n }, (_, i): Fixture => ({
@@ -44,16 +55,20 @@ export const FIXTURES: Fixture[] = [
   { name: 'slope_down_15deg', kind: 'ramp', x: LANE.slopes, z: 7, w: 1.8, d: +(up10 / Math.tan(deg(15))).toFixed(3), h0: up10, h: 0, walkable: true,
     dims: { angle: '15°', drop: down15 } },
   ...BUMPS,
-  // Lane B: shallow steps, stairs, small drops
-  ...stairs(LANE.steps, 2.0, 0, 3, 0.10, 0.40, 1.6, 'shallow_step'),
-  { name: 'step_landing', kind: 'box', x: LANE.steps, z: 3.2, w: 1.6, d: 0.8, h: 0.30, walkable: true, dims: { height: 0.3 } },
-  ...stairs(LANE.steps, 4.0, 0.30, 5, 0.18, 0.28, 1.6, 'stair'),
-  { name: 'stair_top', kind: 'box', x: LANE.steps, z: 5.4, w: 1.6, d: 1.6, h: 1.20, walkable: true, dims: { height: 1.2 } },
-  { name: 'drop_0.25', kind: 'box', x: LANE.steps, z: 7.0, w: 1.6, d: 1.0, h: 0.95, walkable: true, dims: { drop: 0.25 } },
-  { name: 'drop_0.45', kind: 'box', x: LANE.steps, z: 8.0, w: 1.6, d: 1.0, h: 0.50, walkable: true, dims: { drop: 0.45, next: '0.50 to the ground' } },
+  // Lane B: a standard flight up (6 risers to 1.05 m), a landing, a standard flight down (contract section 8)
+  ...stairs(LANE.steps, 2.0, 0, 6, STAIR.rise, STAIR.going, 1.6, 'stair_up'),
+  { name: 'stair_landing', kind: 'box', x: LANE.steps, z: 2.0 + 6 * STAIR.going, w: 1.6, d: 1.5, h: 6 * STAIR.rise, walkable: true, dims: { height: 1.05, length: 1.5 } },
+  ...stairsDown(LANE.steps, 2.0 + 6 * STAIR.going + 1.5, 6 * STAIR.rise, 6, STAIR.rise, STAIR.going, 1.6, 'stair_down'),
+  // Lane E: shallow steps, a steeper non-standard stair (for foot IK in the game), small drops
+  ...stairs(LANE.drops, 2.0, 0, 3, 0.10, 0.40, 1.6, 'shallow_step'),
+  { name: 'step_landing', kind: 'box', x: LANE.drops, z: 3.2, w: 1.6, d: 0.8, h: 0.30, walkable: true, dims: { height: 0.3 } },
+  ...stairs(LANE.drops, 4.0, 0.30, 5, 0.18, 0.28, 1.6, 'stair_steep'),
+  { name: 'stair_top', kind: 'box', x: LANE.drops, z: 5.4, w: 1.6, d: 1.6, h: 1.20, walkable: true, dims: { height: 1.2 } },
+  { name: 'drop_0.25', kind: 'box', x: LANE.drops, z: 7.0, w: 1.6, d: 1.0, h: 0.95, walkable: true, dims: { drop: 0.25 } },
+  { name: 'drop_0.45', kind: 'box', x: LANE.drops, z: 8.0, w: 1.6, d: 1.0, h: 0.50, walkable: true, dims: { drop: 0.45, next: '0.50 to the ground' } },
   // Lane C: vaults and mantle (vault_low matches the vault_low clip: VAULT_LOW in 08c_motion.py)
   { name: 'vault_low', kind: 'box', x: LANE.vaults, z: 2.0, w: 2.0, d: 0.25, h: 0.50, dims: { height: 0.5, depth: 0.25, clip: 'vault_low' } },
-  { name: 'vault_medium', kind: 'box', x: LANE.vaults, z: 5.0, w: 2.0, d: 0.30, h: 1.00, dims: { height: 1.0, depth: 0.3, clip: 'none yet' } },
+  { name: 'vault_medium', kind: 'box', x: LANE.vaults, z: 5.0, w: 2.0, d: 0.30, h: 1.00, dims: { height: 1.0, depth: 0.3, clip: 'vault_medium' } },
   { name: 'vault_high', kind: 'box', x: LANE.vaults, z: 8.0, w: 2.0, d: 0.30, h: 1.30, dims: { height: 1.3, depth: 0.3, clip: 'none yet' } },
   { name: 'mantle_ledge', kind: 'box', x: LANE.vaults, z: 11.0, w: 2.0, d: 0.60, h: 1.50, dims: { 'ledge height': 1.5, 'ledge depth': 0.6, clip: 'none yet' } },
   // Lane D: ladder, rope, narrow ledge, clearance bars
@@ -61,7 +76,7 @@ export const FIXTURES: Fixture[] = [
   { name: 'rope', kind: 'rope', x: LANE.climb, z: 6.0, w: 0.035, d: 0.035, h: 5.5, y0: 0.5, dims: { diameter: 0.035, length: 5.0, 'hand spacing': 0.30, clip: 'none yet' } },
   { name: 'narrow_ledge', kind: 'box', x: LANE.climb, z: 8.0, w: 0.20, d: 4.0, h: 0.30, walkable: true, dims: { width: 0.2, height: 0.3, length: 4.0 } },
   { name: 'clearance_1.60', kind: 'bar', x: LANE.climb, z: 13.0, w: 2.0, d: 0.08, h: 1.60, dims: { clearance: 1.6 } },
-  { name: 'clearance_1.20', kind: 'bar', x: LANE.climb, z: 14.5, w: 2.0, d: 0.08, h: 1.20, dims: { clearance: 1.2 } },
+  { name: 'clearance_1.35', kind: 'bar', x: LANE.climb, z: 14.5, w: 2.0, d: 0.08, h: 1.35, dims: { clearance: 1.35, clip: 'crouch_walk' } },
 ];
 
 /** Height of the walkable surface under (x, z): the highest walkable fixture there, else 0. */
@@ -73,6 +88,15 @@ export function groundHeight(x: number, z: number): number {
     y = Math.max(y, top);
   }
   return y;
+}
+
+/** The stair pitch line: the surface averaged over one going, so a stair becomes the straight line
+ * the hips travel along (and stays flat on landings). Used for the stair clips' root. */
+export function stairLine(x: number, z: number): number {
+  let sum = 0;
+  const n = 14;
+  for (let i = 0; i < n; i++) sum += groundHeight(x, z + ((i + 0.5) / n - 0.5) * STAIR.going);
+  return sum / n;
 }
 
 export function buildFixtures(): THREE.Group {
@@ -124,10 +148,13 @@ export function buildFixtures(): THREE.Group {
 }
 
 // ---------------------------------------------------------------- scenarios
+type Move = 'walk' | 'run' | 'crouch_walk' | 'stairs_up' | 'stairs_down';
 type Step =
-  | { move: 'walk' | 'run'; dist: number }
+  | { move: Move; dist: number }
+  | { approach: string; move: Move; clip: string }   // move until the origin is at the clip's entryDistance from the fixture's near face
   | { play: string }
-  | { idle: number }
+  | { idle: number; clip?: string }
+  | { ragdoll: number; into: string }                 // stand-in for the game's ragdoll: fall into a loose pose, hold, blend into the clip
   | { hits: string[]; every: number };
 
 export interface Scenario { id: string; name: string; start: [number, number]; heading?: number; steps: Step[]; fixtures: string[] }
@@ -138,15 +165,27 @@ export const SCENARIOS: Scenario[] = [
     steps: [{ hits: HITS, every: 0.8 }, { move: 'walk', dist: 4 }, { move: 'run', dist: 10 }, { idle: 3 }, { hits: [], every: 0 }, { idle: 0.6 }] },
   { id: 'slopes', name: 'Slopes 10° up / 15° down and uneven ground', start: [LANE.slopes, 0], fixtures: ['slope_up_10deg', 'slope_down_15deg', 'uneven'],
     steps: [{ move: 'walk', dist: 13.5 }, { idle: 1 }] },
-  { id: 'stairs_drops', name: 'Shallow steps, stairs, drops 0.25 / 0.45 / 0.50', start: [LANE.steps, 0.5], fixtures: ['shallow_step', 'stair', 'drop_0.25', 'drop_0.45'],
-    steps: [{ move: 'walk', dist: 10.5 }, { idle: 1 }] },
-  { id: 'vault_low', name: 'Approach → vault_low → resume walking', start: [LANE.vaults, -1.5], fixtures: ['vault_low'],
-    steps: [{ move: 'walk', dist: 2.95 }, { play: 'vault_low' }, { move: 'walk', dist: 1.5 }, { idle: 1 }] },
+  { id: 'stairs', name: 'Standard stairs: up 6, landing, down 6', start: [LANE.steps, -0.6], fixtures: ['stair_up', 'stair_landing', 'stair_down'],
+    steps: [{ approach: 'stair_up_1', move: 'walk', clip: 'stairs_up' }, { move: 'stairs_up', dist: 6 * STAIR.going },
+      { approach: 'stair_down_1', move: 'walk', clip: 'stairs_down' }, { move: 'stairs_down', dist: 6 * STAIR.going }, { move: 'walk', dist: 1.2 }, { idle: 1 }] },
+  { id: 'stairs_drops', name: 'Shallow steps, steep stair (walk, no foot IK), drops 0.25 / 0.45 / 0.50', start: [LANE.drops, 0.5],
+    fixtures: ['shallow_step', 'stair_steep', 'drop_0.25', 'drop_0.45'], steps: [{ move: 'walk', dist: 10.5 }, { idle: 1 }] },
+  { id: 'vault_low', name: 'Walk → vault_low → walk (no slow-down)', start: [LANE.vaults, -1.5], fixtures: ['vault_low'],
+    steps: [{ approach: 'vault_low', move: 'walk', clip: 'vault_low' }, { play: 'vault_low' }, { move: 'walk', dist: 1.5 }, { idle: 1 }] },
+  { id: 'vault_low_run', name: 'Run → vault_low_run → run', start: [LANE.vaults, -4.0], fixtures: ['vault_low'],
+    steps: [{ approach: 'vault_low', move: 'run', clip: 'vault_low_run' }, { play: 'vault_low_run' }, { move: 'run', dist: 0.9 }, { idle: 1 }] },
+  { id: 'vault_medium', name: 'Walk → vault_medium (left hand plant) → walk', start: [LANE.vaults, 2.6], fixtures: ['vault_medium'],
+    steps: [{ approach: 'vault_medium', move: 'walk', clip: 'vault_medium' }, { play: 'vault_medium' }, { move: 'walk', dist: 1.2 }, { idle: 1 }] },
+  { id: 'crouch', name: 'Walk → crouch → crouch-walk under the 1.35 m bar → stand', start: [LANE.climb, 12.3], fixtures: ['clearance_1.60', 'clearance_1.35'],
+    steps: [{ move: 'walk', dist: 0.3 }, { play: 'stand_to_crouch' }, { idle: 1.0, clip: 'crouch_idle' }, { move: 'crouch_walk', dist: 2.8 },
+      { idle: 1.0, clip: 'crouch_idle' }, { play: 'crouch_to_stand' }, { idle: 1 }] },
   { id: 'turns', name: 'Turns in place between walks', start: [LANE.open, 0], fixtures: [],
     steps: [{ idle: 0.5 }, { play: 'turn_l_90' }, { move: 'walk', dist: 2 }, { play: 'turn_r_90' }, { play: 'turn_r_90' }, { move: 'walk', dist: 2 }, { play: 'turn_l_90' }, { idle: 1 }] },
   { id: 'jump', name: 'Run → jump → fall → land', start: [LANE.open, 0], fixtures: [],
     steps: [{ move: 'run', dist: 5 }, { play: 'jump' }, { move: 'walk', dist: 1 }, { idle: 1 }] },
-  { id: 'downed', name: 'Run → downed (held)', start: [LANE.open, 0], fixtures: [],
+  { id: 'downed', name: 'Run → killed (ragdoll stand-in, 3 s) → downed_recover → downed_wave', start: [LANE.open, 0], fixtures: [],
+    steps: [{ move: 'run', dist: 5 }, { ragdoll: 3, into: 'downed_recover' }, { play: 'downed_recover' }, { idle: 4, clip: 'downed_wave' }] },
+  { id: 'downed_fall', name: 'Run → downed fall (no ragdoll; held)', start: [LANE.open, 0], fixtures: [],
     steps: [{ move: 'run', dist: 6 }, { play: 'downed' }] },
 ];
 
@@ -161,6 +200,9 @@ export interface Stage {
   feet(): THREE.Vector3[];
   /** Apply the current clips to the skeleton now (so a pose can be measured before the first frame). */
   settle(): void;
+  /** A held stand-in for a settled ragdoll: the first pose of `clip` with the limbs thrown loose
+   * (seeded); returns the name of the one-frame clip it adds, or '' if `clip` is missing. */
+  ragdollPose(clip: string, seed: number): string;
   version: string;
 }
 
@@ -214,12 +256,26 @@ export class Runner {
     this.t = 0;
     const s = this.sc.steps[this.i];
     if (!s) { this.finish(); return; }
-    if ('move' in s) { this.left = s.dist; this.cut(s.move, true); }
-    else if ('idle' in s) this.cut('idle', true);
+    if ('approach' in s) {
+      // Walk or run until the origin is at the clip's entry distance from the fixture (the course runs along +Z).
+      const f = FIXTURES.find((x) => x.name === s.approach);
+      const info = this.st.info(s.clip);
+      if (!info) this.notes.push(`clip '${s.clip}' missing`);
+      const entry = info?.traversal?.entryDistance ?? info?.stairs?.entryDistance ?? 0;
+      this.left = f ? Math.max(0, f.z - entry - this.st.group.position.z) : 0;
+      this.cut(s.move, true);
+    } else if ('move' in s) { this.left = s.dist; this.cut(s.move, true); }
+    else if ('idle' in s) this.cut(s.clip ?? 'idle', true);
+    else if ('ragdoll' in s) {
+      const name = this.st.ragdollPose(s.into, 7);
+      if (!name) { this.notes.push(`clip '${s.into}' missing: no ragdoll stand-in`); this.next(); return; }
+      this.cut(name, true, 0.35);
+      this.notes.push(`killed: ragdoll stand-in for ${s.ragdoll} s, then ${s.into}`);
+    }
     else if ('hits' in s) { this.hitList = s.hits; this.hitEvery = s.every; this.hitT = 0; this.next(); }
     else if ('play' in s) {
       if (s.play === 'jump') { this.jumpPhase = 0; this.fallen = false; this.wait = this.cut('jump_start', false); }
-      else this.wait = this.cut(s.play, false);
+      else this.wait = this.cut(s.play, false, this.st.info(s.play)?.blendIn ?? 0.2);
       if (!this.wait) { this.notes.push(`clip '${s.play}' missing`); this.next(); }
     }
   }
@@ -245,11 +301,12 @@ export class Runner {
       }
     }
     if ('move' in s) {
-      const speed = this.st.info(s.move)?.referenceSpeed ?? (s.move === 'run' ? 3.5 : 1.4);
+      const speed = this.st.info(s.move)?.referenceSpeed ?? ({ run: 3.5, crouch_walk: 0.9 } as Record<string, number>)[s.move] ?? 1.4;
       const step = Math.min(this.left, speed * dt);
       const p = g.position.clone().addScaledVector(this.fwd(), step);
-      const ground = groundHeight(p.x, p.z);
-      if (this.air === 'none' && ground < g.position.y - 0.15) {        // walked off an edge
+      const onStairs = s.move.startsWith('stairs_');
+      const ground = onStairs ? stairLine(p.x, p.z) : groundHeight(p.x, p.z);
+      if (this.air === 'none' && !onStairs && ground < g.position.y - 0.15) {        // walked off an edge
         this.air = 'fall';
         this.vy = 0;
         this.cut('fall', true, 0.12);
@@ -263,7 +320,8 @@ export class Runner {
         p.copy(g.position);                                            // land is in place
         if (this.t >= this.wait * 0.6) { this.air = 'none'; this.cut(s.move, true, 0.25); }
       } else {
-        p.y += (ground - p.y) * Math.min(1, dt * 12);                   // root follows steps and slopes
+        // root follows steps and slopes (smoothed); on a stair clip it rides the pitch line exactly
+        p.y = onStairs ? ground : p.y + (ground - p.y) * Math.min(1, dt * 12);
         this.measure();
       }
       if (this.air !== 'land') { this.dist += p.distanceTo(g.position); this.left -= step; }
@@ -271,6 +329,8 @@ export class Runner {
       if (this.left <= 1e-4 && this.air === 'none') this.next();
     } else if ('idle' in s) {
       if (this.t >= s.idle) this.next();
+    } else if ('ragdoll' in s) {
+      if (this.t >= s.ragdoll) this.next();
     } else if ('play' in s) {
       if (s.play === 'jump') { this.updateJump(dt); return; }
       if (this.t >= this.wait) {

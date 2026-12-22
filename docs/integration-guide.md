@@ -32,6 +32,7 @@ const clips = (await loader.loadAsync(base + m.files.animations)).animations;   
 - Hide the `defaultHidden` nodes (the bare-head `hair`). Each `removable` entry names the node to toggle and the hair variant to show.
 - Rotation keys are normalized int16 (`KHR_mesh_quantization`). A clip has no channel for a property that stays at its rest value, so your player must fall back to the rest pose for those. three.js does this.
 - To clone a skinned character, use `SkeletonUtils.clone`, because `Object3D.clone` does not rebind skeletons.
+- Set `frustumCulled = false` on the character's skinned meshes, or refresh their bounds each frame (`computeBoundingSphere()`). three.js keeps the bounds of the first pose drawn. The helmet's bounds stay at head height when the character lies down, so a close camera culls the helmet and headset.
 
 ## 3. Attach a weapon
 

@@ -135,6 +135,9 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
     const gltf = await loadGltf(url);
     const root = gltf.scene.clone(true);
     rebindSkinnedClone(gltf.scene, root);
+    // three.js keeps a skinned mesh's bounds from the pose it was first drawn in. The helmet's stayed at
+    // head height (1.70 m), so a close camera on the downed pose culled the helmet and headset.
+    root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
     for (const n of m.defaultHidden ?? []) {
       const node = root.getObjectByName(n);
       if (node) node.visible = false;
@@ -597,6 +600,29 @@ const stage = (): Stage => ({
   feet: () => {
     const root = current!.lods.find((l) => l.level === activeLod)?.root;
     return ['ball_l', 'ball_r'].map((n) => root?.getObjectByName(n)?.getWorldPosition(new THREE.Vector3())).filter((v): v is THREE.Vector3 => !!v);
+  },
+  ragdollPose: (name, seed) => {
+    // No physics in the workbench: the clip's first pose with the limbs thrown loose stands in for a
+    // settled ragdoll, so the blend into the clip (blendIn) can be judged.
+    const src = current!.clips.find((c) => c.name === name);
+    if (!src) return '';
+    let r = seed;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const loose = /upperarm|lowerarm|thigh|calf|head|neck|spine|hand/;
+    const tracks = src.tracks.map((tr) => {
+      const n = tr.getValueSize();
+      const v = Array.from(tr.values.slice(0, n));
+      if (tr instanceof THREE.QuaternionKeyframeTrack && loose.test(tr.name)) {
+        const q = new THREE.Quaternion().fromArray(v);
+        const amt = /head|neck|spine/.test(tr.name) ? 0.18 : 0.35;               // radians
+        q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * amt, rnd() * amt, rnd() * amt))).toArray(v);
+      }
+      const T = tr.constructor as new (n: string, t: number[], v: number[]) => THREE.KeyframeTrack;
+      return new T(tr.name, [0], v);
+    });
+    const clip = new THREE.AnimationClip(`ragdoll_standin_${name}`, 1, tracks);
+    current!.clips = current!.clips.filter((c) => c.name !== clip.name).concat(clip);
+    return clip.name;
   },
   settle: () => {
     current!.lods.forEach((l) => l.mixer.update(0));
