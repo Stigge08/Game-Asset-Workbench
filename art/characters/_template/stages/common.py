@@ -1,7 +1,9 @@
-"""Shared helpers for the Rugged Operator build stages (run inside headless Blender).
+"""Shared helpers for the humanoid template build stages (run inside headless Blender).
 
-Every stage loads the previous stage's .blend from source/ (gitignored), does one job,
-saves its own .blend and writes review renders to renders/ (gitignored).
+The character being built comes from the CHARACTER environment variable: the name of its
+folder in art/characters/ (npm run char sets it). Every stage loads the previous stage's
+.blend from that folder's source/ (gitignored), does one job, saves its own .blend and
+writes review renders and reports to its renders/ (gitignored).
 """
 from __future__ import annotations
 
@@ -15,16 +17,79 @@ import addon_utils
 import bpy
 from mathutils import Vector
 
-ASSET_DIR = Path(__file__).resolve().parent.parent
-REPO = ASSET_DIR.parents[2]
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent
+REPO = TEMPLATE_DIR.parents[2]
+NAME = os.environ.get("CHARACTER", "")
+ASSET_DIR = REPO / "art" / "characters" / NAME
+if not NAME or NAME.startswith("_") or not ASSET_DIR.is_dir():
+    raise SystemExit(f"CHARACTER={NAME!r} is not a character folder in art/characters/. "
+                     "Run the stages with: npm run char -- <name> [--from <stage>]")
 SOURCE = ASSET_DIR / "source"
 RENDERS = ASSET_DIR / "renders"
 EXPORT = ASSET_DIR / "export"
 for d in (SOURCE, RENDERS, EXPORT):
     d.mkdir(parents=True, exist_ok=True)
 
-# Character spec (Image Reference Library sheet "Rugged Operator Reference and Gear Studies").
-SPEC = {"height_m": 1.83, "mass_kg": 86, "age": 34}
+# Character spec: <character>/character.json (face, look, palette, package) on a body class from
+# _template/body_classes/ (body shape, height, mass: shared by every character of the class, so the
+# skeleton and clips are too). Fields are documented in _template/README.md.
+REQUIRED = (
+    "title", "body_class", "references", "package.version", "package.changelog",
+    "face.race", "face.sided_targets", "face.targets",
+    "look.skin_material", "look.mh_assets", "look.skin_tint_srgb", "look.hair_tint_srgb",
+    "look.skin_target_srgb", "look.brow_srgb", "look.hairline.ear_y", "look.hairline.heights",
+    "palette",
+)
+PALETTE_KEYS = ("ground", "sand", "brown", "olive", "dark", "speck", "coyote", "dirt", "dust", "mud_wet",
+                "mud_dry", "stubble", "grime", "hair", "stubble_cool")
+
+
+def _load_json(path: Path, what: str) -> dict:
+    if not path.is_file():
+        raise SystemExit(f"{what} not found: {path.relative_to(REPO)}")
+    return json.loads(path.read_text())
+
+
+def _check(data: dict, keys, where: str):
+    missing = []
+    for key in keys:
+        node = data
+        for part in key.split("."):
+            if not isinstance(node, dict) or part not in node:
+                missing.append(key)
+                break
+            node = node[part]
+    if missing:
+        raise SystemExit(f"{where} is missing: {', '.join(missing)}")
+
+
+CHARACTER = _load_json(ASSET_DIR / "character.json", "character spec")
+_check(CHARACTER, REQUIRED, f"{NAME}/character.json")
+_check(CHARACTER["palette"], PALETTE_KEYS, f"{NAME}/character.json palette")
+BODY = _load_json(TEMPLATE_DIR / "body_classes" / f"{CHARACTER['body_class']}.json", "body class")
+_check(BODY, ("height_m", "mass_kg", "macros", "sided_targets", "targets", "upper_arm_weight", "girth_targets"),
+       f"body class {CHARACTER['body_class']}")
+_check(BODY, ("reference_character", "animations.version", "animations.changelog"), f"body class {CHARACTER['body_class']}")
+SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
+# The body class's reference character builds the class clips (stages 08 to 08d) and its animation
+# package; every other character of the class skips those stages and uses the package.
+IS_REFERENCE = BODY["reference_character"] == NAME
+ANIM_STAGES = ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
+
+
+def animated_stage() -> str:
+    """The .blend to export from: the last clip stage for the reference character, else the skinned one."""
+    if not IS_REFERENCE:
+        return "07_skin"
+    s = next((s for s in ANIM_STAGES if (SOURCE / f"{s}.blend").exists()), None)
+    if s is None:
+        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08d first.")
+    return s
+
+
+# Template identity, recorded in every manifest the stages write.
+TEMPLATE = _load_json(TEMPLATE_DIR / "template.json", "template version file")
+TEMPLATE_REF = f"{TEMPLATE['id']}@{TEMPLATE['version']}"
 
 # docs/character-realism-reference.md §1 (Drillis & Contini ratios × 1.83 m).
 LANDMARK_RATIOS = {
@@ -37,7 +102,7 @@ LENGTH_RATIOS = {
 
 
 def log(*a):
-    print("[rugged_operator]", *a, flush=True)
+    print(f"[{NAME}]", *a, flush=True)
 
 
 def script_args() -> list[str]:
@@ -51,7 +116,7 @@ _MPFB = "bl_ext.user_default.mpfb"
 def mpfb():
     """Enable MPFB and return its services module namespace."""
     if not any(m.__name__ == _MPFB for m in addon_utils.modules()):
-        raise RuntimeError("MPFB is not installed. See art/characters/rugged_operator/README.md (setup).")
+        raise RuntimeError("MPFB is not installed. See art/characters/_template/README.md (setup).")
     addon_utils.enable(_MPFB, default_set=True)
     import importlib
     services = importlib.import_module(_MPFB + ".services")

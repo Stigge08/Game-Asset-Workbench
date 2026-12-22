@@ -1,6 +1,6 @@
-"""Stage 05 - procedural textures for the Rugged Operator (base colour and ORM per texture set).
+"""Stage 05 - procedural textures for a humanoid character (base colour and ORM per texture set).
 
-    npm run blender -- art/characters/rugged_operator/scripts/05_texture.py
+    npm run char -- <character> --stage 05
 
 Everything is generated here from our own noise functions and the stage 04 bakes; nothing is
 painted from or projected out of the reference sheets.
@@ -53,27 +53,19 @@ ROUGH = {
     "M_glove_guard": 0.55, "M_headset": 0.55, "M_holster": 0.45, "M_padcap": 0.50, "M_magazine": 0.45,
 }
 SKIN_GAIN = 2.2
-BROW = (0.20, 0.13, 0.09)          # sRGB: softer than the hair, not black (review 05b-6)
-SKIN_TARGET = (0.66, 0.48, 0.38)   # sRGB mean of the skin: sun-tanned (pass 05b; set with the helmet-free AO)
+BROW = tuple(C.CHARACTER["look"]["brow_srgb"])               # sRGB brows (character.json)
+SKIN_TARGET = tuple(C.CHARACTER["look"]["skin_target_srgb"])  # sRGB mean of the skin (character.json)
 CAMO = {"M_clothing", "M_carrier", "M_helmet", "M_pouch"}
 NYLON = {"M_pouch", "M_webbing", "M_patch", "M_carrier"}
 HARD = {"M_hardware", "M_holster", "M_padcap", "M_magazine", "M_headset", "M_glove_guard"}
 
-# generic multi-terrain palette (sRGB)
-PAL = {
-    "ground": (0.50, 0.43, 0.31), "sand": (0.66, 0.60, 0.46), "brown": (0.36, 0.28, 0.19),
-    "olive": (0.40, 0.39, 0.27), "dark": (0.18, 0.13, 0.09), "speck": (0.60, 0.55, 0.44), "coyote": (0.42, 0.34, 0.24),
-    "dirt": (0.30, 0.25, 0.19), "dust": (0.62, 0.56, 0.46), "mud_wet": (0.12, 0.09, 0.06),
-    "mud_dry": (0.42, 0.35, 0.26), "stubble": (0.16, 0.11, 0.08), "grime": (0.33, 0.27, 0.21),
-    "hair": (0.15, 0.10, 0.07),
-    "stubble_cool": (0.15, 0.13, 0.12),     # dark brown, not black (reference head studies; 01_body HAIR_TINT)
-}
+# camouflage, wear and hair colours (sRGB): character.json "palette"
+PAL = {k: tuple(v) for k, v in C.CHARACTER["palette"].items()}
 
 # Hairline height (z, m) by azimuth around the ear axis: the same table 03_gear.py cuts the hair shell
 # with (HAIRLINE, ear centre y from the 03 report).
-HAIRLINE = [(0, 1.793), (14, 1.795), (30, 1.801), (44, 1.797), (56, 1.780), (66, 1.748), (74, 1.726),
-            (82, 1.736), (92, 1.750), (106, 1.750), (120, 1.726), (138, 1.690), (158, 1.664), (180, 1.656)]
-EAR_Y = -0.072
+HAIRLINE = [tuple(h) for h in C.CHARACTER["look"]["hairline"]["heights"]]   # character.json
+EAR_Y = C.CHARACTER["look"]["hairline"]["ear_y"]
 
 
 def hairline_height(p):
@@ -576,7 +568,7 @@ def review_renders(objs, report):
 
 # ------------------------------------------------------------------ main
 def main():
-    C.load_stage(next(s for s in ("08d_motion", "08c_motion", "08b_weapon_anim", "08_anim") if (C.SOURCE / f"{s}.blend").exists()))
+    C.load_stage(C.animated_stage())
     report = {"stage": "05_texture", "pass": PASS, "size": TEX}
     rig = bpy.data.objects["rig"]
     rig.data.pose_position = "REST"

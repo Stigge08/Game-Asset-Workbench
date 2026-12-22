@@ -1,6 +1,6 @@
-"""Stage 06 - the contract deform skeleton for the Rugged Operator.
+"""Stage 06 - the contract deform skeleton of the humanoid template.
 
-    npm run blender -- art/characters/rugged_operator/scripts/06_rig.py
+    npm run char -- <character> --stage 06
 
 Pass 06a (this script so far):
   - Floor: the character moves up 2 cm so the boot soles stand on z = 0 (stage 03 put the floor

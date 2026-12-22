@@ -1,6 +1,6 @@
-"""Stage 02 - combat shirt and trousers (NYCO ripstop) for the Rugged Operator.
+"""Stage 02 - combat shirt and trousers (NYCO ripstop) for a humanoid character (template outfit).
 
-    npm run blender -- art/characters/rugged_operator/scripts/02_clothing.py
+    npm run char -- <character> --stage 02
 
 Method (reference §6, §8):
   1. Garment shells are cut from the body's own topology, so they inherit its deformation loops

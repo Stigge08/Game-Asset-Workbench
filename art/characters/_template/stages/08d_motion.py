@@ -1,6 +1,6 @@
 """Stage 08d: traversal, crouch and downed-recovery clips (package 0.6.0; 08d review pass).
 
-    npm run blender -- art/characters/rugged_operator/scripts/08d_motion.py
+    npm run char -- <character> --stage 08d
     NO_RENDER=1 ...   skip the review renders;  ONLY=stairs_up,crouch_idle ...   build only these
     (iteration: merges into the report and does not save the stage; run all clips before 09)
 

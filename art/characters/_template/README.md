@@ -1,0 +1,121 @@
+# humanoid_base (character template)
+
+Version **1.3.0** (in [template.json](template.json), which the stages write into every manifest). The shared mold for every human character: the Blender build stages, skeleton,
+skinning rules, clips, export and checks. A character folder in `art/characters/<name>/` holds only
+what makes that character different. Design and roadmap: [docs/humanoid-template.md](../../../docs/humanoid-template.md).
+
+Reference character: [rugged_operator](../rugged_operator/README.md). Every template change is
+rebuilt and reviewed on it.
+
+## Setup
+
+These steps are done once per machine.
+
+1. **Install the MPFB 2.0.18 add-on** (MakeHuman for Blender, GPL-3 code). The game uses its *output*, which is CC0.
+
+   ```sh
+   curl -L -o /tmp/mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip"
+   shasum -a 256 /tmp/mpfb.zip   # c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad
+   /Applications/Blender.app/Contents/MacOS/Blender -c extension install-file -r user_default -e /tmp/mpfb.zip
+   ```
+
+2. **Install the MakeHuman system assets (CC0, 267 MB)** into MPFB's user data folder:
+
+   ```sh
+   curl -L -o /tmp/mh_assets.zip https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+   cd "$HOME/Library/Application Support/Blender/5.3/extensions/.user/user_default/mpfb/data" && unzip -o /tmp/mh_assets.zip
+   ```
+
+## Building a character
+
+```sh
+npm run char:new -- <name> [--from <character>] [--title "<Title>"]   # new folder with a starter spec
+npm run char -- <character>                  # every stage, in build order
+npm run char -- <character> --from 06        # a stage and everything after it
+npm run char -- <character> --stage 08d,09   # only these stages
+npm run char -- <character> --list           # print the stages a command would run
+npm run char:rebuild-all -- --from 06        # every character, each class's reference first
+npm run renders:prune -- [<asset>] [--apply] # delete superseded review images (dry run by default)
+```
+
+`char:new` copies the spec of `--from` (default `rugged_operator`) with version 0.1.0 and an empty
+`references`; edit the face, look and palette before the first build. A character that is not its
+body class's reference skips the clip stages 08 to 08d (about 35 minutes for a full build instead of
+about 55): its manifest names the class animation package, and its weapon pairings come from the
+reference character's manifest.
+
+`<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
+stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
+
+Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 05 → 09 → 10. Stage 05 makes
+the textures and renders them on the animated character, so it runs after the 08 stages.
+
+| Stage | Job |
+|---|---|
+| `01_body` | MPFB body, eyes, brows, lashes, hair, skin, landmark report |
+| `02_clothing` | shirt and trousers: cloth sim, HIGH bake source and LOW game mesh |
+| `03_gear` | boots, gloves, knee pads, belt, plate carrier, helmet, holster |
+| `04_uv_bake` | UVs for three texture sets; normal, AO and curvature bakes |
+| `06_rig` | game deform skeleton, sockets, control rig, joint limits |
+| `07_skin` | weights, ≤ 4 influences, rigid gear, stress poses |
+| `08_anim` | idle, walk, run |
+| `08b_weapon_anim` | weapon clips for the standard loadout |
+| `08c_motion` | turns, jump, vault_low (legacy), downed, hits |
+| `08d_motion` | traversal, crouch, downed recovery |
+| `05_texture` | procedural base colour and ORM maps |
+| `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
+| `10_pairing` | weapon fit on the hand and stow sockets |
+
+Stage flags (environment variables, passed through by the runner): `NO_RENDER=1` skips review
+renders (08–08d); `ONLY=a,b` builds only some clips and merges the report without saving (08b–08d);
+`DIAG`, `DIAG08D=<clip>` print per-frame diagnostics. Stage 10 takes `-- norender`.
+
+## Character spec and body classes
+
+Each character folder has a `character.json`; the stages stop with a list of missing fields if one
+is absent. Everything else in the stages is the template and applies to every character.
+
+| Field | Used by | Meaning |
+|---|---|---|
+| `title` | docs | display name |
+| `body_class` | all | a file in `body_classes/` |
+| `references` | review | reference sheet folder in `Image Reference Library/` |
+| `package.version`, `package.changelog` | 09 | package version; changelog entries (`version`, `notes`) become the manifest `notes` |
+| `face.race` | 01 | MakeHuman race mix |
+| `face.sided_targets`, `face.targets` | 01 | face detail targets (name → weight); sided ones apply to both sides |
+| `look.skin_material`, `look.mh_assets` | 01 | MakeHuman skin material; eyes, brows, lashes and hair assets |
+| `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
+| `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
+| `look.hairline` | 03, 05 | hair shell edge: `heights` (azimuth°, z m) from front to nape around the ear at `ear_y` |
+| `palette` | 05 | camouflage, wear, mud, stubble and hair colours (sRGB) |
+
+A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, mass, MakeHuman macros
+(without race), body targets, upper-arm length and arm girths. Every character of a class shares
+its skeleton and clips, so these values are not per character. Classes: `male_operator`
+(1.83 m, 86 kg; the Rugged Operator).
+
+The class file also names its `reference_character` and the version and changelog of its
+**animation package** (`animations.<class>`, in `art/animations/<class>/export/`, asset contract
+0.9). Stage 09 of the reference character writes that package: the clip file and every clip's
+fields. Every character of the class names it in its manifest and ships no clips. A clip change
+bumps `animations.version` in the class file; rebuild the reference character from the changed
+08 stage and re-validate the others.
+
+## Changing the template
+
+1. Change the stage scripts here, bump the version above and add a changelog line. A change to a
+   bone, socket or clip name is a major version and needs an asset-contract update.
+2. Rebuild every character from the earliest stage the change touches.
+3. Validate (`npm run validate`) and review the reference character.
+
+## Changelog
+
+- **1.3.0** (2026-12-22): tools. `char:new`, `char:rebuild-all`, `renders:prune`; a character that is
+  not its class's reference skips stages 08 to 08d and exports from `07_skin`.
+- **1.2.0** (2026-12-22): shared clips. Stage 09 writes the body class animation package
+  (`animations.male_operator` 1.0.0) from the reference character; character manifests name it and
+  record `bodyClass` and `template` (asset contract 0.9). Version moves to `template.json`.
+- **1.1.0** (2026-12-22): per-character values move to `<character>/character.json` and the shared
+  body shape to `body_classes/male_operator.json`; the stages read them. Same output as 1.0.0.
+- **1.0.0** (2026-12-22): extracted from the Rugged Operator v1 stage scripts (package 0.6.0) with
+  no behaviour change; stages take the character from `CHARACTER` (`npm run char`).

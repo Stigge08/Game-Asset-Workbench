@@ -14,7 +14,7 @@ release/
     SHA256SUMS                                checksums of the runtime files
 ```
 
-Pin an exact reference such as `character.rugged_operator@0.5.1`. A published version never changes. A new version means re-testing what you use from it (asset contract §2 says what may change within a compatible version).
+Pin exact references such as `character.rugged_operator@0.7.0` and the animation package it names, `animations.male_operator@1.0.0` (see `integration/packages.json`). A published version never changes. A new version means re-testing what you use from it (asset contract §2 says what may change within a compatible version).
 
 ## 2. Load
 
@@ -25,8 +25,14 @@ const ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(render
 const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
 const m = await (await fetch(`${base}manifest.json`)).json();
 const lods = await Promise.all(m.files.lods.map((l) => loader.loadAsync(base + l.file)));
-const clips = (await loader.loadAsync(base + m.files.animations)).animations;   // one file, every clip
+// Clips live in the body class's animation package (contract 0.9), shared by every character of the
+// class: pin a version inside m.animations.versions and load it once.
+const animBase = `./packages/${m.animations.id}/1.0.0/`;
+const a = await (await fetch(`${animBase}manifest.json`)).json();          // a.clips: loop, speeds, markers, …
+const clips = (await loader.loadAsync(animBase + a.files.animations)).animations;   // one file, every clip
 ```
+
+- One animation package drives every character of a body class: load it once and play its clips on each character's mixer (they bind by bone name).
 
 - Units are metres, +Y is up and the character faces +Z. The origin is between the feet, on the floor.
 - Hide the `defaultHidden` nodes (the bare-head `hair`). Each `removable` entry names the node to toggle and the hair variant to show.
@@ -47,7 +53,7 @@ A stowed item goes on `pairing.stowSockets[0]` in the same way. In a held clip, 
 
 ## 4. Markers
 
-Markers are presentation cues in clip seconds (`manifest.clips[].markers`). Fire them when the action time crosses them. The game decides the outcome (ammunition, reload completion), not the marker.
+Markers are presentation cues in clip seconds (`clips[].markers` in the animation package). Fire them when the action time crosses them. The game decides the outcome (ammunition, reload completion), not the marker.
 
 | Marker | Do this |
 |---|---|
@@ -94,3 +100,36 @@ Measured on an M1 in headless Chrome with 24 character–rifle pairs walking (se
 ## 8. Ragdoll (draft)
 
 `files.ragdoll` is a draft collider and joint profile (shapes in bone-local frames, masses, limits). It is for inspection and a first mapping only. Verify all physics in the game.
+
+## 9. Upgrading from character 0.6.0 (contract 0.8) to 0.7.0 (contract 0.9)
+
+From 0.7.0 the clips no longer ship inside the character package. They live in the animation package of its body class, `animations.male_operator`, which every character of that class shares. This means one clip download serves every character of the class, and a new clip batch updates only the animation package.
+
+**Unchanged.** Clip names and the clip count (37), durations, markers, `referenceSpeed`, `travel`, `traversal` (with `entryDistance`), `stairs`, `startPose` and `blendIn`. Bone and socket names, the skeleton (so the legs and upper-body split at `spine_01` works as before), LOD files, `meshNodes`, `removable`, `hitRegions`, the ragdoll profile, and `pairings` (still in the character; their `clips` name clips of the animation package). The clip file itself is byte-identical to 0.6.0's `rugged_operator_anims.glb`; only its name changed, to `male_operator_anims.glb`.
+
+**Changed.**
+
+| In 0.6.0 | From 0.7.0 |
+|---|---|
+| `character.files.animations` | `animations.files.animations` in the animation package |
+| `character.clips` | `animations.clips` |
+| One pin: `character.rugged_operator@0.6.0` | Two pins: `character.rugged_operator@0.7.0` and `animations.male_operator@1.0.0`. The animation version must satisfy `character.animations.versions` (`^1.0.0`) |
+| — | New character fields: `animations` (`id`, `versions`), `bodyClass`, `template` |
+
+**Loader change** (three.js; the full version is in [integration/src/main.ts](../integration/src/main.ts)):
+
+```ts
+const pkg = (id: string, v: string) => `./packages/${id}/${v}/`;
+const m = await (await fetch(pkg('character.rugged_operator', '0.7.0') + 'manifest.json')).json();
+// was: const clips = (await loader.loadAsync(base + m.files.animations)).animations; info from m.clips
+const aBase = pkg(m.animations.id, '1.0.0');            // your pin; check it against m.animations.versions
+const a = await (await fetch(aBase + 'manifest.json')).json();
+const clips = (await loader.loadAsync(aBase + a.files.animations)).animations;
+const clipInfo = (name: string) => a.clips.find((c) => c.name === name);
+```
+
+Load the animation package once and play its clips on every character of the class (`AnimationMixer` binds by bone name).
+
+**Test change.** Compare names, durations, markers, travel and speeds against `a.clips` instead of `m.clips`. The values are the same as in 0.6.0, so tests that passed on 0.6.0 pass unchanged after this one switch.
+
+**Later clip batches** (sprint, strafes and more) arrive as new versions of `animations.male_operator` (1.1.0, 1.2.0, …), all inside the character's `^1.0.0`. Existing clips keep their names and timing. Update the animation pin; the character pin stays.

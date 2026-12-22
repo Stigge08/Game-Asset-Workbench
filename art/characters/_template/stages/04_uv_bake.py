@@ -1,6 +1,6 @@
-"""Stage 04 - UV layout and bakes for the Rugged Operator.
+"""Stage 04 - UV layout and bakes for a humanoid character.
 
-    npm run blender -- art/characters/rugged_operator/scripts/04_uv_bake.py
+    npm run char -- <character> --stage 04
 
 Three texture sets (asset contract section 7: 3 materials):
   skin  - body, eyes, eyebrows, eyelashes, hair and hair_helmet. MakeHuman's own UV layouts are
