@@ -29,6 +29,8 @@ export interface PlayHost {
   mixers: THREE.AnimationMixer[];
   activeRoot(): THREE.Object3D | undefined;
   clips: THREE.AnimationClip[];
+  /** The manifest entries for those clips (timing, markers, speeds, traversal data). */
+  clipInfos: ClipInfo[];
   /** Additive clips, already converted to differences from their reference frame. */
   additive: Map<string, THREE.AnimationClip>;
   ragdoll?: Ragdoll;
@@ -51,15 +53,47 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const UP = new THREE.Vector3(0, 1, 0);
 
-const STEP = 0.36;          // highest step taken without a clip, m
-const RADIUS = 0.3;         // body radius for collision, m
-const CROUCH_HEIGHT = 1.32; // contract section 8: the crouched helmet stays below 1.30 m
-const G = 9.81;
+/**
+ * Movement, input and camera numbers shared with Game03 (its shared/sim.js MOVE, public/js/main.js and
+ * fieldkit/input/devices.js at 0b09502). Gameplay feel is the game's call: keep these in step with it
+ * (docs/playtest.md, "Shared with Game03").
+ */
+const MOVE = {
+  sprint: 5.2,       // m/s: the run clip played faster (×1.5) until there is a sprint clip
+  step: 0.4,         // highest step taken without a clip, m
+  radius: 0.3,       // body radius, m
+  tall: 1.86,        // standing height, m
+  low: 1.3,          // crouched height, m (contract section 8: the crouched helmet stays below 1.30)
+  jump: 3.9,         // take-off speed, m/s
+  gravity: 11.5,     // m/s²
+  jumpSkip: 0.2,     // jump_start starts this far in (the wind-up is skipped), s
+  accel: 11.2,       // ground speed response, 1/s (Game03: 0.17 per 60 Hz tick)
+  airAccel: 1.83,    // air control while a direction is held, 1/s (0.03 per tick)
+  turnRate: 9.6,     // legs toward the movement, rad/s (0.16 per tick)
+  crouchTurn: 3.6,   // crouched legs toward the aim, rad/s (0.06 per tick)
+  aimBack: 1.75,     // aiming and moving further than this off the aim yaw walks backwards, rad
+  aimTurn: 1.2,      // aiming while standing: a turn clip when the aim is further off than this, rad
+  hardLand: 2.4,     // the land clip only for a landing faster than this (and no move input), m/s
+  drop: 0.2,         // a drop deeper than this falls, m
+  vaultSpan: 3,      // a vaultable wall within this distance stops Space from jumping, m
+  vaultReach: 0.35,  // holding Space vaults once the wall is within entry + this, m
+  vaultSquare: 0.8,  // the heading must be this square on to the wall (|cos|), about 37°
+  vaultRun: 2.2,     // above this speed a low wall takes the running vault, m/s
+  pitchLimit: 1.35,  // rad
+  stairSpeed: 0.95,  // speed cap on stairs, up and down, m/s (Game03 owner's decision; the clips play at about 2×)
+  stairLead: 0.7,    // the cap starts this far before the ramp, so a sprinter has slowed by the hand-over, m
+};
+const CAM = { dist: 3.3, aimDist: 1.55, side: 0.42, aimSide: 0.66, fov: 62, aimFov: 46, eye: 1.58, eyeCrouch: 1.12, eyeDown: 0.7 };
+/** The fastest a gait clip plays (sprint is the run clip at ×1.49). Stair clips are position-driven instead. */
+const MAX_PLAYBACK = 1.5;
+const RADIUS = MOVE.radius;
+const G = 9.81;             // projectiles
 const BOUNDS = 19.5;        // the workbench ground is 40 × 40 m
-const LOOK = 0.0022;        // rad per pixel
+const LOOK = 0.0022;        // rad per pixel, as Game03
 const SPAWN = { x: 3, z: -3, yaw: 0 };
+/** Game03's keys: 1 rifle, 2 pistol, 3 launcher; the same key again holsters. */
 const SLOT_KEY: Record<string, Slot> = { Digit1: 'medium', Digit2: 'light', Digit3: 'heavy' };
-const SLOT_NAME: Record<Slot, string> = { heavy: 'launcher', medium: 'carbine', light: 'pistol' };
+const SLOT_NAME: Record<Slot, string> = { heavy: 'launcher', medium: 'rifle', light: 'pistol' };
 const MAG: Record<Slot, number> = { heavy: 1, medium: 30, light: 15 };
 const DAMAGE: Record<string, number> = { head: 100, torso: 34, arm_l: 20, arm_r: 20, leg_l: 25, leg_r: 25 };
 /** Bones that belong to the lower-body layer; everything else is upper body (spine_01 and up). */
@@ -67,6 +101,7 @@ const LOWER = /^(root|pelvis|thigh|calf|foot|ball|helper_glute|helper_knee|socke
 /** Share of the aim yaw and pitch that each spine bone takes. */
 const SPINE: [string, number][] = [['spine_01', 0.3], ['spine_02', 0.35], ['spine_03', 0.35]];
 const GAITS = new Set(['walk', 'run', 'crouch_walk']);
+const STAND_IN = 'playtest_ragdoll_standin';
 
 /** Cover walls at the target range, built to the traversal standards (contract section 8). */
 const RANGE_WALLS = [
@@ -119,6 +154,15 @@ function rayBox(px: number, pz: number, dx: number, dz: number, b: Box): { t: nu
   return t0 <= t1 && t0 >= 0 ? { t: t0, nx, nz } : null;
 }
 
+/** Dispose the geometry and materials of objects this playtest made. */
+function disposeTree(obj: THREE.Object3D) {
+  obj.traverse((o) => {
+    const m = o as THREE.Mesh;
+    m.geometry?.dispose();
+    (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []).forEach((x) => x.dispose());
+  });
+}
+
 // ---------------------------------------------------------------- animation layers
 /** The player's clips, with lower-body and upper-body variants made on demand. */
 class Rig {
@@ -126,6 +170,8 @@ class Rig {
   private clips: THREE.AnimationClip[];
   constructor(readonly mixers: THREE.AnimationMixer[], clips: THREE.AnimationClip[]) { this.clips = [...clips]; }
   has(name: string) { return this.clips.some((c) => c.name === name); }
+  /** Free the mixers' actions for the variants this rig made (the mixers outlive the playtest). */
+  uncache() { for (const c of this.variants.values()) this.mixers.forEach((m) => m.uncacheClip(c)); this.variants.clear(); }
   add(clip: THREE.AnimationClip) { this.clips = this.clips.filter((c) => c.name !== clip.name).concat(clip); }
   clip(name: string, part: Part): THREE.AnimationClip | undefined {
     const src = this.clips.find((c) => c.name === name);
@@ -139,6 +185,18 @@ class Rig {
     return c;
   }
 }
+
+/**
+ * Fade an action from its weight now to `to`. three.js fadeIn/fadeOut/crossFadeTo always start from 0 or 1,
+ * so a fade that interrupts another one would jump (a quick aim tap, a draw right after a holster).
+ * _scheduleFading is AnimationAction's own internal helper in three r188; it is not public API.
+ */
+function fadeAction(a: THREE.AnimationAction, from: number, to: number, dur: number) {
+  (a as unknown as { _scheduleFading(d: number, from: number, to: number): void })._scheduleFading(dur, from, to);
+}
+/** The weight an action has right now: 0 unless it is playing. A clamped finished one-shot (paused) and a
+ * position-driven stair clip (time scale 0) still count; isRunning() would say 0 for both. */
+const weightNow = (a: THREE.AnimationAction) => (a.enabled && a.isScheduled() ? a.getEffectiveWeight() : 0);
 
 /** One animation layer: the clip it plays on every LOD mixer, crossfades and marker crossings. */
 class Layer {
@@ -160,14 +218,17 @@ class Layer {
     this.acts = this.rig.mixers.map((m, i) => {
       const a = m.clipAction(clip);
       const prev = this.acts[i];
+      const was = weightNow(a);   // it may still be fading out from an earlier switch
       a.reset();
       a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
       a.clampWhenFinished = !loop;
       a.setEffectiveWeight(1).setEffectiveTimeScale(scale);
       a.time = at;
       a.play();
-      if (prev && prev !== a) { if (fade > 0) prev.crossFadeTo(a, fade, false); else prev.stop(); }
-      else if (!prev && fade > 0) a.fadeIn(fade);
+      if (prev && prev !== a) {
+        if (fade > 0) { fadeAction(prev, weightNow(prev), 0, fade); fadeAction(a, was, 1, fade); }
+        else prev.stop();
+      } else if (!prev && fade > 0) fadeAction(a, was, 1, fade);
       return a;
     });
     Object.assign(this, { name, part, loop, scale });
@@ -180,7 +241,7 @@ class Layer {
     this.acts.forEach((a) => a.setEffectiveTimeScale(s));
   }
   stop(fade: number) {
-    this.acts.forEach((a) => (fade > 0 ? a.fadeOut(fade) : a.stop()));
+    this.acts.forEach((a) => (fade > 0 ? fadeAction(a, weightNow(a), 0, fade) : a.stop()));
     this.acts = [];
     this.name = '';
   }
@@ -189,7 +250,10 @@ class Layer {
     const t = this.time, p = this.prevT;
     this.prevT = t;
     if (!markers?.length || !this.active || t === p) return [];
-    if (this.scale < 0) return markers.filter((m) => m.time >= t && m.time < p).map((m) => m.name);
+    if (this.scale < 0) {   // backwards (walking backwards); a loop wraps from 0 to the end
+      if (t < p) return markers.filter((m) => m.time >= t && m.time < p).map((m) => m.name);
+      return this.loop ? markers.filter((m) => m.time < p || m.time >= t).map((m) => m.name) : [];
+    }
     if (t > p) return markers.filter((m) => m.time > p && m.time <= t).map((m) => m.name);
     if (!this.loop) return [];
     return markers.filter((m) => m.time > p || m.time <= t).map((m) => m.name);
@@ -239,7 +303,7 @@ interface Dummy {
 }
 interface Effect { obj: THREE.Object3D; t: number; life: number; tick?: (k: number) => void }
 interface Projectile { kind: 'grenade' | 'rocket'; obj: THREE.Object3D; vel: THREE.Vector3; t: number; fuse: number }
-interface Vault { clip: string; info: ClipInfo; box: Box; nx: number; nz: number; entry: number; speed: number }
+interface Vault { clip: string; info: ClipInfo; box: Box; nx: number; nz: number; entry: number; speed: number; dist: number }
 interface BaseShot { name: string; t: number; dur: number; lock: boolean; cancelAfter?: number; turnDeg?: number; onEnd?: () => void }
 
 // ---------------------------------------------------------------- the playtest
@@ -266,15 +330,17 @@ export class Playtest {
   private pressed: string[] = [];
   private mouse = { left: false, right: false, leftEdge: false };
   private paused = true;
-  private wasLocked = false;
+  /** Dev hook only: headless checks have no pointer lock, so resume() plays as if the pointer were locked. */
+  private fakeLock = false;
+  private lockRefused = false;
 
   // camera
   private yaw = SPAWN.yaw;
   private pitch = -0.08;
-  private camDist = 2.7;
-  private curDist = 2.7;
+  private camDist = CAM.dist;
+  private curDist = CAM.dist;
   private side = 1;
-  private curSide = 0.45;
+  private curSide = CAM.side;
   private kick = 0;
   private shake = 0;
   private pivot = new THREE.Vector3();
@@ -285,16 +351,18 @@ export class Playtest {
   private vel = new THREE.Vector2();   // world x, world z (m/s)
   private vy = 0;
   private crouched = false;
+  private crouchWant = false;          // C toggles the request; it applies on the ground when there is headroom (Game03)
   private gait = 'idle';
   private baseShot: BaseShot | null = null;
   private jumpWind = -1;               // time to takeoff while in jump_start; -1 when airborne
-  private pendingVault: Vault | null = null;
-  private trav: (Vault & { t: number; dur: number }) | null = null;
+  private trav: (Vault & { t: number; dur: number; from: THREE.Vector2; to: THREE.Vector2; fromYaw: number; toYaw: number }) | null = null;
   private stair: { clip: string; pitch: number } | null = null;
   private downed: { phase: 'ragdoll' | 'recover' | 'wave' | 'hold'; t: number; dur: number } | null = null;
   private kills = 0;
-  private aimFacing = false;
+  private aiming = false;              // right mouse, as Game03: locked pointer, an item in hand, grounded, not busy
+  private aimFacing = false;           // aiming, or just fired or throwing: the spine turns toward the camera
   private twistW = 0;
+  private spineClean = new Map<THREE.Object3D, THREE.Quaternion>();
 
   // loadout
   private equipped: Slot | null = null;
@@ -308,31 +376,33 @@ export class Playtest {
   private now = 0;
 
   // HUD
-  private dom: { root: HTMLDivElement; hud: HTMLPreElement; cross: HTMLDivElement; pause: HTMLDivElement };
+  private dom: { root: HTMLDivElement; hud: HTMLPreElement; cross: HTMLDivElement; help: HTMLDivElement; pause: HTMLDivElement; pauseMsg: HTMLParagraphElement };
   private markerLog: string[] = [];
   private log: string[] = [];
   private noted = new Set<string>();
   private frameMs = 16;
   private saved: { fov: number; sun: THREE.Vector3; shadow: number[] };
   private spineCache = new Map<THREE.Object3D, THREE.Object3D[]>();
+  /** Geometry and materials this playtest made (not the package's, which the dummies and grenades share). */
+  private owned: { dispose(): void }[] = [];
 
   constructor(private h: PlayHost) {
     this.rig = new Rig(h.mixers, h.clips);
     this.base = new Layer(this.rig);
     this.upper = new Layer(this.rig);
-    for (const c of h.manifest.clips ?? []) this.info.set(c.name, c);
+    for (const c of h.clipInfos) this.info.set(c.name, c);
     for (const p of h.manifest.pairings ?? []) if (p.slot) this.slotItem.set(p.slot, p.with);
     h.mixers.forEach((m) => m.stopAllAction());
     h.group.position.set(SPAWN.x, 0, SPAWN.z);
     h.group.rotation.y = this.legYaw;
     this.base.play('idle', 'full', { fade: 0 });
-    this.pivot.set(SPAWN.x, 1.55, SPAWN.z);
+    this.pivot.set(SPAWN.x, CAM.eye, SPAWN.z);
 
     const sc = h.sun.shadow.camera;
     this.saved = { fov: h.camera.fov, sun: h.sun.position.clone(), shadow: [sc.left, sc.right, sc.top, sc.bottom, sc.far] };
     Object.assign(sc, { left: -9, right: 9, top: 9, bottom: -9, far: 40 });
     sc.updateProjectionMatrix();
-    h.camera.fov = 55;
+    h.camera.fov = CAM.fov;
     h.camera.updateProjectionMatrix();
 
     this.buildRange();
@@ -357,10 +427,10 @@ export class Playtest {
     this.now += dt;
     const inp = this.readInput();
     for (const code of this.pressed.splice(0)) this.onKey(code);
+    this.aiming = inp.aim && this.equipped !== null && !this.busy();
     this.updateWeapons(dt, inp);
     this.aimFacing = this.mode !== 'downed' && this.mode !== 'traverse'
-      && (this.equipped !== null || this.upperShot?.name === 'grenade_throw')
-      && (inp.aim || this.now - this.lastFire < 1.0 || this.upperShot?.name === 'grenade_throw');
+      && (this.aiming || (this.equipped !== null && this.now - this.lastFire < 1.0) || this.upperShot?.name === 'grenade_throw');
     // Keep the base layer's variant in step with the upper layer (full body when nothing is held).
     const part = this.part();
     if ((this.mode === 'ground' || this.mode === 'air') && this.base.active && this.base.part !== part) {
@@ -370,6 +440,7 @@ export class Playtest {
     else if (this.mode === 'air') this.updateAir(dt, inp);
     else if (this.mode === 'traverse') this.updateTraverse(dt);
     else this.updateDowned(dt);
+    this.restoreSpine();
     for (const m of this.h.mixers) m.update(dt);
     this.dispatchMarkers();
     this.applyAim(dt);
@@ -389,10 +460,20 @@ export class Playtest {
     this.dom.root.remove();
     this.extras.traverse((o) => o instanceof CSS2DObject && o.element.remove());
     this.h.scene.remove(this.extras);
-    for (const d of this.dummies) { d.mixer.stopAllAction(); d.mixer.uncacheRoot(d.root); }
-    for (const p of this.projectiles) this.h.scene.remove(p.obj);
-    for (const e of this.fx) this.h.scene.remove(e.obj);
+    for (const d of this.dummies) {
+      d.mixer.stopAllAction();
+      d.mixer.uncacheRoot(d.root);
+      d.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.SkinnedMesh).skeleton.dispose());   // each clone has its own bone texture
+    }
+    for (const p of [...this.projectiles]) this.removeProjectile(p);
+    for (const e of this.fx) { this.h.scene.remove(e.obj); disposeTree(e.obj); }
+    this.fx = [];
+    this.owned.forEach((o) => o.dispose());
+    this.hitboxMat.dispose();
     this.h.mixers.forEach((m) => m.stopAllAction());
+    const standIn = this.rig.clip(STAND_IN, 'full');
+    if (standIn) this.h.mixers.forEach((m) => m.uncacheClip(standIn));
+    this.rig.uncache();
     const sc = this.h.sun.shadow.camera;
     [sc.left, sc.right, sc.top, sc.bottom, sc.far] = this.saved.shadow;
     sc.updateProjectionMatrix();
@@ -404,48 +485,50 @@ export class Playtest {
     this.sfx.close();
   }
 
-  /** Dev hooks for headless checks (window.wb.play): resume, keys, look and a state summary. */
-  resume() {
-    this.paused = false;
-    this.dom.pause.hidden = true;
-    this.sfx.wake();
-    const c = this.h.renderer.domElement;
-    try { void (c.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* no pointer lock: drag to look */ }
-  }
+  /** Dev hooks for headless checks (window.wb.play). resume() plays without pointer lock, which headless Chrome lacks. */
+  resume() { this.fakeLock = true; this.unpause(); }
   press(code: string) { this.pressed.push(code); }
   hold(code: string, on = true) { if (on) this.keys.add(code); else this.keys.delete(code); }
   button(which: 'left' | 'right', on = true) { this.mouse[which] = on; if (which === 'left' && on) this.mouse.leftEdge = true; }
-  look(yaw: number, pitch = this.pitch) { this.yaw = yaw; this.pitch = pitch; }
+  look(yaw: number, pitch = this.pitch) { this.yaw = yaw; this.pitch = clamp(pitch, -MOVE.pitchLimit, MOVE.pitchLimit); }
   state() {
     const p = this.h.group.position;
     return {
       mode: this.mode, base: this.base.name, part: this.base.part, upper: this.upper.name, equipped: this.equipped, crouched: this.crouched,
+      aiming: this.aiming, legYaw: +this.legYaw.toFixed(3), fov: +this.h.camera.fov.toFixed(1),
       pos: [p.x, p.y, p.z].map((v) => +v.toFixed(3)), speed: +this.vel.length().toFixed(2), ammo: { ...this.ammo },
       dummies: this.dummies.map((d) => ({ name: d.name, hp: d.hp, helmet: d.helmet, downed: d.downT >= 0 })), markers: [...this.markerLog], log: [...this.log],
     };
   }
 
-  // ---------------------------------------------------------------- input
+  // ---------------------------------------------------------------- input (Game03's keys and pointer lock)
+  private locked() { return this.fakeLock || document.pointerLockElement === this.h.renderer.domElement; }
+
   private readInput() {
-    const k = (c: string) => !this.paused && this.keys.has(c);
-    const f = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
-    const s = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
+    const live = !this.paused;
+    const k = (c: string) => live && this.keys.has(c);
+    const f = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0);
+    const s = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
     // camera forward (sin yaw, cos yaw); camera right (−cos yaw, sin yaw), since +X is the left
     const wx = Math.sin(this.yaw) * f - Math.cos(this.yaw) * s, wz = Math.cos(this.yaw) * f + Math.sin(this.yaw) * s;
     const len = Math.hypot(wx, wz);
     return {
       wish: len > 0 ? new THREE.Vector2(wx / len, wz / len) : null,
-      walk: k('ShiftLeft') || k('ShiftRight'),
-      aim: !this.paused && this.mouse.right,
-      fire: !this.paused && this.mouse.left,
+      walk: k('AltLeft') || k('AltRight'),
+      sprint: k('ShiftLeft') || k('ShiftRight'),
+      jump: k('Space'),
+      aim: live && this.locked() && this.mouse.right,
+      fire: live && this.locked() && this.mouse.left,
     };
   }
 
   private handlers = {
     keydown: (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (/^(Space|Arrow|Tab|Digit)/.test(e.code)) e.preventDefault();
-      if (e.code === 'Escape' && !document.pointerLockElement) { if (this.paused) this.resume(); else this.pause(); return; }
+      // Alt held to walk: stop the browser's Alt shortcuts (Alt+D, Alt+F on Windows and Linux) taking the focus.
+      if (/^(Space|Tab|Alt|Digit)/.test(e.code) || (e.altKey && !this.paused)) e.preventDefault();
+      if (e.code === 'Tab') { if (!e.repeat) { if (this.paused) this.requestLock(); else this.pause(); } return; }
+      if (e.code === 'Escape' && !this.paused && !document.pointerLockElement) { this.pause(); return; }
       if (this.paused) return;
       this.keys.add(e.code);
       if (!e.repeat) this.pressed.push(e.code);
@@ -453,7 +536,7 @@ export class Playtest {
     keyup: (e: KeyboardEvent) => { this.keys.delete(e.code); },
     mousedown: (e: MouseEvent) => {
       if (e.target !== this.h.renderer.domElement) return;
-      if (this.paused) { this.resume(); return; }
+      if (this.paused || !this.locked()) { this.requestLock(); return; }   // as Game03: the click that takes the lock does not fire
       this.sfx.wake();
       if (e.button === 0) this.button('left');
       if (e.button === 2) this.button('right');
@@ -463,19 +546,17 @@ export class Playtest {
       if (e.button === 2) this.mouse.right = false;
     },
     mousemove: (e: MouseEvent) => {
-      if (this.paused) return;
-      const locked = document.pointerLockElement === this.h.renderer.domElement;
-      if (!locked && !(e.buttons & 1) && !(e.buttons & 2)) return;   // without pointer lock: drag to look
+      if (this.paused || !this.locked()) return;
       this.yaw -= e.movementX * LOOK;
-      this.pitch = clamp(this.pitch - e.movementY * LOOK, -deg(60), deg(65));
+      this.pitch = clamp(this.pitch - e.movementY * LOOK, -MOVE.pitchLimit, MOVE.pitchLimit);
     },
     wheel: (e: WheelEvent) => { if (!this.paused) this.camDist = clamp(this.camDist + e.deltaY * 0.002, 1.4, 6); },
     contextmenu: (e: Event) => e.preventDefault(),
     lockchange: () => {
-      const locked = document.pointerLockElement === this.h.renderer.domElement;
-      if (this.wasLocked && !locked && !this.paused) this.pause();
-      this.wasLocked = locked;
+      if (document.pointerLockElement === this.h.renderer.domElement) { this.lockRefused = false; this.unpause(); }
+      else if (!this.fakeLock && !this.paused) this.pause();
     },
+    lockerror: () => { this.lockRefused = true; this.pause(); },
     blur: () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; },
   };
 
@@ -491,38 +572,69 @@ export class Playtest {
     this.h.viewport[f]('wheel', hd.wheel as EventListener);
     this.h.viewport[f]('contextmenu', hd.contextmenu);
     document[f]('pointerlockchange', hd.lockchange);
+    document[f]('pointerlockerror', hd.lockerror);
+  }
+
+  /** Play needs the pointer lock, as in Game03; play starts when the browser grants it (pointerlockchange). */
+  private requestLock() {
+    this.sfx.wake();
+    try {
+      const r = this.h.renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined;
+      r?.catch?.(() => this.handlers.lockerror());
+    } catch { this.handlers.lockerror(); }
+  }
+
+  private unpause() {
+    this.paused = false;
+    this.dom.pause.hidden = true;
+    this.sfx.wake();
   }
 
   private pause() {
     this.paused = true;
+    this.fakeLock = false;
+    if (document.pointerLockElement === this.h.renderer.domElement) document.exitPointerLock();
     this.dom.pause.hidden = false;
+    this.dom.pauseMsg.hidden = !this.lockRefused;
     this.keys.clear();
     this.mouse.left = this.mouse.right = false;
   }
 
+  /** Game03: weapon commands only on the ground and when nothing else is going on. */
+  private busy() { return this.mode !== 'ground' || !!this.upperShot || !!this.grenade || !!this.baseShot?.lock; }
+
   private onKey(code: string) {
-    if (code in SLOT_KEY && this.mode !== 'downed' && !this.grenade) {
+    if (code in SLOT_KEY) {
+      if (this.busy()) return;
       const s = SLOT_KEY[code];
       if (!this.slotItem.has(s)) this.note(`no ${SLOT_NAME[s]} paired with this character`);
-      else this.want = s;
+      else this.want = this.want === s ? null : s;   // the same key again holsters
+      return;
     }
     switch (code) {
-      case 'KeyX': if (!this.grenade) this.want = null; break;
       case 'KeyG':
-        if (this.mode === 'downed' || this.grenade) break;
+        if (this.busy()) break;
         if (!this.rig.has('grenade_throw') || !this.slotItem.has('grenade')) { this.note('no grenade_throw clip or grenade pairing'); break; }
-        this.grenade = { resume: this.want ?? this.equipped };
+        this.grenade = { resume: this.equipped };
         this.want = null;
         break;
-      case 'KeyR': this.reload(); break;
-      case 'KeyC': this.toggleCrouch(); break;
-      case 'Space': this.space(); break;
-      case 'KeyH': {
+      case 'KeyR': if (!this.busy()) this.reload(); break;
+      case 'KeyC': {
+        if (this.mode === 'downed') break;
+        this.crouchWant = !this.crouchWant;
+        const p = this.h.group.position;
+        if (!this.crouchWant && this.crouched && this.blocked(p.x, p.z, p.y, MOVE.tall)) this.note('no headroom: stands up once there is room');
+        break;
+      }
+      case 'Space': this.jump(); break;
+      case 'KeyK': if (this.mode !== 'downed') this.kill(); break;
+      case 'KeyE': if (this.mode === 'downed') this.revive(); break;
+      case 'KeyH': this.dom.help.hidden = !this.dom.help.hidden; break;
+      case 'KeyJ': {
         const names = [...this.h.additive.keys()];
         if (names.length) this.hitSelf(names[Math.floor(Math.random() * names.length)]);
         break;
       }
-      case 'KeyK': if (this.mode === 'downed') this.revive(); else this.kill(); break;
       case 'KeyQ': this.side = -this.side; break;
       case 'KeyB': this.dummies.forEach((d) => d.colliders.forEach((c) => (c.visible = !c.visible))); break;
       case 'KeyM': this.sfx.muted = !this.sfx.muted; this.note(this.sfx.muted ? 'sound off' : 'sound on'); break;
@@ -532,18 +644,38 @@ export class Playtest {
   // ---------------------------------------------------------------- body: shared helpers
   private part(): Part { return this.upper.active ? 'lower' : 'full'; }
   private ref(name: string, fallback: number) { return this.info.get(name)?.referenceSpeed ?? fallback; }
-  private standHeight() { return Math.max(1.6, this.h.height); }
   private fwd(yaw = this.legYaw) { return new THREE.Vector2(Math.sin(yaw), Math.cos(yaw)); }
+  /** Turn the legs toward `to` at no more than `rate` rad/s (Game03 turns by a fixed amount per tick). */
+  private turnToward(to: number, rate: number, dt: number) {
+    this.legYaw += clamp(wrap(to - this.legYaw), -rate * dt, rate * dt);
+  }
 
-  /** Inside a solid volume (footprint grown by the body radius) between y and y + height, or a dummy. */
+  /** The speed the input asks for (Game03: Alt walks, Shift sprints, aiming walks). */
+  private targetSpeed(inp: ReturnType<Playtest['readInput']>) {
+    if (!inp.wish) return 0;
+    if (this.crouched) return this.ref('crouch_walk', 0.84);
+    if (inp.walk || this.aiming) return this.ref('walk', 1.4);
+    return inp.sprint ? MOVE.sprint : this.ref('run', 3.5);
+  }
+
+  /** Inside a solid volume (footprint grown by the body radius) between y and y + height. */
   private blocked(x: number, z: number, y: number, height: number): boolean {
     for (const b of this.boxes) {
       if (x > b.minX - RADIUS && x < b.maxX + RADIUS && z > b.minZ - RADIUS && z < b.maxZ + RADIUS && b.top > y + 0.05 && b.bottom < y + height) return true;
     }
-    for (const d of this.dummies) {
-      if (d.downT < 0 && Math.hypot(x - d.group.position.x, z - d.group.position.z) < RADIUS + 0.3) return true;
-    }
     return Math.abs(x) > BOUNDS || Math.abs(z) > BOUNDS;
+  }
+
+  /** A standing dummy in the way. A move that takes the body further from a dummy is always allowed,
+   * so a dummy that walks into the player cannot trap it. */
+  private dummyBlocks(x: number, z: number) {
+    const p = this.h.group.position, r = RADIUS + 0.3;
+    return this.dummies.some((d) => {
+      if (d.downT >= 0) return false;
+      const { x: dx, z: dz } = d.group.position;
+      const after = Math.hypot(x - dx, z - dz);
+      return after < r && after < Math.hypot(p.x - dx, p.z - dz);
+    });
   }
 
   /** The surface under (x, z) for a body at height y: walkable fixtures, and the tops of solid boxes it already stands on. */
@@ -558,8 +690,8 @@ export class Playtest {
   /** Move by (dx, dz), sliding along whatever blocks the full move. */
   private tryMove(dx: number, dz: number) {
     const p = this.h.group.position;
-    const hgt = this.crouched ? CROUCH_HEIGHT : this.standHeight();
-    const ok = (x: number, z: number) => !this.blocked(x, z, p.y, hgt) && this.surface(x, z, p.y) - p.y <= STEP;
+    const hgt = this.crouched ? MOVE.low : MOVE.tall;
+    const ok = (x: number, z: number) => !this.blocked(x, z, p.y, hgt) && !this.dummyBlocks(x, z) && this.surface(x, z, p.y) - p.y <= MOVE.step;
     if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; return true; }
     if (Math.abs(dx) > 1e-6 && ok(p.x + dx, p.z)) { p.x += dx; this.vel.y *= 0.6; return false; }
     if (Math.abs(dz) > 1e-6 && ok(p.x, p.z + dz)) { p.z += dz; this.vel.x *= 0.6; return false; }
@@ -616,67 +748,83 @@ export class Playtest {
     return null;
   }
 
+  /** Moving along a standard flight, or within 0.7 m of its ramp toward it (Game03 slows the body before the hand-over).
+   * The ramp starts half a tread before the first riser. */
+  private nearStairs(): boolean {
+    const p = this.h.group.position, speed = this.vel.length();
+    if (this.crouched || speed < 0.1) return false;
+    for (const f of FLIGHTS) {
+      if (Math.abs(p.x - f.x) > f.w / 2) continue;
+      const along = (f.dir * this.vel.y) / speed;
+      if (Math.abs(along) < 0.6) continue;
+      const s = f.dir * (p.z - f.riser0), lo = -f.going / 2, hi = (f.n - 0.5) * f.going;
+      if (along > 0 ? s > lo - MOVE.stairLead && s < hi : s < hi + MOVE.stairLead && s > lo) return true;
+    }
+    return false;
+  }
+
   // ---------------------------------------------------------------- body: ground
   private updateGround(dt: number, inp: ReturnType<Playtest['readInput']>) {
     const g = this.h.group, p = g.position;
-    if (this.pendingVault) { this.updateApproach(dt); return; }
 
     // one-shots on the base layer (crouch transitions, land, turns in place)
     const shot = this.baseShot;
     if (shot) {
       shot.t += dt;
-      if (inp.wish && shot.cancelAfter !== undefined && shot.t >= shot.cancelAfter) {
-        if (shot.turnDeg) this.legYaw += deg(shot.turnDeg) * Math.min(1, shot.t / shot.dur);
-        this.baseShot = null;
-      } else if (shot.t >= shot.dur) {
-        this.baseShot = null;
-        shot.onEnd?.();
-      }
+      // A cancelled turn keeps legYaw: the clip's own turn fades out with the crossfade, so nothing snaps.
+      if (inp.wish && shot.cancelAfter !== undefined && shot.t >= shot.cancelAfter) this.baseShot = null;
+      else if (shot.t >= shot.dur) { this.baseShot = null; shot.onEnd?.(); }
     }
-    const locked = !!this.baseShot?.lock;
+    let locked = !!this.baseShot?.lock;
+    if (!locked) { this.applyCrouch(); locked = !!this.baseShot?.lock; }
 
-    // speed and direction
-    const target = !inp.wish || locked ? 0
-      : this.crouched ? this.ref('crouch_walk', 0.84)
-      : inp.walk || this.aimFacing ? this.ref('walk', 1.4) : this.ref('run', 3.5);
+    // Game03: holding Space vaults a standard obstacle ahead once it is within the clip's entry distance + 0.35 m
+    if (inp.jump && !locked && this.canVault()) {
+      const v = this.findVault();
+      if (v && v.dist <= v.entry + MOVE.vaultReach) { this.startVault(v); return; }
+    }
+
+    // speed: Game03's response, about 11 per second toward the wanted speed
+    const target = locked ? 0 : this.targetSpeed(inp);
     const goal = inp.wish ? inp.wish.clone().multiplyScalar(target) : new THREE.Vector2();
-    this.vel.lerp(goal, damp(inp.wish ? 7 : 10, dt));
+    this.vel.lerp(goal, damp(MOVE.accel, dt));
     const st = this.stairAt();
     this.stair = st?.clip ? { clip: st.clip, pitch: st.pitch } : null;
-    if (this.stair) {
-      const cap = this.ref(this.stair.clip, 0.47) * 1.6;
-      if (this.vel.length() > cap) this.vel.setLength(cap);
+    if (this.stair || this.nearStairs()) {
+      if (this.vel.length() > MOVE.stairSpeed) this.vel.setLength(MOVE.stairSpeed);
     }
     if (!locked) this.tryMove(this.vel.x * dt, this.vel.y * dt);
     const speed = this.vel.length();
 
-    // facing: the legs follow the movement; aiming turns them toward the camera within ±70°
+    // facing (Game03): the legs turn to the movement; aiming and moving more than 1.75 rad off the aim walks backwards.
+    // Standing and aiming: a turn clip past 1.2 rad; crouched, the legs follow the aim slowly.
     let back = false;
     const moveYaw = speed > 0.15 ? Math.atan2(this.vel.x, this.vel.y) : null;
-    if (this.aimFacing && moveYaw !== null) {
-      const rel = wrap(moveYaw - this.yaw);
-      let legTarget = this.yaw + clamp(rel, -deg(70), deg(70));
-      if (Math.abs(rel) > deg(110)) { back = true; legTarget = this.yaw + clamp(wrap(rel - Math.PI), -deg(70), deg(70)); }
-      this.legYaw += wrap(legTarget - this.legYaw) * damp(12, dt);
-    } else if (this.aimFacing && !this.baseShot && !this.crouched && Math.abs(wrap(this.yaw - this.legYaw)) > deg(65)) {
-      const name = wrap(this.yaw - this.legYaw) > 0 ? 'turn_l_90' : 'turn_r_90';
-      const turnDeg = this.info.get(name)?.turnDeg;
-      if (turnDeg) {
-        this.startBaseShot(name, { lock: false, cancelAfter: 0, turnDeg, fade: 0.15, onEnd: () => {
-          this.legYaw += deg(turnDeg);
-          g.rotation.y = this.legYaw;
-          this.base.play(this.crouched ? 'crouch_idle' : 'idle', this.part(), { fade: 0 });
-        } });
-      } else this.legYaw += wrap(this.yaw - this.legYaw) * damp(6, dt);
-    } else if (moveYaw !== null && !locked) {
-      this.legYaw += wrap(moveYaw - this.legYaw) * damp(10, dt);
+    if (moveYaw !== null && !locked) {
+      let to = moveYaw;
+      if (this.aiming && Math.abs(wrap(moveYaw - this.yaw)) > MOVE.aimBack) { to += Math.PI; back = true; }
+      this.turnToward(to, MOVE.turnRate, dt);
+    } else if (moveYaw === null && this.aimFacing && !this.baseShot) {
+      const off = wrap(this.yaw - this.legYaw);
+      if (this.crouched) this.turnToward(this.yaw, MOVE.crouchTurn, dt);
+      else if (Math.abs(off) > MOVE.aimTurn) {
+        const name = off > 0 ? 'turn_l_90' : 'turn_r_90';
+        const turnDeg = this.info.get(name)?.turnDeg;
+        if (turnDeg && this.rig.has(name)) {
+          this.startBaseShot(name, { lock: false, cancelAfter: 0, turnDeg, fade: 0.15, onEnd: () => {
+            this.legYaw += deg(turnDeg);
+            g.rotation.y = this.legYaw;
+            this.base.play(this.crouched ? 'crouch_idle' : 'idle', this.part(), { fade: 0 });
+          } });
+        } else this.turnToward(this.yaw, MOVE.turnRate, dt);
+      }
     }
     g.rotation.y = this.legYaw;
 
     // height: the pitch line on a stair clip, else the surface (smoothed); walking off an edge falls
     const surf = this.surface(p.x, p.z, p.y);
     if (this.stair) p.y += (this.stair.pitch - p.y) * damp(20, dt);
-    else if (surf < p.y - 0.2) { this.startFall(); return; }
+    else if (surf < p.y - MOVE.drop) { this.startFall(); return; }
     else p.y += (surf - p.y) * damp(14, dt);
 
     if (this.baseShot) return;
@@ -687,7 +835,7 @@ export class Playtest {
     }
     const name = this.pickGait(speed, !!inp.wish);
     const refSpeed = this.ref(name, name === 'run' ? 3.5 : name === 'crouch_walk' ? 0.84 : 1.4);
-    const scale = GAITS.has(name) ? clamp(speed / refSpeed, 0.55, 1.5) * (back ? -1 : 1) : 1;
+    const scale = GAITS.has(name) ? clamp(speed / refSpeed, 0.55, MAX_PLAYBACK) * (back ? -1 : 1) : 1;
     this.ensureBase(name, scale, this.base.name === 'idle' || name === 'idle' ? 0.25 : 0.3);
   }
 
@@ -701,32 +849,41 @@ export class Playtest {
     return g;
   }
 
-  private toggleCrouch() {
-    if (this.mode !== 'ground' || this.pendingVault || this.baseShot?.lock) return;
+  /** Apply the crouch request (Game03): on the ground, not during a locked one-shot, and standing up needs headroom.
+   * The transition clip plays only when standing still. */
+  private applyCrouch() {
+    if (this.crouchWant === this.crouched) return;
     const moving = this.vel.length() > 0.3;
-    if (!this.crouched) {
+    if (this.crouchWant) {
       this.crouched = true;
-      if (!moving && !this.startBaseShot('stand_to_crouch', { lock: true })) this.baseShot = null;
-    } else {
-      const p = this.h.group.position;
-      if (this.blocked(p.x, p.z, p.y, this.standHeight())) { this.note('no headroom to stand up here'); return; }
-      this.crouched = false;
-      if (!moving) this.startBaseShot('crouch_to_stand', { lock: true });
+      if (!moving) this.startBaseShot('stand_to_crouch', { lock: true });
+      return;
     }
+    const p = this.h.group.position;
+    if (this.blocked(p.x, p.z, p.y, MOVE.tall)) return;
+    this.crouched = false;
+    if (!moving) this.startBaseShot('crouch_to_stand', { lock: true });
   }
 
-  private space() {
-    if (this.mode === 'downed') { this.revive(); return; }
-    if (this.mode !== 'ground' || this.baseShot?.lock || this.pendingVault) return;
-    if (this.crouched) { this.toggleCrouch(); return; }
-    const v = this.findVault();
-    if (v) { this.pendingVault = v; this.baseShot = null; this.note(`${v.clip}: approaching to ${v.entry} m from the face`); return; }
-    // jump_start until its takeoff marker, then a ballistic hop (the game decides the real one)
+  /** Space pressed. Game03: no jump while crouched, and none with a vaultable wall ahead (holding Space vaults it). */
+  private jump() {
+    if (this.mode !== 'ground' || this.crouched || this.baseShot?.lock) return;
+    if (this.findVault()) return;   // also during a one-shot: holding Space vaults once it ends
     this.mode = 'air';
     this.baseShot = null;
     this.vy = 0;
-    this.base.play('jump_start', this.part(), { fade: 0.1, loop: false });
-    this.jumpWind = this.info.get('jump_start')?.markers?.find((m) => m.name === 'takeoff')?.time ?? 0.3;
+    const takeoff = this.info.get('jump_start')?.markers?.find((m) => m.name === 'takeoff')?.time ?? 0.4;
+    if (this.upperShot) {
+      // Game03: with an upper-body one-shot playing (draw, reload, throw), leave the ground at once.
+      this.vy = MOVE.jump;
+      this.jumpWind = -1;
+      this.base.play('jump_start', this.part(), { fade: 0.1, loop: false, at: takeoff });
+    } else {
+      // jump_start from 0.2 s (the wind-up is skipped), then a ballistic hop from its takeoff marker
+      const at = Math.min(MOVE.jumpSkip, takeoff);
+      this.base.play('jump_start', this.part(), { fade: 0.1, loop: false, at });
+      this.jumpWind = takeoff - at;
+    }
   }
 
   private startFall() {
@@ -742,94 +899,98 @@ export class Playtest {
     const p = this.h.group.position;
     if (this.jumpWind >= 0) {
       this.jumpWind -= dt;
-      if (this.jumpWind < 0) { this.vy = 3.4; this.markerLog.push('takeoff'); }
+      if (this.jumpWind < 0) this.vy = MOVE.jump;
     } else {
-      this.vy -= G * dt;
+      this.vy -= MOVE.gravity * dt;
       p.y += this.vy * dt;
       if (this.base.name === 'jump_start' && this.base.time >= this.base.duration - 0.02) this.base.play('fall', this.part(), { fade: 0.15 });
     }
-    if (inp.wish) this.vel.lerp(inp.wish.clone().multiplyScalar(Math.max(this.vel.length(), 1.2)), damp(1.5, dt));
+    // Game03: a little air control, only while a direction is held
+    if (inp.wish) this.vel.lerp(inp.wish.clone().multiplyScalar(this.targetSpeed(inp)), damp(MOVE.airAccel, dt));
     this.tryMove(this.vel.x * dt, this.vel.y * dt);
     const surf = this.surface(p.x, p.z, p.y);
     if (this.jumpWind < 0 && this.vy <= 0 && p.y <= surf) {
+      const down = -this.vy;
       p.y = surf;
-      const hard = this.vy < -5;
       this.vy = 0;
       this.mode = 'ground';
-      this.vel.multiplyScalar(hard ? 0.4 : 0.8);
+      const hard = down > MOVE.hardLand;
       this.sfx.play('land', hard ? 1 : 0.6);
-      this.startBaseShot('land', { lock: false, cancelAfter: hard ? 0.35 : 0.12, fade: 0.05 });
+      // Game03: the land clip only for a hard landing with no move input and nothing in progress
+      if (hard && !inp.wish && !this.upperShot) this.startBaseShot('land', { lock: false, cancelAfter: 0.12, fade: 0.05 });
     }
   }
 
   // ---------------------------------------------------------------- body: traversal
-  /** A traversal clip that fits the obstacle ahead (contract §6, traversal), with its approach. */
+  /** A traversal clip takes the whole body, so not while crouched or during a draw, stow, reload or throw:
+   * cutting those short would lose their outcome (a grenade would be thrown again). */
+  private canVault() { return !this.crouched && !this.upperShot && !this.grenade; }
+
+  /** The standard obstacle straight ahead (0.2 to 3 m, square on within about 37°) and the traversal clip for it
+   * (contract §6). A low wall takes the running vault above 2.2 m/s (Game03). */
   private findVault(): Vault | null {
     const p = this.h.group.position;
     const speed = this.vel.length();
     const dir = speed > 0.3 ? this.vel.clone().normalize() : this.fwd();
-    let best: Vault | null = null, bestScore = Infinity;
+    let best: Vault | null = null;
     for (const b of this.boxes) {
       const hgt = b.top - p.y;
       if (b.bar || hgt < 0.3 || hgt > 1.3 || b.bottom > p.y + 0.05) continue;
       const hit = rayBox(p.x, p.z, dir.x, dir.y, b);
-      if (!hit || hit.t > 5) continue;
-      if (-(dir.x * hit.nx + dir.y * hit.nz) < 0.7) continue;                    // within ~45° of square on
+      if (!hit) continue;
+      if (-(dir.x * hit.nx + dir.y * hit.nz) < MOVE.vaultSquare) continue;
       const lateral = hit.nx !== 0 ? [p.z, b.minZ, b.maxZ] : [p.x, b.minX, b.maxX];
       if (lateral[0] < lateral[1] + 0.35 || lateral[0] > lateral[2] - 0.35) continue;
       const depth = hit.nx !== 0 ? b.maxX - b.minX : b.maxZ - b.minZ;
       const dist = hit.nx === -1 ? b.minX - p.x : hit.nx === 1 ? p.x - b.maxX : hit.nz === -1 ? b.minZ - p.z : p.z - b.maxZ;
-      for (const [name, info] of this.info) {
+      if (dist < 0.2 || dist > MOVE.vaultSpan || (best && dist >= best.dist)) continue;
+      const fits = [...this.info].filter(([name, info]) => {
         const tr = info.traversal;
-        if (!tr || !info.travel || !this.rig.has(name)) continue;
-        if (Math.abs(hgt - (tr.obstacleHeight ?? 0)) > 0.12 || Math.abs(depth - (tr.obstacleDepth ?? 0)) > 0.12) continue;
-        const entry = tr.entryDistance ?? 1;
-        if (dist < entry - 0.3 || dist > entry + 3) continue;
-        const score = Math.abs(speed - (tr.approachSpeed ?? speed));
-        if (score < bestScore) { bestScore = score; best = { clip: name, info, box: b, nx: hit.nx, nz: hit.nz, entry, speed: tr.approachSpeed ?? 1.4 }; }
-      }
+        return !!tr && !!info.travel && this.rig.has(name)
+          && Math.abs(hgt - (tr.obstacleHeight ?? 0)) <= 0.12 && Math.abs(depth - (tr.obstacleDepth ?? 0)) <= 0.12;
+      }).sort((a, c) => (a[1].traversal!.approachSpeed ?? 0) - (c[1].traversal!.approachSpeed ?? 0));
+      if (!fits.length) continue;
+      const [clip, info] = speed > MOVE.vaultRun ? fits[fits.length - 1] : fits[0];
+      const tr = info.traversal!;
+      best = { clip, info, box: b, nx: hit.nx, nz: hit.nz, entry: tr.entryDistance ?? 1, speed: tr.approachSpeed ?? 1.4, dist };
     }
-    if (!best) this.note('no traversal clip fits here: jump');
     return best;
   }
 
-  private faceDist(v: Vault) {
-    const p = this.h.group.position, b = v.box;
-    return v.nx === -1 ? b.minX - p.x : v.nx === 1 ? p.x - b.maxX : v.nz === -1 ? b.minZ - p.z : p.z - b.maxZ;
-  }
-
-  /** Square up to the obstacle at the clip's approach speed, and start the clip at its entry distance. */
-  private updateApproach(dt: number) {
-    const v = this.pendingVault!, g = this.h.group, p = g.position;
-    const faceYaw = Math.atan2(-v.nx, -v.nz);
-    this.legYaw += wrap(faceYaw - this.legYaw) * damp(14, dt);
-    g.rotation.y = this.legYaw;
-    const speed = THREE.MathUtils.lerp(this.vel.length(), v.speed, damp(6, dt));
-    const toFace = new THREE.Vector2(-v.nx, -v.nz);
-    this.vel.copy(toFace).multiplyScalar(speed);
-    const dist = this.faceDist(v);
-    if (dist - speed * dt <= v.entry) {
-      p.x -= v.nx * (dist - v.entry);
-      p.z -= v.nz * (dist - v.entry);
-      this.legYaw = faceYaw;
-      g.rotation.y = faceYaw;
-      this.pendingVault = null;
-      this.mode = 'traverse';
-      this.base.play(v.clip, 'full', { fade: 0.15, loop: false });
-      this.trav = { ...v, t: 0, dur: this.base.duration };
-      return;
+  /** Start the clip where the body is, and blend the body to the clip's entry distance, square on, over 0.3 s (Game03). */
+  private startVault(v: Vault) {
+    const p = this.h.group.position;
+    if (!this.base.play(v.clip, 'full', { fade: 0.15, loop: false })) return;
+    this.mode = 'traverse';
+    this.baseShot = null;
+    this.vel.set(0, 0);
+    // Closer than the entry distance, the body blends back from the wall: not into anything behind it.
+    let back = v.dist - v.entry;
+    if (back < 0) {
+      for (const k of [1, 0.75, 0.5, 0.25, 0]) {
+        const x = p.x - v.nx * back * k, z = p.z - v.nz * back * k;
+        if (k === 0 || (!this.blocked(x, z, p.y, MOVE.tall) && this.surface(x, z, p.y) - p.y <= MOVE.step && p.y - this.surface(x, z, p.y) <= MOVE.drop)) { back *= k; break; }
+      }
     }
-    if (!this.tryMove(this.vel.x * dt, this.vel.y * dt)) { this.pendingVault = null; this.note(`${v.clip}: approach blocked`); return; }
-    p.y += (this.surface(p.x, p.z, p.y) - p.y) * damp(14, dt);
-    this.ensureBase(speed > 2.3 ? 'run' : 'walk', clamp(speed / this.ref(speed > 2.3 ? 'run' : 'walk', 1.4), 0.55, 1.5), 0.25);
+    this.trav = {
+      ...v, t: 0, dur: this.base.duration,
+      from: new THREE.Vector2(p.x, p.z), to: new THREE.Vector2(p.x - v.nx * back, p.z - v.nz * back),
+      fromYaw: this.legYaw, toYaw: Math.atan2(-v.nx, -v.nz),
+    };
+    this.note(`${v.clip}: from ${v.dist.toFixed(2)} m, entry ${v.entry} m`);
   }
 
   /** The root stays still in the clip; at its end, move the entity by `travel` and go on in the clip's gait (contract §6). */
   private updateTraverse(dt: number) {
-    const tv = this.trav!;
+    const tv = this.trav!, g = this.h.group, p = g.position;
     tv.t += dt;
+    const k = THREE.MathUtils.smoothstep(tv.t / 0.3, 0, 1);
+    p.x = THREE.MathUtils.lerp(tv.from.x, tv.to.x, k);
+    p.z = THREE.MathUtils.lerp(tv.from.y, tv.to.y, k);
+    this.legYaw = tv.fromYaw + wrap(tv.toYaw - tv.fromYaw) * k;
+    g.rotation.y = this.legYaw;
     if (tv.t < tv.dur) return;
-    const g = this.h.group, p = g.position, tr = tv.info.travel!;
+    const tr = tv.info.travel!;
     const f = this.fwd(), left = new THREE.Vector2(f.y, -f.x);
     p.x += f.x * tr.forward + left.x * tr.left;
     p.z += f.y * tr.forward + left.y * tr.left;
@@ -845,23 +1006,28 @@ export class Playtest {
 
   // ---------------------------------------------------------------- body: killed and downed
   private kill() {
+    const p = this.h.group.position;
+    p.y = this.surface(p.x, p.z, p.y + 0.05);   // killed in the air: down on the surface below
     this.mode = 'downed';
     this.equipped = this.want = null;
     this.grenade = null;
     this.upperShot = null;
-    this.pendingVault = null;
     this.trav = null;
     this.baseShot = null;
-    this.crouched = false;
+    this.crouched = this.crouchWant = false;
     this.vel.set(0, 0);
+    this.vy = 0;
+    this.jumpWind = -1;
     const recover = this.rig.clip('downed_recover', 'full');
     if (recover) {
       // No physics here: a seeded loose pose stands in for the settled ragdoll (asset contract §6).
-      const standIn = ragdollStandIn(recover, 7 + 13 * this.kills++, 'playtest_ragdoll_standin');
+      const old = this.rig.clip(STAND_IN, 'full');
+      if (old) this.h.mixers.forEach((m) => m.uncacheClip(old));
+      const standIn = ragdollStandIn(recover, 7 + 13 * this.kills++, STAND_IN);
       this.rig.add(standIn);
       this.base.play(standIn.name, 'full', { fade: 0.35 });
       this.downed = { phase: 'ragdoll', t: 0, dur: 3 };
-      this.note('killed: ragdoll stand-in for 3 s, then downed_recover → downed_wave. K or Space: revive');
+      this.note('killed: ragdoll stand-in for 3 s, then downed_recover → downed_wave. E: get up');
     } else {
       this.base.play('downed', 'full', { fade: 0.15, loop: false });
       this.downed = { phase: 'hold', t: 0, dur: Infinity };
@@ -883,6 +1049,7 @@ export class Playtest {
     this.mode = 'ground';
     this.downed = null;
     this.gait = 'idle';
+    this.crouched = this.crouchWant = false;
     this.base.play('idle', 'full', { fade: 0.8 });
   }
 
@@ -896,6 +1063,13 @@ export class Playtest {
       a.reset().play();
     }
     this.note(`self: ${name}`);
+  }
+
+  /** Put back the spine pose the mixer wrote last frame. The mixer only writes a bone when its blended value
+   * changes, so without this a constant track (a held pose) would keep last frame's aim offset and add to it. */
+  private restoreSpine() {
+    for (const [b, q] of this.spineClean) b.quaternion.copy(q);
+    this.spineClean.clear();
   }
 
   /** Procedural aim offset: after the clips, turn the spine toward the camera (yaw and pitch), shared over three bones. */
@@ -912,6 +1086,7 @@ export class Playtest {
       if (bones.length !== SPINE.length) continue;
       bones.forEach((b, i) => {
         const k = SPINE[i][1];
+        this.spineClean.set(b, b.quaternion.clone());
         d.multiplyQuaternions(qp.setFromAxisAngle(right, pitch * k), qy.setFromAxisAngle(UP, yaw * k));
         b.parent!.getWorldQuaternion(pq);
         b.quaternion.premultiply(pq.clone().invert().multiply(d).multiply(pq));
@@ -945,7 +1120,7 @@ export class Playtest {
       }
     }
     if (!this.upperShot) {
-      const held = this.heldClip(inp.aim || this.now - this.lastFire < 1.0);
+      const held = this.heldClip(this.aiming || this.now - this.lastFire < 1.0);
       if (held) { if (this.upper.name !== held) this.upper.play(held, 'upper', { fade: 0.15 }); }
       else if (this.upper.active) this.upper.stop(0.25);
     }
@@ -1002,7 +1177,7 @@ export class Playtest {
     this.kick += deg(slot === 'medium' ? 0.55 : 1.1);
     this.tracer(muzzle, aim.point);
     this.puff(aim.point, 0xb8b0a0, 0.05, 0.25);
-    if (aim.dummy && aim.region) this.damage(aim.dummy, aim.region, (DAMAGE[aim.region] ?? 25) * (slot === 'light' ? 0.8 : 1), slot === 'medium' ? 'carbine' : 'pistol');
+    if (aim.dummy && aim.region) this.damage(aim.dummy, aim.region, (DAMAGE[aim.region] ?? 25) * (slot === 'light' ? 0.8 : 1), slot === 'medium' ? 'rifle' : 'pistol');
   }
 
   private socketWorld(name: string) {
@@ -1091,6 +1266,7 @@ export class Playtest {
 
   private removeProjectile(pr: Projectile) {
     this.h.scene.remove(pr.obj);
+    if (pr.kind === 'rocket') disposeTree(pr.obj);   // the grenade is a copy of the package's item: its geometry is shared
     this.projectiles = this.projectiles.filter((x) => x !== pr);
   }
 
@@ -1139,11 +1315,7 @@ export class Playtest {
       e.tick?.(k);
       if (k >= 1) {
         this.h.scene.remove(e.obj);
-        e.obj.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (m.geometry) m.geometry.dispose();
-          if (m.material) (m.material as THREE.Material).dispose();
-        });
+        disposeTree(e.obj);
         this.fx = this.fx.filter((x) => x !== e);
       }
     }
@@ -1169,8 +1341,10 @@ export class Playtest {
   // ---------------------------------------------------------------- target range
   private buildRange() {
     const mat = new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.9 });
+    this.owned.push(mat);
     for (const w of RANGE_WALLS) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, w.h, w.d), mat);
+      this.owned.push(m.geometry);
       m.position.set(w.x, w.h / 2, w.z + w.d / 2);
       m.castShadow = m.receiveShadow = true;
       this.extras.add(m);
@@ -1199,6 +1373,7 @@ export class Playtest {
         const geo = b.shape === 'box'
           ? new THREE.BoxGeometry(...(b.halfExtents ?? [0.05, 0.05, 0.05]).map((v) => v * 2) as [number, number, number])
           : new THREE.CapsuleGeometry(b.radius ?? 0.05, (b.halfHeight ?? 0) * 2, 4, 10);
+        this.owned.push(geo);
         const mesh = new THREE.Mesh(geo, this.hitboxMat);
         mesh.position.fromArray(b.center);
         mesh.visible = false;
@@ -1293,18 +1468,24 @@ export class Playtest {
 
   // ---------------------------------------------------------------- camera and light
   private updateCamera(dt: number) {
-    const cam = this.h.camera;
-    const aiming = this.aimFacing && this.mouse.right;
-    const pel = this.h.activeRoot()?.getObjectByName('pelvis')?.getWorldPosition(new THREE.Vector3())
-      ?? this.h.group.position.clone().setY(this.h.group.position.y + 1);
-    const goal = pel.add(new THREE.Vector3(0, this.mode === 'downed' ? 0.4 : 0.62, 0));
+    const cam = this.h.camera, g = this.h.group.position;
+    const aiming = this.aiming;
+    // The pivot follows the entity at a fixed eye height, so the camera does not sway with the gait.
+    // During a traversal clip the entity stands still while the body moves, so it follows the pelvis then.
+    let goal: THREE.Vector3;
+    if (this.mode === 'traverse') {
+      const pel = this.h.activeRoot()?.getObjectByName('pelvis')?.getWorldPosition(new THREE.Vector3()) ?? g.clone().setY(g.y + 1);
+      goal = pel.setY(pel.y + CAM.eye - 1);
+    } else {
+      goal = new THREE.Vector3(g.x, g.y + (this.mode === 'downed' ? CAM.eyeDown : this.crouched ? CAM.eyeCrouch : CAM.eye), g.z);
+    }
     this.pivot.x += (goal.x - this.pivot.x) * damp(14, dt);
     this.pivot.z += (goal.z - this.pivot.z) * damp(14, dt);
-    this.pivot.y += (goal.y - this.pivot.y) * damp(7, dt);
-    this.curDist += ((aiming ? 1.75 : this.camDist) - this.curDist) * damp(10, dt);
-    this.curSide += ((aiming ? 0.6 : 0.45) * this.side - this.curSide) * damp(10, dt);
-    const fov = aiming ? 40 : 55;
-    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * damp(10, dt); cam.updateProjectionMatrix(); }
+    this.pivot.y += (goal.y - this.pivot.y) * damp(9, dt);
+    this.curDist += ((aiming ? CAM.aimDist : this.camDist) - this.curDist) * damp(11, dt);
+    this.curSide += ((aiming ? CAM.aimSide : CAM.side) * this.side - this.curSide) * damp(11, dt);
+    const fov = aiming ? CAM.aimFov : CAM.fov;
+    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * damp(11, dt); cam.updateProjectionMatrix(); }
     this.kick *= Math.exp(-dt * 9);
     this.shake *= Math.exp(-dt * 5);
     const p = this.pitch + this.kick + (Math.random() - 0.5) * this.shake * 0.05;
@@ -1345,22 +1526,33 @@ export class Playtest {
     root.innerHTML = `
       <pre class="pt-hud"></pre>
       <div class="pt-cross"></div>
-      <div class="pt-help">WASD move · Shift walk · Space jump / vault (near a standard obstacle) · C crouch<br>
-        1 carbine · 2 pistol · 3 launcher · X holster · G grenade · R reload · LMB fire · RMB aim · wheel zoom · Q shoulder<br>
-        H hit reaction on me · K killed / revive · B dummy hitboxes · M sound · Esc pause</div>
+      <div class="pt-help">WASD move · Shift sprint · Alt walk · Space jump, or hold it at a standard obstacle to vault · C crouch<br>
+        1 rifle · 2 pistol · 3 launcher (the same key again holsters) · G grenade · R reload · LMB fire · RMB aim<br>
+        K go down · E get up · H this help · Tab or Esc pause · workbench only: Q shoulder · wheel zoom · J hit me · B hitboxes · M sound</div>
       <div class="pt-pause"><div>
         <h2>Playtest</h2>
         <p>Play the loaded character in the traversal course with its loadout, and test it on the dummies at the target range.
         Everything comes from the shipped package: clips, sockets, markers, pairings and the draft ragdoll profile.</p>
         <p class="muted">Movement, collision, damage and ammunition are simple stand-ins. The game owns the real ones.
         First person is not available yet: it needs the arms-only meshes and a camera socket in the asset contract.</p>
-        <div class="row"><button data-act="resume">Play (click the view)</button><button data-act="leave">Leave playtest</button></div>
+        <p class="muted">The controls are Game03's (docs/playtest.md). Click anywhere here to play; Tab or Esc pauses.</p>
+        <p class="pt-refused" hidden>The browser refused the pointer lock. Wait a second and click again.</p>
+        <div class="row"><button data-act="resume">Play</button><button data-act="leave">Leave playtest</button></div>
       </div></div>`;
     this.h.viewport.appendChild(root);
     const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
-    q<HTMLButtonElement>('[data-act=resume]').onclick = () => this.resume();
+    const pause = q<HTMLDivElement>('.pt-pause');
+    // A click anywhere on the card takes the pointer lock (the browser needs a click for it), except Leave.
+    pause.onclick = (e) => { if ((e.target as HTMLElement).dataset.act !== 'leave') this.requestLock(); };
     q<HTMLButtonElement>('[data-act=leave]').onclick = () => this.h.exit();
-    return { root, hud: q<HTMLPreElement>('.pt-hud'), cross: q<HTMLDivElement>('.pt-cross'), pause: q<HTMLDivElement>('.pt-pause') };
+    return { root, hud: q<HTMLPreElement>('.pt-hud'), cross: q<HTMLDivElement>('.pt-cross'), help: q<HTMLDivElement>('.pt-help'), pause, pauseMsg: q<HTMLParagraphElement>('.pt-refused') };
+  }
+
+  private crouchHint() {
+    if (this.crouchWant === this.crouched || this.mode !== 'ground') return '';
+    const p = this.h.group.position;
+    if (this.baseShot?.lock) return ' · after the transition';
+    return this.crouched && this.blocked(p.x, p.z, p.y, MOVE.tall) ? ' · waiting for headroom' : '';
   }
 
   private hud(dt: number) {
@@ -1373,8 +1565,8 @@ export class Playtest {
     this.dom.hud.textContent = [
       `PLAYTEST  ${this.h.manifest.id}@${this.h.manifest.version}`,
       `${fps.toFixed(0)} fps · playtest ${this.frameMs.toFixed(1)} ms · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris`,
-      `body    ${body} · ${speed.toFixed(2)} m/s${this.crouched ? ' · crouched' : ''}${this.pendingVault ? ` · approach ${this.pendingVault.clip}` : ''}`,
-      `upper   ${this.upper.active ? this.upper.name : '—'}${this.aimFacing ? ' · aim offset' : ''}`,
+      `body    ${body} · ${speed.toFixed(2)} m/s${this.crouched ? ' · crouched' : ''}${this.crouchHint()}`,
+      `upper   ${this.upper.active ? this.upper.name : '—'}${this.aiming ? ' · aiming' : this.aimFacing ? ' · aim offset' : ''}`,
       `in hand ${e ? `${SLOT_NAME[e]} ${this.ammo[e]}/${MAG[e]}${e === 'heavy' && this.heavyReload > 0 ? ' (reloading)' : ''}` : this.grenade ? 'grenade' : '—'}`,
       `markers ${this.markerLog.join(' · ') || '—'}`,
       ...this.log.map((l) => `· ${l}`),

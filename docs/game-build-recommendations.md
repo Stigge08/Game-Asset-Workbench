@@ -66,14 +66,15 @@ Copy the layering from the playtest:
 1. **Base layer**: locomotion, plus jump, fall and land, crouch, stairs, turns and traversal. When an item is in hand, use a lower-body copy of each clip (bones from `pelvis` down).
 2. **Upper layer**: the loadout clips (draw, stow, held pose, reload, throw), using an upper-body copy (`spine_01` up). With nothing in hand, the base layer plays the full body.
 3. **Additive layer**: `hit_*` reactions on top (contract §6).
-4. **Procedural aim offset** after the mixer: turn `spine_01` to `spine_03` toward the aim yaw and pitch, shared about 30/35/35%.
+4. **Procedural aim offset** after the mixer: turn `spine_01` to `spine_03` toward the aim yaw and pitch, shared about 30/35/35%. Put back the mixer's spine pose before the next `mixer.update`. three.js writes a bone only when its blended value changes, so on a held pose the offset would otherwise add up every frame.
 
 Rules that keep motion clean:
 
 - Scale gait playback by `speed / referenceSpeed`, clamped to about 0.55–1.5. Outside that range, switch gait.
 - Gaits start on `foot_l_down`, so keep the phase when switching between walk, run and crouch walk (`newTime = oldTime / oldDuration × newDuration`).
 - Drive the stair clips from position, not time: phase = (distance along the flight + `entryDistance`) / (`stepsPerCycle` × `going`). The feet stay on the treads at any speed, and the entity rides the pitch line.
-- For traversal, detect the obstacle, square up and approach to `entryDistance` at `approachSpeed`. Then play the clip with the entity still, and move the entity by `travel` at the end.
+- Entering a flight, start at whichever of the two half-cycle phases puts the nearer foot first. Each step repeats with the feet swapped, so the walk before it needs at most a quarter-cycle correction. Game03 does this and keeps the feet within about 7 cm of the treads at walk, run and sprint.
+- For traversal, detect a matching obstacle ahead. Start the clip once it is within `entryDistance` plus a small margin (Game03 uses 0.35 m while Space is held), and blend the body to the entry point, square on, over about 0.3 s. Play the clip with the entity still, and move the entity by `travel` at the end.
 - Fire markers when an action's time crosses them, on each client, for presentation only.
 
 ### Loadout
@@ -88,7 +89,7 @@ Model the in-hand item as a small state machine, as `updateWeapons` in the playt
 
 Make the server authoritative from the first prototype. Adding authority later means rewriting movement and combat.
 
-- **Tick:** simulate movement and combat on the server at a fixed 30 Hz to start. Send snapshots at 20–30 Hz.
+- **Tick:** simulate movement and combat on the server at a fixed rate, 30 Hz or more (Game03's shared simulation runs at 60 Hz). Send snapshots at 20–30 Hz.
 - **Your own character:** predict movement on the client with the same movement code as the server, and reconcile when a snapshot disagrees.
 - **Other characters:** interpolate about 100 ms behind the newest snapshot.
 - **Replicate state, not bones:** position, velocity, body yaw, aim yaw and pitch, stance, the equipped and wanted slot, and the current action (id and start tick). Each client derives the clips from that, so animation costs no bandwidth.
@@ -106,8 +107,9 @@ Build levels to the traversal standards, so that the clips line up without corre
 | Medium obstacle | 1.00 m high, 0.30 m deep: `vault_medium` |
 | Crouch gap | 1.35 m clearance (the crouched helmet stays below 1.30 m) |
 
-- **Capsule:** radius 0.3 m. Standing height about 1.86 m with the helmet; crouched below 1.35 m.
-- **Step height:** about 0.35 m without a clip, so stairs, kerbs and the uneven-ground fixtures play as locomotion.
+- **Capsule:** radius 0.3 m. Standing height 1.86 m with the helmet; crouched 1.3 m, which fits the 1.35 m crouch gap.
+- **Step height:** 0.4 m without a clip, so stairs, kerbs and the uneven-ground fixtures play as locomotion. The 0.5 m low obstacle stays a vault.
+- **Shared numbers:** the playtest uses Game03's movement, input and camera values. [playtest.md](playtest.md), *Shared with Game03*, lists them.
 - **Off the standard:** other stairs and steps need foot IK, a game-side job. Use the testbed's `stair_steep` and `shallow_step` fixtures to tune it.
 - **Greybox first:** block out every map with the testbed fixture dimensions before any art. The workbench testbed shows how each one plays.
 
@@ -141,13 +143,14 @@ The playtest found these gaps. They are asset work for this repo, roughly in the
 3. Aim up and down poses per weapon slot, to replace or refine the procedural spine pitch.
 4. The loose helmet prop that the contract describes for removable gear.
 5. First-person arms and clips (section 7).
-6. A running stair clip, and the deferred traversal clips: mantle, high vault, ladder.
+6. Stair clips authored for about 0.95 m/s or faster. Game03 caps stairs at 0.95 m/s (owner's decision), so the 0.47 and 0.51 m/s clips play at about 2× and 1.9× (Game03's suggestion).
+7. The deferred traversal clips: mantle, high vault, ladder.
 
 ## 9. Suggested build order
 
 1. **Greybox and movement:** the server-authoritative capsule on testbed-standard geometry, one character, client prediction.
 2. **Animation:** the layers from section 3, driven by replicated state; two clients see each other move.
-3. **Loadout and combat:** carbine and pistol, hitscan with lag compensation, hit reactions, downed state.
+3. **Loadout and combat:** rifle and pistol, hitscan with lag compensation, hit reactions, downed state.
 4. **Traversal, grenades and the launcher.**
 5. **Performance pass** on target devices with a full match load, then LODs and animation LOD tuned.
 6. **First person**, once the assets exist.

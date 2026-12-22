@@ -512,7 +512,7 @@ function fireHit(name = ui.hit.value) {
   }
 }
 ui.fire.onclick = () => fireHit();
-setInterval(() => ui.autoHit.checked && playing && fireHit(), 2000);
+setInterval(() => ui.autoHit.checked && playing && !play && fireHit(), 2000);
 
 /** A finished turn rotates the character by turnDeg and starts again from there (as the game would). */
 function onFinished(e: { action: THREE.AnimationAction }) {
@@ -839,7 +839,7 @@ async function enterPlaytest() {
     scene, camera, renderer, viewport: ui.viewport, sun, manifest: cur.pkg.manifest, group: cur.group,
     roots: cur.lods.map((l) => l.root), mixers: cur.lods.map((l) => l.mixer),
     activeRoot: () => cur.lods.find((l) => l.level === activeLod)?.root,
-    clips: cur.clips, additive: cur.additive, height: cur.height, fixtures,
+    clips: cur.clips, clipInfos: cur.pkg.manifest.clips ?? [], additive: cur.additive, height: cur.height, fixtures,
     ragdoll: cur.pkg.manifest.files.ragdoll ? cur.pkg.json<Ragdoll>(cur.pkg.manifest.files.ragdoll) : undefined,
     spawnClone: () => {
       const root = lod0 ? SkeletonUtils.clone(lod0) : new THREE.Group();

@@ -47,5 +47,9 @@ body.playing #viewport { inset: 0; }
 @keyframes pt-hit { from { border-color: #ff5a4a; transform: scale(1.35); } to { border-color: rgba(255,255,255,.75); transform: scale(1); } }
 .pt-pause { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,10,12,.55); pointer-events: auto; }
 .pt-pause[hidden] { display: none; }
+.pt-pause { cursor: pointer; }
+.pt-pause button { cursor: pointer; }
+.pt-refused { color: #f0a060; }
+.pt-help[hidden] { display: none; }
 .pt-pause > div { width: min(520px, 90%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; }
 .pt-pause h2 { font-size: 14px; color: var(--text); text-transform: none; letter-spacing: 0; }
