@@ -28,6 +28,29 @@ game owns gameplay rules, network replication and physics simulation.
 - Start with near and far meshes on the shared rig. Add reduced-bone variants
   after measuring the need, then remap weights and verify playback.
 
+## Shared templates
+
+- Build every asset family (characters, weapons, vehicles, tools) from one
+  shared, versioned template in `art/<family>/_template/`. It holds the
+  scripts, skeleton or node layout, animation, export settings and checks
+  that all assets of the family share. The humanoid template is described
+  in docs/humanoid-template.md.
+- An asset folder holds only what makes that asset different: a spec file
+  (for example `character.json`), optional per-stage overrides, README,
+  reviews, latest renders and the export package. Never copy template
+  scripts into an asset folder.
+- Make shared improvements in the template, bump its version and record
+  the change in its changelog. Rebuild the affected assets from the changed
+  stage, validate them and review the family's reference asset. Each
+  manifest records the template version it was built with.
+- When an asset does not fit, add a setting or a variant class (for example
+  a body class or vehicle class) to the template instead of forking it.
+- For the first asset of a new family, take paths and per-asset values as
+  inputs from the start. Extract the template once that asset ships, and
+  prove the extraction by rebuilding it to match the shipped package.
+- Keep only the latest render of each view per asset, plus report files.
+  Delete superseded images once a pass is approved.
+
 ## Asset pairings
 
 - Define attachment frames and animation marker conventions in the asset
