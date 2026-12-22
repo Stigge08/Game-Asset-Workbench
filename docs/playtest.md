@@ -101,3 +101,11 @@ As of `character.rugged_operator` 0.6.0:
 - **No loose helmet prop.** A shot-off helmet disappears; the contract's loose copy is not in the package yet.
 - **No first person.** It needs the arms-only meshes and a camera socket in the asset contract first (AGENTS.md, *First and third person*).
 - **No clips** for the ladder, rope, mantle and high vault fixtures (see [traversal-testbed.md](traversal-testbed.md)).
+
+## Open items
+
+As of 2026-12-22:
+
+- **Not yet played by hand.** The controls have been checked only in headless runs, which skip the pointer lock. Check the pointer lock, Tab and Esc pausing, mouse look and Alt walking in a real browser with a mouse.
+- **Merge with the humanoid template branch.** `feat/humanoid-template` moves clip data out of the character manifest into the body class's animation package (contract 0.9). After both merge, `enterPlaytest` in main.ts must fill `PlayHost.clipInfos` from `current.clipInfos` (or `animationPackageOf(manifest)`) instead of `manifest.clips`. README.md and main.ts also conflict.
+- **Game03 gets assets only through GitHub.** Push exports before Game03 can use them (`npm run update-assets` in Game03). Keep the "Shared with Game03" numbers in step with Game03's `shared/sim.js` when either side changes them.
