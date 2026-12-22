@@ -280,7 +280,7 @@ def check(rig, clip, act, slot, objs, limits, orders):
             for k, p in pts.items():
                 q = prev.get((s, k))
                 if q is not None and p.z < 0.01 and q.z < 0.01:
-                    d = (p - q).length
+                    d = (p - q).xy.length        # horizontal: a foot settling flat onto the floor is not a slide
                     if d > slide[0]:
                         slide = [d, [s, k, f]]
                 prev[(s, k)] = p

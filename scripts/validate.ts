@@ -25,7 +25,7 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 
 // ---- contract constants (keep in step with docs/asset-contract.md) --------------------
 const BUDGET = {
-  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6 * 1024 * 1024 },
+  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024 },
 };
 // Standard loadout sockets (asset contract 0.2).

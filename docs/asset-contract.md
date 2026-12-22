@@ -8,7 +8,7 @@
 0.5: held clips `ready_medium` and `aim_<slot>`, reloads `reload_<slot>`; the magazine hand-off at `mag_out` / `mag_in`; pairing fields `slot`, `stowSockets`, `handSocket`, `supportNode`, `magazine`; `nodeFrames` carry `up`; the validator checks pairing version ranges.
 0.6: motion clips (turns, jump/fall/land, downed), additive hit reactions and the first traversal clip (`vault_low`); clip fields `additive`, `referenceFrame`, `turnDeg`, `holdLastFrame`, `travel`, `traversal`; optional draft `ragdoll` profile.
 0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
-0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`.
+0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`; character package budget 6.5 MB.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -233,7 +233,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
 | Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
-| Package download (all files) | ≤ 6 MB total | — |
+| Package download (all files) | ≤ 6.5 MB total (raised from 6 MB in contract 0.8 for the traversal, stair, crouch and downed clips) | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
 | Item | Weapon |

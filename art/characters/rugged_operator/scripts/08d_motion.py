@@ -233,15 +233,21 @@ def open_hand(rig, s, w, curl):
     bpy.context.view_layer.update()
 
 
-def pose08d(rig, b, feet, lifts=None, hands=None, contact=None, ground=0.0, guard=True):
-    """M.pose plus the reach floor, robust poles and the ankle guard, all in the world frame after
-    the whole-body turn (guard=False: lying poses, downed)."""
-    M.pose(rig, b, feet, lifts, hands)
-    if b.get("lumbar"):                    # extra flexion in the lower back only (spine_01): crouch with a flat upper back
+def post_pose(rig, b):
+    """08d body keys on top of M.pose: lumbar (extra flexion of spine_01 only: a crouch with a flat
+    upper back) and open_l / open_r (fingers opened)."""
+    if b.get("lumbar"):
         R.rotate(rig, "spine_01", X, b["lumbar"])
         bpy.context.view_layer.update()
     open_hand(rig, "l", b.get("open_l", 0.0), b["curl"])
     open_hand(rig, "r", b.get("open_r", 0.0), b["curl"])
+
+
+def pose08d(rig, b, feet, lifts=None, hands=None, contact=None, ground=0.0, guard=True):
+    """M.pose plus the reach floor, robust poles and the ankle guard, all in the world frame after
+    the whole-body turn (guard=False: lying poses, downed)."""
+    M.pose(rig, b, feet, lifts, hands)
+    post_pose(rig, b)
     if guard:
         reach_floor(rig)
         place_poles(rig)
@@ -263,6 +269,7 @@ class TClip(M.Clip):
         M.PIVOT = self.pivot
         if self.v is None:
             super().pose(rig, f, lift)
+            post_pose(rig, self.body_at(f / FPS))
             if self.guard:
                 reach_floor(rig)
                 place_poles(rig)
@@ -294,6 +301,19 @@ class TClip(M.Clip):
         pose08d(rig, b, feet, lifts, hands, ground=grd, guard=self.guard)
         if getattr(self.hands, "two_pass", False):      # hand target from the posed shoulder
             pose08d(rig, b, feet, lifts, self.hands(t, rig), ground=grd, guard=self.guard)
+
+
+def _body_at(clip, t):
+    ks = clip.keys
+    if t <= ks[0].t:
+        return ks[0].body
+    for k0, k1 in zip(ks, ks[1:]):
+        if t <= k1.t + 1e-9:
+            return mix(k0.body, k1.body, smooth((t - k0.t) / max(1e-6, k1.t - k0.t)))
+    return ks[-1].body
+
+
+TClip.body_at = _body_at
 
 
 class FClip:
@@ -368,7 +388,7 @@ def vault_low_walk(rig):
     and the right steps off; the pelvis never slows."""
     v, E, TT = 1.4, 1.10, 2.0
     T = round(v * TT, 3)
-    H = VAULT_LOW["height"] + 0.005
+    H = VAULT_LOW["height"] + 0.017                            # sole clear of the top (review 08d pass 2 #10)
     ab = lambda a: a - 0.15                                     # noqa: E731  absolute ball -> foot() d
     # (t, walk phase, pelvis z, left foot, right foot, body extras)
     rows = [
@@ -378,9 +398,11 @@ def vault_low_walk(rig):
         (0.45, 0.36, 0.04, foot("l", ab(0.55), -10.0), foot("r", ab(0.95), 0.0, lift=0.60), dict(head_x=12.0, hinge=0.0, flex=6.0)),
         (0.56, 0.44, 0.05, foot("l", ab(0.55), -26.0), foot("r", ab(1.22), 0.0, lift=0.58), dict(head_x=10.0, hinge=1.0, flex=7.0)),
         (0.64, 0.50, 0.06, foot("l", ab(0.55), -40.0), foot("r", ab(1.25), 0.0, lift=H), dict(head_x=8.0, hinge=4.0, flex=7.0)),
-        (0.67, 0.53, 0.11, foot("l", ab(0.58), -50.0, lift=0.05), foot("r", ab(1.25), 0.0, lift=H), dict(head_x=4.0, hinge=6.0)),
-        (0.82, 0.68, 0.30, foot("l", ab(0.97), -20.0, lift=0.52), foot("r", ab(1.25), 0.0, lift=H), dict(hinge=6.0)),
-        (0.93, 0.79, 0.40, foot("l", ab(1.30), 0.0, lift=0.66), foot("r", ab(1.25), 0.0, lift=H), dict(hinge=4.0)),
+        (0.67, 0.53, 0.11, foot("l", ab(0.58), -50.0, lift=0.05), foot("r", ab(1.25), 0.0, lift=H), dict(head_x=2.0, hinge=10.0, flex=8.0)),
+        # stepping up: trunk forward over the stance foot, left arm forward (review 08d pass 2 #11, #13)
+        (0.82, 0.68, 0.30, foot("l", ab(0.97), -20.0, lift=0.52), foot("r", ab(1.25), 0.0, lift=H),
+         dict(hinge=12.0, flex=8.0, arm_l=(16.0, 35.0, 35.0, 0.0))),
+        (0.93, 0.79, 0.40, foot("l", ab(1.30), 0.0, lift=0.66), foot("r", ab(1.25), 0.0, lift=H), dict(hinge=8.0, flex=6.0)),
         (1.03, 0.90, 0.32, foot("l", ab(1.66), 5.0, lift=0.34), foot("r", ab(1.25), -12.0, lift=H), dict(hinge=4.0)),
         (1.12, 1.00, 0.12, foot("l", ab(1.85), 8.0), foot("r", ab(1.25), -30.0, lift=H), dict(hinge=6.0)),
         (1.19, 1.06, 0.04, foot("l", ab(1.85)), foot("r", ab(1.26), -46.0, lift=H + 0.02), dict(hinge=5.0)),
@@ -404,7 +426,7 @@ def vault_low_walk(rig):
     clip = TClip("vault_low", keys, v=v, fixture=wall_box(E, VAULT_LOW), meta=meta,
                  markers=[("foot_l_down", 0.0), ("foot_r_down", 0.64), ("foot_l_down", 1.12), ("foot_r_down", 1.54),
                           ("foot_l_down", TT)])
-    clip.ground = lambda t, s: VAULT_LOW["height"] if (s == "r" and on_wall[0] <= t <= on_wall[1]) else 0.0
+    clip.ground = lambda t, s: H - 0.005 if (s == "r" and on_wall[0] <= t <= on_wall[1]) else 0.0
     return clip
 
 
@@ -423,14 +445,20 @@ def vault_low_run(rig):
             {"l": foot("l", 0.38, -40.0), "r": foot("r", 0.85, -15.0, lift=0.45)}),
         Key(0.32, P_(dict(R0, hinge=14.0, flex=10.0, head_x=4.0, twist=-10.0, **reach), pz=0.10, yaw=8.0),
             {"l": foot("l", 0.55, -45.0, lift=0.25, dx=0.05), "r": foot("r", 1.55, 0.0, lift=0.62)}),
-        Key(0.42, P_(dict(R0, hinge=12.0, flex=8.0, head_x=0.0, twist=-6.0, arm_l=(22.0, 45.0, 30.0, 0.0), arm_r=(32.0, -20.0, 55.0, 20.0)),
+        # review 08d pass 2 #3: trunk 15-25 deg forward through clearance and landing (mostly in the
+        # spine, as the hinge adds to hip flexion), left arm forward-down past the lead knee, right
+        # arm back, trail knee turned out further
+        Key(0.42, P_(dict(R0, hinge=13.0, flex=16.0, head_x=-4.0, twist=-6.0, arm_l=(16.0, 68.0, 18.0, 0.0), arm_r=(30.0, -38.0, 50.0, 20.0)),
                      pz=0.15, yaw=4.0),
-            {"l": foot("l", 1.45, -10.0, lift=0.64, dx=0.13, yaw=24.0), "r": foot("r", 2.00, 0.0, lift=0.55)}),
-        Key(0.52, P_(dict(R0, hinge=10.0, flex=6.0, twist=-2.0, arm_l=(24.0, 25.0, 40.0, 10.0), arm_r=(30.0, -5.0, 60.0, 20.0)), pz=0.08),
-            {"l": foot("l", 1.95, -10.0, lift=0.50, dx=0.10, yaw=18.0), "r": foot("r", 2.45, 8.0, lift=0.18)}),
-        Key(0.60, P_(dict(walk_body(0.5, run=True), hinge=10.0), pz=-0.06),
-            {"l": foot("l", 2.15, -10.0, lift=0.30, dx=0.06, yaw=10.0), "r": foot("r", 2.62, 10.0)}),
-        Key(0.70, P_(walk_body(0.62, run=True), pz=-0.08), {"l": foot("l", 2.70, -15.0, lift=0.32), "r": foot("r", 2.62)}),
+            {"l": foot("l", 1.45, -10.0, lift=0.64, dx=0.13, yaw=26.0), "r": foot("r", 2.00, 0.0, lift=0.55)}),
+        Key(0.52, P_(dict(R0, hinge=12.0, flex=14.0, head_x=-2.0, twist=-2.0, arm_l=(18.0, 55.0, 25.0, 0.0), arm_r=(30.0, -30.0, 55.0, 20.0)),
+                     pz=0.08),
+            {"l": foot("l", 1.95, -10.0, lift=0.50, dx=0.11, yaw=20.0), "r": foot("r", 2.45, 8.0, lift=0.18)}),
+        Key(0.60, P_(dict(walk_body(0.5, run=True), hinge=12.0, flex=12.0, arm_l=(20.0, 40.0, 40.0, 0.0), arm_r=(28.0, -20.0, 70.0, 20.0)),
+                     pz=-0.06),
+            {"l": foot("l", 2.15, -10.0, lift=0.30, dx=0.08, yaw=12.0), "r": foot("r", 2.62, 10.0)}),
+        Key(0.70, P_(dict(walk_body(0.62, run=True), hinge=10.0, flex=10.0), pz=-0.08),
+            {"l": foot("l", 2.70, -15.0, lift=0.32), "r": foot("r", 2.62)}),
         Key(0.82, P_(walk_body(0.78, run=True), pz=-0.02), {"l": foot("l", 3.40, 0.0, lift=0.25), "r": foot("r", 2.62, -40.0)}),
         Key(0.92, P_(walk_body(0.90, run=True), pz=0.01), {"l": foot("l", 3.75, 5.0, lift=0.08), "r": foot("r", 2.95, -35.0, lift=0.20)}),
         Key(1.00, P_(R0, pz=-0.03), {"l": foot("l", T + 0.38, 5.0), "r": foot("r", T - 0.25, -35.0, lift=0.32)}),
@@ -461,7 +489,7 @@ def vault_medium(rig, E=1.42, hx=0.15):
     v, T = 3.5, 3.383
     D, Hw = VAULT_MED["depth"], VAULT_MED["height"]
     R0 = walk_body(0.0, run=True, arm_r=RIFLE_HIGH, open_l=0.0)
-    W0 = Vector((hx, -(E + 0.07), Hw + 0.035))              # wrist on the top, 7 cm past the face
+    W0 = Vector((hx, -(E + 0.07), Hw + 0.047))              # wrist on the top, 7 cm past the face (glove clear: pass 2 #10)
     up_off, off_off = Vector((0.0, 0.10, 0.16)), Vector((0.06, -0.45, 0.25))
 
     FING = Vector((0.35, -0.94, 0.0)).normalized()
@@ -512,12 +540,13 @@ def vault_medium(rig, E=1.42, hx=0.15):
             {"l": foot("l", 0.72, 0.0, lift=1.20, dx=-0.02), "r": foot("r", 0.80, 0.0, lift=1.16, dx=0.04)}),
         Key(0.46, P_(rb(hinge=-14.0, flex=12.0, head_x=10.0, head_z=26.0, twist=10.0, ik_l=1.0, open_l=0.6, arm_l=(30.0, 40.0, 30.0, 0.0), G=(0.0, 8.0, -52.0)), pz=0.30, yaw=-4.0),
             {"l": foot("l", 0.70, 0.0, lift=1.08, dx=-0.02), "r": foot("r", 0.78, 5.0, lift=0.90, dx=0.04)}),
-        Key(0.53, P_(rb(hinge=-2.0, flex=8.0, head_x=6.0, head_z=12.0, twist=4.0, arm_l=(10.0, 45.0, 25.0, 0.0), ik_l=0.0,
+        # review 08d pass 2 #4: from the hand release the trunk leans forward and the left arm swings back
+        Key(0.53, P_(rb(hinge=2.0, flex=14.0, head_x=2.0, head_z=12.0, twist=4.0, arm_l=(22.0, -20.0, 30.0, 0.0), ik_l=0.0,
                         G=(0.0, 4.0, -24.0)), pz=0.10),
             {"l": foot("l", 0.55, -5.0, lift=0.55), "r": foot("r", 0.70, 8.0, lift=0.30)}),
-        Key(0.60, P_(rb(hinge=12.0, flex=6.0, arm_l=(20.0, 30.0, 35.0, 10.0)), pz=-0.10),
+        Key(0.60, P_(rb(hinge=12.0, flex=12.0, head_x=4.0, arm_l=(22.0, -30.0, 40.0, 10.0)), pz=-0.10),
             {"l": foot("l", ab(2.30), -10.0, lift=0.35, dx=-0.02), "r": foot("r", ab(2.60), 8.0, dx=0.06)}),
-        Key(0.70, P_(dict(walk_body(0.62, run=True), arm_r=RIFLE_HIGH, hinge=12.0), pz=-0.12, yaw=5.0),
+        Key(0.70, P_(dict(walk_body(0.62, run=True), arm_r=RIFLE_HIGH, hinge=12.0, flex=8.0), pz=-0.12, yaw=5.0),
             {"l": foot("l", ab(2.80), -15.0, lift=0.40), "r": foot("r", ab(2.60), 0.0, dx=0.06)}),
         Key(0.80, P_(dict(walk_body(0.78, run=True), arm_r=RIFLE_HIGH), pz=-0.04, yaw=0.0),
             {"l": foot("l", ab(3.40), 0.0, lift=0.30), "r": foot("r", ab(2.60), -40.0, dx=0.06)}),
@@ -631,6 +660,14 @@ def stairs(rig, up):
     for _ in range(40):
         z = [(z[i - 1] + 2 * z[i] + z[(i + 1) % n]) / 4 for i in range(n)]
         z = [min(a, b) for a, b in zip(z, lim)]
+    if not up:
+        # review 08d pass 2 #7: going down, keep the pelvis within 7 cm of its lowest point so the
+        # body descends more evenly along the stair line instead of dropping a rise on each step
+        zmin = min(z)
+        z = [min(v_, zmin + 0.07) for v_ in z]          # 0.05 m and less: the trailing foot can no longer hold its tread
+        for _ in range(20):
+            z = [(z[i - 1] + 2 * z[i] + z[(i + 1) % n]) / 4 for i in range(n)]
+            z = [min(a, b) for a, b in zip(z, lim)]
 
     def fn(f):
         ph = (f % N) / N
@@ -933,8 +970,8 @@ def ground_slide(rig, clip, act, slot, v):
                 p = Mf @ getattr(A.FEET[s], k)
                 p = Vector((p.x, p.y - v * f / FPS, p.z))
                 q = prev.get((s, k))
-                if q is not None and p.z < 0.01 and q.z < 0.01 and (p - q).length > slide[0]:
-                    slide = [(p - q).length, [s, k, f]]
+                if q is not None and p.z < 0.01 and q.z < 0.01 and (p - q).xy.length > slide[0]:
+                    slide = [(p - q).xy.length, [s, k, f]]
                 prev[(s, k)] = p
     A.stop(rig)
     return {"planted_slide_mm_per_frame": round(slide[0] * 1000, 2), "planted_slide_at": slide[1], "slide_frame": "ground"}
