@@ -89,7 +89,7 @@ async function main() {
     } else console.log('✓ valid fixtures pass');
 
     const wreck = pkg(root, 'vehicles', 'wreck', {
-      manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }] }, provenance: { sources: ['test'] },
+      manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
       vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', centre: [0.9, 0.7, 1.6] }],
         suspension: { bump: 0.2, droop: 0.1, kinematics: { travel: [-0.1, 0, 0.1], lateral: [0, 0] } },
         joints: [{ bone: 'door_fl', axis: [0, 2, 0], minDeg: 10, maxDeg: 68 }], secondary: [{ ...vehicle.secondary[0], weights: [1, 2] }] },
@@ -148,6 +148,9 @@ async function main() {
       ['vehicle joint limits', /vehicle\.wreck: joint 'door_fl' has limits 10\.\.68/],
       ['vehicle joint axis', /vehicle\.wreck: joint 'door_fl' axis is not a unit vector/],
       ['vehicle secondary weights', /vehicle\.wreck: secondary 'antenna_01' has 2 weights for 1 bones/],
+      ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
+      ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
+      ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
       ['vehicle record missing', /vehicle\.bare: vehicle record is missing/],
       ['actionable fix line', /→ /],
     ];

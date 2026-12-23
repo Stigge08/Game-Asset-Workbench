@@ -1,0 +1,339 @@
+"""Vehicle stage 07a: UV atlases (exterior, interior) and the data bakes the painter works from.
+
+blender -b source/<name>.blend --python scripts/uv_bake.py -- <asset dir> [size]
+Writes source/<name>_uv.blend and bake/<atlas>.npz: position, normal, ids, occlusion, edges per texel.
+Identical parts (wheels, bolts, left and right hardware) share one place in the atlas.
+"""
+import math
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+args = sys.argv[sys.argv.index("--") + 1:]
+ASSET, SIZE = Path(args[0]).resolve(), int(args[1]) if len(args) > 1 else 2048
+NAME = ASSET.name
+BAKE = ASSET / "bake"
+BAKE.mkdir(exist_ok=True)
+T0 = time.time()
+log = lambda *a: print(f"[uv {time.time() - T0:5.1f}s]", *a, flush=True)                    # noqa: E731
+o = bpy.data.objects[NAME]
+me = o.data
+parts, zones, keys = list(me["parts"]), list(me["zones"]), list(me["keys"])                # per part: name, zone, colour key
+KEYS = sorted(set(keys))
+nv, nf, nl = len(me.vertices), len(me.polygons), len(me.loops)
+co = np.empty(nv * 3)
+me.vertices.foreach_get("co", co)
+co = co.reshape(-1, 3)
+pid = np.empty(nf, int)
+me.attributes["part"].data.foreach_get("value", pid)
+fnorm, area = np.empty(nf * 3), np.empty(nf)
+me.polygons.foreach_get("normal", fnorm)
+me.polygons.foreach_get("area", area)
+fnorm = fnorm.reshape(-1, 3)
+start, total = np.empty(nf, int), np.empty(nf, int)
+me.polygons.foreach_get("loop_start", start)
+me.polygons.foreach_get("loop_total", total)
+lv = np.empty(nl, int)
+me.loops.foreach_get("vertex_index", lv)
+lf = np.repeat(np.arange(nf), total)
+faces = [lv[s:s + n].tolist() for s, n in zip(start, total)]
+bones = [g.name for g in o.vertex_groups]
+vbone = np.array([v.groups[0].group for v in me.vertices])
+glass = np.array([p.material_index for p in me.polygons]) != 0
+of = defaultdict(list)
+for f in range(nf):
+    if not glass[f]:
+        of[pid[f]].append(f)
+
+# ---------------------------------------------------------------- parts that are copies of each other
+FLAT = [n for n in parts if "bolts" in n or "nuts" in n]                                    # too small for texels: one swatch per colour
+leader, info = {}, {}
+groups = defaultdict(list)
+for p, fs in of.items():
+    vs = sorted({v for f in fs for v in faces[f]})
+    at = {v: i for i, v in enumerate(vs)}
+    X = co[vs]
+    d = np.stack([np.linalg.norm(X - X[k], axis=1) for k in (0, len(vs) // 3, 2 * len(vs) // 3)], 1)
+    b = bones[vbone[vs[0]]]
+    panel = b.startswith("spare") or (keys[p] == "paint" and area[fs].sum() > 0.003 and not b.startswith("wheel_"))    # panels keep their own paint
+    info[p] = (d, [tuple(sorted(at[v] for v in faces[f])) for f in fs], at)
+    for q in ([] if panel else groups[(len(vs), len(fs), keys[p], zones[p])]):
+        if info[q][1] == info[p][1] and np.abs(info[q][0] - d).max() < 1.5e-3:
+            leader[p] = q
+            break
+    else:
+        leader[p] = p
+        if not panel:
+            groups[(len(vs), len(fs), keys[p], zones[p])].append(p)
+log(f"{len(of)} parts, {sum(1 for p in of if leader[p] == p)} unique")
+
+# ---------------------------------------------------------------- how much of each part can be seen
+solid = BVHTree.FromPolygons([Vector(c) for c in co], [faces[f] for p in of for f in of[p]])
+rng = np.random.default_rng(3)
+dirs = rng.normal(size=(14, 3))
+dirs /= np.linalg.norm(dirs, axis=1)[:, None]
+centre = np.array([co[f].mean(0) for f in faces])
+
+
+def seen(f):
+    """Share of outward rays that travel 0.6 m without hitting anything."""
+    n = fnorm[f]
+    c = Vector(centre[f] + n * 0.002)
+    hit = 0
+    for d in dirs:
+        w = d if d @ n > 0 else -d
+        hit += solid.ray_cast(c, Vector(w), 0.6)[0] is None
+    return hit / len(dirs)
+
+
+def b_in(f):
+    """Does this face look into the vehicle (something solid ahead within 2.2 m)?"""
+    return solid.ray_cast(Vector(centre[f] + fnorm[f] * 0.07), Vector(fnorm[f]), 2.2)[0] is not None
+
+
+# ---------------------------------------------------------------- charts: flat projections of smooth regions
+uv = np.zeros((nl, 2))
+uvs_of = {}
+LIMIT = math.cos(math.radians(42))
+charts = {"ext": [], "int": []}
+edge_faces = defaultdict(list)
+for p in of:
+    if leader[p] == p and parts[p] not in FLAT:
+        for f in of[p]:
+            v = faces[f]
+            for a, b in zip(v, v[1:] + v[:1]):
+                edge_faces[(a, b) if a < b else (b, a)].append(f)
+done, stat = np.zeros(nf, bool), []
+for p in of:
+    if leader[p] != p or parts[p] in FLAT:
+        continue
+    for seed in sorted(of[p], key=lambda f: -area[f]):
+        if done[seed]:
+            continue
+        chart, stack, N = [seed], [seed], fnorm[seed]
+        done[seed] = True
+        while stack:
+            v = faces[stack.pop()]
+            for a, b in zip(v, v[1:] + v[:1]):
+                for g in edge_faces[(a, b) if a < b else (b, a)]:
+                    if not done[g] and fnorm[g] @ N > LIMIT:
+                        done[g] = True
+                        chart.append(g)
+                        stack.append(g)
+        n = (fnorm[chart] * area[chart][:, None]).sum(0)
+        n = n / np.linalg.norm(n) if np.linalg.norm(n) > 1e-12 else np.array([0, 0, 1.0])
+        up = np.array([0, 0, 1.0]) if abs(n[2]) < 0.9 else np.array([0, 1.0, 0])
+        x = np.cross(up, n)
+        x /= np.linalg.norm(x)
+        y = np.cross(n, x)
+        ls = np.concatenate([np.arange(start[f], start[f] + total[f]) for f in chart])
+        P = co[lv[ls]]
+        q = np.stack([P @ x, P @ y], 1)
+        big = sorted(chart, key=lambda f: -area[f])[:4]
+        vis = float(np.average([seen(f) for f in big], weights=area[big] + 1e-9))
+        u = centre[chart][:, 2].mean()
+        w = 1.0 if vis > 0.12 else 0.55 if vis > 0.02 else 0.22                          # close quarters, and faces nobody sees
+        if zones[p] == "ext" and u < 0.72 and keys[p] in ("dark", "steel", "shaft", "rubber") and not parts[p].startswith(("wheel", "spare", "board", "flare", "winch", "lug")):
+            w *= 0.55                                                                    # underbody
+        if zones[p] == "ext" and keys[p] == "paint" and b_in(big[0]):
+            w = min(w, 0.45)                                                             # the inside of the bodywork
+        if zones[p] == "engine":
+            w *= 0.6
+        if zones[p] == "int" and parts[p].startswith(("speedo", "revs", "gauge", "tell", "radio", "switch", "binnacle", "steering", "stalk")):
+            w *= 2.0                                                                     # right in front of the driver's eyes
+        # turn the chart so its box is smallest
+        best = None
+        Q = q - q.mean(0)
+        for k in range(12):
+            a = math.pi / 2 * k / 12
+            r = Q @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+            s = np.ptp(r, axis=0)
+            if best is None or s[0] * s[1] < best[0]:
+                best = (s[0] * s[1], r)
+        r = best[1]
+        r = r - r.min(0)
+        if np.ptp(r[:, 1]) > np.ptp(r[:, 0]):
+            r = np.stack([r[:, 1].max() - r[:, 1], r[:, 0]], 1)
+        charts["int" if zones[p] == "int" else "ext"].append((ls, r * w))
+        stat.append((zones[p] == "int", parts[p], w, area[chart].sum() * w * w, np.prod(np.ptp(r, axis=0)) * w * w))
+for z in (False, True):
+    by = defaultdict(float)
+    for i, k, w, a_, b_ in stat:
+        if i == z:
+            by[k] += b_
+    log("int" if z else "ext", "area %.1f box %.1f" % (sum(x[3] for x in stat if x[0] == z), sum(by.values())), ", ".join(f"{k} {a_:.2f}" for k, a_ in sorted(by.items(), key=lambda x: -x[1])[:22]))
+log(f"charts ext {len(charts['ext'])} int {len(charts['int'])}")
+
+
+# ---------------------------------------------------------------- packing: Blender's concave packer, one sheet at a time
+SW = 16
+if "stat" in args:
+    sys.exit()
+for atlas, L in charts.items():
+    tmp, verts, polys = bpy.data.meshes.new("pack"), [], []
+    for k, (ls, r) in enumerate(L):                                                        # a flat copy: one loose piece per chart
+        at, i = {}, 0
+        for f in dict.fromkeys(lf[ls].tolist()):
+            ring = []
+            for l in range(start[f], start[f] + total[f]):
+                if lv[l] not in at:
+                    at[lv[l]] = len(verts)
+                    verts.append((*(r[i] * 0.02), k * 1e-4))
+                ring.append(at[lv[l]])
+                i += 1
+            polys.append(ring)
+    tmp.from_pydata(verts, [], polys)
+    x = bpy.data.objects.new("pack", tmp)
+    bpy.context.scene.collection.objects.link(x)
+    bpy.ops.object.select_all(action="DESELECT")
+    x.select_set(True)
+    bpy.context.view_layer.objects.active = x
+    order = np.concatenate([ls for ls, _ in L])
+    flat = np.concatenate([r for _, r in L]) * 0.02
+    tmp.uv_layers.new(name="u").data.foreach_set("uv", flat.ravel())
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=2.6 / SIZE, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    got = np.empty(len(order) * 2)
+    tmp.uv_layers["u"].data.foreach_get("uv", got)
+    got = got.reshape(-1, 2) * (1 - SW / SIZE)
+    uv[order] = got
+    dens = np.linalg.norm(got[0] - got[1]) / max(1e-9, np.linalg.norm(flat[0] - flat[1]) / 0.02) * SIZE
+    bpy.data.objects.remove(x)
+    log(f"{atlas}: {dens:.0f} texels per metre")
+sw = {k: ((i + 0.5) * SW / SIZE, 1 - SW / 2 / SIZE) for i, k in enumerate(KEYS)}
+for p in of:
+    if parts[p] in FLAT:
+        for f in of[p]:
+            uv[start[f]:start[f] + total[f]] = sw[keys[p]]
+    elif leader[p] != p:
+        q, back = leader[p], {i: v for v, i in info[p][2].items()}
+        for f, g in zip(of[p], of[q]):
+            at = {info[q][2][faces[g][k]]: uv[start[g] + k] for k in range(total[g])}
+            for k in range(total[f]):
+                uv[start[f] + k] = at[info[p][2][faces[f][k]]]
+layer = me.uv_layers.new(name="UVMap")
+layer.data.foreach_set("uv", uv.ravel())
+
+# materials: glass stays, the body splits in two
+mats = {k: bpy.data.materials.new(f"M_{NAME}_{k}") for k in ("ext", "int")}
+ext_i = 0
+me.materials[0] = mats["ext"]
+me.materials.append(mats["int"])
+mi = np.empty(nf, int)
+me.polygons.foreach_get("material_index", mi)
+for p in of:
+    if zones[p] == "int":
+        mi[of[p]] = len(me.materials) - 1
+me.polygons.foreach_set("material_index", mi)
+me["key_names"] = KEYS
+bpy.ops.wm.save_as_mainfile(filepath=str(ASSET / "source" / f"{NAME}_uv.blend"))
+
+# ---------------------------------------------------------------- data bakes
+move = np.zeros((nv, 3))                                                                   # moving parts do not shade what they uncover
+for i, b in enumerate(bones):
+    if b == "hood":
+        move[vbone == i] = (0, 0, 6)
+    elif b.startswith(("wheel_", "spare")):
+        move[vbone == i] = (12, 0, 3)
+for p, n in enumerate(parts):                                                              # copies of a seat share its shading: keep the belts out of it
+    if n.startswith(("belt_front", "belt_tongue", "belt_over", "belt_driver", "belt_pass", "belt_rear")):
+        move[list({v for f in of[p] for v in faces[f]})] = (0, 0, -9)
+base = me.copy()
+a = base.attributes.new("opos", "FLOAT_VECTOR", "POINT")
+a.data.foreach_set("vector", co.ravel())
+c = base.attributes.new("ids", "FLOAT_VECTOR", "FACE")
+kid = np.array([KEYS.index(k) for k in keys])
+ids = np.stack([pid, kid[pid], np.zeros(nf)], 1).astype(float)
+c.data.foreach_set("vector", ids.ravel())
+base.vertices.foreach_set("co", (co + move).ravel())
+
+
+def subset(name, keep):
+    m = base.copy()
+    bm = bmesh.new()
+    bm.from_mesh(m)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep[f.index]], context="FACES")
+    bm.to_mesh(m)
+    bm.free()
+    x = bpy.data.objects.new(name, m)
+    bpy.context.scene.collection.objects.link(x)
+    return x
+
+
+o.hide_render = True
+uniq = np.array([not glass[f] and leader.get(pid[f]) == pid[f] and parts[pid[f]] not in FLAT for f in range(nf)])
+wheel = np.array([b.startswith(("wheel_", "spare")) for b in bones])[vbone[lv[start]]]
+is_int = np.array([zones[p] == "int" for p in pid])
+subset("others", ~uniq & ~glass & ~wheel)
+targets = {"ext": subset("t_ext", uniq & ~is_int), "int": subset("t_int", uniq & is_int)}
+
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+pref = bpy.context.preferences.addons["cycles"].preferences
+for kind in ("CUDA", "OPTIX"):                                                             # OptiX first compiles for minutes
+    try:
+        pref.compute_device_type = kind
+        pref.get_devices()
+        for d in pref.devices:
+            d.use = d.type == kind
+        if any(d.use for d in pref.devices):
+            sc.cycles.device = "GPU"
+            log("baking on", kind)
+            break
+    except TypeError:
+        pass
+sc.render.bake.margin = 6
+sc.render.bake.margin_type = "EXTEND"
+sc.world = sc.world or bpy.data.worlds.new("w")
+
+for atlas, t in targets.items():
+    mat = bpy.data.materials.new(f"bake_{atlas}")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out, em, tex = (nt.nodes.new(k) for k in ("ShaderNodeOutputMaterial", "ShaderNodeEmission", "ShaderNodeTexImage"))
+    nt.links.new(em.outputs[0], out.inputs[0])
+    nt.nodes.active = tex
+    pos, idn, geo, ao = (nt.nodes.new(k) for k in ("ShaderNodeAttribute", "ShaderNodeAttribute", "ShaderNodeNewGeometry", "ShaderNodeAmbientOcclusion"))
+    pos.attribute_name, idn.attribute_name = "opos", "ids"
+    ao.inputs["Distance"].default_value, ao.samples = 0.55 if atlas == "ext" else 0.35, 16
+    bev, dot = nt.nodes.new("ShaderNodeBevel"), nt.nodes.new("ShaderNodeVectorMath")
+    bev.samples, bev.inputs["Radius"].default_value = 8, 0.010
+    dot.operation = "DOT_PRODUCT"
+    nt.links.new(bev.outputs[0], dot.inputs[0])
+    nt.links.new(geo.outputs["Normal"], dot.inputs[1])
+    t.data.materials.clear()
+    t.data.materials.append(mat)
+    t.data.polygons.foreach_set("material_index", [0] * len(t.data.polygons))
+    t.data.uv_layers.active = t.data.uv_layers["UVMap"]
+    bpy.ops.object.select_all(action="DESELECT")
+    t.select_set(True)
+    bpy.context.view_layer.objects.active = t
+    res = {}
+    for pas, sock, n in (("pos", pos.outputs["Vector"], 1), ("ids", idn.outputs["Vector"], 1), ("nrm", geo.outputs["Normal"], 1), ("ao", ao.outputs["AO"], 6), ("edge", dot.outputs["Value"], 4)):
+        img = bpy.data.images.new(f"{atlas}_{pas}", SIZE, SIZE, float_buffer=True, alpha=True, is_data=True)
+        img.generated_color = (0, 0, 0, 0)
+        tex.image = img
+        nt.links.new(sock, em.inputs[0])
+        sc.cycles.samples = n
+        bpy.ops.object.bake(type="EMIT", use_clear=True)
+        px = np.empty(SIZE * SIZE * 4, np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(SIZE, SIZE, 4)
+        res[pas] = px[..., :3] if pas in ("pos", "ids", "nrm") else px[..., 0]
+        if pas == "pos":
+            res["mask"] = px[..., 3] > 0
+        log(atlas, pas)
+    np.savez(BAKE / f"{atlas}.npz", **res)
+    log(f"{atlas}: {res['mask'].mean() * 100:.0f} % of the sheet used")

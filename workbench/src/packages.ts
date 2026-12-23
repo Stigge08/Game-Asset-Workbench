@@ -59,7 +59,7 @@ export interface Package {
 }
 
 const manifests = import.meta.glob('../../art/*/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Manifest>;
-const glbs = import.meta.glob('../../art/*/*/export/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const glbs = import.meta.glob('../../art/*/*/export/*.{glb,ktx2}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const sideJson = import.meta.glob('../../art/*/*/export/*_ragdoll.json', { eager: true, import: 'default' }) as Record<string, unknown>;
 
 export const packages: Package[] = Object.entries(manifests)

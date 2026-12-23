@@ -43,6 +43,8 @@ class Vehicle:
         self.parts: list[bpy.types.Object] = []
         self.mats = {"body": self._material("body"), "glass": self._material("glass"), "glass_in": self._material("glass_in")}
         self.mesh = self.arm = None
+        self.zone = "ext"             # "int" while building the cab, "engine" under the bonnet: picks the texture sheet
+        self.meta: dict[str, tuple[str, str]] = {}
 
     # ------------------------------------------------------------ materials
     def _material(self, key):
@@ -53,7 +55,7 @@ class Vehicle:
         if key.startswith("glass"):       # one-sided: dark from outside, clear for the people inside
             b.inputs["Base Color"].default_value = (0.016, 0.024, 0.030, 1)
             b.inputs["Roughness"].default_value = 0.08
-            b.inputs["Alpha"].default_value = 0.86 if key == "glass" else 0.16
+            b.inputs["Alpha"].default_value = 0.95 if key == "glass" else 0.16
             m.use_backface_culling = True
             m.surface_render_method = "BLENDED"
         else:                      # blockout: one opaque material, part colours in the vertices
@@ -70,16 +72,21 @@ class Vehicle:
         return name
 
     # ------------------------------------------------------------ part assembly
-    def _add(self, name, bm, bone, colour, bevel=0.0, smooth=35, segments=2):
+    def _add(self, name, bm, bone, colour, bevel=0.0, smooth=35, segments=2, recalc=True):
         assert bone in self.bones, f"{name}: unknown bone {bone}"
         me = bpy.data.meshes.new(name)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if recalc:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me)
         bm.free()
         o = bpy.data.objects.new(name, me)
+        self.meta[o.name] = (self.zone, colour)
         bpy.context.scene.collection.objects.link(o)
         glass = colour == "glass"
         me.materials.append(self.mats["glass" if glass else "body"])
+        small = bevel and bevel < 0.009                         # one flat facet, shaded as a rounded edge
+        if small:
+            segments, smooth = 1, max(smooth, 50)
         if bevel:
             mod = o.modifiers.new("bevel", "BEVEL")
             mod.width, mod.segments, mod.limit_method = bevel, segments, "ANGLE"
@@ -97,7 +104,7 @@ class Vehicle:
         part = me.attributes.new("part", "INT", "FACE")          # lets the checks name what they hit
         part.data.foreach_set("value", [len(self.parts)] * len(me.polygons))
         self.parts.append(o)
-        return o
+        return self.weighted(o) if small else o
 
     # ------------------------------------------------------------ shapes
     def box(self, name, c, size, bone="body", colour="paint", bevel=0.006, rot=(0, 0, 0), top=(1, 1)):
@@ -252,7 +259,8 @@ class Vehicle:
         bpy.ops.object.join()
         self.mesh = bpy.context.view_layer.objects.active
         self.mesh.name = self.mesh.data.name = self.name
-        self.mesh["parts"] = names
+        self.mesh.data["parts"] = self.mesh["parts"] = names
+        self.mesh.data["zones"], self.mesh.data["keys"] = [self.meta[n][0] for n in names], [self.meta[n][1] for n in names]
         self.mesh.parent = self.arm
         self.mesh.modifiers.new("rig", "ARMATURE").object = self.arm
 
@@ -265,8 +273,8 @@ class Vehicle:
                 "up": [round(min(c.z for c in co), 3), round(max(c.z for c in co), 3)],
                 "left": [round(min(c.x for c in co), 3), round(max(c.x for c in co), 3)]}
 
-    def save(self, stage):
-        bpy.ops.wm.save_as_mainfile(filepath=str(self.source / f"{self.name}_{stage}.blend"))
+    def save(self):
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.source / f"{self.name}.blend"))
 
     def export_glb(self, out_name, tex=2048):
         raw = self.source / f"{self.name}_raw.glb"
@@ -293,9 +301,13 @@ class Vehicle:
         w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.62, 0.64, 0.66, 1)
         w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
         sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-        sun.data.energy, sun.data.angle = 3.5, 0.05
-        sun.rotation_euler = (math.radians(48), 0, math.radians(35))
+        sun.data.energy, sun.data.angle = 4.2, 0.05
+        sun.rotation_euler = (math.radians(46), 0, math.radians(-38))
         sc.collection.objects.link(sun)
+        fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
+        fill.data.energy, fill.data.angle, fill.data.use_shadow = 1.5, 0.5, False
+        fill.rotation_euler = (math.radians(62), 0, math.radians(140))
+        sc.collection.objects.link(fill)
         gm = bpy.data.meshes.new("ground")
         gm.from_pydata([(-30, -30, 0), (30, -30, 0), (30, 30, 0), (-30, 30, 0)], [], [(0, 1, 2, 3)])
         g = bpy.data.objects.new("ground", gm)
@@ -314,11 +326,174 @@ class Vehicle:
             x = hint.cross(z).normalized()
             cam.matrix_world = Matrix((x, z.cross(x), z)).transposed().to_4x4()
             g.hide_render = z.z < -0.05
+            rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+            pb = rig.pose.bones["hood"]                                                # opened for the engine view
+            pb.rotation_mode = "XYZ"
+            pb.rotation_euler[0] = math.radians(-55 if kind == "hood" else 0)
             if kind == "ortho":
                 cam.data.type, cam.data.ortho_scale = "ORTHO", dist
                 cam.location = W(*tgt) + z * 20
             else:
-                cam.data.type, cam.data.lens = "PERSP", 50
+                cam.data.type, cam.data.lens, cam.data.clip_start = "PERSP", 20 if kind == "wide" else 50, 0.02
                 cam.location = W(*tgt) + z * dist
             sc.render.filepath = str(self.renders / f"{tag}_{n}.png")
             bpy.ops.render.render(write_still=True)
+
+    # ------------------------------------------------------------ solid bodywork: hulls, booleans, rounded edges
+    def _temp(self, bm):
+        me = bpy.data.meshes.new("tmp")
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new("tmp", me)
+        bpy.context.scene.collection.objects.link(o)
+        return o
+
+    def hull(self, pts, mirror=False):
+        """Convex solid through points (temporary object, not yet a part)."""
+        bm = bmesh.new()
+        for p in pts:
+            for q in ([p, (p[0], p[1], -p[2])] if mirror else [p]):
+                bm.verts.new(W(*q))
+        res = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        junk = {g for g in res["geom_interior"] + res["geom_unused"] if isinstance(g, bmesh.types.BMVert)}
+        bmesh.ops.delete(bm, geom=list(junk), context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=0.002, verts=bm.verts[:], edges=bm.edges[:])
+        return self._temp(bm)
+
+    def prism(self, poly, near, far):
+        """Solid between two mappings of one 2D outline: near(a, b) and far(a, b) return vehicle space."""
+        bm = bmesh.new()
+        a, b = ([bm.verts.new(W(*fn(*p))) for p in poly] for fn in (near, far))
+        bm.faces.new(a)
+        bm.faces.new(list(reversed(b)))
+        n = len(poly)
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], b[i], b[j], a[j]))
+        return self._temp(bm)
+
+    def drum(self, c, r, u0, u1, segs=48):
+        """Upright cylinder solid."""
+        return self.prism([(r * math.sin(2 * math.pi * i / segs), r * math.cos(2 * math.pi * i / segs)) for i in range(segs)],
+                          lambda a, b: (c[0] + a, u0, c[1] + b), lambda a, b: (c[0] + a, u1, c[1] + b))
+
+    def copy(self, o):
+        n = o.copy()
+        n.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(n)
+        return n
+
+    def boolean(self, o, others, op="DIFFERENCE", keep=False):
+        for c in others if isinstance(others, (list, tuple)) else [others]:
+            m = o.modifiers.new("b", "BOOLEAN")
+            m.object, m.operation, m.solver = c, op, "EXACT"
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.modifier_apply(modifier=m.name)
+            if not keep:
+                bpy.data.objects.remove(c)
+        assert len(o.data.polygons), "boolean left nothing"
+        return o
+
+    def round_edges(self, o, width, segments=3, where=lambda f, u, l: True, min_deg=24, clamp=True):
+        """Round the convex edges whose midpoint passes where(fwd, up, |left|)."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+        bmesh.ops.dissolve_limit(bm, angle_limit=0.002, verts=bm.verts[:], edges=bm.edges[:])
+        pick = []
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle_signed(0) > math.radians(min_deg):
+                m = (e.verts[0].co + e.verts[1].co) / 2
+                if where(-m.y, m.z, abs(m.x)):
+                    pick.append(e)
+        bmesh.ops.bevel(bm, geom=pick, offset=width, segments=segments, profile=0.5, affect="EDGES", clamp_overlap=clamp)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(o.data)
+        bm.free()
+        return o
+
+    def part(self, name, o, bone="body", colour="paint", bevel=0.003, smooth=38):
+        """Turn a temporary solid into a vehicle part."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bpy.data.objects.remove(o)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges[:])
+        if bevel:
+            pick = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle_signed(0) > math.radians(50)]
+            bmesh.ops.bevel(bm, geom=pick, offset=bevel, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
+        return self.weighted(self._add(name, bm, bone, colour, 0, smooth))
+
+    def weighted(self, o):
+        """Flat panels stay flat and only the rounded edges turn."""
+        m = o.modifiers.new("wn", "WEIGHTED_NORMAL")
+        m.keep_sharp, m.weight = True, 90
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        return o
+
+    def bolts(self, name, spots, r=0.009, h=0.006, bone="body", colour="steel", segs=7):
+        """Domed bolt heads: spots are (point, outward normal) in vehicle space."""
+        bm = bmesh.new()
+        for p, n in spots:
+            q = Vector((0, 0, 1)).rotation_difference(W(*n).normalized())
+            rings = []
+            for k, z in ((1.0, 0.0), (0.92, 0.6), (0.5, 1.0)) if r > 0.0102 else ((1.0, 0.0), (0.80, 1.0)):
+                rings.append([bm.verts.new(W(*p) + q @ Vector((r * k * math.cos(2 * math.pi * i / segs), r * k * math.sin(2 * math.pi * i / segs), h * z))) for i in range(segs)])
+            for a, b in zip(rings, rings[1:]):
+                for i in range(segs):
+                    bm.faces.new((a[i], a[(i + 1) % segs], b[(i + 1) % segs], b[i]))
+            bm.faces.new(rings[-1])
+        return self._add(name, bm, bone, colour, 0, 80, recalc=False)
+
+    def turned(self, name, c, profile, direction, bone="body", colour="dark", segs=28, closed=False, smooth=40):
+        """Revolve (radius, offset along direction) about an axis through c."""
+        d = W(*direction).normalized()
+        q = Vector((1, 0, 0)).rotation_difference(d).to_matrix().to_4x4()
+        o = self.lathe(name, (0, 0, 0), profile, bone, colour, segs, 1, smooth, closed)
+        o.data.transform(Matrix.Translation(W(*c)) @ q)
+        return o
+
+
+def rounded(poly, r, n=4):
+    """Round the corners of a 2D outline."""
+    out = []
+    V2 = Vector
+    pts = [V2(p) for p in poly]
+    for i, p in enumerate(pts):
+        a, b = (pts[i - 1] - p), (pts[(i + 1) % len(pts)] - p)
+        half_angle = a.angle(b) / 2
+        d = min(r / math.tan(half_angle), a.length * 0.45, b.length * 0.45)
+        rr = d * math.tan(half_angle)
+        p0, p1 = p + a.normalized() * d, p + b.normalized() * d
+        c = p + (a.normalized() + b.normalized()).normalized() * (rr / math.sin(half_angle))
+        v0, v1 = p0 - c, p1 - c
+        turn = math.atan2(v0.x * v1.y - v0.y * v1.x, v0.dot(v1))
+        for k in range(n + 1):
+            t = turn * k / n
+            out.append((c.x + v0.x * math.cos(t) - v0.y * math.sin(t), c.y + v0.x * math.sin(t) + v0.y * math.cos(t)))
+    return out
+
+
+def rect(a0, b0, a1, b1):
+    return [(a0, b1), (a1, b1), (a1, b0), (a0, b0)]
+
+
+def between(p, q, n, pad=0.0):
+    """n points from p to q, pad in from the ends."""
+    return [tuple(x + (y - x) * (pad + (1 - 2 * pad) * i / (n - 1)) for x, y in zip(p, q)) for i in range(n)]
+
+
+def spline(pts, per=5):
+    """Smooth path through points (Catmull-Rom)."""
+    P = [Vector(p) for p in pts]
+    P = [2 * P[0] - P[1], *P, 2 * P[-1] - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1:i + 3]
+        for k in range(per):
+            t = k / per
+            out.append(tuple(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+    return out + [tuple(P[-2])]

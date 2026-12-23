@@ -6,22 +6,35 @@ References: `Image Reference Library/Vehicles/Patrol 4x4/` (look only, never tra
 
 ## Build
 
+Run from `art/vehicles/patrol_generic` with `BLENDER` set to the Blender program. Every script takes the asset folder as its input.
+
 ```sh
-export BLENDER=/path/to/blender
-bash art/vehicles/patrol_generic/scripts/build.sh     # stage 01, then all review renders
-npm run vehicle-check                                 # drives the course, no browser
-"$BLENDER" -b art/vehicles/patrol_generic/source/patrol_generic_blockout.blend --python art/vehicles/patrol_generic/scripts/clearance.py -- art/vehicles/patrol_generic   # tyres against body and arms at full lock
+"$BLENDER" -b --factory-startup --python scripts/build_vehicle.py -- .   # stages 04-06: rig and all geometry
+bash scripts/textures.sh bake     # stage 07: UVs, data bakes, both paint schemes (leave out "bake" if only colours changed)
+bash scripts/package.sh           # stage 08: LOD0-2, paint scheme files, manifest -> export/
+"$BLENDER" -b source/patrol_generic_final.blend --python scripts/render.py -- . 07_desert hero,wheel desert   # review renders
+```
+
+Checks, from the repo root:
+
+```sh
+npm run vehicle-check             # drives the course, no browser
+npm run validate                  # package against the asset contract
+npm run dev                       # then open /drive.html
+"$BLENDER" -b art/vehicles/patrol_generic/source/patrol_generic.blend --python art/vehicles/patrol_generic/scripts/clearance.py -- art/vehicles/patrol_generic   # tyres against body and arms at full lock
 bash art/vehicles/patrol_generic/scripts/seat_check.sh [render]   # the operator in every seat: overlaps, clearance, reach, view
-npm run dev                                           # then open /drive.html
 ```
 
 | File | Purpose |
 |---|---|
-| `vehicle.json` | Sizes, suspension geometry, colours and tuning |
-| `scripts/01_blockout.py` | Rig, blockout meshes, export and manifest |
+| `vehicle.json` | Sizes, suspension geometry, colours, paint schemes, seating and tuning |
+| `scripts/build_vehicle.py` | Rig and assembly; calls `exterior.py`, `running_gear.py` (wheels, chassis, engine bay) and `interior.py` |
 | `scripts/suspension.py` | Double-wishbone kinematics table |
-| `scripts/seat_check.py`, `seat_check.sh`, `unpack.mjs` | Seats a shipped character and measures the fit; poses are `seating` in `vehicle.json` |
-| `scripts/vehicle_lib.py`, `render.py` | Mesh, rig and export helpers; review renders |
+| `scripts/uv_bake.py` | UVs and data bakes (position, normal, occlusion, edges) for the painter |
+| `scripts/paint.py` | Paints base colour, ORM and normal maps from the bakes: paint, camouflage, dust, wear |
+| `scripts/export.py` | Materials, LODs and manifest |
+| `scripts/clearance.py`, `seat_check.py`, `seat_check.sh`, `unpack.mjs` | Tyre clearance; seats a shipped character and measures the fit (poses are `seating` in `vehicle.json`) |
+| `scripts/vehicle_lib.py`, `render.py` | Mesh and rig helpers; review renders |
 
 ## Design decisions
 
@@ -43,10 +56,19 @@ npm run dev                                           # then open /drive.html
 | 1 Setup: contract, validator, references | Done |
 | 2 Moving blockout | Approved |
 | 3 Seat check: operator in driver, passenger, rear and gunner seats | Approved |
-| 4 Exterior | In progress |
-| 5 Wheels and underbody · 6 Interior · 7 Textures (desert, woodland) · 8 LODs, export and release | Later |
+| 4 Exterior · 5 Wheels and underbody · 6 Interior | Done, reviewed |
+| 7 Textures: desert and woodland | Done, reviewed |
+| 8 LODs, export and release | Done, see docs/release-checks.md |
 | Operator enter, seated and exit animation | Later, as real clips in `animations.male_operator`. The door swing, handles, steps, grab points and seats are placed for it |
 
-## Known gaps in the blockout
+## Provenance
 
-Flat colours, LOD0 only, simple interior. Seats, wheel, pedals and gunner stance are confirmed with `seat_check.py`; the door-side `entry_`, `handle_`, `step_` and `grab_` points are confirmed when the enter and exit clips are made. The gunner is checked facing forward only.
+Every mesh, rig and texture is made by the scripts in this folder, with Blender 5.3.1 and numpy. Textures are procedural: no photos, scans or outside assets. The reference images were only looked at.
+
+## Known gaps
+
+- The `entry_`, `handle_`, `step_` and `grab_` points are confirmed when the enter and exit clips are made.
+- The gunner is checked facing forward only.
+- Lamps do not light up yet: there is no emissive map. The game can place lights at `light_head_l/r`.
+- No damage states and no gun.
+- The scripts move to `art/vehicles/_template/` when the second vehicle starts.

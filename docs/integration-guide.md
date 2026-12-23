@@ -97,6 +97,18 @@ The reaction peaks at about 0.07 s and is back to zero by 0.55 s. It reads over 
 
 Measured on an M1 in headless Chrome with 24 character–rifle pairs walking (see [release-checks.md](release-checks.md)): LOD1 cuts triangles by 63% and GPU time by 22%. It does not change CPU time or draw calls, because animation and draw calls dominate the CPU cost. You choose the thresholds and the animation update rate.
 
+## Vehicles
+
+[integration/src/vehicle.ts](../integration/src/vehicle.ts) is a complete example that uses only the published package. The rules are in the asset contract, section 10.
+
+1. Load `files.lods`. All LODs share the bone names; pose the visible one.
+2. Move `root` with your chassis body. For each corner, turn your physics' suspension compression and steer angle into the pose in *Posing a corner*, then resolve `links` so that coils, rods and shafts follow.
+3. Open doors and hood, turn the turret and run the wipers through `joints`: rotate the bone about its `axis`, inside the limits.
+4. Run `secondary` for the parts that sway (antennas, mirrors, tow shackles, cans, spare wheel, cargo). It is presentation only; skip it for far vehicles.
+5. Repaint with `files.paintSchemes`.
+
+`vehicle.tuning` holds starting values. Your physics owns the driving.
+
 ## 8. Ragdoll (draft)
 
 `files.ragdoll` is a draft collider and joint profile (shapes in bone-local frames, masses, limits). It is for inspection and a first mapping only. Verify all physics in the game.

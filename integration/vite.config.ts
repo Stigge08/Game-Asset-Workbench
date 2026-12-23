@@ -34,5 +34,5 @@ export default defineConfig({
   plugins: [basisTranscoder()],
   server: { port: 5180 },
   preview: { port: 4180 },
-  build: { outDir: join(here, 'dist'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
+  build: { rollupOptions: { input: [join(here, 'index.html'), join(here, 'vehicle.html')] }, outDir: join(here, 'dist'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
 });

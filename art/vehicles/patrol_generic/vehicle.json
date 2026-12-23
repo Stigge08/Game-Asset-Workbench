@@ -1,7 +1,7 @@
 {
   "name": "patrol_generic",
   "id": "vehicle.patrol_generic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "vehicleClass": "light_4x4",
   "comment": "Metres, kg, degrees. Points are (fwd, up, left) from the ground at the wheelbase centre. Body size from the reference sheet; suspension, masses and tuning are our own design values.",
   "dimensions": { "wheelbase": 3.30, "track": 1.90, "roof": 1.95, "bodyWidth": 2.27 },
@@ -32,9 +32,14 @@
       "hands": { "r": { "on": "gun", "elbow": [-0.2, -1, -0.45], "palm": [-0.07, 2.09, -0.11], "fingers": [0.9, 0.1, 0.35], "thumb": [-0.1, 0.8, 0.6], "curl": [60, 110, 140] }, "l": { "on": "gun", "elbow": [-0.2, -1, 0.45], "palm": [-0.07, 2.09, 0.11], "fingers": [0.9, 0.1, -0.35], "thumb": [-0.1, 0.8, -0.6], "curl": [60, 110, 140] } } }
   },
   "colours": {
-    "paint": [0.46, 0.35, 0.20], "dark": [0.045, 0.047, 0.05], "rubber": [0.03, 0.028, 0.026], "steel": [0.16, 0.16, 0.16],
+    "paint": [0.46, 0.35, 0.20], "dark": [0.045, 0.047, 0.05], "rubber": [0.024, 0.023, 0.022], "steel": [0.16, 0.16, 0.16],
     "fabric": [0.20, 0.19, 0.11], "interior": [0.09, 0.09, 0.08], "spring": [0.55, 0.40, 0.05], "red": [0.5, 0.03, 0.02],
-    "lamp": [0.8, 0.8, 0.75], "amber": [0.8, 0.30, 0.01], "shaft": [0.30, 0.30, 0.31]
+    "lamp": [0.8, 0.8, 0.75], "amber": [0.8, 0.30, 0.01], "chrome": [0.55, 0.56, 0.58], "lining": [0.30, 0.29, 0.25], "screen": [0.10, 0.30, 0.14], "strap": [0.10, 0.10, 0.07], "mirror": [0.10, 0.13, 0.15], "shaft": [0.30, 0.30, 0.31]
+  },
+  "schemes": {
+    "desert": { "paint": [0.50, 0.350, 0.160], "dust": [0.36, 0.265, 0.160], "canvas": [0.235, 0.205, 0.115] },
+    "woodland": { "paint": [0.105, 0.135, 0.045], "dust": [0.155, 0.115, 0.072], "canvas": [0.180, 0.175, 0.090],
+      "camo": [[[0.120, 0.060, 0.030], 0.40, 0.72, 70], [[0.016, 0.017, 0.016], 0.45, 0.62, 178]] }
   },
   "tuning": {
     "massKg": 3400, "cogUp": 0.90, "unsprungKgPerWheel": 90,

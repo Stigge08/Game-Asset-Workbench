@@ -1,6 +1,6 @@
 """Does a front tyre touch anything through steering and suspension travel? Tests the real meshes.
 
-blender -b source/<name>_blockout.blend --python scripts/clearance.py -- <asset dir>
+blender -b source/<name>.blend --python scripts/clearance.py -- <asset dir>
 """
 import json
 import math

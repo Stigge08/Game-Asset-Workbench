@@ -10,7 +10,7 @@
 0.7: packed ORM texture per material (occlusion, roughness, metalness) in place of a separate AO map; LOD1 ships without normal maps.
 0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`; character package budget 6.5 MB.
 0.9: shared clips. A body class (characters that share one body shape and so one skeleton) has one animation package, type `animations` (`animations.<body class>`), with the clip file and every clip's fields. A character package no longer ships clips: it names its animation package in `animations` (`id`, `versions`) and records `bodyClass` and `template`. Pairing `clips` name clips of that package. The 6.5 MB budget covers a character plus its animation package.
-0.11: vehicles (section 10): the `vehicle` record with wheels, suspension kinematics, links, joints, secondary motion, seats and interaction nodes. (0.10 is the locomotion clip batch on `feat/clips-batch1`.)
+0.11: vehicles (section 10): the `vehicle` record with wheels, suspension kinematics, links, joints, secondary motion, seats and interaction nodes; `files.paintSchemes`, vehicle materials, LODs and budgets. (0.10 is the locomotion clip batch on `feat/clips-batch1`.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -291,7 +291,7 @@ Traversal clips keep the approach speed: the body's average forward speed over t
 
 | Item | Vehicle LOD0 | LOD1 | LOD2 |
 |---|---|---|---|
-| Triangles | ≤ 60,000 | ≤ 20,000 | ≤ 5,000 |
+| Triangles | ≤ 100,000 | ≤ 35,000 | ≤ 8,000 |
 | Materials (draw calls) | ≤ 4 | ≤ 4 | ≤ 4 |
 | Joints in skin | ≤ 128 | same rig | same rig |
 | Texture size | ≤ 2048 | ≤ 1024 | ≤ 512 |
@@ -324,6 +324,22 @@ The manifest's `vehicle` record:
 | `secondary[]` | Parts that sway: a damped oscillator per entry (see below) |
 | `seats[]` | `node` (hip point), `door` and `entry` (standing point on the ground beside the door) |
 | `tuning` | Starting values: mass, centre of mass height, ride frequency, damping ratios, tyre stiffness, drive and brake |
+
+**Materials.** Four, so one vehicle is four draw calls: `M_<name>_ext` (body, wheels, underbody), `M_<name>_int` (cab), `M_<name>_glass` (dark outer face) and `M_<name>_glass_in` (clear inner face). Both glass materials are one-sided and alpha blended: windows look dark from outside and clear from the seats. The two opaque ones have base colour and ORM at every LOD, and a normal map at LOD0 only.
+
+**LODs.** Pick by `screenHeightMin` as for characters (section 6). The vehicle thresholds are 0.30 and 0.09. All LODs keep every bone, so pose them with the same code. LOD2 drops small fittings and most of the cab.
+
+**Paint schemes.** `files.paintSchemes` lists the looks one model ships with:
+
+```jsonc
+"paintSchemes": [
+  { "name": "desert", "default": true },           // the textures inside the GLBs
+  { "name": "woodland", "baseColor": { "M_patrol_generic_ext": "patrol_generic_woodland_ext.ktx2",
+                                       "M_patrol_generic_int": "patrol_generic_woodland_int.ktx2" } }
+]
+```
+
+To repaint, load the named KTX2 files and replace `map` on the materials with those names, on every LOD (same UVs). Set the new texture to sRGB and `flipY = false`, and copy wrap modes from the texture it replaces. ORM and normal maps are shared by all schemes. Only download a scheme you show. The validator checks that the files exist and the material names are in the GLBs.
 
 **Posing a corner.** From the game's wheel travel *t* (suspension compression relative to rest, clamped to −droop … bump) and steer angle: move the upright by (side × lateral(t), t, 0) and turn it by side × camber(t) about +Z, then by the steer angle about its own +Y; turn both arms about +Z by side × their angle; roll the wheel about +X. Then resolve `links`. `workbench/src/vehicle/rig.ts` is a complete reference player with no physics in it.
 

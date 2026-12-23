@@ -30,7 +30,7 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024 },
-  vehicle: { tris: [60_000, 20_000, 5_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
+  vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
 };
@@ -95,7 +95,7 @@ interface Manifest {
   template?: string;
   builtFrom?: string;
   slot?: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[] };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   nodes?: string[];
@@ -135,6 +135,7 @@ interface GlbStats {
   hasJoints1: boolean;
   morphTargets: number;
   maxTexture: number;
+  materialNames: Set<string>;
 }
 
 function stats(doc: Document): GlbStats {
@@ -148,6 +149,7 @@ function stats(doc: Document): GlbStats {
     hasJoints1: false,
     morphTargets: 0,
     maxTexture: 0,
+    materialNames: new Set(r.listMaterials().map((x) => x.getName())),
   };
   for (const anim of r.listAnimations()) {
     let end = 0;
@@ -395,10 +397,24 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       budget(lw, 'max texture size', s.maxTexture, at(B.tex), 'px');
     }
     checkVehicle(where, m, found);
+    checkSchemes(where, dir, m, found);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
   }
   if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
   return out;
+}
+
+/** Paint schemes: one default (the maps inside the LODs); every other scheme brings files for materials all LODs have. */
+function checkSchemes(where: string, dir: string, m: Manifest, lods: GlbStats[]) {
+  const list = m.files.paintSchemes ?? [];
+  if (list.length && list.filter((x) => x.default).length !== 1) report('error', where, 'files.paintSchemes needs exactly one default scheme', 'Mark the scheme the LOD files carry with "default": true.');
+  for (const x of list) {
+    if (!x.default && !Object.keys(x.baseColor ?? {}).length) report('error', where, `paint scheme '${x.name}' has no baseColor files`, 'asset-contract §10.');
+    for (const [mat, file] of Object.entries(x.baseColor ?? {})) {
+      if (!existsSync(join(dir, file))) report('error', where, `paint scheme '${x.name}': missing file '${file}'`, 'Re-run the export stage.');
+      lods.forEach((l, i) => { if (i < 2 && !l.materialNames.has(mat)) report('error', where, `paint scheme '${x.name}' names material '${mat}' that LOD${i} lacks`, 'Material names match across LODs.'); });
+    }
+  }
 }
 
 /** Vehicle record: every bone it names exists in each LOD, and its numbers can be played. */

@@ -4,7 +4,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { packages } from '../packages';
 import { VehicleRig, type VehicleDef } from './rig';
@@ -28,15 +27,24 @@ view.appendChild(labels.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb9c2c9);
 scene.fog = new THREE.Fog(0xb9c2c9, 90, 260);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.45;
+/** Outdoor light: a plain sky over sand, so glass and paint reflect what a driving vehicle would. */
+function sky() {
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 32), n = g.attributes.position.count, c = new Float32Array(n * 3), k = new THREE.Color();
+  const low = new THREE.Color(0xd9dde0), high = new THREE.Color(0x5f8fc4), sand = new THREE.Color(0x9c8a68);
+  for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i) / 10; (y < -0.02 ? k.copy(sand) : k.lerpColors(low, high, Math.min(1, Math.pow(Math.max(0, y), 0.6)))).toArray(c, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  return s;
+}
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(sky(), 0.02).texture;
+scene.environmentIntensity = 0.9;
 const sun = new THREE.DirectionalLight(0xfff1dc, 3);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.03;
-scene.add(sun, sun.target, new THREE.HemisphereLight(0xdfe9f2, 0x6b5d45, 0.7), buildTrack());
+scene.add(sun, sun.target, buildTrack());
 for (const f of FEATURES) scene.add(label(f.name, new THREE.Vector3(-5.6, 1.1, f.z)));
 const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 600);
 const orbit = new OrbitControls(camera, renderer.domElement);
@@ -68,15 +76,15 @@ let shells: { solid: THREE.SkinnedMesh; core: THREE.SkinnedMesh; shell: THREE.Sk
 /** Split the body mesh for the see-through view: the shell (body, doors, hood above the floor) fades, the
  * wheels, suspension and chassis stay solid. */
 function split(m: THREE.SkinnedMesh) {
-  const g = m.geometry, idx = g.index!, sk = g.attributes.skinIndex, col = g.attributes.color, p = new THREE.Vector3();
+  const g = m.geometry, idx = g.index!, sk = g.attributes.skinIndex, inside = /_int$/.test((m.material as THREE.Material).name), p = new THREE.Vector3();
+  const all = m.skeleton.bones.map((b) => /^(door_|hood|turret)/.test(b.name));
   const fades = m.skeleton.bones.map((b) => /^(body|door_|hood|turret|mirror_|wiper_|cargo_|jerrycan_|steering_wheel)/.test(b.name));
   const parts: [number[], number[]] = [[], []];
   for (let i = 0; i < idx.count; i += 3) {
     const a = idx.getX(i);
-    let top = 0;
-    for (let k = 0; k < 3; k++) { m.getVertexPosition(idx.getX(i + k), p); top = Math.max(top, p.applyMatrix4(m.matrixWorld).y); }
-    const paint = !!col && col.getX(a) > 0.4 && col.getX(a) < 0.52;             // blockout: the paint's vertex colour
-    parts[fades[sk.getX(a)] && (paint || top > 0.75) ? 1 : 0].push(a, idx.getX(i + 1), idx.getX(i + 2));
+    let top = 0, out = 0;
+    for (let k = 0; k < 3; k++) { m.getVertexPosition(idx.getX(i + k), p); p.applyMatrix4(m.matrixWorld); top = Math.max(top, p.y); out = Math.max(out, Math.abs(p.x)); }
+    parts[all[sk.getX(a)] || (fades[sk.getX(a)] && (inside || top > 0.75 || out > 0.98)) ? 1 : 0].push(a, idx.getX(i + 1), idx.getX(i + 2));
   }
   const make = (ix: number[], mat: THREE.Material) => {
     const geo = new THREE.BufferGeometry();
@@ -93,11 +101,15 @@ function split(m: THREE.SkinnedMesh) {
   shells.push({ solid: m, core: make(parts[0], m.material as THREE.Material), shell: make(parts[1], ghost) });
 }
 const xray = () => shells.forEach((s) => { s.solid.visible = !input('xray').checked; s.core.visible = s.shell.visible = input('xray').checked; });
-async function load(id: string) {
+/** Paint schemes (asset contract section 10): a scheme swaps the base colour maps by material name. */
+type Scheme = { name: string; default?: boolean; baseColor?: Record<string, string> };
+let repaint: (name: string) => Promise<void> = async () => {};
+async function load(id: string, lod = 0) {
   const p = vehicles.find((x) => x.manifest.id === id)!;
-  const url = p.url(p.manifest.files.lods?.[0]?.file);
-  if (!url) throw new Error(`${id}: LOD0 was not exported`);
-  const loader = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer)).setMeshoptDecoder(MeshoptDecoder);
+  const url = p.url(p.manifest.files.lods?.[lod]?.file);
+  if (!url) throw new Error(`${id}: LOD${lod} was not exported`);
+  const ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer);
+  const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.loadAsync(url);
   if (root) scene.remove(root.parent!);
   scene.add(gltf.scene);
@@ -115,7 +127,29 @@ async function load(id: string) {
     const mat = m.material as THREE.MeshStandardMaterial;
     if (!mat.transparent) opaque.push(m);
   });
+  const own = new Map<THREE.MeshStandardMaterial, THREE.Texture | null>();
+  gltf.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.map) own.set(m, m.map); });
+  const schemes = (p.manifest.files as { paintSchemes?: Scheme[] }).paintSchemes ?? [];
+  repaint = async (name) => {
+    const s = schemes.find((x) => x.name === name);
+    for (const [m, map] of own) {
+      const file = s?.baseColor?.[m.name], src = file && p.url(file);
+      if (file && !src) throw new Error(`${id}: ${file} was not exported`);
+      const t = src ? await ktx2.loadAsync(src) : map;
+      if (src && t) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+      m.map = t;
+      shells.forEach((x) => { if (x.solid.material === m) (x.shell.material as THREE.MeshStandardMaterial).map = t; });
+    }
+  };
+  const paint = $<HTMLSelectElement>('paint'), had = paint.value || params.get('paint') || '';
+  paint.replaceChildren(...schemes.map((s) => new Option(s.name, s.name)));
+  if (schemes.some((s) => s.name === had)) paint.value = had;
+  const levels = $<HTMLSelectElement>('lod');
+  levels.replaceChildren(...(p.manifest.files.lods ?? []).map((l) => new Option(`LOD${l.level}`, String(l.level))));
+  levels.value = String(lod);
+  own.forEach((t) => { if (t) t.anisotropy = 8; });
   opaque.forEach(split);
+  if (schemes.length) await repaint(paint.value);
   xray();
   def = (p.manifest as unknown as { vehicle: VehicleDef }).vehicle;
   rig = new VehicleRig(root, def);
@@ -263,6 +297,8 @@ go.onchange = () => { if (go.value === 'slalom') restart(-20, 0); else restart(0
 const pick = $<HTMLSelectElement>('pkg');
 for (const p of vehicles) pick.append(new Option(p.manifest.id, p.manifest.id));
 pick.onchange = () => load(pick.value).catch(fail);
+$<HTMLSelectElement>('paint').onchange = (e) => { repaint((e.target as HTMLSelectElement).value).catch(fail); (e.target as HTMLElement).blur(); };
+$<HTMLSelectElement>('lod').onchange = (e) => { load(pick.value, Number((e.target as HTMLSelectElement).value)).catch(fail); (e.target as HTMLElement).blur(); };
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), wiper = 0, ready = false, fps = 60;
@@ -311,7 +347,7 @@ function draw(real: number) {
   ($('auto') as HTMLButtonElement).textContent = auto ? 'Stop automatic driving' : 'Drive the course for me';
 }
 if (!vehicles.length) fail('No vehicle packages under art/vehicles/*/export/.');
-else load(vehicles[0].manifest.id).then(() => { ready = true; document.body.dataset.ready = '1'; }).catch(fail);
+else load(vehicles[0].manifest.id, Number(params.get('lod') ?? 0)).then(() => { ready = true; document.body.dataset.ready = '1'; }).catch(fail);
 
 // Dev hook for headless checks (?debug): step to an exact moment instead of waiting in real time.
 if (params.has('debug')) Object.assign(window, { drive: {

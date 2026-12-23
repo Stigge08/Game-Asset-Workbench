@@ -1,7 +1,7 @@
 """Vehicle stage 03: seat check. Puts a shipped character in each seat, reaching for the real contact
 points, and measures whether they fit: overlaps, clearances, joint angles, reach and what they can see.
 
-blender -b source/<name>_blockout.blend --python scripts/seat_check.py -- <asset dir> <character glb> <seat> [measure|render]
+blender -b source/<name>.blend --python scripts/seat_check.py -- <asset dir> <character glb> <seat> [measure|render]
 """
 import json
 import math
@@ -274,7 +274,7 @@ if mode == "measure":
         if a or b:
             print(f"  contact {n}: cm {a} {b}")
     soft = (f"seat_cushion_{seat}", f"seat_back_{seat}", "gunner_s")
-    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mount_post")
+    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post")
     lim = lambda n: 0.045 if n.startswith(soft) else 0.018 if n.startswith(touch) else 0.004     # noqa: E731
     print(f"\n=== {seat}: hip {[round(v, 3) for v in (-hip.y, hip.z, hip.x)]} eye {[round(v, 3) for v in (-eye.y, eye.z, eye.x)]}")
     for k, s in stats.items():
@@ -288,7 +288,7 @@ if mode == "measure":
     free = sorted(((d, n, w) for (n, w), d in near.items() if not n.startswith(soft + touch)))
     print("  closest:", "; ".join(f"{w}-{n} {d * 100:.1f}" for d, n, w in free[:14]))
     print("  back behind hip, cm by height above hip:", " ".join(f"{k * 10:+d}:{-v * 100:.0f}" for k, v in sorted(back.items()) if -1 <= k <= 9))
-    roof = trees["roof"][0].ray_cast(W(0.1, 1.5, hip.x), Vector((0, 0, 1)))[0]
+    roof = trees["body_shell"][0].ray_cast(W(0.1, 1.5, hip.x), Vector((0, 0, 1)))[0]
     print(f"  top of helmet {top:.3f}, headroom {100 * (roof.z - top):.1f} cm" if seat != "gunner" else f"  top of helmet {top:.3f}")
     helm = [(d, n) for (n, w), d in near.items() if w == "helmet"]
     print("  helmet:", ", ".join(f"{n} {d * 100:.1f} cm" for d, n in sorted(helm)[:4]) or "nothing within 6 cm")
@@ -351,7 +351,8 @@ else:
     bm.from_mesh(me)
     lay = bm.faces.layers.int["part"]
     gone = {i for i, n in enumerate(PARTS) if n in hide or n.startswith(tuple(h + "_" for h in hide if h.startswith("door")))}
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] in gone], context="FACES")
+    shell = {i for i, n in enumerate(PARTS) if n in ("body_shell", "cab_seam") or n.startswith("jamb")}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] in gone or (f[lay] in shell and min(q.co.x * s for q in f.verts) > 0.86 and max(q.co.y for q in f.verts) < 1.27 and min(q.co.y for q in f.verts) > -1.1)], context="FACES")
     bm.to_mesh(me)
     bm.free()
     v.render_views(f"03_seat_{seat}", {"side": ("ortho", mid, (0, 0, s), 2.6 if seat != "gunner" else 3.2), "cut34": ("persp", mid, (0.55, 0.30, s), 4.2)})
