@@ -33,6 +33,8 @@ const BUDGET = {
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
+  /** All flipbooks share one grid, so the game can stack them in one texture array. */
+  effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
 };
@@ -50,7 +52,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -90,7 +92,9 @@ interface VehicleRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect';
+  /** Effect flipbook (docs/environment-contract.md §5). */
+  flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
   /** Character: the body class's animation package (contract 0.9). */
   animations?: { id: string; versions: string };
@@ -218,7 +222,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -328,6 +332,25 @@ function checkGround(m: Manifest, where: string, dir: string) {
   }
   if (!(typeof m.tileMetres === 'number' && m.tileMetres > 0)) report('error', where, 'tileMetres is not set', 'Metres covered by one repeat.');
   if (!(typeof m.heightRangeMetres === 'number' && m.heightRangeMetres > 0)) report('error', where, 'heightRangeMetres is not set', 'Metres between height 0 and 1.');
+}
+
+/** Effect flipbooks (docs/environment-contract.md §5): two KTX2 sheets on the shared grid, and what the game needs to play them. */
+function checkEffect(m: Manifest, where: string, dir: string) {
+  const B = BUDGET.effect, f = m.flipbook;
+  if (!f) { report('error', where, 'flipbook is missing', 'Run npm run effect:encode.'); return; }
+  if (f.columns !== B.columns || f.rows !== B.rows || f.framePixels !== B.framePixels) report('error', where, `flipbook is ${f.columns}x${f.rows} frames of ${f.framePixels} px`, `Use ${B.columns}x${B.rows} of ${B.framePixels} px, so all effects fit one texture array.`);
+  if (f.frames !== f.columns * f.rows) report('error', where, `flipbook has ${f.frames} frames for ${f.columns * f.rows} cells`, 'Fill the grid.');
+  if (!(f.fps > 0 && f.sizeMetres > 0 && f.origin?.length === 2)) report('error', where, 'flipbook needs fps, sizeMetres and origin', 'Run npm run effect:encode.');
+  if (f.bounds?.length !== f.frames || f.bounds.some((b) => b.length !== 4 || b.some((x) => !(x >= 0 && x <= 1)) || b[2] < b[0] || b[3] < b[1])) report('error', where, 'flipbook.bounds needs one box from 0 to 1 per frame', 'Run the effect build again.');
+  for (const map of ['light', 'heat']) {
+    const file = m.files.textures?.[map];
+    if (!file || !existsSync(join(dir, file))) { report('error', where, `missing texture '${map}' (${file ?? 'not listed'})`, 'Run npm run effect:encode.'); continue; }
+    const b = readFileSync(join(dir, file));
+    if (b.length < 80 || b.toString('latin1', 1, 7) !== 'KTX 20') { report('error', where, `'${file}' is not a KTX2 file`, 'Run npm run effect:encode.'); continue; }
+    const [w, h, levels] = [b.readUInt32LE(20), b.readUInt32LE(24), b.readUInt32LE(40)];
+    if (w !== f.columns * f.framePixels || h !== f.rows * f.framePixels) report('error', where, `'${file}' is ${w}x${h}`, 'The sheet does not match its grid.');
+    if (levels < 2) report('error', where, `'${file}' has no mip levels`, 'Encode with mipmaps.');
+  }
 }
 
 /** Trees (docs/environment-contract.md §3): nodes, counts, identity transforms, wind data and material setup. */
@@ -475,6 +498,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
+  } else if (m.type === 'effect') {
+    checkEffect(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.effect.packageBytes / 1024), ' KB');
   } else if (m.type === 'ground') {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');

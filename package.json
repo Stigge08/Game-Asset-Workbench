@@ -13,6 +13,7 @@
     "blend-check": "tsx scripts/blend-check.ts",
     "vehicle-check": "tsx scripts/vehicle-check.ts",
     "ground:encode": "tsx scripts/ground-encode.ts",
+    "effect:encode": "tsx scripts/effect-encode.ts",
     "tree:export": "tsx scripts/tree-export.ts",
     "optimize": "tsx scripts/optimize.ts",
     "blender": "tsx scripts/blender.ts",
