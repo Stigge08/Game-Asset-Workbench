@@ -36,7 +36,7 @@ export interface Manifest {
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
   slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
   version: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   nodes?: string[];

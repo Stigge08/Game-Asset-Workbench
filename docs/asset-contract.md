@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.11 (draft) · Manifest version: 1**
+**Contract version: 0.13 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -11,6 +11,7 @@
 0.8: traversal standards (stair step, low and medium obstacles, crouch clearance) that clips and game levels share; clips `vault_low_run`, `vault_medium`, `stairs_up`, `stairs_down`, crouch set, `downed_recover` and `downed_wave` with the ragdoll hand-off; clip fields `stairs`, `startPose`, `blendIn`; markers `attach_hand_l` (left-hand carry during the launcher draw and stow) and `grenade_pin`; traversal field `technique`; character package budget 6.5 MB.
 0.9: shared clips. A body class (characters that share one body shape and so one skeleton) has one animation package, type `animations` (`animations.<body class>`), with the clip file and every clip's fields. A character package no longer ships clips: it names its animation package in `animations` (`id`, `versions`) and records `bodyClass` and `template`. Pairing `clips` name clips of that package. The 6.5 MB budget covers a character plus its animation package.
 0.11: vehicles (section 10): the `vehicle` record with wheels, suspension kinematics, links, joints, secondary motion, seats and interaction nodes; `files.paintSchemes`, vehicle materials, LODs and budgets. (0.10 is the locomotion clip batch on `feat/clips-batch1`.)
+0.13: weapon close-up level for first person (`files.closeUp`) with its own budget; optional weapon nodes `eject`, `lens_front` and `lens_rear`; a weapon manifest records its `template`. (0.12 is on `feat/clips-batch1`.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -138,6 +139,8 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `stock_butt` | Shoulder contact reference (the butt pad, or the shoulder rest under a launcher tube). |
 | `sight` | Sight line: the eye looks along its +Z. Aim clips place the eye behind it. |
 | `bolt`, `charging_handle`, `slide`, … | Moving parts, if animated. The moving mesh is a child. |
+| `eject` | Ejection port. +Z is the direction a spent case leaves in. |
+| `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
 
 **Required nodes by slot** (the manifest's `slot`; the validator enforces them):
 
@@ -167,6 +170,7 @@ A pairing that needs an offset records it in the pairing data. The target is **n
 | `<name>_lod0.glb`, `<name>_lod1.glb` | Skinned meshes and the skeleton, **no animations**. Both LODs use the same skeleton names. |
 | `<body class>_anims.glb` | In the body class's **animation package**: the class skeleton plus every clip; no meshes. It binds by bone name, so one file drives every character of the class, and clips update without touching meshes. |
 | `<name>.glb` | Weapons and props: single file, mesh plus moving parts and any clips. The manifest names it in `files.model`. |
+| `<name>_close.glb` | Weapon close-up level for the local player's first-person view (`files.closeUp`, optional). Same nodes, frames and UV layout as `files.model`, with more triangles and larger textures. Load it only for the weapon the local player carries. |
 | `manifest.json` | Described below. |
 | `textures/*.ktx2` | Only if textures are external. The default is embedded. |
 
@@ -262,11 +266,12 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | First download: character package plus its animation package | ≤ 6.5 MB total (raised from 6 MB in contract 0.8 for the traversal, stair, crouch and downed clips). A further character of the same body class adds only its own package. | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
-| Item | Weapon |
-|---|---|
-| Triangles | ≤ 8,000 |
-| Materials | ≤ 2 |
-| Texture size | ≤ 1024 |
+| Item | Weapon (`files.model`) | Close-up level (`files.closeUp`) |
+|---|---|---|
+| Triangles | ≤ 8,000 | ≤ 16,000 |
+| Materials | ≤ 2 | ≤ 2 |
+| Texture size | ≤ 1024 | ≤ 2048 |
+| Package, both levels | ≤ 6 MB | |
 
 Texture maps per material: base colour (sRGB; alpha for the skin set's cards), tangent-space normal, and one packed **ORM** texture (R occlusion, G roughness, B metalness) used by both `occlusionTexture` and `metallicRoughnessTexture`. Occlusion and roughness are low-frequency, so ORM ships at half the base colour size. LOD1 has no normal map: it shows below about a quarter of the screen height, where the baked AO in ORM carries the shape.
 

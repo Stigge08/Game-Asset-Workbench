@@ -29,7 +29,7 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 // ---- contract constants (keep in step with docs/asset-contract.md) --------------------
 const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
-  weapon: { tris: 8_000, materials: 2, tex: 1024 },
+  weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
@@ -97,7 +97,7 @@ interface Manifest {
   template?: string;
   builtFrom?: string;
   slot?: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string> };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string> };
   /** Ground (docs/environment-contract.md §2). */
   tileMetres?: number;
   heightRangeMetres?: number;
@@ -456,6 +456,16 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       budget(where, 'triangles', s.tris, BUDGET.weapon.tris);
       budget(where, 'materials', s.materials, BUDGET.weapon.materials);
       budget(where, 'max texture size', s.maxTexture, BUDGET.weapon.tex, 'px');
+      if (m.files.closeUp) {
+        const c = await load(where, dir, m.files.closeUp, 'closeUp');
+        if (c) {
+          for (const n of s.nodes) if (!c.nodes.has(n)) report('error', where, `node '${n}' is missing from the close-up level`, 'Export both levels from the same scene.');
+          budget(where, 'close-up triangles', c.tris, BUDGET.weapon.closeTris);
+          budget(where, 'close-up materials', c.materials, BUDGET.weapon.materials);
+          budget(where, 'close-up max texture size', c.maxTexture, BUDGET.weapon.closeTex, 'px');
+        }
+      }
+      budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.weapon.packageBytes / 1024), ' KB');
       checkClips(m, where, s.animations.size ? s.animations : (m.clips?.length ? new Map() : null));
     }
   } else if (m.type === 'tree') {

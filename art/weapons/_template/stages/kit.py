@@ -50,6 +50,7 @@ class Kit:
         self.hi = hi
         self.parts: list[bpy.types.Object] = []
         self.nodes: dict[str, bpy.types.Object] = {}
+        self.turned: dict[str, dict] = {}            # turned parts keep their profile for the UV layout
         self.mats: dict[str, bpy.types.Material] = {}
         self.root = self._link(bpy.data.objects.new("weapon", None))
         self.node("grip", (0, 0, 0))
@@ -169,12 +170,39 @@ class Kit:
             for R in (rings[0], rings[-1]):
                 if len(R) > 1:
                     bm.faces.new(R)
-        return self.add(name, bm, mat, node, ch, smooth=smooth)
+        o = self.add(name, bm, mat, node, ch, smooth=smooth)
+        if mat:
+            R = [r for _, r in prof if r > 0]
+            full = [(prof[0][0], 0), *prof, (prof[-1][0], 0)] if not closed else prof
+            self.turned[o.name] = dict(prof=full, o=o0, ax=ax, side=side, top=top, squash=squash, closed=closed, rmean=sum(R) / len(R) * MM)
+        return o
+
+    def text(self, body, f, u, side, face, size, mat="paint"):
+        """Printed text centred on a side face (bake source only)."""
+        if not self.hi:
+            return None
+        c = bpy.data.curves.new("text", "FONT")
+        c.body, c.size, c.align_x, c.align_y = body, size * MM / 0.72, "CENTER", "CENTER"
+        c.extrude, c.resolution_u, c.offset = 0.00004, 3, size * MM * 0.045      # a heavier stroke
+        t = self._link(bpy.data.objects.new("text_" + body, c))
+        x = Vector((0, side, 0))                     # reads left to right from outside
+        z = Vector((side, 0, 0))
+        t.matrix_world = Matrix.Translation(P(f, u, side * face)) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
+        bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(t)
+        me.transform(t.matrix_world)
+        bpy.data.objects.remove(t)
+        o = self._link(bpy.data.objects.new("text_" + body, me))
+        me.materials.clear()
+        me.materials.append(self.mats[mat])
+        o["node"], o["smooth"] = "", 30
+        self.parts.append(o)
+        return o
 
     def pin(self, name, f, u, side, r, face, proud, mat="steel", node=None, slot=False):
         """Pin or screw head on the side face at |left| = face (side +1 left, -1 right)."""
         e = min(0.5, proud * 0.4)
-        o = self.lathe(name, [(-2, r), (proud - e, r), (proud, r - e)], mat, u, side * face, node, (24, 8), d=(0, 0, side), at=f)
+        o = self.lathe(name, [(-2, r), (proud - e, r), (proud, r - e)], mat, u, side * face, node, (24, 12), d=(0, 0, side), at=f)
         if slot and self.hi:
             self.cut(o, [self.box("c", f - r * 0.16, f + r * 0.16, u - r * 2, u + r * 2, 0.6, None, left=side * (face + proud))])
         return o
