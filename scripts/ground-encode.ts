@@ -20,6 +20,8 @@ const only = process.argv[3];
 const spec = JSON.parse(readFileSync(join(dir, 'ground.json'), 'utf8'));
 const src = (f: string) => join(dir, 'source', f);
 const out = (map: string) => join(dir, 'export', `${spec.name}_${map}.ktx2`);
+const template = JSON.parse(readFileSync(join(dir, '..', '_template', 'template.json'), 'utf8'));
+const templateVersion = `${template.id}@${template.version}`;
 const MAPS = ['albedo', 'normal', 'arh'] as const;
 
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
@@ -70,6 +72,7 @@ else {
   const manifest = {
     manifestVersion: 1, id: `ground.${spec.name}`, type: 'ground', version: spec.version,
     files: { textures: Object.fromEntries(MAPS.map((m) => [m, `${spec.name}_${m}.ktx2`])) },
+    template: templateVersion,
     tileMetres: spec.tileMetres, heightRangeMetres: rep.heightRangeMetres,
     channels: { normal: 'OpenGL (+Y up)', arh: { r: 'ambientOcclusion', g: 'roughness', b: 'height' } },
     meanAlbedoLinear: rep.meanAlbedoLinear,
