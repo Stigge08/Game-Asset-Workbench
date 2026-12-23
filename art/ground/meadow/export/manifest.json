@@ -10,6 +10,7 @@
       "arh": "meadow_arh.ktx2"
     }
   },
+  "template": "ground_base@1.0.0",
   "tileMetres": 3,
   "heightRangeMetres": 0.0863,
   "channels": {
