@@ -7,11 +7,13 @@ Repainting takes seconds: rerun uv_bake.py only when the geometry changes.
 import json
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import bpy
-import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+import paint_lib as PL  # noqa: E402
+from paint_lib import fbm, mix, noise, srgb, step  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
 ASSET = Path(args[0]).resolve()
@@ -25,59 +27,12 @@ me = bpy.data.objects[NAME].data
 PARTS, KEYS = list(me["parts"]), list(me["key_names"])
 SPEC["colours"]["glass"] = [0.02, 0.025, 0.03]
 T0 = time.time()
-POOL = ThreadPoolExecutor(4)
 # colour key: roughness, metalness, share of dust it holds
 SURF = {"paint": (0.60, 0, 1), "dark": (0.56, 0, 0.9), "rubber": (0.88, 0, 1), "steel": (0.50, 0.75, 1), "fabric": (0.93, 0, 0.7), "interior": (0.72, 0, 0.5), "spring": (0.45, 0, 1),
         "red": (0.42, 0, 0.7), "lamp": (0.12, 0, 0.15), "amber": (0.16, 0, 0.2), "chrome": (0.14, 1, 0.1), "mirror": (0.05, 1, 0.05), "lining": (0.92, 0, 0.3), "screen": (0.10, 0, 0),
         "strap": (0.88, 0, 0.4), "shaft": (0.36, 0.9, 1)}
 SURF["glass"] = (0.1, 0, 0)
 METAL = {"steel": (0.27, 0.265, 0.26), "shaft": (0.50, 0.49, 0.47), "chrome": (0.80, 0.81, 0.82), "mirror": (0.72, 0.74, 0.76)}
-
-
-def noise(P, scale, seed):
-    """Smooth value noise in 0..1 at points P, feature size `scale` metres (scalar or per axis)."""
-    return np.concatenate(list(POOL.map(lambda a: noise_part(P[a:a + 65536], scale, seed), range(0, len(P), 65536))))
-
-
-def noise_part(P, scale, seed):
-    q = (P / np.asarray(scale, np.float32) + np.float32(seed * 17.31)).astype(np.float32)
-    i = np.floor(q).astype(np.int32)
-    t = (q - i).astype(np.float32)
-    t = t * t * (3 - 2 * t)
-    out = np.zeros(len(P), np.float32)
-    for c in range(8):
-        o = np.array([c & 1, c >> 1 & 1, c >> 2 & 1])
-        j = (i + o).astype(np.uint32)
-        h = j[:, 0] * np.uint32(374761393) + j[:, 1] * np.uint32(668265263) + j[:, 2] * np.uint32(2147483647) + np.uint32(seed * 1013)
-        h = (h ^ (h >> np.uint32(13))) * np.uint32(1274126177)
-        h ^= h >> np.uint32(16)
-        w = (t[:, 0] if o[0] else 1 - t[:, 0]) * (t[:, 1] if o[1] else 1 - t[:, 1]) * (t[:, 2] if o[2] else 1 - t[:, 2])
-        out += w * (h & np.uint32(0xFFFF)).astype(np.float32) / 65535
-    return out
-
-
-def fbm(P, scale, seed, octaves=3):
-    a, s, tot = 1.0, np.zeros(len(P), np.float32), 0.0
-    for k in range(octaves):
-        s += a * noise(P, np.asarray(scale) / 2 ** k, seed + k)
-        tot += a
-        a *= 0.5
-    return s / tot
-
-
-step = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))          # noqa: E731
-mix = lambda A, B, t: A + (np.asarray(B, np.float32) - A) * t[:, None]                    # noqa: E731
-srgb = lambda x: np.where(x <= 0.0031308, x * 12.92, 1.055 * np.clip(x, 1e-6, 1) ** (1 / 2.4) - 0.055)               # noqa: E731
-
-
-def save(name, rgb, colour):
-    n = rgb.shape[0]
-    img = bpy.data.images.new(name, n, n, alpha=False, is_data=not colour)
-    px = np.ones((n, n, 4), np.float32)
-    px[..., :3] = rgb
-    img.pixels.foreach_set(px.ravel())
-    img.filepath_raw, img.file_format = str(OUT / f"{name}.png"), "PNG"
-    img.save()
 
 
 for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
@@ -142,19 +97,6 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     met = metal * (1 - dust)
     img = np.zeros((n, n, 3), np.float32)
 
-    def fill(values, default):
-        """Spread chart colours a few pixels into the gaps, so mip levels do not bleed."""
-        out, known = np.full((n, n, values.shape[1]), np.nan, np.float32), mask.copy()
-        out[mask] = values
-        for _ in range(5):
-            for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)):
-                s, k = np.roll(out, d, ax), np.roll(known, d, ax)
-                t = k & ~known
-                out[t] = s[t]
-                known |= t
-        out[~known] = default
-        return out
-
     def swatches(sheet, table):
         for i, k in enumerate(KEYS):
             sheet[n - 16 * n // 2048:, i * 16 * n // 2048:(i + 1) * 16 * n // 2048] = table[k]
@@ -187,26 +129,13 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
         col = mix(col, worn, wear * 0.75)
         col[chips] = col[chips] * 0.45
         col = mix(col, soils * (0.82 + 0.36 * fine)[:, None], dust)
-        sheet = fill(srgb(np.clip(col, 0.004, 0.95)), 0.35)
+        sheet = PL.fill(mask, srgb(np.clip(col, 0.004, 0.95)), 0.35)
         flat = {k: np.array(METAL.get(k, S["paint"] if k == "paint" else S["canvas"] if k == "fabric" else SPEC["colours"][k])) for k in KEYS}
         flat = {k: srgb(np.array(x) * 0.80 + soil * 0.20) for k, x in flat.items()}
-        save(f"{atlas}_{scheme}", swatches(sheet, flat), True)
-    orm = fill(np.stack([np.where(cabin | (atlas == "int"), 0.45 + 0.55 * ao, 0.25 + 0.75 * ao), np.clip(rgh, 0.04, 1), np.clip(met, 0, 1)], 1), (1, 0.8, 0))
-    save(f"{atlas}_orm", swatches(orm, {k: np.array([0.85, min(1, SURF[k][0] + 0.12), SURF[k][1] * 0.8]) for k in KEYS}), False)
+        PL.save(OUT, f"{atlas}_{scheme}", swatches(sheet, flat), True)
+    orm = PL.fill(mask, np.stack([np.where(cabin | (atlas == "int"), 0.45 + 0.55 * ao, 0.25 + 0.75 * ao), np.clip(rgh, 0.04, 1), np.clip(met, 0, 1)], 1), (1, 0.8, 0))
+    PL.save(OUT, f"{atlas}_orm", swatches(orm, {k: np.array([0.85, min(1, SURF[k][0] + 0.12), SURF[k][1] * 0.8]) for k in KEYS}), False)
 
-    # Slopes of the height field across the sheet; texel size measured from the baked positions.
-    H, X = np.zeros((n, n), np.float32), np.zeros((n, n, 3), np.float32)
-    I = np.full((n, n), -1)
-    H[mask], X[mask], I[mask] = h, P, pid
-    nx = []
-    for ax in (1, 0):
-        dh, dp = np.roll(H, -1, ax) - np.roll(H, 1, ax), np.linalg.norm(np.roll(X, -1, ax) - np.roll(X, 1, ax), axis=2)
-        ok = (np.roll(I, -1, ax) == I) & (np.roll(I, 1, ax) == I) & (dp > 1e-5) & (dp < 0.06)
-        nx.append(np.where(ok, dh / np.maximum(dp, 1e-3), 0))
-    G = np.stack([-nx[0], -nx[1], np.ones((n, n))], 2)
-    G /= np.linalg.norm(G, axis=2)[..., None]
-    if n >= 2048:                                                                          # soft detail: half size is enough and halves the download
-        G = (G[::2, ::2] + G[1::2, ::2] + G[::2, 1::2] + G[1::2, 1::2]) / 4
-        G /= np.linalg.norm(G, axis=2)[..., None]
-    save(f"{atlas}_normal", G * 0.5 + 0.5, False)
+    G = PL.slopes(mask, h, P, pid)
+    PL.save(OUT, f"{atlas}_normal", G * 0.5 + 0.5, False)
     print(f"[paint {time.time() - T0:.1f}s] {atlas} {n}px, mean dust {dust.mean():.2f}, worn {wear.mean():.3f}", flush=True)

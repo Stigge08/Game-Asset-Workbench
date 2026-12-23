@@ -33,6 +33,8 @@ bash art/vehicles/patrol_generic/scripts/seat_check.sh [render]   # the operator
 | `scripts/uv_bake.py` | UVs and data bakes (position, normal, occlusion, edges) for the painter |
 | `scripts/paint.py` | Paints base colour, ORM and normal maps from the bakes: paint, camouflage, dust, wear |
 | `scripts/export.py` | Materials, LODs and manifest |
+| `scripts/wreck.py`, `wreck_settle.py`, `paint_wreck.py`, `wreck_render.py`, `wreck_views.sh` | Burnt-out version: shape, resting pose, paint, review renders. Used when `vehicle.json` has a `wreck` record |
+| `scripts/paint_lib.py` | Noise, sheets and normal maps shared by both painters |
 | `scripts/clearance.py`, `seat_check.py`, `seat_check.sh`, `unpack.mjs` | Tyre clearance; seats a shipped character and measures the fit (poses are `seating` in `vehicle.json`) |
 | `scripts/vehicle_lib.py`, `render.py` | Mesh and rig helpers; review renders |
 
@@ -70,5 +72,5 @@ Every mesh, rig and texture is made by the scripts in this folder, with Blender 
 - The `entry_`, `handle_`, `step_` and `grab_` points are confirmed when the enter and exit clips are made.
 - The gunner is checked facing forward only.
 - Lamps do not light up yet: there is no emissive map. The game can place lights at `light_head_l/r`.
-- No damage states and no gun.
+- No gun. The only damage state is the burnt-out [wreck](../patrol_generic_wreck/README.md).
 - The scripts move to `art/vehicles/_template/` when the second vehicle starts.

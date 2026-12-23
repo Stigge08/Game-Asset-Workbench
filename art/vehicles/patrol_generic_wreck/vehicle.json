@@ -1,0 +1,23 @@
+{
+  "extends": "../patrol_generic/vehicle.json",
+  "name": "patrol_generic_wreck",
+  "id": "vehicle.patrol_generic_wreck",
+  "version": "0.1.0",
+  "comment": "Burnt-out patrol_generic. Built from the intact truck's scripts, then changed by scripts/wreck.py. Metres and degrees, points are (fwd, up, left).",
+  "schemes": { "burnt": {} },
+  "lods": { "collapse": 8000, "triangles": [null, 13500, 3600], "simplify": [[1.0, 0, 1024], [null, 0.012, 512], [null, 0.05, 256]] },
+  "wreck": {
+    "of": "vehicle.patrol_generic",
+    "seed": 7,
+    "step": 0.115,
+    "keep": { "shell": 0.43, "part": 0.32, "wheel": 0.52 },
+    "roofSag": 0.27,
+    "blast": { "at": [1.90, 0.72, -0.72], "radius": 0.62, "push": 0.26 },
+    "warp": { "large": 0.022, "small": 0.011 },
+    "ajar": { "door_fl": -24, "door_rr": 9 },
+    "effects": { "engine": [1.55, 1.25, 0.0], "cab": [-0.20, 1.00, 0.0], "tyre_front_left": [1.65, 0.55, 0.95], "tyre_rear_right": [-1.65, 0.55, -0.95], "blast": [1.90, 0.72, -0.72] },
+    "loose": {
+      "hood": 38, "door_fl": 48, "door_fr": 48, "door_rl": 42, "door_rr": 42, "wheel_fr": 24, "wheel_rl": 24
+    }
+  }
+}

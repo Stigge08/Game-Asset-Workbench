@@ -11,6 +11,7 @@ Nothing here names an asset: this file moves to art/vehicles/_template/ once the
 """
 from __future__ import annotations
 
+import json
 import math
 import subprocess
 from pathlib import Path
@@ -30,6 +31,13 @@ def W(f, u, l=0.0) -> Vector:
 def gltf(p) -> list[float]:
     """Vehicle-space (fwd, up, left) to glTF [x, y, z] = [left, up, fwd]."""
     return [round(p[2], 4), round(p[1], 4), round(p[0], 4)]
+
+
+def load_spec(asset_dir: Path) -> dict:
+    """vehicle.json, on top of the one it names in `extends` (a variant states only what differs)."""
+    spec = json.loads((asset_dir / "vehicle.json").read_text())
+    base = spec.pop("extends", None)
+    return {**load_spec((asset_dir / base).resolve().parent), **spec} if base else spec
 
 
 class Vehicle:
@@ -289,7 +297,7 @@ class Vehicle:
                        cwd=REPO, check=True)
         return out
 
-    def render_views(self, tag, views, size=(1600, 1000)):
+    def render_views(self, tag, views, size=(1600, 1000), hood=True):
         """views: name -> (kind, target, direction, distance or ortho width)."""
         sc = bpy.context.scene
         sc.render.engine = "BLENDER_EEVEE"
@@ -326,10 +334,11 @@ class Vehicle:
             x = hint.cross(z).normalized()
             cam.matrix_world = Matrix((x, z.cross(x), z)).transposed().to_4x4()
             g.hide_render = z.z < -0.05
-            rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-            pb = rig.pose.bones["hood"]                                                # opened for the engine view
-            pb.rotation_mode = "XYZ"
-            pb.rotation_euler[0] = math.radians(-55 if kind == "hood" else 0)
+            rig = next(o for o in bpy.data.objects if o.type == "ARMATURE") if hood else None
+            if rig:                                                                    # opened for the engine view
+                pb = rig.pose.bones["hood"]
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler[0] = math.radians(-55 if kind == "hood" else 0)
             if kind == "ortho":
                 cam.data.type, cam.data.ortho_scale = "ORTHO", dist
                 cam.location = W(*tgt) + z * 20

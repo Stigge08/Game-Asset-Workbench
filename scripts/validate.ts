@@ -31,6 +31,7 @@ const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
+  wreck: { tris: [45_000, 15_000, 4_000], materials: 1, joints: 128, tex: [1024, 1024, 512], packageBytes: 3 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   rock: { lodTris: { boulder: [3_000, 800, 100], cliff: [3_000, 800, 100], stone: [600, 100] } as Record<string, number[]>, hullPoints: 32, packageBytes: 1024 * 1024 },
   plant: { lodTris: { bush: [600, 150, 8], ground: [200, 60] } as Record<string, number[]>, shadowTris: 100, tex: 2048, packageBytes: 4 * 1024 * 1024 },
@@ -91,6 +92,13 @@ interface VehicleRecord {
   secondary?: { bones: string[]; weights?: number[]; hz: number; damping: number; leverM: number }[];
   seats?: { name: string; node: string; door?: string | null; entry?: string | null }[];
 }
+/** Burnt-out variant of a vehicle (asset-contract §10): how it settles and what comes loose. */
+interface WreckRecord {
+  of: string;
+  settle?: Record<string, { position: number[]; quaternion: number[] }>;
+  loose?: { bone: string; massKg: number; box: { centre: number[]; size: number[]; yawDeg?: number } }[];
+  effects?: { name: string; at: number[] }[];
+}
 interface Manifest {
   manifestVersion: number;
   id: string;
@@ -118,6 +126,7 @@ interface Manifest {
   hitRegions?: Record<string, string[]>;
   pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
   vehicle?: VehicleRecord;
+  wreck?: WreckRecord;
   provenance?: { sources?: string[]; license?: string };
   meshNodes?: string[];
   defaultHidden?: string[];
@@ -582,7 +591,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    const B = BUDGET.vehicle, found: GlbStats[] = [];
+    const B = m.wreck ? BUDGET.wreck : BUDGET.vehicle, found: GlbStats[] = [];
     if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
     for (const lod of m.files.lods ?? []) {
       const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
@@ -594,7 +603,8 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       budget(lw, 'skin joints', s.maxJoints, B.joints);
       budget(lw, 'max texture size', s.maxTexture, at(B.tex), 'px');
     }
-    checkVehicle(where, m, found);
+    if (m.wreck) checkWreck(where, m.wreck, found);
+    else checkVehicle(where, m, found);
     checkSchemes(where, dir, m, found);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
   }
@@ -612,6 +622,20 @@ function checkSchemes(where: string, dir: string, m: Manifest, lods: GlbStats[])
       if (!existsSync(join(dir, file))) report('error', where, `paint scheme '${x.name}': missing file '${file}'`, 'Re-run the export stage.');
       lods.forEach((l, i) => { if (i < 2 && !l.materialNames.has(mat)) report('error', where, `paint scheme '${x.name}' names material '${mat}' that LOD${i} lacks`, 'Material names match across LODs.'); });
     }
+  }
+}
+
+/** Wreck record: both resting poses, and loose parts with a bone in every LOD, a mass and a box. */
+function checkWreck(where: string, w: WreckRecord, lods: GlbStats[]) {
+  const nums = (a: number[] | undefined, n: number) => a?.length === n && a.every(Number.isFinite);
+  for (const k of ['whole', 'partsGone']) {
+    const p = w.settle?.[k];
+    if (!nums(p?.position, 3) || !nums(p?.quaternion, 4) || Math.abs(Math.hypot(...p!.quaternion) - 1) > 1e-3) report('error', where, `wreck.settle.${k} needs a position and a unit quaternion`, 'asset-contract §10; re-run the export stage.');
+  }
+  if (!w.loose?.length) report('error', where, 'wreck.loose is empty', 'List the parts the game may throw.');
+  for (const p of w.loose ?? []) {
+    if (!(p.massKg > 0) || !nums(p.box?.centre, 3) || !nums(p.box?.size, 3) || p.box.size.some((x) => !(x > 0))) report('error', where, `loose part '${p.bone}' needs massKg and a box with centre and size`, 'asset-contract §10.');
+    lods.forEach((l, i) => { if (!l.nodes.has(p.bone)) report('error', `${where} LOD${i}`, `wreck.loose names missing node '${p.bone}'`, 'Every LOD shares the rig.'); });
   }
 }
 
@@ -688,6 +712,9 @@ async function main() {
   for (const { path, m } of manifests) {
     if (!wellFormed.has(path)) continue;
     checked.set(m.id, await validatePackage(path, m));
+  }
+  for (const { path, m } of manifests) {
+    if (m.wreck && !manifests.some((x) => x.m.id === m.wreck!.of && x.m.type === 'vehicle' && !x.m.wreck)) report('error', relative(root, path), `wreck.of names unknown vehicle '${m.wreck.of}'`, 'Name the intact vehicle package.');
   }
   const byId = (id: string) => manifests.find((x) => x.m.id === id && wellFormed.has(x.path))?.m;
   for (const { path, m } of manifests) {
