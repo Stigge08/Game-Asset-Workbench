@@ -8,6 +8,7 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { packages } from '../packages';
 import { VehicleRig, type VehicleDef } from './rig';
 import { VehicleSim, type Input } from './sim';
+import { WreckPreview, type WreckDef, type WreckRecord } from './wreck';
 import { buildTrack, FEATURES, height, LENGTH } from './track';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -103,6 +104,8 @@ function split(m: THREE.SkinnedMesh) {
 const xray = () => shells.forEach((s) => { s.solid.visible = !input('xray').checked; s.core.visible = s.shell.visible = input('xray').checked; });
 /** Paint schemes (asset contract section 10): a scheme swaps the base colour maps by material name. */
 type Scheme = { name: string; default?: boolean; baseColor?: Record<string, string> };
+/** The vehicle's burnt-out package, loaded with it so the swap happens in one frame. */
+let wreck: WreckPreview | null = null;
 let repaint: (name: string) => Promise<void> = async () => {};
 async function load(id: string, lod = 0) {
   const p = vehicles.find((x) => x.manifest.id === id)!;
@@ -110,7 +113,10 @@ async function load(id: string, lod = 0) {
   if (!url) throw new Error(`${id}: LOD${lod} was not exported`);
   const ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer);
   const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync(url);
+  const w = packages.find((x) => (x.manifest as { wreck?: WreckRecord }).wreck?.of === id), file = w?.manifest.files.lods?.[lod]?.file;
+  const [gltf, burnt] = await Promise.all([loader.loadAsync(url), w && w.url(file) ? loader.loadAsync(w.url(file)!) : null]);
+  if (wreck) scene.remove(wreck.scene);
+  wreck = null;
   if (root) scene.remove(root.parent!);
   scene.add(gltf.scene);
   root = gltf.scene.getObjectByName('root')!;
@@ -155,6 +161,19 @@ async function load(id: string, lod = 0) {
   rig = new VehicleRig(root, def);
   sim = new VehicleSim(def, height);
   $('info').textContent = `${p.manifest.version} · ${tris.toLocaleString()} triangles · ${draws} draw calls`;
+  if (w && burnt) {
+    const m = w.manifest as unknown as { wreck: WreckRecord; vehicle: WreckDef };
+    let n = 0;
+    burnt.scene.traverse((o) => { const k = o as THREE.SkinnedMesh; if (k.isMesh) { k.castShadow = k.receiveShadow = true; k.frustumCulled = false; n += k.geometry.index!.count / 3; } });
+    wreck = new WreckPreview(burnt.scene, m.wreck, m.vehicle, height);
+    scene.add(burnt.scene);
+    // Compile its shader and upload its textures now, not at the moment of the swap.
+    burnt.scene.visible = true;
+    renderer.compile(scene, camera);
+    burnt.scene.traverse((o) => { const t = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined); if (t) for (const x of [t.map, t.normalMap, t.roughnessMap, t.aoMap]) if (x) renderer.initTexture(x); });
+    burnt.scene.visible = false;
+    $('wreck-info').textContent = `${w.manifest.id} ${w.manifest.version} · ${n.toLocaleString()} triangles · ${m.wreck.loose.length} loose parts`;
+  } else $('wreck-info').textContent = 'This vehicle has no wreck package.';
   buildJoints();
   frames.clear();
   for (const n of p.manifest.nodes ?? []) {
@@ -172,11 +191,31 @@ async function load(id: string, lod = 0) {
   restart(0, 6);
 }
 function restart(x = 0, z = 6, yaw = 0) {
+  repair();
   sim.reset(x, z, yaw);
   rig.resetSecondary();
   sim.apply(root);
   root.updateMatrixWorld(true);
   follow(1, true);
+}
+
+function repair() {
+  wreck?.stop();
+  root.parent!.visible = true;
+  frames.visible = true;
+  showFrames();
+  $('blow').textContent = 'Blow it up (B)';
+  ($('blow') as HTMLButtonElement).disabled = !wreck;
+}
+/** Swap the vehicle for its wreck where it stands, or bring it back there. */
+function blow() {
+  if (!wreck) return;
+  if (wreck.active) { restart(sim.pos.x, sim.pos.z, yawOf()); return; }
+  auto = false;
+  wreck.start(root, sim.vel, input('throw').checked);
+  root.parent!.visible = false;
+  root.traverse((o) => { if (o.userData.frame) (o.children[0] as CSS2DObject).element.style.display = 'none'; });
+  $('blow').textContent = 'Repair it (B)';
 }
 
 // ---------------------------------------------------------------- input
@@ -188,6 +227,7 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'KeyS' || e.code === 'ArrowDown') && !e.repeat) reverse = sim.speed < 0.8;
   if (DRIVE.includes(e.code)) { e.preventDefault(); keys.add(e.code); auto = false; (document.activeElement as HTMLElement)?.blur(); }
   if (e.code === 'KeyR') restart(sim.pos.x, sim.pos.z, yawOf());
+  if (e.code === 'KeyB' && !e.repeat) blow();
   if (e.code === 'KeyC') setCam((cam + 1) % CAMS.length);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -290,7 +330,8 @@ const showFrames = () => root?.traverse((o) => {
 });
 input('frames').onchange = showFrames;
 input('xray').onchange = xray;
-$('auto').onclick = () => { auto = !auto; if (auto && sim.pos.z > LENGTH) restart(); };
+$('blow').onclick = () => { blow(); $('blow').blur(); };
+$('auto').onclick = () => { if (wreck?.active) restart(sim.pos.x, sim.pos.z, yawOf()); auto = !auto; if (auto && sim.pos.z > LENGTH) restart(); };
 const go = $<HTMLSelectElement>('goto');
 go.append(new Option('Start', '6'), ...FEATURES.map((f) => new Option(f.name, String(f.z - 9))), new Option('Slalom cones (open field)', 'slalom'));
 go.onchange = () => { if (go.value === 'slalom') restart(-20, 0); else restart(0, Number(go.value)); go.blur(); };
@@ -304,6 +345,13 @@ $<HTMLSelectElement>('lod').onchange = (e) => { load(pick.value, Number((e.targe
 let last = performance.now(), wiper = 0, ready = false, fps = 60;
 const peak = { roll: 0, pitch: 0 };
 function frame(dt: number) {
+  if (wreck?.active) {                                                        // the wreck leads; the hidden vehicle goes along so cameras keep working
+    wreck.update(dt);
+    root.position.copy(wreck.root.position); root.quaternion.copy(wreck.root.quaternion);
+    root.updateMatrixWorld(true);
+    sim.pos.copy(root.position); sim.quat.copy(root.quaternion); sim.speed = wreck.speed;
+    return;
+  }
   sim.update(dt, controls());
   sim.apply(root);
   rig.pose(sim.wheels, sim.steer);
@@ -351,6 +399,6 @@ else load(vehicles[0].manifest.id, Number(params.get('lod') ?? 0)).then(() => { 
 
 // Dev hook for headless checks (?debug): step to an exact moment instead of waiting in real time.
 if (params.has('debug')) Object.assign(window, { drive: {
-  get sim() { return sim; }, get rig() { return rig; }, setCam, goal, restart, set auto(v: boolean) { auto = v; },
+  get sim() { return sim; }, get rig() { return rig; }, get wreck() { return wreck; }, height, blow, setCam, goal, restart, set auto(v: boolean) { auto = v; },
   advance(seconds: number) { frozen = true; for (let t = 0; t < seconds; t += 1 / 60) { frame(1 / 60); follow(1 / 60); } draw(1 / 60); },
 } });

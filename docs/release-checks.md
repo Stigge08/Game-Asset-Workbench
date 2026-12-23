@@ -30,6 +30,22 @@ The export stores the cloth and gear normal maps at 1K (`--normal-tex`); colour 
 - Passenger, rear seat and gunner clips are not made.
 - Clips were judged from rendered frames, not in motion in the browser.
 
+## vehicle.patrol_generic_wreck 0.1.0 (2026-12-23)
+
+Burnt-out version of the patrol truck, contract 0.13. Sizes and budgets are in [its README](../art/vehicles/patrol_generic_wreck/README.md).
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` | 17 packages, 0 errors, 0 warnings; the package is 2,167 KB |
+| `npm test`, type check, `npm run build`, `npm run integration:build`, `npm run vehicle-check` | passed; new validator cases for wrecks |
+| Intact truck rebuilt with the changed shared scripts | exported package byte-identical |
+| Independent scene, `/vehicle.html?vehicle=vehicle.patrol_generic_wreck@0.1.0` | all 5 checks passed: every LOD loads, bones match the intact truck, one draw call, loose parts fill their boxes, both resting poses touch the ground |
+| Independent scene, intact truck | all 6 checks still passed (timing skipped) |
+| Drive page, press B | parts come to rest within 1.2 cm of flat ground in LOD0 and LOD1; repair restores every part |
+| Reference review | shape passes 1 to 3, textures passes 1 to 3; no high or medium finding left |
+
+Outstanding: look in the game's lighting, frame time not measured, no fire or smoke in the workbench, and in LOD2 a thrown rim can float up to 8 cm.
+
 ## vehicle.patrol_generic 0.2.0 (2026-12-23)
 
 First vehicle, contract 0.11. One skinned mesh with 103 bones, two paint schemes, three LODs.

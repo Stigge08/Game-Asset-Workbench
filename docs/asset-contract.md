@@ -382,7 +382,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `of` | ID of the intact vehicle |
 | `settle.whole` | Resting pose with every part attached: `position` and `quaternion` to ease the root's picture to, relative to where the intact vehicle's root stands on flat ground. `noseDownDeg` and `leanRightDeg` say the same in words |
 | `settle.partsGone` | Resting pose after all loose parts have left. Throw the loose wheels before or while easing into it, or they sink into the ground |
-| `loose[]` | `bone` to move, `massKg`, and a `box` for physics: `centre` (from the bone's origin) and `size` in metres along the part's own axes, which are the root axes turned by `yawDeg` about +Y |
+| `loose[]` | `bone` to move, `massKg`, and a `box` for physics: `centre` in metres from the bone's origin along the root axes, and `size` along the part's own axes, which are the root axes turned by `yawDeg` about +Y |
 | `effects[]` | Places for fire and smoke: `name` and `at` [x, y, z] in root space, before settling |
 
 Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
