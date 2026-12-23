@@ -1,0 +1,27 @@
+{
+  "name": "water_burst",
+  "version": "0.1.0",
+  "columns": 8,
+  "rows": 8,
+  "fps": 30,
+  "loop": false,
+  "framePixels": 192,
+  "sizeMetres": 6.4,
+  "groundOffset": 0.2,
+  "simResolution": 64,
+  "density": 2.5,
+  "fadeLast": 12,
+  "smokeColour": [
+    0.62,
+    0.66,
+    0.68
+  ],
+  "sim": {
+    "vorticity": 0.3,
+    "alpha": -5,
+    "beta": 0,
+    "noise_strength": 1.6,
+    "dissolve_speed": 34
+  },
+  "foot": 0.2
+}
