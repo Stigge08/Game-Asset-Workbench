@@ -46,7 +46,7 @@ Game03's list, most important first:
 1. Sprint, about 5.2 m/s. The playtest plays `run` at ×1.49 until it exists.
 2. Strafe left and right and walk backwards at 1.4 m/s, then at run speed, under the `aim_*` and `ready_*` upper bodies.
 3. Ready loops for the pistol and the launcher.
-4. Revive: a kneeling loop beside `downed_wave`, and the downed soldier standing up.
+4. Revive: the helper is done (`revive_other_enter`, `_loop`, `_exit`, animations 1.3.0). Still wanted: the downed soldier standing up.
 5. Launcher reload with markers and a rocket node.
 6. Swim idle and forward.
 7. A 1.30 m wall vault, a 1.50 m ledge mantle, then ladder, slide and prone.

@@ -44,7 +44,7 @@ A = importlib.import_module("08_anim")
 WA = importlib.import_module("08b_weapon_anim")
 M = importlib.import_module("08c_motion")
 
-PASS = "08d-4"
+PASS = "08d-5"
 FPS = M.FPS
 SIDES = M.SIDES
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -869,18 +869,16 @@ def crouch_walk(rig, pz, stride=None, mid=None, hinge=None, flex=None, dz=None, 
 # ------------------------------------------------------------------ downed (supine)
 def settle(rig, k, objs, props):
     """Lay a supine key on the floor: tilt the whole body (G about X) until the lowest boot point
-    and the lowest point of everything else (back, stowed launcher and carbine, elbow) are level,
-    then drop it onto the floor. Returns (rx, lowest before the drop)."""
-    props.place(None, 0)
-    stowed = [o for root in props.stowed_roots() for o in WA.tree_of(root) if o.type == "MESH" and not o.hide_render]
+    and the lowest point of everything else (back, elbow) are level, then drop it onto the floor.
+    The stowed launcher and carbine do not count: he would lie 20-30 cm above the ground on them.
+    They sink into the ground under him. Returns (rx, lowest before the drop)."""
     boots = [o for o in objs if o.name.startswith("boot")]
-    rest = [o for o in objs if not o.name.startswith("boot")] + stowed
+    rest = [o for o in objs if not o.name.startswith("boot")]
     rx0, ry, rz, tx, ty, _ = k.body["G"]
     best = None
     for d in range(-10, 11, 2):
         b = dict(k.body, G=(rx0 + d, ry, rz, tx, ty, 0.0))
         M.pose(rig, b, k.feet)
-        props.place(None, 0)
         fl, bl = M.lowest_z(boots, 2), M.lowest_z(rest, 2)
         if best is None or abs(fl - bl) < best[0]:
             best = (abs(fl - bl), rx0 + d, min(fl, bl))
@@ -891,14 +889,15 @@ def settle(rig, k, objs, props):
 def downed_clips(rig, objs, props):
     """Lying on the back (the ragdoll's end pose) -> up on the left elbow -> waving (review note 3).
     Built upright and turned onto the back by G about the pelvis (rx -90: front up, head toward
-    +Y, behind the entity); each key is settled so the boots and the back (on the stowed launcher
-    and carbine, which lie under it) both rest on the floor."""
+    +Y, behind the entity); each key is settled so the boots and the back both rest on the floor."""
     piv = Vector((0.0, -0.007, 1.0))
     M.PIVOT = piv
     Fl, Fr = A.FEET["l"], A.FEET["r"]
     # upright frame: the floor is the plane behind the back; a supine foot falls out, toes away
     lie_feet = {"l": ("ankle", (Fl.ankle.x + 0.16, Fl.ankle.y + 0.10, Fl.ankle.z, -28.0, 0.0)),
                 "r": ("ankle", (Fr.ankle.x - 0.18, Fr.ankle.y + 0.12, Fr.ankle.z, -25.0, 0.0))}
+    # the trunk rolls up onto the elbow and lifts the straight left leg: lower it so the heel stays down
+    left = lambda dy: ("ankle", (Fl.ankle.x + 0.16, Fl.ankle.y + 0.10 + dy, Fl.ankle.z, -28.0, 0.0))      # noqa: E731
     # right knee up, sole flat on the floor (sole facing +y in the upright frame)
     knee_r = ("ankle", (Fr.ankle.x - 0.10, 0.06, 0.48, -85.0, 0.0))
     lie = dict(BASE, breath=0.0, pelvis=(0.0, 0.0, 0.0, 0.0, 0.0), hinge=-6.0, flex=-4.0, neck=-6.0, head_x=-6.0, head_z=22.0,
@@ -917,8 +916,8 @@ def downed_clips(rig, objs, props):
     WAVE_ARM = (-14.0, 100.0, 25.0, 0.0)
     settle_k = dict(up, flex=16.5, neck=9.0, arm_r=WAVE_ARM, head_z=-20.0, curl=0.9, open_r=1.0)
     keys = [Key(0.00, lie, lie_feet), Key(0.35, look, {"l": lie_feet["l"], "r": knee_r}),
-            Key(0.70, prop, {"l": lie_feet["l"], "r": knee_r}), Key(1.15, up, {"l": lie_feet["l"], "r": knee_r}),
-            Key(1.60, settle_k, {"l": lie_feet["l"], "r": knee_r})]
+            Key(0.70, prop, {"l": left(0.025), "r": knee_r}), Key(1.15, up, {"l": left(0.055), "r": knee_r}),
+            Key(1.60, settle_k, {"l": left(0.055), "r": knee_r})]
     floors = {}
     for k in keys:
         floors[f"downed_recover_{k.t}_settle"] = settle(rig, k, objs, props)
@@ -935,7 +934,8 @@ def downed_clips(rig, objs, props):
         w = 0.0 if i in (0, 6) else (1.0 if i % 2 else -1.0)
         a0, a1, a2, a3 = WAVE_ARM
         wk.append(Key(i * 0.4, dict(end, arm_r=(a0 + 16.0 * w, a1, a2 + 20.0 * w, a3 + 20.0 * w),
-                                    twist=end["twist"] - 1.5 * w, head_y=end["head_y"] + 2.0 * w), keys[-1].feet))
+                                    twist=end["twist"] - 5.0 * w, lean=end["lean"] + 3.0 * w,
+                                    head_y=end["head_y"] + 6.0 * w, head_z=end["head_z"] - 7.0 * w), keys[-1].feet))
     # every key keeps the settled turn and height of recover's last pose, so the clips join and the back stays put
     wave = TClip("downed_wave", wk, pivot=piv, props=props, loop=True, guard=False,
                  meta={"note": "loop after downed_recover: on the left elbow, waving with the right hand"})
@@ -1146,8 +1146,8 @@ def render(rig, clip, act, slot, props):
         strip08d(rig, act, slot, props, clip, every, "left", res=(480, 1080), frame=(-0.6, 1.9),
                  scenery=lambda f: stair_meshes(clip, f / FPS))
     elif name.startswith("downed"):
-        strip08d(rig, act, slot, props, clip, every[::2], "left_high", res=(1200, 800), frame=(-0.3, 1.5), target_y=0.6)
-        strip08d(rig, act, slot, props, clip, every[::3], "three_quarter_high", res=(1200, 800), frame=(-0.3, 1.5), target_y=0.6)
+        strip08d(rig, act, slot, props, clip, every[::2], "left_high", res=(1400, 800), frame=(-0.4, 1.6), target_y=0.25)
+        strip08d(rig, act, slot, props, clip, every[::3], "three_quarter_high", res=(1400, 800), frame=(-0.4, 1.6), target_y=0.25)
     else:
         strip08d(rig, act, slot, props, clip, every[::2], "left", res=(560, 1080))
         strip08d(rig, act, slot, props, clip, every[::3], "three_quarter_r", res=(560, 1080))
