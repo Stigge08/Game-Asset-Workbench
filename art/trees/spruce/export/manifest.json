@@ -1,0 +1,247 @@
+{
+  "manifestVersion": 1,
+  "units": {
+    "length": "metre",
+    "up": "+Y",
+    "origin": "trunk centre at ground level"
+  },
+  "id": "tree.spruce",
+  "type": "tree",
+  "version": "0.2.0",
+  "files": {
+    "model": "spruce.glb"
+  },
+  "baseDepth": 0.4,
+  "materials": {
+    "bark": "spruce_bark",
+    "leaves": "spruce_leaves"
+  },
+  "wind": {
+    "attribute": "_WIND",
+    "r": "trunkBend",
+    "g": "branchBend",
+    "b": "leafFlutter",
+    "a": "phase"
+  },
+  "alphaCutoff": 0.5,
+  "shade": {
+    "attribute": "COLOR_0",
+    "meaning": "crown occlusion"
+  },
+  "impostor": {
+    "material": "spruce_impostor",
+    "baseColorTexture": "albedo without light or shade, alpha",
+    "normalTexture": "card frame: right, up, toward the viewer",
+    "occlusionTexture": {
+      "r": "crownShade",
+      "b": "depth: 0.5 is the card, 0 and 1 are depthRange metres behind and in front"
+    }
+  },
+  "variants": [
+    {
+      "id": "a",
+      "height": 17.55,
+      "radius": 3.2,
+      "bounds": {
+        "min": [
+          -2.913,
+          -0.4,
+          -2.648
+        ],
+        "max": [
+          3.107,
+          17.55,
+          3.199
+        ]
+      },
+      "lods": [
+        {
+          "level": 0,
+          "node": "spruce_a_lod0",
+          "triangles": 6970,
+          "screenHeightMin": 0.56
+        },
+        {
+          "level": 1,
+          "node": "spruce_a_lod1",
+          "triangles": 1698,
+          "screenHeightMin": 0.24
+        },
+        {
+          "level": 2,
+          "node": "spruce_a_lod2",
+          "triangles": 548,
+          "screenHeightMin": 0.1
+        }
+      ],
+      "impostor": {
+        "node": "spruce_a_impostor",
+        "triangles": 2,
+        "views": 8,
+        "row": 0,
+        "rows": 3,
+        "width": 9.389,
+        "height": 18.215,
+        "viewStepDegrees": 45,
+        "firstView": "+Z",
+        "viewOrder": "toward +X",
+        "depthRange": 4.695
+      },
+      "collision": [
+        {
+          "shape": "capsule",
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            0.005,
+            8.75,
+            0.012
+          ],
+          "radius": 0.224
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "height": 13.06,
+      "radius": 2.64,
+      "bounds": {
+        "min": [
+          -2.638,
+          -1.018,
+          -1.947
+        ],
+        "max": [
+          2.584,
+          13.063,
+          2.326
+        ]
+      },
+      "lods": [
+        {
+          "level": 0,
+          "node": "spruce_b_lod0",
+          "triangles": 4800,
+          "screenHeightMin": 0.56
+        },
+        {
+          "level": 1,
+          "node": "spruce_b_lod1",
+          "triangles": 1232,
+          "screenHeightMin": 0.24
+        },
+        {
+          "level": 2,
+          "node": "spruce_b_lod2",
+          "triangles": 504,
+          "screenHeightMin": 0.1
+        }
+      ],
+      "impostor": {
+        "node": "spruce_b_impostor",
+        "triangles": 2,
+        "views": 8,
+        "row": 1,
+        "rows": 3,
+        "width": 6.989,
+        "height": 13.558,
+        "viewStepDegrees": 45,
+        "firstView": "+Z",
+        "viewOrder": "toward +X",
+        "depthRange": 3.494
+      },
+      "collision": [
+        {
+          "shape": "capsule",
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            0.029,
+            6.5,
+            0.016
+          ],
+          "radius": 0.167
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "height": 20.55,
+      "radius": 2.91,
+      "bounds": {
+        "min": [
+          -1.888,
+          -0.4,
+          -2.912
+        ],
+        "max": [
+          2.87,
+          20.55,
+          2.738
+        ]
+      },
+      "lods": [
+        {
+          "level": 0,
+          "node": "spruce_c_lod0",
+          "triangles": 6436,
+          "screenHeightMin": 0.56
+        },
+        {
+          "level": 1,
+          "node": "spruce_c_lod1",
+          "triangles": 1578,
+          "screenHeightMin": 0.24
+        },
+        {
+          "level": 2,
+          "node": "spruce_c_lod2",
+          "triangles": 560,
+          "screenHeightMin": 0.1
+        }
+      ],
+      "impostor": {
+        "node": "spruce_c_impostor",
+        "triangles": 2,
+        "views": 8,
+        "row": 2,
+        "rows": 3,
+        "width": 10.994,
+        "height": 21.328,
+        "viewStepDegrees": 45,
+        "firstView": "+Z",
+        "viewOrder": "toward +X",
+        "depthRange": 5.497
+      },
+      "collision": [
+        {
+          "shape": "capsule",
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            0.094,
+            10.25,
+            -0.021
+          ],
+          "radius": 0.258
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "sources": [
+      "Modelled and baked in this repo; no scans or photos"
+    ],
+    "license": "Own work",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

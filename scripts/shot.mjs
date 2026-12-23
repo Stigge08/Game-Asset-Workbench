@@ -23,12 +23,14 @@ const waitExpr = opt('--wait', "(document.getElementById('pkg-info')?.textConten
 const clicks = (opt('--click', '') || '').split(',').filter(Boolean);
 const printExpr = opt('--print', '');
 const [w, h] = opt('--size', '1600x1000').split('x').map(Number);
-const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = process.env.CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), 'shot-'));
 const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-  '--use-angle=metal', `--window-size=${w},${h}`, 'about:blank'], { stdio: 'ignore' });
+  process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=d3d11', `--window-size=${w},${h}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A crashed browser never answers: give up instead of waiting for ever.
+setTimeout(() => { console.error(`no answer from Chrome for ${url}`); try { proc.kill(); } catch { /* already closing */ } process.exit(1); }, 90_000 + 3_000 * clicks.length).unref();
 
 let ws, seq = 0;
 const pending = new Map();
@@ -91,5 +93,6 @@ try {
   process.exitCode = 1;
 } finally {
   try { ws?.close(); } catch { /* closing */ }
-  proc.kill();
+  try { proc.kill(); } catch { /* already closing */ }
+  process.exit(process.exitCode ?? 0);                         // do not wait for a slow browser shutdown
 }
