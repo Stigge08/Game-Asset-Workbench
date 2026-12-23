@@ -8,4 +8,7 @@ The bullet was first asked for as "Supersonic bullet passing close by, sharp
 snap and short whizz". That gave blocks of loud noise in all four versions, so
 the prompt was reworded. The other four use the wording they were ordered with.
 
+After listening, the owner asked for more power in the shots and explosions:
+`rifle_shot_heavy`, `rifle_shot_loud` and `explosion_huge` answer that.
+
 See `../_template/README.md` for the tool, the licence and its limits.

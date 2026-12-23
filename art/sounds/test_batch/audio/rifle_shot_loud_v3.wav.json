@@ -1,0 +1,18 @@
+{
+  "aiGenerated": true,
+  "tool": "Audio Studio MCP 1.3.1",
+  "model": "stabilityai/stable-audio-3-small-sfx",
+  "prompt": "TrackType: SFX, Loud gunshot, 7.62 rifle, close, one shot, booming, powerful.",
+  "negativePrompt": "",
+  "seed": 613,
+  "steps": 8,
+  "cfg": 1.0,
+  "driveDb": null,
+  "date": "2026-12-23",
+  "licence": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+  "licenceUrl": "https://stability.ai/community-license-agreement",
+  "seconds": 2.065,
+  "sampleRate": 44100,
+  "loop": false,
+  "sha256": "fd3f4fe9066419a6e3d36a1f5acb5b0995431898e1e447b0244613b67735a93b"
+}

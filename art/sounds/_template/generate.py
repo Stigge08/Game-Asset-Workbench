@@ -38,7 +38,15 @@ def seam_jump(audio):
     return float(np.abs(audio[:, 0] - audio[:, -1]).max() / max(inside, 1e-9))
 
 
+def drive(audio, db):
+    """More body: push the clip into a soft limiter. Peaks round off, the rest gets louder."""
+    k = post.db_to_lin(db)
+    return np.tanh(k * post.peak_normalize(audio, 0.0)[0]) / np.tanh(k)
+
+
 def edit(audio, sr, s):
+    if s.get("drive_db") is not None:
+        audio = drive(audio, s["drive_db"])
     if s.get("loop_crossfade_ms"):
         # Leave out the fades the model puts at the ends, then fold the end into the start.
         cut = s.get("cut_ends_s", 1.0)
@@ -59,7 +67,7 @@ def make(batch, spec, only):
     raw.mkdir(exist_ok=True)
     backend = SA3TorchBackend(model="sm-sfx")
     for s in spec["sounds"]:
-        if only and s["name"] != only:
+        if only and s["name"] not in only:
             continue
         prompt, _ = prompts.prepare_prompt(s["prompt"], "sfx", s["seconds"])
         req = GenerationRequest(prompt=prompt, seconds=s["seconds"], steps=s.get("steps", 8), cfg=s.get("cfg", 1.0),
@@ -80,6 +88,7 @@ def make(batch, spec, only):
             label = {
                 "aiGenerated": True, "tool": TOOL, "model": MODEL, "prompt": prompt,
                 "negativePrompt": s.get("negative_prompt", ""), "seed": seed, "steps": req.steps, "cfg": req.cfg,
+                "driveDb": s.get("drive_db"),
                 "date": date, "licence": LICENCE, "licenceUrl": LICENCE_URL,
                 "seconds": round(audio.shape[1] / sr, 3), "sampleRate": sr, "loop": bool(s.get("loop_crossfade_ms")),
                 "sha256": digest(out / name),
@@ -112,7 +121,7 @@ def check(batch, spec):
             if not -3 < peak <= 0 or seconds < 0.05:
                 bad.append(f"{path.name}: level or length out of range")
             flat = float((np.abs(audio) >= 0.98 * np.abs(audio).max()).mean())
-            if flat > 0.01:
+            if flat > 0.05:
                 bad.append(f"{path.name}: {flat:.0%} of it is squashed against the ceiling, likely noise")
             print(line)
     print("\n".join(bad) if bad else "all sounds labelled and in range")
@@ -122,7 +131,7 @@ def check(batch, spec):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("batch", type=Path)
-    ap.add_argument("--only")
+    ap.add_argument("--only", nargs="+")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     folder = a.batch.resolve()

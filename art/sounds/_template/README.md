@@ -7,13 +7,13 @@ free-tools rule; its limits are in AGENTS.md.
 A batch folder holds a `sounds.json` (name, prompt, seconds, seeds, optional
 edits) and the finished files in `audio/`. The script writes a label beside
 every WAV with tool, model, prompt, seed, date and licence, and puts the main
-points inside the WAV too. Never remove the labels.
+points inside the WAV too. `drive_db` in `sounds.json` gives a sound more body. Never remove the labels.
 
 ```
 D:/AudioStudio/audio-studio-mcp/.venv/Scripts/python.exe art/sounds/_template/generate.py art/sounds/<batch>
 ```
 
-Set `HF_HOME=D:/AudioStudio/hf` first. Add `--only <name>` for one sound or
+Set `HF_HOME=D:/AudioStudio/hf` first. Add `--only <name>` for chosen sounds or
 `--check` to only verify files and labels.
 
 ## Install
