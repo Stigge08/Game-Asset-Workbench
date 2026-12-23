@@ -10,6 +10,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -142,6 +143,43 @@ def uv_flat(o):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+
+def uv_axes(o):
+    """Flat projection along the nearest main axis, a separate island for each side. Straight, where smart_project folds a part over itself."""
+    me, uv = o.data, o.data.uv_layers[0].data
+    for f in me.polygons:
+        n = f.normal
+        i = max(range(3), key=lambda x: abs(n[x]) + (0.02 if x == 0 else 0))
+        s, (a, b) = (1 if n[i] > 0 else -1), ((1, 2), (0, 2), (0, 1))[i]
+        for li, vi in zip(f.loop_indices, f.vertices):
+            p = me.vertices[vi].co
+            uv[li].uv = (p[a] * s * (-1 if i == 1 else 1) + 2 * i + (0 if s > 0 else 1), p[b])
+
+
+def overlap(objs, N=1024, fit=False):
+    """Texels that belong to more than one face. fit: scale the UVs to the square first."""
+    own, n = np.zeros((N, N), bool), 0
+    for o in objs:
+        uv = np.array([l.uv for l in o.data.uv_layers[0].data])
+        if fit:
+            uv = (uv - uv.min(0)) / max(np.ptp(uv, 0).max(), 1e-9)
+        o.data.calc_loop_triangles()
+        for t in o.data.loop_triangles:
+            a, b, c = (uv[i] * N for i in t.loops)
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if abs(d) < 1e-6:
+                continue
+            lo_, hi_ = np.floor(np.minimum(np.minimum(a, b), c)).astype(int).clip(0, N), np.ceil(np.maximum(np.maximum(a, b), c)).astype(int).clip(0, N)
+            x, y = np.meshgrid(np.arange(lo_[0], hi_[0]), np.arange(lo_[1], hi_[1]))
+            u, v = x + 0.5, y + 0.5
+            w0 = ((b[0] - u) * (c[1] - v) - (b[1] - v) * (c[0] - u)) / d
+            w1 = ((c[0] - u) * (a[1] - v) - (c[1] - v) * (a[0] - u)) / d
+            m = (w0 > 0.02) & (w1 > 0.02) & (w0 + w1 < 0.98)
+            n += int(own[y[m], x[m]].sum())
+            own[y[m], x[m]] = True
+    return n
+
+
 def true_scale(o):
     """Scale the part's UVs evenly to 20 units per metre (UV tools merge points closer than 0.0001), times its texel factor."""
     uv, me = o.data.uv_layers[0].data, o.data
@@ -172,7 +210,13 @@ for g, objs in groups.items():
             continue
         pid[o.name] = len(pid)
         T = k.turned.get(o.name)
-        uv_turned(o, T) if T else uv_flat(o)
+        if T:
+            uv_turned(o, T)
+        else:
+            uv_flat(o)
+            if overlap([o], 512, True) > 20:
+                uv_axes(o)
+                print(f"[02] {o.name}: folded over itself, laid out along the main axes", flush=True)
         true_scale(o)
         a = o.data.attributes.new("part", "INT", "FACE")
         for d in a.data:
@@ -213,10 +257,21 @@ for o in atlas:
     o.select_set(True)
 bpy.context.view_layer.objects.active = atlas[0]
 bpy.context.scene.tool_settings.use_uv_select_sync = True
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", scale=True, margin_method="FRACTION", margin=0.0022, shape_method="CONCAVE")
-bpy.ops.object.mode_set(mode="OBJECT")
+
+# The gap is 4.5 texels at 2048. "FRACTION" would take it as is, but its search can hang; "ADD" wants it in the scale before packing.
+area = sum(p.area for o in atlas for p in o.data.polygons) * 400
+gap = 0.0022 * math.sqrt(area / 0.65)
+for method, margin in (("CONCAVE", gap), ("CONCAVE", gap * 1.15), ("CONCAVE", gap * 1.35), ("CONVEX", gap)):
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", scale=True, margin_method="ADD", margin=margin, shape_method=method)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    twice = overlap(atlas)
+    print(f"[02] packed {method} {margin:.4f}: {twice} texels used twice", flush=True)
+    if not twice:
+        break
+else:
+    sys.exit("[02] parts overlap in the atlas")
 
 
 # ---------------------------------------------------------------- shading: hard edges only on UV borders

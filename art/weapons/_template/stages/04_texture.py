@@ -6,6 +6,7 @@ Every pattern is computed here from 3D noise in weapon space, so it runs across 
 Per material (weapon.json "materials"), all optional:
   patina [r,g,b], patina_amount   brown patches        wear [r,g,b], wear_amount, wear_rough   bare edges
   grime                           dirt in the corners  scratch   share of scratches            mottle  tone variation
+  speckle                         fine grain in tone and gloss       gloss_mottle   variation of the gloss
   grain [height mm, size mm]      fine surface grain   stipple [height mm, cell mm]            leather-like relief
 """
 import os
@@ -30,6 +31,8 @@ T0 = time.time()
 
 def load(name):
     have = sorted(int(p.stem.split("_")[1]) for p in C.MAPS.glob(f"{name}_*.npy"))
+    if name == "id" and 2 * SIZE in have:                                   # double size: kept for the edges of the print
+        return np.load(C.MAPS / f"id_{2 * SIZE}.npy")[::2, ::2]
     s = max([h for h in have if h <= SIZE])
     a = np.load(C.MAPS / f"{name}_{s}.npy")
     if s != SIZE:                                                           # bilinear enlargement
@@ -43,9 +46,47 @@ def load(name):
     return a
 
 
+def despeckle(a, tol):
+    """Drop stray bright texels (rays that miss at the rim of an island): anything far above its 5 x 5 median."""
+    out = a.copy()
+    for y in range(0, len(a), 256):
+        y0, y1 = max(0, y - 2), min(len(a), y + 258)
+        p = np.pad(a[y0:y1], ((2 - (y - y0), max(0, y + 258 - y1)), (2, 2)), mode="edge")
+        w = np.lib.stride_tricks.sliding_window_view(p, (5, 5)).reshape(min(256, len(a) - y), a.shape[1], 25)
+        m = np.partition(w, 12, -1)[..., 12]
+        b = a[y:y + 256]
+        out[y:y + 256] = np.where(b > m + tol, m, b)
+    return out
+
+
+def grow(m, n):
+    for _ in range(n):
+        m = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    return m
+
+
 Nt, ao, wr, mid, pos, nrm = (load(n) for n in ("normal", "ao", "wear", "id", "pos", "nrm"))
+wr = np.stack([despeckle(wr[..., 0], 0.10), wr[..., 1]], -1)
 on = np.abs(pos).sum(-1) > 1e-6                                             # islands and their margins
-mid = np.round(mid[..., 0]).astype(np.int8)[on]
+mid = np.round(mid[..., 0]).astype(np.int8)
+PRINT = [i for i, m in enumerate(MATS.values()) if m.get("print")]          # ink: laid over the material around it, with soft edges
+ink = {}
+if PRINT:
+    big_ = C.MAPS / f"id_{2 * SIZE}.npy"
+    m2 = np.round(np.load(big_)[..., 0]).astype(np.int8) if big_.exists() else mid.repeat(2, 0).repeat(2, 1)
+    for i in PRINT:
+        ink[i] = (m2 == i).reshape(SIZE, 2, SIZE, 2).mean((1, 3)).astype(np.float32)[on]
+    todo = np.isin(mid, PRINT)
+    wr[grow(todo, 5)] = 0                                                   # the raised letters are not worn edges
+    for _ in range(40):
+        if not todo.any():
+            break
+        for a, s in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            n_ = np.roll(mid, s, a)
+            t = todo & ~np.isin(n_, PRINT)
+            mid[t] = n_[t]
+            todo &= ~t
+mid = mid[on]
 W = np.stack([-pos[..., 1], pos[..., 2], pos[..., 0]], -1)[on] * 1000        # forward, up, left in mm
 Nw = (np.stack([-(nrm[..., 1] * 2 - 1), nrm[..., 2] * 2 - 1, nrm[..., 0] * 2 - 1], -1))[on]
 ao, edge, cav = ao[..., 0][on], wr[..., 0][on], wr[..., 1][on]
@@ -105,7 +146,8 @@ def par(name, dflt):
     return np.array(v, np.float32)[mid]
 
 
-big, mott = noise(W, 36, 1, 5), noise(W, 9, 11, 4)
+NB, NM = C.spec.get("mottle_mm", [36, 9])
+big, mott = noise(W, NB, 1, 5), noise(W, NM, 11, 4)
 fine = noise(W, 1.6, 21, 3)
 print(f"[04] {SIZE}px, {len(W)} texels, noise {time.time() - T0:.0f} s", flush=True)
 
@@ -142,14 +184,18 @@ base, patina, wearc = (np.array([m.get(k, m["colour"]) for m in MATS.values()], 
 col = base * (1 + (mott - 0.5)[:, None] * par("mottle", 0.5)[:, None] * 2)
 pat = step(0.46, 0.74, big * 0.65 + mott * 0.35) * par("patina_amount", 0)
 col += (patina - col) * pat[:, None]
-rough = par("rough", 0.5) + (mott - 0.5) * 0.22 + pat * 0.14
+spk = (fine - 0.5) * par("speckle", 0)
+col *= (1 + spk)[:, None]
+rough = par("rough", 0.5) + (mott - 0.5) * par("gloss_mottle", 0.22) + pat * 0.14 + spk * 0.8
 metal = par("metal", 0) * (1 - 0.55 * pat)
 dirt = step(0.18, 0.75, cav * 0.8 + (1 - ao) * 0.35 + (mott - 0.5) * 0.35) * par("grime", 0.5)
 col *= (1 - 0.62 * dirt)[:, None]
 rough += 0.15 * dirt
 wa = par("wear_amount", 0)
-for f0, f1, u0, u1, k in C.spec.get("less_wear", []):                       # areas (mm) where edges stay darker
+for f0, f1, u0, u1, k in C.spec.get("less_wear", []):                       # areas (mm) with less edge wear, or more with a factor above 1
     wa = np.where((W[:, 0] > f0) & (W[:, 0] < f1) & (W[:, 1] > u0) & (W[:, 1] < u1), wa * k, wa)
+if C.spec.get("wear_break"):                                                # worn in stretches, not evenly along an edge
+    wa = wa * (1 - C.spec["wear_break"] * (1 - step(0.40, 0.62, noise(W, NM * 1.6, 61, 2))))
 halo = step(0.03, 0.36, edge + (big - 0.5) * 0.25) * wa * 0.62                # rubbed shoulder of an edge
 core = step(0.19, 0.40, edge + (mott - 0.5) * 0.45 + (fine - 0.5) * 0.25) * wa
 chip = step(0.76, 0.84, fine * 0.70 + mott * 0.30 + np.clip(edge * 1.2, 0, 0.14)) * wa * 0.7          # small nicks
@@ -158,6 +204,13 @@ col += (wearc - col) * bare[:, None]
 rough += (par("wear_rough", 0.4) - rough) * bare
 metal += (np.maximum(par("wear_metal", 0), metal) - metal) * bare
 col *= ((0.72 + 0.28 * np.clip(ao * 1.15, 0, 1)) * (0.12 + 0.88 * step(0.02, 0.16, ao)))[:, None]      # holes go black
+
+for i, cov in ink.items():                                                 # print: rubbed thin where the surface is worn
+    m = list(MATS.values())[i]
+    c = (cov * (1 - 0.75 * np.maximum(bare, step(0.66, 0.82, fine * 0.6 + mott * 0.4) * 0.7)))[:, None]
+    col += (np.array(m["colour"], np.float32) * (0.85 + 0.3 * mott)[:, None] - col) * c
+    rough += (m["rough"] - rough) * c[:, 0]
+    metal *= 1 - c[:, 0]
 
 # ---- fine relief, added to the baked normal
 ht = np.zeros(len(W), np.float32)

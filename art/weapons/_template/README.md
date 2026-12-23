@@ -4,7 +4,7 @@ Shared scripts for every weapon (`template.json` holds the version). An asset fo
 
 | File | Holds |
 |---|---|
-| `<weapon>/weapon.json` | id, version, slot, materials and their surface, node frames (mm from the grip), texel factors, close-up views, manifest fields |
+| `<weapon>/weapon.json` | id, version, slot, materials and their surface, sizes for small weapons (`wear_mm`, `mottle_mm`, `cage_mm`), node frames (mm from the grip), texel factors, close-up views, manifest fields |
 | `<weapon>/model.py` | `build(k)`: the weapon's parts, made with the kit |
 | `_template/stages/kit.py` | modelling kit: turned, extruded and swept parts, printed text, cuts, chamfers, nodes |
 | `_template/stages/common.py` | paths, model build and the review renders |
@@ -25,7 +25,7 @@ Shared scripts for every weapon (`template.json` holds the version). An asset fo
 WEAPON=rifle_generic blender -b --factory-startup --python-exit-code 1 --python art/weapons/_template/stages/01_model.py
 ```
 
-Run them in order. `VIEWS=ref,right` limits the renders and `NO_RENDER=1` skips them. A change to `weapon.json` materials only needs stages 04 and 05; a change to the shape needs all of them. Bake occlusion at `SIZE=1024` and the rest at 2048: stage 04 takes the largest bake it finds for each map. Delete `source/maps/` after a shape change, so an old bake is not used.
+Run them in order. `VIEWS=ref,right` limits the renders and `NO_RENDER=1` skips them. A change to `weapon.json` materials only needs stages 04 and 05; a change to the shape needs all of them. Bake occlusion at `SIZE=1024`, the material index at 4096 when a material has `print`, and the rest at 2048: stage 04 takes the largest bake it finds for each map. Delete `source/maps/` after a shape change, so an old bake is not used.
 
 ## Rules
 
@@ -34,4 +34,4 @@ Run them in order. `VIEWS=ref,right` limits the renders and `NO_RENDER=1` skips 
 - **Lenses.** Nodes listed in `glass` get their own small meshes with the glass material.
 - **Detail levels.** `<name>_close.glb` is for first person, `<name>.glb` for everyone else. Both share the atlas layout; the second is simplified to the budget.
 
-Status: the carbine is built with this template. The pistol, launcher and grenade still come from the blockout scripts (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
+Status: the carbine and the pistol are built with this template. The launcher and grenade still come from the blockout scripts (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
