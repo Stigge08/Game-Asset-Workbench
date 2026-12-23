@@ -3,13 +3,19 @@
   "version": "0.1.2",
   "slot": "light",
   "materials": {
-    "metal": { "colour": [0.062, 0.062, 0.064], "rough": 0.44, "metal": 0.6, "patina": [0.120, 0.084, 0.058], "patina_amount": 0.85,
+    "metal": { "colour": [0.062, 0.062, 0.064], "rough": 0.44, "metal": 0.6, "patina": [0.105, 0.075, 0.054], "patina_amount": 0.30, "mottle": 0.16, "gloss_mottle": 0.09, "speckle": 0.28,
                "wear": [0.46, 0.45, 0.44], "wear_amount": 1.0, "wear_rough": 0.38, "wear_metal": 0.95, "grime": 0.7, "scratch": 1.0, "grain": [0.012, 0.9] },
     "steel": { "colour": [0.36, 0.355, 0.345], "rough": 0.42, "metal": 1.0, "patina": [0.16, 0.13, 0.11], "patina_amount": 0.35,
                "wear": [0.60, 0.59, 0.58], "wear_amount": 0.6, "wear_rough": 0.30, "wear_metal": 1.0, "grime": 0.8, "scratch": 0.6 },
-    "polymer": { "colour": [0.066, 0.063, 0.060], "rough": 0.62, "metal": 0.0, "patina": [0.120, 0.086, 0.062], "patina_amount": 0.8,
+    "polymer": { "colour": [0.066, 0.063, 0.060], "rough": 0.62, "metal": 0.0, "patina": [0.108, 0.080, 0.060], "patina_amount": 0.45, "mottle": 0.22, "gloss_mottle": 0.12, "speckle": 0.28,
                  "wear": [0.30, 0.285, 0.265], "wear_amount": 0.85, "wear_rough": 0.5, "grime": 0.7, "scratch": 0.6, "grain": [0.02, 0.8] },
-    "paint": { "colour": [0.68, 0.67, 0.64], "rough": 0.7, "metal": 0.0, "mottle": 0.15, "grime": 0.0 },
+    "checker": { "colour": [0.066, 0.061, 0.057], "rough": 0.70, "metal": 0.0, "patina": [0.130, 0.092, 0.066], "patina_amount": 0.8,
+                 "wear": [0.24, 0.22, 0.20], "wear_amount": 0.38, "wear_rough": 0.55, "grime": 1.2, "scratch": 0.4 },
+    "hood": { "colour": [0.165, 0.163, 0.158], "rough": 0.58, "metal": 1.0, "patina": [0.12, 0.105, 0.09], "patina_amount": 0.12, "mottle": 0.08, "speckle": 0.2,
+              "wear": [0.50, 0.49, 0.48], "wear_amount": 0.7, "wear_rough": 0.34, "wear_metal": 1.0, "grime": 0.8, "scratch": 0.7 },
+    "sight": { "colour": [0.050, 0.050, 0.052], "rough": 0.50, "metal": 0.6, "wear": [0.40, 0.39, 0.38], "wear_amount": 0.9, "wear_rough": 0.4, "wear_metal": 0.95, "grime": 0.4 },
+    "paint": { "colour": [0.54, 0.53, 0.50], "rough": 0.7, "metal": 0.0, "print": true },
+    "ink": { "colour": [0.012, 0.012, 0.012], "rough": 0.8, "metal": 0.0, "print": true },
     "black": { "colour": [0.010, 0.010, 0.010], "rough": 0.9, "metal": 0.0, "grime": 0.0 }
   },
   "nodes": {
@@ -20,6 +26,15 @@
     "magazine": { "at": [-15.4508, -47.5528, 0], "fwd": [0.9510565, -0.309017, 0], "up": [0.309017, 0.9510565, 0] },
     "eject": { "at": [52, 62, -13], "fwd": [-0.3, 0.6, -1], "up": [0, 1, 0] }
   },
+  "px_per_mm_2048": 6.22,
+  "triangles": 2600,
+  "cage_mm": 1.2,
+  "wear_mm": [1.3, 2.5],
+  "mottle_mm": [17, 5],
+  "less_wear": [[-31, 5, 45, 68, 0.5], [76, 125, 33, 50, 0.6], [-36, 17, -50, 20, 0.3], [1, 7, 45, 68, 0.2], [-33, 130, 63.8, 74, 2.8]],
+  "wear_break": 0.75,
+  "seed": 23,
+  "scratches": 80,
   "hot": [[-15, 58], [52, 62], [-5, 34], [120, 50], [40, 5]],
   "manifest": {
     "referenceDimensions": { "gripAngleDeg": 18.0, "boreAboveGripM": 0.05, "slideTravelM": 0.07,

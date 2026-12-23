@@ -189,13 +189,13 @@ class Kit:
             self.turned[o.name] = dict(prof=full, o=o0, ax=ax, side=side, top=top, squash=squash, closed=closed, rmean=sum(R) / len(R) * MM)
         return o
 
-    def text(self, body, f, u, side, face, size, mat="paint"):
+    def text(self, body, f, u, side, face, size, mat="paint", node=None, bold=0.045):
         """Printed text centred on a side face (bake source only)."""
         if not self.hi:
             return None
         c = bpy.data.curves.new("text", "FONT")
         c.body, c.size, c.align_x, c.align_y = body, size * MM / 0.72, "CENTER", "CENTER"
-        c.extrude, c.resolution_u, c.offset = 0.00004, 3, size * MM * 0.045      # a heavier stroke
+        c.extrude, c.resolution_u, c.offset = 0.00004, 3, size * MM * bold       # a heavier stroke
         t = self._link(bpy.data.objects.new("text_" + body, c))
         x = Vector((0, side, 0))                     # reads left to right from outside
         z = Vector((side, 0, 0))
@@ -207,7 +207,7 @@ class Kit:
         o = self._link(bpy.data.objects.new("text_" + body, me))
         me.materials.clear()
         me.materials.append(self.mats[mat])
-        o["node"], o["smooth"] = "", 30
+        o["node"], o["smooth"] = node or "", 30
         self.parts.append(o)
         return o
 

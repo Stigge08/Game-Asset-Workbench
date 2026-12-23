@@ -29,7 +29,7 @@ def slide(k):
     b = k.sweep("slide_body", [(-34, 0, 0), (130, 0, 0)], [(-12.8, BED), (12.8, BED), (12.8, 64.5), (11.6, 69.5), (8.0, 73), (-8.0, 73), (-11.6, 69.5), (-12.8, 64.5)],
                 "metal", N, ch=1.0)
     k.cut(b, [k.box("c", 32, 72, 49.5, 80, 13.5, None, left=-7.5, r=2.0)])          # ejection port: right side and top
-    k.cut(b, [k.lathe("c", [(118, 7.6), (140, 7.6)], None, BORE, segs=(48, 24))])
+    k.cut(b, [k.lathe("c", [(118, 7.6), (140, 7.6)], None, BORE, segs=(48, 28))])
     k.cut(b, [k.box("c", -44, -29, 57, 71, 3.6, None, r=2)])                       # hammer slot
     if k.hi:
         c = []
@@ -45,22 +45,22 @@ def slide(k):
         k.box("slide_line", -33, 31, 70.2, 70.6, 8.2, "black", N)
     k.prism("extractor", [(14, 54.6, 1), (37, 53.6, 1), (37, 58.4, 1), (14, 57.6, 1)], 1.6, "steel", N, ch=0.6, left=-12.6)
     # Sights: two square ears with a notch between them, and a front blade.
-    k.prism("sight_base", [(-31, 72, 1), (-15, 72, 1), (-16, 75, 1), (-31, 75, 1)], 9.6, "metal", N, ch=0.6)
+    k.prism("sight_base", [(-31, 70.5, 1), (-15, 70.5, 1), (-16, 75, 1), (-31, 75, 1)], 9.6, "metal", N, ch=0.6)
     for s in (-1, 1):
         k.prism(f"sight_ear{s}", [(-30, 73.5), (-16.5, 73.5), (-19, 79.6, 0.8), (-29, 79.6, 0.8)], 3.8, "metal", N, ch=0.5, left=s * 5.9)
-    k.prism("sight_front", [(112, 72), (125, 72), (121.5, 79.4, 0.8), (115.5, 79.4, 0.8)], 2.1, "metal", N, ch=0.6)
-    k.text("M80  9x19 MM", 101, 58.5, -1, 12.8, 3.2)
-    k.text("M80  9x19 MM", 101, 58.5, 1, 12.8, 3.2)
+    k.prism("sight_front", [(112, 72), (125, 72), (121.5, 79.4, 0.8), (115.5, 79.4, 0.8)], 2.1, "sight", N, ch=0.6)
+    k.text("M80  9x19 MM", 101, 58.5, -1, 12.8, 3.2, node=N, bold=0.028)
+    k.text("M80  9x19 MM", 101, 58.5, 1, 12.8, 3.2, node=N, bold=0.028)
 
 
 def barrel(k):
-    k.lathe("barrel", [(70, 7.0), (138.8, 7.0), (140, 6.0), (140, 5.0), (139.2, 4.6), (112, 4.6), (112, 0)], "steel", BORE, segs=(56, 28), smooth=28)
+    k.lathe("barrel", [(70, 7.0), (138.8, 7.0), (140, 6.0), (140, 5.0), (139.2, 4.6), (112, 4.6), (112, 0)], "steel", BORE, segs=(56, 40), smooth=28)
     if k.hi:
         k.lathe("bore_dark", [(112, 4.55), (134, 4.55)], "black", BORE, segs=(28, 12))
-    h = k.box("hood", 32.8, 71.2, 48, 71.4, 9.0, "steel", ch=0.9, left=-3.4, r=0.8)
+    h = k.box("hood", 32.8, 71.2, 48, 71.4, 9.0, "hood", ch=0.9, left=-3.4, r=0.8)
     if k.hi:
         k.cut(h, [k.box("c", 30, 35, 66, 80, 3.2, None, left=-3.4, r=1)])
-    t = k.text("9 MM", 55, 58, -1, 12.4, 3.0, "black")
+    t = k.text("9 MM", 55, 58, -1, 12.4, 3.0, "ink", bold=0.028)
     if t:
         t.name = "text_hood"
     k.lathe("guide_rod", [(110, 3.4), (126.4, 3.4), (127.4, 2.5)], "steel", 36.6, segs=(32, 16))
@@ -82,27 +82,27 @@ def frame(k):
         for s in (-1, 1):
             lip = k.box(f"frame_lip{s}", 77.6, 121.4, 33.7, 39.1, 2.0, "polymer", ch=0.4, left=s * 11.25, r=2.6)
             k.cut(lip, [groove(k, 78.85, 120.15, 36.4, 3.3, 5, 12.7, s)])
-            # A low step over the grip, ending ahead of the trigger.
-            k.prism(f"frame_step{s}", [(-31, 40.6, 2), (-21, 27, 6), (-13, 16), (21.5, 16, 3), (21.5, 40.6, 1)], 2.0, "polymer", ch=0.6, left=s * 11.1)
+    for s in (-1, 1):                                                               # a low step over the grip, ending ahead of the trigger
+        k.prism(f"frame_step{s}", [(-31, 40.6, 2), (-21, 27, 6), (-13, 16), (21.5, 16, 3), (21.5, 40.6, 1)], 2.0, "polymer", ch=0.6, left=s * 11.1)
     for s in (-1, 1):
         k.pin(f"pin_slide{s}", 61, 36, s, 2.6, 12.6, 1.0)
         k.pin(f"pin_trigger{s}", 43, 28.5, s, 1.7, 12.6, 0.8)
         k.pin(f"pin_rear{s}", -15, 28, s, 1.7, 13.1, 0.7)
         # Safety: a round boss and a flat lever.
         k.lathe(f"safety_boss{s}", [(-2, 3.6), (1.6, 3.6), (2.1, 3.1)], "steel", 34.6, s * 13.0, segs=(32, 16), d=(0, 0, s), at=-7)
-        k.prism(f"safety_lever{s}", [(-9, 32.6, 1), (10, 33.0, 1), (10, 37.0, 1), (-9, 36.8, 1)], 1.3, "steel", left=s * 15.4, ch=0.6)
-        k.text("U-118 4406", 66, 31.2, s, 12.6, 2.1)
+        k.prism(f"safety_lever{s}", [(-9, 32.6, 1), (10, 33.0, 1), (10, 37.0, 1), (-9, 36.8, 1)], 0.9, "steel", left=s * 14.7, ch=0.5)       # low: the thumb lies over it
+        k.text("U-118 4406", 66, 31.2, s, 12.6, 2.4, bold=0.028)
     # Trigger guard: a band from the dust cover down and back into the grip.
     p = [(69, 31, 0), (68.4, 24, 0), (66.8, 15, 0), (63.6, 7.5, 0), (57.5, 3.6, 0), (48, 2.6, 0), (38, 3.4, 0), (28, 6.0, 0), (20, 10.5, 0), (13, 14, 0), (6, 15, 0)]
-    q = curve(p, k.seg(4, 2))
+    q = curve(p, k.seg(4, 3))
     k.sweep("trigger_guard", q, lambda t: [(x * w, y) for w in [6.4 + 3.4 * max(0, (t - 0.55) / 0.45)] for g in [2.3 + 3.2 * max(0, (t - 0.72) / 0.28) ** 2] for x, y in ((-1, -g), (1, -g), (1, g), (-1, g))], "polymer", ch=1.2)
-    path = curve([(43.0, 26, 0), (43.6, 20, 0), (42.6, 14.5, 0), (43.2, 10.5, 0), (45.8, 7.2, 0)], k.seg(5, 2))
+    path = curve([(44.5, 26, 0), (45.1, 20, 0), (44.1, 14.5, 0), (44.7, 10.5, 0), (47.3, 7.2, 0)], k.seg(5, 4))
     k.sweep("trigger", path, lambda t: [(x * 3.2, y * (1.45 - 0.75 * t)) for x, y in ((-1, -2.9), (1, -2.9), (1, 2.9), (-1, 2.9))], "steel", ch=0.8, up=(1, 0, 0))
 
 
 def grip(k):
     k.loft("grip_body", [(-54.5, -20.5, 21.0, 12.4), (-53.5, -21.4, 21.9, 13.2), (-50, -21.8, 22.2, 13.6), (-36, -21.6, 21.4, 13.6), (-18, -20.2, 20.2, 13.4), (0, -19.0, 19.6, 13.2), (14, -19.2, 20.2, 13.0),
-                         (26, -22.0, 23.0, 12.7), (36, -27, 25, 12.2)], "polymer", square=0.55)
+                         (26, -22.0, 23.0, 12.7), (36, -27, 25, 12.2)], "polymer", square=0.55, segs=(40, 28))
     plate = [(-46, -16.0, 5), (-46, 14.5, 5), (18, 12.0, 6), (18, -14.0, 6)]
     field = [(-41, -12.6, 3), (-41, 11.0, 3), (11.5, 9.0, 3), (11.5, -10.6, 3)]
     for s in (-1, 1):
@@ -127,7 +127,7 @@ def grip(k):
                         for A, B in zip(rows, rows[1:]):
                             for v in range(4):
                                 bm.faces.new((A[v], A[(v + 1) % 4], B[(v + 1) % 4], B[v]))
-                o = k.add(f"checker{s}", bm, "polymer", smooth=25)
+                o = k.add(f"checker{s}", bm, "checker", smooth=25)
                 k.cut(o, [k.prism("c", [(*at(h, d), r) for h, d, r in field], 6, None, left=s * 14.5)], op="INTERSECT")
             rim = k.prism(f"checker_rim{s}", [(*at(h, d), r) for h, d, r in ((-42.6, -14.0, 4), (-42.6, 12.5, 4), (13.0, 10.4, 4), (13.0, -12.1, 4))], 1.5, "polymer",
                           left=s * 13.8, ch=0.45)
