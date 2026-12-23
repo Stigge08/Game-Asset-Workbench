@@ -69,7 +69,7 @@ function label(text: string, at?: THREE.Vector3) {
 }
 
 // ---------------------------------------------------------------- vehicle
-const vehicles = packages.filter((p) => p.manifest.type === 'vehicle');
+const vehicles = packages.filter((p) => p.manifest.type === 'vehicle' && !('wreck' in p.manifest));
 let rig: VehicleRig, sim: VehicleSim, def: VehicleDef, root: THREE.Object3D;
 const frames = new THREE.Group();
 let shells: { solid: THREE.SkinnedMesh; core: THREE.SkinnedMesh; shell: THREE.SkinnedMesh }[] = [];

@@ -226,8 +226,8 @@ class Wreck:
             deep(rounded([(x0, 0.84), (x0 + 0.02, 1.17), (m - 0.05, 1.24), (m - 0.02, 0.80)], 0.05, 3))
             deep(rounded([(m + 0.03, 0.80), (m + 0.01, 1.25), (x1 - 0.03, 1.24), (x1, 0.98), (x1 - 0.05, 0.80)], 0.05, 3))
             v.box(f"door_{k}_beam", ((x0 + x1) / 2, 0.93, s * 1.040), (x1 - x0 + 0.04, 0.070, 0.020), f"door_{k}", "steel", 0.006)
-            v.pipe(f"door_{k}_arm", [(x0 + 0.05, 0.98, s * 1.018), ((x0 + x1) / 2, 1.10, s * 1.022), (x1 - 0.06, 1.22, s * 1.018)], 0.010, f"door_{k}", "steel", 5)      # window regulator
-            v.pipe(f"door_{k}_arm2", [(x0 + 0.06, 1.20, s * 1.026), (x1 - 0.10, 1.00, s * 1.026)], 0.010, f"door_{k}", "steel", 5)
+            v.pipe(f"door_{k}_arm", [(x0 + 0.13, 1.02, s * 1.018), ((x0 + x1) / 2, 1.10, s * 1.022), (x1 - 0.13, 1.17, s * 1.018)], 0.010, f"door_{k}", "steel", 5)      # window regulator
+            v.pipe(f"door_{k}_arm2", [(x0 + 0.12, 1.15, s * 1.026), (x1 - 0.14, 1.04, s * 1.026)], 0.010, f"door_{k}", "steel", 5)
             v.turned(f"door_{k}_hub", ((x0 + x1) / 2, 1.105, s * 1.030), [(0.042, 0), (0.042, 0.012), (0, 0.016)], (0, 0, -s), f"door_{k}", "steel", 10)
 
         # one solid post between the doors
@@ -314,8 +314,10 @@ class Wreck:
                 h = VL.W(*v.bones[bone]["pos"])
                 o.data.transform(Matrix.Translation(h) @ Matrix.Rotation(math.radians(ajar[bone]), 4, "Z") @ Matrix.Translation(-h))
             self.shade(o)
-        for o in v.parts:
+        for i, o in enumerate(v.parts):                                                # parts were removed and added: number them again
             self.colour(o)
+            at = o.data.attributes.get("part") or o.data.attributes.new("part", "INT", "FACE")
+            at.data.foreach_set("value", [i] * len(o.data.polygons))
 
     def thin(self, o):
         """Bent metal needs far fewer triangles than clean metal: drop the ones that carry least shape."""
@@ -356,3 +358,37 @@ class Wreck:
 
 def apply(v, spec):
     Wreck(v, spec).run()
+
+
+def manifest(base, spec, co, bone_of, heads):
+    """Replace the driving record with what a wreck needs: how it settles, what comes loose, where fire sits. glTF axes."""
+    import numpy as np
+    import wreck_settle as WS
+    w, bone_of = spec["wreck"], np.array(bone_of)
+    fwd = np.stack([-co[:, 1], co[:, 2], co[:, 0]], 1)
+
+    def pose(points):
+        drop, p, r = WS.settle(points)
+        a, b = p / 2, r / 2                                                             # turn about X (nose down), after a turn about Z (lean right)
+        q = [math.sin(a) * math.cos(b), -math.sin(a) * math.sin(b), math.cos(a) * math.sin(b), math.cos(a) * math.cos(b)]
+        return {"position": [0, round(-drop, 4), 0], "quaternion": [round(x, 5) for x in q], "noseDownDeg": round(math.degrees(p), 2), "leanRightDeg": round(math.degrees(r), 2)}
+
+    loose = []
+    for b, kg in w["loose"].items():
+        h, turn = heads[b], math.radians(w["ajar"].get(b, 0))
+        p = co[bone_of == b] - np.array(h)
+        c, s = math.cos(-turn), math.sin(-turn)                                          # measured square to the part, then turned back with it
+        p = np.stack([c * p[:, 0] - s * p[:, 1], s * p[:, 0] + c * p[:, 1], p[:, 2]], 1)
+        lo, hi = p.min(0), p.max(0)
+        m, c, s = (lo + hi) / 2, math.cos(turn), math.sin(turn)
+        m = (c * m[0] - s * m[1], s * m[0] + c * m[1], m[2])
+        d = hi - lo
+        loose.append({"bone": b, "massKg": kg, "box": {"centre": [round(float(x), 4) for x in (m[0], m[2], -m[1])], "size": [round(float(x), 4) for x in (d[0], d[2], d[1])],
+                                                      "yawDeg": round(math.degrees(turn), 1)}})
+    gone = np.isin(bone_of, list(w["loose"]))
+    full = base["vehicle"]
+    base["nodes"] = []
+    base["provenance"]["sources"] = ["Authored in this repo by script (art/vehicles/patrol_generic/scripts, wreck pass)"]
+    base["vehicle"] = {k: full[k] for k in ("body", "wheelbase", "track", "bounds")}
+    base["wreck"] = {"of": w["of"], "settle": {"whole": pose(fwd), "partsGone": pose(fwd[~gone])}, "loose": loose,
+                     "effects": [{"name": n, "at": VL.gltf(p)} for n, p in w["effects"].items()]}

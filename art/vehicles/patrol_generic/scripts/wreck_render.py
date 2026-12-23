@@ -79,6 +79,10 @@ for b in loose:
     R = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(lean), 4, "X") @ (thin * side).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
     z = min((R.to_3x3() @ (Vector(p) - mid)).z for p in pts.tolist())
     place(b, Matrix.Translation(VL.W(f, -z, l)) @ R @ Matrix.Translation(-mid))
+if "ship" in sys.argv:                                                                 # look at the textures at the size that ships
+    for im in bpy.data.images:
+        if im.size[0] > 1024:
+            im.scale(1024, 1024)
 v = VL.Vehicle.__new__(VL.Vehicle)
 v.renders = Path(asset).resolve() / "renders"
 v.renders.mkdir(exist_ok=True)

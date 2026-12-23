@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.12 (draft) · Manifest version: 1**
+**Contract version: 0.13 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -13,6 +13,7 @@
 0.10: clips `sprint`, `walk_back`, `run_back`, `walk_strafe_l`/`_r`, `run_strafe_l`/`_r` and the held clip `ready_light`; clip field `moveDirection`; the upper-body layer rule for weapon clips over locomotion legs.
 0.11: vehicles (section 10): the `vehicle` record with wheels, suspension kinematics, links, joints, secondary motion, seats and interaction nodes; `files.paintSchemes`, vehicle materials, LODs and budgets.
 0.12: `socket_back_heavy` turned end for end (muzzle end down by the right hip); marker `attach_hand_r` in `draw_heavy` and `stow_heavy`, and new times for their other markers; clip joins; vehicle clips `vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver` with the clip field `vehicle`.
+0.13: wrecks: a burnt-out variant of a vehicle is its own `vehicle` package with a `wreck` record (section 10) and its own budget.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -315,6 +316,13 @@ Traversal clips keep the approach speed: the body's average forward speed over t
 | Texture size | ≤ 2048 | ≤ 1024 | ≤ 512 |
 | Package, one paint scheme | ≤ 8 MB | | |
 
+| Item | Wreck LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Triangles, loose parts included | ≤ 45,000 | ≤ 15,000 | ≤ 4,000 |
+| Materials (draw calls) | 1 | 1 | 1 |
+| Texture size | ≤ 1024 | ≤ 1024 | ≤ 512 |
+| Package | ≤ 3 MB | | |
+
 ## 9. Changing this contract
 
 - Bump the contract version.
@@ -366,3 +374,15 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 **Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`. It is presentation only and can be skipped for far vehicles.
 
 **Interaction nodes.** `seat_<name>`, `entry_<door>`, `handle_<door>` (moves with the door), `grab_<door>`, `step_<door>`, `hand_wheel_l/r` (turn with the steering wheel), `foot_throttle`, `foot_brake`, `light_head_l/r`, `socket_turret_weapon`. They are the contact targets for the enter, seated and exit clips. `seat_gunner` is a child of the turret and turns with it. Seat, wheel and pedal positions are confirmed with a seated character (`seat_check.py`). **Draft:** the entry, handle, step and grab points until the enter and exit clips exist.
+
+**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
+
+| Field | Meaning |
+|---|---|
+| `of` | ID of the intact vehicle |
+| `settle.whole` | Resting pose with every part attached: `position` and `quaternion` to ease the root's picture to, relative to where the intact vehicle's root stands on flat ground. `noseDownDeg` and `leanRightDeg` say the same in words |
+| `settle.partsGone` | Resting pose after all loose parts have left. Throw the loose wheels before or while easing into it, or they sink into the ground |
+| `loose[]` | `bone` to move, `massKg`, and a `box` for physics: `centre` (from the bone's origin) and `size` in metres along the part's own axes, which are the root axes turned by `yawDeg` about +Y |
+| `effects[]` | Places for fire and smoke: `name` and `at` [x, y, z] in root space, before settling |
+
+Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
