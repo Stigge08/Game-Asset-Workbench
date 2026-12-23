@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 1,
+  "id": "ground.meadow",
+  "type": "ground",
+  "version": "0.1.0",
+  "files": {
+    "textures": {
+      "albedo": "meadow_albedo.ktx2",
+      "normal": "meadow_normal.ktx2",
+      "arh": "meadow_arh.ktx2"
+    }
+  },
+  "tileMetres": 3,
+  "heightRangeMetres": 0.0863,
+  "channels": {
+    "normal": "OpenGL (+Y up)",
+    "arh": {
+      "r": "ambientOcclusion",
+      "g": "roughness",
+      "b": "height"
+    }
+  },
+  "meanAlbedoLinear": [
+    0.0938,
+    0.1075,
+    0.0375
+  ],
+  "provenance": {
+    "sources": [
+      "Modelled and baked in this repo; no scans or photos"
+    ],
+    "license": "Own work",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

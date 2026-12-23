@@ -30,6 +30,8 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024 },
+  tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
+  ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
 };
@@ -47,7 +49,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -75,7 +77,7 @@ interface Clip {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree';
   version: string;
   /** Character: the body class's animation package (contract 0.9). */
   animations?: { id: string; versions: string };
@@ -83,7 +85,12 @@ interface Manifest {
   template?: string;
   builtFrom?: string;
   slot?: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string; textures?: Record<string, string> };
+  /** Ground (docs/environment-contract.md §2). */
+  tileMetres?: number;
+  heightRangeMetres?: number;
+  /** Tree (docs/environment-contract.md §3). */
+  variants?: { id: string; lods?: { level: number; node: string; triangles: number; screenHeightMin?: number }[]; collision?: { shape: string }[]; bounds?: { min: number[]; max: number[] }; impostor?: { node: string; views: number; row?: number; width?: number; height?: number; depthRange?: number } }[];
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   nodes?: string[];
@@ -195,7 +202,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -270,6 +277,74 @@ function checkRagdoll(where: string, path: string, lod0: GlbStats | null) {
 
 function budget(where: string, label: string, value: number, limit: number, unit = '') {
   if (value > limit) report('warn', where, `${label} ${value.toLocaleString()}${unit} exceeds budget ${limit.toLocaleString()}${unit}`, 'See asset-contract §7.');
+}
+
+/** Seamless texture set (docs/environment-contract.md §2): three KTX2 maps, square, power of two, with full mip chains. */
+function checkGround(m: Manifest, where: string, dir: string) {
+  for (const map of ['albedo', 'normal', 'arh']) {
+    const file = m.files.textures?.[map];
+    if (!file || !existsSync(join(dir, file))) {
+      report('error', where, `missing texture '${map}' (${file ?? 'not listed'})`, 'Run scripts/ground-encode.ts.');
+      continue;
+    }
+    const b = readFileSync(join(dir, file));
+    if (b.length < 80 || b.toString('latin1', 1, 7) !== 'KTX 20') {
+      report('error', where, `'${file}' is not a KTX2 file`, 'Run scripts/ground-encode.ts.');
+      continue;
+    }
+    const [w, h, levels] = [b.readUInt32LE(20), b.readUInt32LE(24), b.readUInt32LE(40)];
+    if (w !== h || (w & (w - 1)) !== 0) report('error', where, `'${file}' is ${w}x${h}`, 'Ground tiles are square powers of two.');
+    if (levels !== Math.log2(Math.max(w, h)) + 1) report('error', where, `'${file}' has ${levels} mip levels`, 'Encode with a full mip chain; tiles shimmer without it.');
+    budget(where, `${map} texture size`, w, BUDGET.ground.tex, 'px');
+  }
+  if (!(typeof m.tileMetres === 'number' && m.tileMetres > 0)) report('error', where, 'tileMetres is not set', 'Metres covered by one repeat.');
+  if (!(typeof m.heightRangeMetres === 'number' && m.heightRangeMetres > 0)) report('error', where, 'heightRangeMetres is not set', 'Metres between height 0 and 1.');
+}
+
+/** Trees (docs/environment-contract.md §3): nodes, counts, identity transforms, wind data and material setup. */
+async function checkTree(m: Manifest, where: string, dir: string) {
+  if (!m.files.model || !existsSync(join(dir, m.files.model))) {
+    report('error', where, `missing file '${m.files.model}' (files.model)`, 'Run npm run tree:export.');
+    return;
+  }
+  const r = (await io.read(join(dir, m.files.model))).getRoot();
+  const nodes = new Map(r.listNodes().map((n) => [n.getName(), n]));
+  if (!m.variants?.length) report('error', where, 'variants is empty', 'List every variant with its LODs.');
+  for (const v of m.variants ?? []) {
+    if (!v.collision?.length) report('error', where, `variant '${v.id}' has no collision shape`, 'Add a capsule for the trunk.');
+    if (!v.impostor) report('warn', where, `variant '${v.id}' has no far stand-in`, 'Run 04_impostor.py and export again.');
+    else {
+      const card = nodes.get(v.impostor.node)?.getMesh();
+      if (!card) report('error', where, `impostor node '${v.impostor.node}' is missing from the model`, 'Export again.');
+      const mat = card?.listPrimitives()[0]?.getMaterial();
+      if (card && !(mat?.getBaseColorTexture() && mat.getNormalTexture() && mat.getOcclusionTexture())) report('error', where, `impostor '${v.impostor.node}' lacks its colour, normal or shade and depth texture`, 'Run 04_impostor.py and export again.');
+      if (![v.impostor.row, v.impostor.width, v.impostor.height, v.impostor.depthRange].every((x) => typeof x === 'number')) report('error', where, `impostor '${v.impostor.node}' has no row, width, height or depthRange`, 'Export again.');
+    }
+    if (v.bounds?.min?.length !== 3 || v.bounds.max?.length !== 3) report('error', where, `variant '${v.id}' has no bounds`, 'Export again.');
+    for (const lod of v.lods ?? []) {
+      const at = `${where} ${lod.node}`;
+      const node = nodes.get(lod.node); const mesh = node?.getMesh();
+      if (!node || !mesh) { report('error', at, 'LOD node is missing from the model', 'Re-run the tree stage and export.'); continue; }
+      if (node.getTranslation().some((x) => Math.abs(x) > 1e-6) || node.getScale().some((x) => Math.abs(x - 1) > 1e-6) || Math.abs(Math.abs(node.getRotation()[3]) - 1) > 1e-6) {
+        report('error', at, 'node has a transform', 'Instanced meshes use the geometry directly: apply transforms and keep positions unquantized.');
+      }
+      let tris = 0;
+      for (const prim of mesh.listPrimitives()) {
+        tris += (prim.getIndices()?.getCount() ?? prim.getAttribute('POSITION')!.getCount()) / 3;
+        const wind = prim.getAttribute('_WIND');
+        if (!wind || wind.getElementSize() !== 4) report('error', at, 'no four-channel _WIND attribute', 'Export with attributes and keep them when pruning.');
+        const mat = prim.getMaterial();
+        if (mat?.getName().endsWith('_leaves') && mat.getAlphaMode() !== 'MASK') report('error', at, `leaves use alpha mode ${mat.getAlphaMode()}`, 'Use MASK; blending is too slow and needs sorting.');
+      }
+      if (tris !== lod.triangles) report('error', at, `manifest says ${lod.triangles} triangles, the mesh has ${tris}`, 'Re-run the export.');
+      budget(at, 'triangles', tris, BUDGET.tree.lodTris[lod.level] ?? BUDGET.tree.lodTris[2]);
+    }
+  }
+  budget(where, 'materials', r.listMaterials().length, BUDGET.tree.materials);
+  for (const t of r.listTextures()) {
+    const size = t.getImage() && ImageUtils.getSize(t.getImage()!, t.getMimeType());
+    if (size) budget(where, `${t.getName()} size`, Math.max(...size), BUDGET.tree.tex, 'px');
+  }
 }
 
 function dirBytes(dir: string): number {
@@ -368,6 +443,12 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       budget(where, 'max texture size', s.maxTexture, BUDGET.weapon.tex, 'px');
       checkClips(m, where, s.animations.size ? s.animations : (m.clips?.length ? new Map() : null));
     }
+  } else if (m.type === 'tree') {
+    await checkTree(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
+  } else if (m.type === 'ground') {
+    checkGround(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
     report('warn', where, 'vehicle validation is not defined yet (post v0.1)');
   }
