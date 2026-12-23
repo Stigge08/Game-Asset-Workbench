@@ -132,7 +132,9 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   const group = new THREE.Group();
   group.name = m.id;
   const lods: Lod[] = [];
-  const lodDefs = m.type === 'character' || m.type === 'vehicle' ? (m.files.lods ?? []) : [{ level: 0, file: m.files.model ?? '' }];
+  const lodDefs = m.type === 'character' || m.type === 'vehicle' ? (m.files.lods ?? [])
+    // A weapon's close-up level (first person) shows as LOD0, the level everyone else sees as LOD1.
+    : m.files.closeUp ? [{ level: 0, file: m.files.closeUp }, { level: 1, file: m.files.model ?? '' }] : [{ level: 0, file: m.files.model ?? '' }];
   for (const def of lodDefs) {
     const url = pkg.url(def.file);
     if (!url) {

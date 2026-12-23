@@ -2,13 +2,18 @@
   "manifestVersion": 1,
   "id": "weapon.rifle_generic",
   "type": "weapon",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "slot": "medium",
+  "template": "weapon_base@1.0.0",
   "files": {
-    "model": "rifle_generic.glb"
+    "model": "rifle_generic.glb",
+    "closeUp": "rifle_generic_close.glb"
   },
   "nodes": [
     "charging_handle",
+    "eject",
+    "lens_front",
+    "lens_rear",
     "magazine",
     "muzzle",
     "sight",
@@ -21,16 +26,16 @@
       0.545
     ],
     "up_m": [
-      -0.144,
-      0.199
+      -0.142,
+      0.207
     ],
     "left_m": [
-      -0.025,
-      0.025
+      -0.052,
+      0.027
     ],
     "length_m": 0.845,
-    "height_m": 0.343,
-    "width_m": 0.05
+    "height_m": 0.349,
+    "width_m": 0.079
   },
   "referenceDimensions": {
     "gripAngleDeg": 18.0,
@@ -43,17 +48,17 @@
   "nodeFrames": {
     "grip": {
       "origin_fwd_up_left_m": [
-        -0.0,
+        0.0,
         0.0,
         0.0
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -66,11 +71,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -83,11 +88,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -100,11 +105,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -117,11 +122,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -134,11 +139,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -151,25 +156,72 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "eject": {
+      "origin_fwd_up_left_m": [
+        0.088,
+        0.097,
+        -0.017
+      ],
+      "forward": [
+        -0.23,
+        0.322,
+        -0.919
+      ],
+      "up": [
+        0.078,
+        0.947,
+        0.312
+      ]
+    },
+    "lens_front": {
+      "origin_fwd_up_left_m": [
+        0.157,
+        0.18,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lens_rear": {
+      "origin_fwd_up_left_m": [
+        0.0295,
+        0.18,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
         1.0,
         0.0
       ]
     }
   },
-  "triangles": 1804,
   "provenance": {
     "sources": [
-      "Authored in this repo by script (art/weapons/rifle_generic/scripts)"
+      "Authored in this repo by script (art/weapons/rifle_generic, art/weapons/_template)"
     ],
     "license": "Project-owned",
-    "authoredWith": "Blender 5.3.1",
-    "notes": [
-      "Generic, unbranded blockout. Final art may replace meshes; node names and frames are the stable interface."
-    ]
+    "authoredWith": "Blender 5.3.1"
   }
 }
