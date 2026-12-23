@@ -19,7 +19,7 @@ Realism pass on the character and every clip, a new way to draw the launcher, an
 | `npm run blend-check` | 34 of 65 checks over its strict limits (41 of 53 before). Feet at the joins: 0 to 9 mm, 44 mm into run from the vaults (were 83 to 405 mm). What is left is mostly hand speed at loop seams, a knee 14 mm off at `idle`, and free arms |
 | Vehicle clips on `vehicle.patrol_generic` | head clear of roof and windscreen; cloth and boots overlap door, sill and steering shroud by 1 to 4 cm for a few frames. Hands leave their hold point by up to 43 mm at the end of three holds (limit 15) |
 | Independent scene, pinned to these versions | all 8 character checks and all 7 vehicle checks passed (headless Edge, GTX 1070). 24 characters with rifles: 60 fps, 9.6 ms CPU, 8.2 ms GPU, 793 draw calls |
-| `npm run vehicle:check` | passed |
+| `npm run vehicle-check` | passed |
 | Reference reviews | weapon clips pass; vehicle clips pass 2, both medium findings fixed; character pass 3 with open findings, see below |
 
 The export stores the cloth and gear normal maps at 1K (`--normal-tex`); colour maps and the face stay at 2K.

@@ -27,8 +27,19 @@ Ground textures, trees, rocks and plants. The [asset contract](asset-contract.md
 - **Weather:** no snow or wetness is baked in. The game adds both in its shader.
 - **Tile size:** `tileMetres` in the manifest is the ground distance one repeat covers. UV = world position / `tileMetres`.
 - **Height:** 0 to 1 spans `heightRangeMetres`. Slow undulation is removed; it belongs to the terrain mesh.
-- **Orientation:** image right is +U and image up is +V of a surface with a right-handed tangent frame.
+- **Orientation:** the textures are stored top row first, as in glTF: V runs down the image, while the normal map's green points up the image. In three.js, set `normalScale` to (1, −1) on a plain mesh, as `GLTFLoader` does. Without it, light and shadow on the bumps are swapped along V. (Corrected 2026-12-23; the texture files did not change.)
 - **Repetition:** large-scale brightness is evened out in the texture. Without large-scale variation in the terrain shader, a ground looks flat beyond a few metres. `dressGround()` in [env.ts](../workbench/src/env.ts) is the reference: world-space noise at about 20, 4 and 2 m that shifts the colour between lush and dry by roughly ±10% and roughness by ±0.05.
+
+### Rock on slopes and cliffs
+
+`ground.rock` covers steep terrain, outcrops and cliffs. `dressRock()` in [env.ts](../workbench/src/env.ts) is the reference shader:
+
+- **Projection:** world-space, on the two world planes each point faces most. The second plane is only sampled near a change of plane. Image up points up on walls.
+- **Change of plane:** the surface with the higher `arh` height wins, so joints meet instead of fading through each other. The same rule suits the border between rock and meadow.
+- **Large layer:** the same normal and `arh` maps are sampled again at 4.3 times the size. They add beds and ledges of 1 to 4 m, and shading that does not follow the 5 m repeat. Most points need five samples in all, and ten near a change of plane.
+- **Repeats:** the texture position drifts by up to 1.3 m sideways and 1.9 m in height, over about 8 to 20 m. Without it the 5 m tile shows as rows on a flat wall. It costs no extra texture samples.
+- **Occlusion on sunlight:** direct light is multiplied by `0.5 + 0.5 × AO`, because joints are too narrow for the shadow map.
+- **Distance:** world noise at about 17, 5 and 2 m shifts brightness by roughly ±18%, and dark water marks run down the walls.
 
 ## 3. Trees, rocks and plants
 

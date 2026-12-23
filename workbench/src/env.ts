@@ -1,7 +1,7 @@
 /**
  * Environment asset view: the shipped tree and ground packages in the renderer the game uses.
  *
- *   /env.html?view=variants|lods|close|trunk|under|ground|grove&still=1&sun=120
+ *   /env.html?view=variants|lods|close|trunk|under|ground|cliff|cliffnear|rockflat|grove&still=1&sun=120
  *
  * still=1 also stops drawing once the picture has settled, until the camera or view changes.
  * sun turns the light about the vertical, in degrees: 0 is the usual light from the front left, 180 from behind.
@@ -138,6 +138,81 @@ function dressGround(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => 'env-ground';
 }
 
+/** The cliff in the preview: a wall with buttresses and ledges and an outcrop beside it. The game brings its own terrain. */
+function cliffShape() {
+  const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (x: number, y: number) => {
+    const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), w = g * g * (3 - 2 * g);
+    return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w;
+  };
+  const wall = new THREE.PlaneGeometry(70, 1, 280, 72); const a = wall.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i), t = a.getY(i) + 0.5, top = 11 + 4 * noise(x * .11 + 3, 1) + 1.6 * noise(x * .45, 9);
+    const y = t * 1.25 * top - 0.5, over = Math.max(0, y - top);
+    const step = y / 2.6 + noise(x * .13, 5) * 1.5, part = step % 1, rise = Math.min(1, part / .45), ledge = (Math.floor(step) + rise * rise * (3 - 2 * rise)) * .8;
+    const z = -Math.min(y, top) * .22 - ledge - 5.5 * noise(x * .10, y * .03 + 7) - 1.5 * noise(x * .5, y * .4) - over * 5;
+    a.setXYZ(i, x, Math.min(y, top + over * .15), z);
+  }
+  const rock = new THREE.IcosahedronGeometry(1, 24), b = rock.attributes.position, n = new THREE.Vector3();
+  for (let i = 0; i < b.count; i++) {
+    n.fromBufferAttribute(b, i); let r = 1.25;
+    for (let k = 0; k < 14; k++) { const c = hash(k, 1) * 2 - 1, q = hash(k, 2) * 6.283, w = Math.sqrt(1 - c * c); const d = n.x * w * Math.cos(q) + n.y * c + n.z * w * Math.sin(q); if (d > .05) r = Math.min(r, (.72 + .3 * hash(k, 3)) / d); }
+    n.multiplyScalar(r); b.setXYZ(i, n.x * 1.7, n.y * 1.15 + .5, n.z * 1.4);
+  }
+  return [wall, rock].map((g) => { g.computeVertexNormals(); return g; });
+}
+
+/**
+ * Rock on any slope, without stretching. Each point uses the two world planes it faces most (two samples per map;
+ * three planes cost half as much again and look the same here). V points up on walls, so ledges stay level.
+ * Broad colour from world noise hides the repeat, as on the meadow.
+ */
+function dressRock(m: THREE.MeshStandardMaterial, tile: number, macro = true) {
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRockP; varying vec3 vRockN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRockP = (modelMatrix * vec4(position, 1.)).xyz; vRockN = mat3(modelMatrix) * normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRockP; varying vec3 vRockN;
+      // Texture position on the plane facing axis a (0 x, 1 y, 2 z). The image's top row is v = 0, so v runs against the image's up.
+      vec2 rockUv(vec3 p, int a) { return (a == 0 ? vec2(p.z, -p.y) : a == 1 ? vec2(p.x, -p.z) : vec2(p.x, -p.y)) / ${tile.toFixed(3)}; }
+      vec3 rockBend(vec3 t, int a) { return a == 0 ? vec3(0., t.y, t.x) : a == 1 ? vec3(t.x, 0., t.y) : vec3(t.x, t.y, 0.); }
+      float rHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+      float rNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(mix(rHash(i), rHash(i + vec3(1,0,0)), f.x), mix(rHash(i + vec3(0,1,0)), rHash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(rHash(i + vec3(0,0,1)), rHash(i + vec3(1,0,1)), f.x), mix(rHash(i + vec3(0,1,1)), rHash(i + vec3(1,1,1)), f.x), f.y), f.z) * 2. - 1.; }`)
+      .replace('#include <map_fragment>', `
+      vec3 rP = vRockP${macro ? ' + vec3(rNoise(vRockP / 8. + 5.) * 1.3, rNoise(vRockP * vec3(.11, .05, .11) + 60.) * 1.9, rNoise(vRockP / 8. + 90.) * 1.3)' : ''};   // slow drift, so repeats never line up in rows
+      vec3 rN = normalize(vRockN), rA = abs(rN), rDx = dFdx(rP), rDy = dFdy(rP);
+      int a1 = rA.x > rA.y && rA.x > rA.z ? 0 : rA.y > rA.z ? 1 : 2;
+      int a3 = rA.x < rA.y && rA.x < rA.z ? 0 : rA.y < rA.z ? 1 : 2; if (a3 == a1) a3 = (a1 + 1) % 3; int a2 = 3 - a1 - a3;
+      vec2 rW = clamp((vec2(rA[a1], rA[a2]) - .5773) / (1. - .5773), 0., 1.); rW = pow(rW, vec2(.7)) + vec2(1e-4, 0.); rW /= rW.x + rW.y;
+      vec2 u1 = rockUv(rP, a1), u2 = rockUv(rP, a2), x1 = rockUv(rDx, a1), y1 = rockUv(rDy, a1), x2 = rockUv(rDx, a2), y2 = rockUv(rDy, a2);
+      bool two = rW.y > .004;                                                                                        // most points need one plane
+      vec3 h1 = textureGrad(roughnessMap, u1, x1, y1).rgb, h2 = two ? textureGrad(roughnessMap, u2, x2, y2).rgb : h1;
+      // The same rock once more, 4.3 times as large: big beds and ledges, and shading that no 5 m repeat follows.
+      const float RB = ${macro ? '.2326' : '0.'}; vec2 off = vec2(.37, .61);
+      vec3 b1 = textureGrad(roughnessMap, u1 * RB + off, x1 * RB, y1 * RB).rgb, b2 = two ? textureGrad(roughnessMap, u2 * RB + off, x2 * RB, y2 * RB).rgb : b1;
+      vec2 rH = rW * (vec2(h1.b, h2.b) + .25); rH = max(rH - max(rH.x, rH.y) * .8, 0.); rW = rH / (rH.x + rH.y);      // the higher surface wins at a change of plane
+      vec3 rARH = h1 * rW.x + h2 * rW.y, rBig = b1 * rW.x + b2 * rW.y;
+      ${macro ? 'rARH.r *= smoothstep(.25, .85, rBig.r) * .55 + .45;' : ''}
+      vec3 c1 = textureGrad(map, u1, x1, y1).rgb; diffuseColor.rgb *= two ? c1 * rW.x + textureGrad(map, u2, x2, y2).rgb * rW.y : c1;
+      ${macro ? 'diffuseColor.rgb *= mix(vec3(.72, .73, .75), vec3(1.16, 1.15, 1.13), smoothstep(.25, .75, rBig.b)) * mix(vec3(.62, .58, .50), vec3(1.), smoothstep(.45, .85, rBig.r));' : ''}
+      ${macro ? `float rM = clamp(rNoise(vRockP / 17.) * .8 + rNoise(vRockP / 5.1 + 9.) * .4 + rNoise(vRockP / 1.9 + 23.) * .1, -1., 1.);
+      float rStain = smoothstep(.15, .7, rNoise(vRockP * vec3(2.8, .13, 2.8) + 40.) + .35 * rNoise(vRockP * vec3(9., .4, 9.))) * smoothstep(-.2, .5, rNoise(vRockP / 6. + 70.)) * (1. - rA.y);                       // water marks run down walls
+      diffuseColor.rgb *= mix(vec3(.82, .84, .87), vec3(1.18, 1.15, 1.10), rM * .5 + .5) * mix(1., .62, rStain);` : ''}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * rARH.g;')
+      .replace('#include <normal_fragment_maps>', `
+      vec3 t1 = textureGrad(normalMap, u1, x1, y1).xyz * 2. - 1., t2 = two ? textureGrad(normalMap, u2, x2, y2).xyz * 2. - 1. : vec3(0., 0., 1.);
+      ${macro ? `vec3 g1 = textureGrad(normalMap, u1 * RB + off, x1 * RB, y1 * RB).xyz * 2. - 1., g2 = two ? textureGrad(normalMap, u2 * RB + off, x2 * RB, y2 * RB).xyz * 2. - 1. : vec3(0., 0., 1.);
+      t1.xy += g1.xy / max(g1.z, .3) * t1.z * .9; t2.xy += g2.xy / max(g2.z, .3) * t2.z * .9;` : ''}
+      t1.z = max(t1.z, .2); t2.z = max(t2.z, .2);
+      normal = normalize((viewMatrix * vec4(normalize(rN + rockBend(t1 / t1.z, a1) * rW.x + rockBend(t2 / t2.z, a2) * rW.y), 0.)).xyz);`)
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= rARH.r; reflectedLight.indirectSpecular *= rARH.r;
+      reflectedLight.directDiffuse *= .5 + .5 * rARH.r;                                                               // joints are too narrow for the shadow map`);
+  };
+  m.customProgramCacheKey = () => `env-rock-${tile}-${macro}`;
+}
+
 const depthOf = new Map<THREE.Material, THREE.MeshDepthMaterial>();
 function prepare(root: THREE.Object3D, views: number) {
   root.traverse((o) => {
@@ -159,17 +234,29 @@ function prepare(root: THREE.Object3D, views: number) {
 
 const err = (e: unknown) => { info.textContent = `Error: ${(e as Error).message ?? e}`; document.body.dataset.done = 'error'; console.error(e); };
 async function main() {
-  const [gp, g] = Object.entries(grounds)[0] ?? []; const [tp, t] = Object.entries(trees)[0] ?? [];
+  const pick = (n: string) => Object.entries(grounds).find(([, x]) => x.id === `ground.${n}`) ?? [];
+  const [gp, g] = pick(q.get('ground') ?? 'meadow'); const [rp, r] = pick('rock'); const [tp, t] = Object.entries(trees)[0] ?? [];
   if (!gp || !tp) throw new Error('No ground or tree package found under art/.');
   const base = (p: string) => p.slice(0, p.lastIndexOf('/') + 1);
-  const tex = async (k: string, srgb = false) => {
-    const x = await ktx2.loadAsync(urls[base(gp) + g.files.textures[k]]); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.setScalar(400 / g.tileMetres); x.anisotropy = 16;
+  const tex = async (k: string, srgb = false, from = gp, pkg = g) => {
+    const x = await ktx2.loadAsync(urls[base(from!) + pkg!.files.textures[k]]); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.setScalar(400 / pkg!.tileMetres); x.anisotropy = 16;
     x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return x;
   };
   const [map, normalMap, arh, model] = await Promise.all([tex('albedo', true), tex('normal'), tex('arh'), gltf.loadAsync(urls[base(tp) + t.files.model])]);
   const plane = new THREE.PlaneGeometry(400, 400); plane.setAttribute('uv1', plane.attributes.uv);
   const floor = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ map, normalMap, aoMap: arh, roughnessMap: arh, metalness: 0 }));
-  dressGround(floor.material);
+  floor.material.normalScale.set(1, -1);                       // KTX2 rows start at the top of the image; GLTFLoader does the same
+  if (g!.id === 'ground.meadow') dressGround(floor.material);
+  const rock = rp && r ? new THREE.MeshStandardMaterial({ metalness: 0 }) : null;
+  if (rock) {
+    [rock.map, rock.normalMap, rock.roughnessMap] = await Promise.all([tex('albedo', true, rp, r), tex('normal', false, rp, r), tex('arh', false, rp, r)]); rock.aoMap = rock.roughnessMap;
+    dressRock(rock, r!.tileMetres, !q.has('plain'));
+  }
+  const cliff = (rocks = true) => {
+    if (!rock) throw new Error('No rock ground package found.');
+    const [wall, stone] = cliffShape(); const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number, k = 1, turn = 0) => { const n = new THREE.Mesh(geo, rock); n.position.set(x, y, z); n.scale.setScalar(k); n.rotation.y = turn; n.castShadow = n.receiveShadow = true; stage.add(n); };
+    add(wall, 0, 0, -8); if (rocks) { add(stone, -4.5, 0, 0, 1.2); add(stone, 5.6, -.2, -1.5, .7, 2); add(stone, 8.2, -.1, 1, .4, 4); }
+  };
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   prepare(model.scene, t.variants[0].impostor?.views ?? 8);
   /** LOD level, or 3 for the far stand-in. */
@@ -191,6 +278,12 @@ async function main() {
     trunk: () => { put(2, 0, 0); cam([1.0, 1.7, 3.0], [0, 1.5, 0], 55); extent = 9; },
     under: () => { put(0, 0, 0); cam([2.4, 1.7, 3.2], [0, 9, 0], 70); },
     ground: () => { put(1, 0, -7, -16); cam([0, 1.7, 0], [0, 0.2, -5], 60); },
+    cliff: () => { cliff(); put(1, 0, -17, -3); put(0, 0, 15, -5, 2); cam([1, 1.7, 21], [0, 5, -8], 60); extent = 32; },
+    cliffnear: () => { cliff(false); cam([2, 1.7, -4.5], [0.5, 2.3, -14], 55); extent = 16; },
+    rockflat: () => { const n = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), rock!); n.rotation.x = -Math.PI / 2; n.position.y = .02; n.receiveShadow = true; stage.add(n); cam([0, 1.7, 0], [0, 0.2, -5], 60); },
+    wall: () => { const n = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), rock!); n.position.set(0, 7, -8); n.receiveShadow = true; stage.add(n); cam([0, 1.7, 10], [0, 6, -8], 60); },
+    // Straight down on one tile, for checking light direction against the source images.
+    top: () => { if (!q.has('ground')) { const n = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), rock!); n.rotation.x = -Math.PI / 2; n.position.y = .02; stage.add(n); } cam([2.5, 40, 2.501], [2.5, 0, 2.5], 7.1525); scene.fog = null; },
     grove: () => {
       const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
       for (let i = 0; i < 90; i++) { const x = (rnd() - 0.5) * 110, z = -12 - rnd() * 95; const l = Math.hypot(x, z) < 34 ? 0 : Math.hypot(x, z) < 65 ? 1 : 2; const n = put(Math.floor(rnd() * 3), l, x, z, rnd() * 6.28); n.scale.setScalar(0.8 + rnd() * 0.35); }

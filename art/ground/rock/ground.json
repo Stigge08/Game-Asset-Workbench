@@ -1,0 +1,9 @@
+{
+  "name": "rock",
+  "version": "0.3.0",
+  "tileMetres": 5.0,
+  "seed": 20261223,
+  "resolution": 2048,
+  "samples": 64,
+  "post": { "aoDistance": 0.25, "aoStrength": 0.75, "aoClump": 0.0, "aoSoftTop": 1.0, "clumpRelief": 0.0, "roughness": [0.55, 0.98], "flatten": 0.7, "flattenHue": 0.3 }
+}
