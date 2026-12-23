@@ -60,7 +60,7 @@ Markers are presentation cues in clip seconds (`clips[].markers` in the animatio
 | `mag_out` | `socket_hand_l.attach(magazine)`, keeping its world transform |
 | `mag_in` | put the magazine back under its original parent, with its original local transform |
 | `attach_hand` / `attach_stow` | move the item between the hand socket and its stow socket |
-| `attach_hand_l` (`draw_heavy`, `stow_heavy`) | `socket_hand_l.attach(item)`, keeping its world transform; the next `attach_hand` or `attach_stow` moves it on as usual |
+| `attach_hand_r` / `attach_hand_l` (`draw_heavy`, `stow_heavy`) | `socket_hand_r.attach(item)` / `socket_hand_l.attach(item)`, keeping its world transform; the next marker moves it on (the other hand the same way, `attach_hand` or `attach_stow` as usual) |
 | `grenade_spawn` / `grenade_release` | show the grenade in the hand / hand it to your projectile code |
 | `grenade_pin` | pin-pull sound and effect (presentation only) |
 | `foot_l_down` / `foot_r_down` | footstep sounds and effects |

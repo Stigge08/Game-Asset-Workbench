@@ -13,6 +13,8 @@ import os
 import sys
 from pathlib import Path
 
+import contextlib
+
 import addon_utils
 import bpy
 from mathutils import Vector
@@ -42,6 +44,21 @@ REQUIRED = (
 )
 PALETTE_KEYS = ("ground", "sand", "brown", "olive", "dark", "speck", "coyote", "dirt", "dust", "mud_wet",
                 "mud_dry", "stubble", "grime", "hair", "stubble_cool")
+
+
+@contextlib.contextmanager
+def rig_only():
+    """Meshes out of the dependency graph while only bones are posed and read (their armature
+    deformation would be recomputed at every update). Never measure meshes inside this block."""
+    off = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_viewport]
+    for o in off:
+        o.hide_viewport = True
+    try:
+        yield
+    finally:
+        for o in off:
+            o.hide_viewport = False
+        bpy.context.view_layer.update()
 
 
 def _load_json(path: Path, what: str) -> dict:
@@ -74,7 +91,7 @@ SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
 # The body class's reference character builds the class clips (stages 08 to 08e) and its animation
 # package; every other character of the class skips those stages and uses the package.
 IS_REFERENCE = BODY["reference_character"] == NAME
-ANIM_STAGES = ("08e_locomotion", "08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
+ANIM_STAGES = ("08f_vehicle", "08e_locomotion", "08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
 
 
 def animated_stage() -> str:
@@ -83,7 +100,7 @@ def animated_stage() -> str:
         return "07_skin"
     s = next((s for s in ANIM_STAGES if (SOURCE / f"{s}.blend").exists()), None)
     if s is None:
-        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08e first.")
+        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08f first.")
     return s
 
 
@@ -151,7 +168,23 @@ def load_stage(name: str):
     if not path.exists():
         raise FileNotFoundError(f"{path} missing - run the earlier stage script first.")
     bpy.ops.wm.open_mainfile(filepath=str(path))
+    relink_images()
     return path
+
+
+def relink_images():
+    """Stage files store the MakeHuman textures by the path of the machine that built them. Point
+    missing ones at this machine's MPFB data folder, so a stage can run on another computer."""
+    data = Path(bpy.utils.user_resource("EXTENSIONS")) / ".user" / "user_default" / "mpfb" / "data"
+    for img in bpy.data.images:
+        p = img.filepath.replace("\\", "/")
+        if img.source != "FILE" or img.packed_file or "/mpfb/data/" not in p or Path(bpy.path.abspath(img.filepath)).is_file():
+            continue
+        local = data / p.split("/mpfb/data/", 1)[1]
+        if not local.is_file():
+            raise SystemExit(f"{img.name} is missing: install the MakeHuman system assets (_template/README.md, setup).")
+        img.filepath = str(local)
+        img.reload()
 
 
 def write_report(name: str, data: dict):
@@ -194,9 +227,10 @@ def setup_review_lighting():
     bg = world.node_tree.nodes.get("Background")
     bg.inputs[0].default_value = (0.36, 0.37, 0.39, 1)
     bg.inputs[1].default_value = 0.6
-    for name, loc, energy, size in (("key", (2.5, -3.5, 3.2), 600, 2.0), ("fill", (-3.5, -2.0, 2.0), 220, 3.0),
-                                    ("rim", (0.5, 4.0, 3.0), 420, 1.5)):
+    for name, loc, energy, size in (("key", (2.5, -3.5, 3.2), 330, 2.0), ("fill", (-3.5, -2.0, 2.0), 110, 3.0),
+                                    ("rim", (0.5, 4.0, 3.0), 260, 1.5)):
         if name in bpy.data.objects:
+            bpy.data.objects[name].data.energy = energy      # saved with an earlier stage
             continue
         light = bpy.data.lights.new(name, "AREA")
         light.energy = energy

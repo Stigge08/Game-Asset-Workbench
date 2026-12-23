@@ -10,6 +10,7 @@
     "preview": "vite preview --config workbench/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "validate": "tsx scripts/validate.ts",
+    "blend-check": "tsx scripts/blend-check.ts",
     "optimize": "tsx scripts/optimize.ts",
     "blender": "tsx scripts/blender.ts",
     "char": "tsx scripts/char.ts",

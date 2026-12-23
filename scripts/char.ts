@@ -6,8 +6,8 @@
  *
  * <character> is a folder in art/characters/. --all builds every character, the reference character
  * of each body class first, because it writes the class animation package the others use. A
- * character that is not its class's reference skips the clip stages (08 to 08e).
- * A stage is named by its key (01, 02, …, 08b, 08c, 08d, 08e, 09, 10) or its full script name. With no option every stage runs, in build order.
+ * character that is not its class's reference skips the clip stages (08 to 08f).
+ * A stage is named by its key (01, 02, …, 08b, 08c, 08d, 08e, 08f, 09, 10) or its full script name. With no option every stage runs, in build order.
  * Stage environment flags (NO_RENDER, ONLY, DIAG, …) pass through. Each stage runs in its own
  * headless Blender process; the run stops at the first failing stage.
  */
@@ -18,7 +18,7 @@ import { resolve } from 'node:path';
 /** Build order. 05_texture reads the animated file, so it runs after the 08 stages. */
 export const STAGES = [
   '01_body', '02_clothing', '03_gear', '04_uv_bake', '06_rig', '07_skin', '08_anim',
-  '08b_weapon_anim', '08c_motion', '08d_motion', '08e_locomotion', '05_texture', '09_lod_export', '10_pairing',
+  '08b_weapon_anim', '08c_motion', '08d_motion', '08e_locomotion', '08f_vehicle', '05_texture', '09_lod_export', '10_pairing',
 ];
 
 const root = resolve(import.meta.dirname, '..');

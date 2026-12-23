@@ -18,6 +18,7 @@ captured on the deform bones and baked, as in 08.
 Weapon axes (contract section 4): in Blender a socket's +Y is weapon up and +Z the bore; a weapon
 root's -Y is the bore and +Z up, so root = socket @ ATTACH, ATTACH = Rx(-90).
 """
+import itertools
 import importlib
 import json
 import math
@@ -32,11 +33,13 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 import common as C  # noqa: E402
+import heft as H  # noqa: E402
+import motion_curves as MC  # noqa: E402
 
 R = importlib.import_module("06_rig")
 A = importlib.import_module("08_anim")
 
-PASS = "08b-2"
+PASS = "08b-7"
 FPS = 30
 SIDES = (("l", 1), ("r", -1))
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -150,6 +153,7 @@ def pole_grid(sx):
             for pz in (0.6, 1.0, 1.4, 1.8)]
 
 
+HELD_POLES = {}  # elbow poles of held poses, shared by every clip that starts or ends in one (no elbow pop at the join)
 LIMITS = {}     # bone -> ((lo, hi) x3), and "_orders"; set in main from the 06 rig report
 
 
@@ -163,17 +167,32 @@ def arm_overshoot(rig, s):
     return out
 
 
-def auto_pole(rig, s, M, cands, prev=None):
+def arm_flare(rig, s):
+    """Degrees between the upper arm and straight down along the trunk."""
+    b = rig.pose.bones[f"upperarm_{s}"]
+    ch = rig.pose.bones["spine_03"]
+    down = ch.matrix.to_3x3() @ ch.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, -1.0))
+    return math.degrees((b.tail - b.head).angle(down))
+
+
+def auto_pole(rig, s, M, cands, prev=None, low=0.0):
+    """low: cost per degree the upper arm stands more than 25 deg from the trunk (elbow tucked in)."""
     best = None
+    if low:
+        cands = cands + [Vector(((1 if s == "l" else -1) * px, py, pz)) for px in (0.15, 0.3, 0.45, 0.6) for py in (-0.1, 0.1, 0.3, 0.5) for pz in (0.2, 0.4, 0.6, 0.8)]
     for p in cands:
         place_poles(rig, {s: p})
         e = reach_report(rig, {s: M})[s]
         score = e["reach_err_mm"] + 2.0 * e["frame_err_deg"] + 3.0 * arm_overshoot(rig, s)
+        if low:
+            score += low * max(0.0, arm_flare(rig, s) - 25.0)
         if prev is not None:
             score += 20.0 * (p - prev).length
         if best is None or score < best[0]:
-            best = (score, p)
+            best = (score, p, e, arm_flare(rig, s))
     rig[f"ik_arm_{s}"] = 0.0
+    if low:
+        C.log("low elbow", s, "pole", [round(c, 2) for c in best[1]], "flare", round(best[3]), best[2])
     return best[1]
 
 
@@ -221,7 +240,7 @@ SQUARE = dict(READY, foot_l=(0.03, -0.04, 10.0), foot_r=(-0.03, 0.04, 14.0), pel
 
 
 # Pistol (light) aim body and elbow poles; 08e's ready_light starts from them.
-AIM_LIGHT = dict(SQUARE, neck=4.0, head_x=4.0, flex=14.0, clav_r=4.0, clav_l=4.0, curl_l=2.4)   # aggressive, shoulders forward
+AIM_LIGHT = dict(SQUARE, pelvis=(0.0, -0.022, -0.030, -4.0, 0.0), hinge=7.0, neck=2.0, head_x=-3.0, flex=14.0, clav_r=4.0, clav_l=4.0, curl_l=2.4)   # aggressive, shoulders forward
 POLES_LIGHT = {"r": Vector((-0.55, 0.20, 0.70)), "l": Vector((0.55, 0.20, 0.70))}
 
 
@@ -378,7 +397,7 @@ def aim_frame(body, wpn, mode, pitch=0.0, relief=0.55, butt=None):
         miss = Vector()
     else:
         if mode == "medium":
-            S = body.follow("clavicle_r", body.pocket).lerp(body.follow("spine_03", body.pocket_in), 0.5)
+            S = body.follow("clavicle_r", body.pocket).lerp(body.follow("spine_03", body.pocket_in), 0.15)
         else:
             S = body.follow("clavicle_r", body.shoulder_top)
         if butt is not None:                 # (inboard, up) slide of the contact over the chest
@@ -509,30 +528,35 @@ def is_carry(spec):
 
 
 class Clip:
-    def __init__(self, name, wpn, keys, loop=False, markers=(), mag=None, carry=None, follow=False):
+    def __init__(self, name, wpn, keys, loop=False, markers=(), mag=None, carry=None, follow=True):
         self.name, self.wpn, self.keys, self.loop = name, wpn, keys, loop
-        self.follow = follow               # while the right hand holds the grip the weapon follows that hand
+        self.slot = wpn.slot
+        self.follow = follow               # while the right hand holds the grip the weapon, and the left hand on it, follow that hand (as in the game)
         self.markers = list(markers)       # (name, time s)
         self.N = int(round(keys[-1].t * FPS))
         self.mag = mag                     # (mag_out s, mag_in s) for reload renders
-        self.carry = carry                 # socket_hand_l frame in weapon root space while the left hand carries it
+        self.carry = carry or {}           # {side: socket_hand_<side> frame in weapon root space} while that hand carries it
 
     def grip_weapon(self, rig):
         """The weapon where the game puts it while it is in the right hand: grip-aligned to socket_hand_r."""
         return socket_world(rig, "socket_hand_r") @ ATTACH
 
     def driver(self, a, b):
-        """Which hand carries the weapon between keys a and b: 'l' (carry), 'r' (follow) or None."""
+        """Which hand carries the weapon between keys a and b: 'r' (tube carry or follow), 'l' (carry) or None."""
+        if is_carry(a.r) and is_carry(b.r) or self.follow and a.r == "grip" and b.r == "grip":
+            return "r"
         if is_carry(a.l) and is_carry(b.l):
             return "l"
-        if self.follow and a.r == "grip" and b.r == "grip":
-            return "r"
         return None
 
-    def carry_weapon(self, rig):
-        """While the left hand carries the weapon (between attach_hand_l and the next attach
-        marker) the weapon follows the hand as the game parents it: root = socket_hand_l @ carry^-1."""
-        return socket_world(rig, "socket_hand_l") @ self.carry.inverted()
+    def driven(self, rig, side, a):
+        """Where the weapon is while hand side drives it from key a on."""
+        return self.carry_weapon(rig, side) if is_carry(getattr(a, side)) else self.grip_weapon(rig)
+
+    def carry_weapon(self, rig, side):
+        """While a hand carries the weapon by the tube (between attach_hand_<side> and the next attach
+        marker) the weapon follows the hand as the game parents it: root = socket_hand_<side> @ carry^-1."""
+        return socket_world(rig, f"socket_hand_{side}") @ self.carry[side].inverted()
 
     def prepare(self, rig, body):
         """Evaluate each key's weapon frame and hand frames in chest space at that key's pose, and
@@ -557,19 +581,74 @@ class Clip:
                 if isinstance(spec, tuple) and spec[0] == "grab" and "rel" not in spec[2]:
                     spec[2]["rel"] = self.find_grab(rig, side, chest(rig) @ k.Wc, spec[1], k.poles.get(side))
                 M = self.hand_end(rig, k, side, k.Wc, hang)
+                held = (side, id(k.body), id(k.W), str(spec)) if spec in ("grip", "support") and k.W is not None else None
+                if held in HELD_POLES:
+                    k.poles[side] = HELD_POLES[held]
+                    k.poles[f"_auto_{side}"] = True
                 if not k.poles.get(f"_auto_{side}"):     # a stow shares its draw's keys and keeps their poles
                     cands = pole_grid(sx) + ([k.poles[side]] if side in k.poles else [])
-                    k.poles[side] = auto_pole(rig, side, M, cands, prev.get(side))
+                    k.poles[side] = auto_pole(rig, side, M, cands, None if k.poles.get(f"_low_{side}") else prev.get(side), k.poles.get(f"_low_{side}", 0.0))
                     k.poles[f"_auto_{side}"] = True
                 prev[side] = k.poles[side]
+                if held and self.loop:
+                    HELD_POLES[held] = k.poles[side]
                 if os.environ.get("DIAG") == self.name:
                     C.log("pole", self.name, k.t, side, [round(c, 2) for c in k.poles[side]])
                 if side == drv:
                     place_poles(rig, {side: k.poles[side]})
                     reach_report(rig, {side: M})
-                    k.Wc = to_chest(rig, self.carry_weapon(rig) if side == "l" else self.grip_weapon(rig))
+                    k.Wc = to_chest(rig, self.driven(rig, side, k))
                     rig[f"ik_arm_{side}"] = 0.0
                     bpy.context.view_layer.update()
+        self.solve_heft()
+
+    def solve_heft(self):
+        """Offsets of the weapon's mass in chest space, one run of keys with a weapon at a time, and
+        the push it gives the body (heft). Zero where the weapon leaves or enters a socket."""
+        ks, ts = self.keys, [k.t for k in self.keys]
+        self.h_body = H.body_tracks(lambda x: MC.params(ts, [k.body for k in ks], x, MC.segment(ts, x), loop=self.loop), ts[-1], self.loop)
+        self.h_runs = []
+        sp = H.WEAPON[self.slot]
+        i = 0
+        while i < len(ks):
+            j = i
+            while j + 1 < len(ks) and ks[i].Wc is not None and ks[j + 1].Wc is not None:
+                j += 1
+            if j > i and not self.loop:
+                t0, t1 = ts[i], ts[j]
+                n = max(2, int(round((t1 - t0) / H.STEP)) + 1)
+                pos, rot, prev = [], [], None
+                for q in range(n):
+                    t = min(t1, t0 + q * H.STEP)
+                    k = min(MC.segment(ts, t), j - 1)
+                    M = MC.frame(ts, [kk.Wc for kk in ks], t, max(k, i))
+                    pos.append(tuple(M.translation))
+                    Q = M.to_quaternion()
+                    if prev is not None:                    # rotation as a running turn vector
+                        d = Q @ prev.inverted()
+                        if d.w < 0:
+                            d = -d
+                        ax, an = d.to_axis_angle()
+                        rot.append(tuple(a + math.degrees(an) * b for a, b in zip(rot[-1], ax)))
+                    else:
+                        rot.append((0.0, 0.0, 0.0))
+                    prev = Q
+                self.h_runs.append((t0, t1, H.spring(pos, sp["w"], sp["z"]), H.spring(rot, sp["w"], sp["z"])))
+            i = j + 1
+
+    def heft_at(self, t):
+        """(gate of the body's inertia, weapon offset m, weapon turn deg) at t."""
+        T = self.keys[-1].t
+        gate = H.ends(t, T, self.loop)
+        for n, m in self.markers:
+            if n.startswith(("attach", "mag_", "grenade_release")):      # a hand meets a socket or a magazine
+                gate *= H.ease(0.03, 0.14, abs(t - m))
+        sp = H.WEAPON[self.slot]
+        for t0, t1, pos, rot in self.h_runs:
+            if t0 <= t <= t1:
+                k = H.ease(t0, t0 + 0.14, t) * H.ease(t1, t1 - 0.16, t)
+                return gate, [H.soft(c, sp["pos"]) * k for c in H.at(pos, t - t0)], [H.soft(c, sp["rot"]) * k for c in H.at(rot, t - t0)]
+        return gate, None, None
 
     def find_grab(self, rig, side, W, along, pole=None, rad=0.055):
         """A hand closed round the tube `along` metres up the bore from the grip: the roll round the
@@ -623,12 +702,33 @@ class Clip:
         a, b = ks[i], ks[min(i + 1, len(ks) - 1)]
         e = smooth((t - a.t) / (b.t - a.t)) if b.t > a.t else 0.0
         w = 2 * math.pi * t / ks[-1].t if self.loop else 2 * math.pi * t / 4.0
-        bd = mix(a.body, b.body, e)
+        ts = [k.t for k in ks]
+        bd = MC.params(ts, [k.body for k in ks], t, i, loop=self.loop)       # flows through the keys
+        gate, off, turn = self.heft_at(t)
+        bd = H.body_with(self.h_body, bd, t, gate)
+        if off is not None and (a.r == b.r == "grip" or is_carry(a.r) and is_carry(b.r)) and "hang" in (a.l, b.l):
+            off = [min(off[0], 0.0), off[1] * 0.5, off[2] * 0.6]     # swung past the hip in one hand: it runs on away from the body
+            turn = [c * 0.4 for c in turn]
+        if off is not None:                                  # the body gives way to the weapon it swings or catches
+            m = H.WEAPON[self.slot]["push"]
+            px, py, pz, yaw, roll = bd["pelvis"]
+            bd["pelvis"] = (px + m * off[0], py + m * off[1], pz + 0.7 * m * min(0.0, off[2]), yaw + m * turn[2] * 0.5, roll)
+            bd["flex"] -= 110.0 * m * off[2]
+            bd["lean"] += 60.0 * m * off[0]
         pose_body(rig, bd, w)
         hang = hang_targets(rig, bd, w)
         Wc = None
         if a.Wc is not None and b.Wc is not None:
-            Wc = lerp_m(a.Wc, b.Wc, e)
+            Wc = MC.frame(ts, [k.Wc for k in ks], t, i)
+            if off is not None:
+                v = Vector(turn)
+                Wc = Matrix.Translation(Wc.translation + Vector(off)) @ (Quaternion(v.normalized(), math.radians(v.length)) if v.length > 1e-6
+                                                                         else Quaternion()).to_matrix().to_4x4() @ Wc.to_3x3().to_4x4()
+            elif self.loop:                                  # the muzzle sags on the out-breath and is brought back
+                sag, droop = H.HOLD[self.slot]
+                low = 0.5 * (1.0 - math.cos(w))
+                Wc = Matrix.Translation(Wc.translation + Vector((0.5 * sag * math.sin(2 * w), 0.0, -sag * low))) \
+                    @ Matrix.Rotation(math.radians(droop * low), 4, "X") @ Wc.to_3x3().to_4x4()
         P = rig.pose.bones
         drv = self.driver(a, b)
         for side, sx in (SIDES if drv == "l" else tuple(reversed(SIDES))):
@@ -637,18 +737,19 @@ class Clip:
             if same:
                 M = self.hand_end(rig, a, side, Wc, hang)
             else:
-                Ma = self.hand_end(rig, a, side, a.Wc, hang) if a.Wc is not None or getattr(a, side) == "hang" \
-                    or getattr(a, side)[0] == "frame" else None
-                Mb = self.hand_end(rig, b, side, b.Wc, hang) if b.Wc is not None or getattr(b, side) == "hang" \
-                    or getattr(b, side)[0] == "frame" else None
-                M = lerp_m(Ma, Mb, e)
+                ends = [None] * len(ks)                    # the keys round this segment, in the body's frame now
+                for j in range(max(0, i - 1), min(len(ks), i + 3)):
+                    kj = ks[j]
+                    if kj.Wc is not None or getattr(kj, side) == "hang" or getattr(kj, side)[0] == "frame":
+                        ends[j] = self.hand_end(rig, kj, side, kj.Wc, hang)
+                M = MC.frame(ts, ends, t, i)
             pa, pb = a.poles.get(side, DEFAULT_POLES[side]), b.poles.get(side, DEFAULT_POLES[side])
             R.move_to(rig, f"ctrl_elbow_pole_{side}", pos=pa.lerp(pb, e))
             rig[f"ik_arm_{side}"] = 1.0
             P[f"ctrl_hand_ik_{side}"].matrix = M
             if side == drv:
                 bpy.context.view_layer.update()            # the weapon goes where the hand got to
-                Wc = to_chest(rig, self.carry_weapon(rig) if side == "l" else self.grip_weapon(rig))
+                Wc = to_chest(rig, self.driven(rig, side, a))
         bpy.context.view_layer.update()
         grip_hand(rig, "r", bd["curl_r"])
         grip_hand(rig, "l", bd["curl_l"])
@@ -686,91 +787,125 @@ def tube_frame(body, grip, bore, up):
     return frame(body.follow("spine_03", Vector(grip)), bore, (up - bore * up.dot(bore)).normalized())
 
 
+def tube_hold(side, axis_z, along, roll, thumb, skew=0.0):
+    """socket_hand_<side> in weapon root space for a hand wrapped round a tube: palm on the tube,
+    the hand on the side roll degrees round from the top, the index finger toward the muzzle
+    (thumb 1) or the tail (-1), turned skew degrees on the tube. A socket frame is palm (X, the
+    left hand's points away from its palm), index finger (Y), fingers (Z)."""
+    axis = Vector((0, -1, 0))
+    out = Quaternion(axis, math.radians(roll)) @ Z
+    up = Quaternion(out, math.radians(skew)) @ (axis * thumb)
+    fwd = (-out if side == "r" else out).cross(up)
+    M = Matrix((up.cross(fwd), up, fwd)).transposed().to_4x4()
+    M.translation = Vector((0, -along, axis_z)) + out * 0.024      # tube radius less the 2 cm from palm to socket
+    return M
+
+
 def heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h):
-    """Launcher draw and stow (08d, user request and review note 4; keys searched with the reach and
-    clearance probes, scratch hv14/hv15). The stowed tube runs from the right hip to over the left
-    shoulder, so the right hand cannot hold its grip where it lies.
+    """Launcher draw and stow, slung-tube style (user, 2026-12-23: rethink the grab). It hangs muzzle
+    down over the right hip.
 
-    0-0.36 s the left hand rises in front of the shoulder, reaches over it and closes on the tube
-    0.30 m up from the grip (head turned away from the hand); attach_hand_l: the weapon goes to the
-    left hand keeping its world transform. 0.36-0.82 s the left hand draws it down until it lies
-    across the lower back, muzzle left, grip at the right lower back, where the right hand takes it
-    (attach_hand). The right hand brings it down beside the right leg, muzzle down, sweeping it
-    well behind the thigh, then swings it up into a low carry across the front (muzzle forward-left,
-    rear end outside the right hip), where the left hand closes round the tube; both hands lift it
-    onto the shoulder and the left hand moves to the front grip. While a hand carries it, the weapon
-    follows that hand's actual frame, as the game parents it. stow_heavy is the same path reversed."""
-    AXZ = launcher.nodes["muzzle"].translation.z           # tube axis height over the grip
-    RAD = 0.055                                             # tube radius
-    head_r = dict(RELAX, head_z=-15.0, head_y=-8.0, clav_l=18.0, curl_l=0.8, breath=0.3)
-    pose_body(rig, head_r, 0.0)
-    S = stowed(rig, "heavy")
-    a3 = S.to_3x3()
-    axis = (a3 @ Vector((0, -1, 0))).normalized()
-    perp = Quaternion(axis, math.radians(60.0)) @ (a3 @ Z)      # palm side of the tube (probe: roll 60)
-    grab = frame(S @ Vector((0, -0.30, AXZ)) + perp * (RAD - 0.012), -perp, -axis)
-    rel = S.inverted() @ grab                                   # socket_hand_l in weapon root space
-    carry = ("carry", rel)
+    0-0.36 s the right hand drops back behind the hip and closes on the tube just above the muzzle;
+    attach_hand_r: the hand carries it, keeping its world transform. 0.36-0.88 s it is pulled off the
+    back and swung forward under the right arm, close to the body, the knees and trunk giving under
+    it. At 1.00 s the left hand takes the front of the tube (attach_hand_l); the right hand slides back
+    to the handle (attach_hand, 1.20 s) and both heave it onto the shoulder.
+    While a hand carries it, the weapon follows that hand's actual frame, as the game parents it.
+    stow_heavy is the same path reversed."""
+    AXZ = launcher.nodes["muzzle"].translation.z                # tube axis over the grip
+    # Holds found by a reach search over the stowed, under-arm and in-front positions.
+    rel_r = tube_hold("r", AXZ, 0.27, 320.0, -1, -30.0)         # from above, thumb toward the body
+    rel_l = tube_hold("l", AXZ, 0.18, 180.0, 1)                 # underhand
+    tube_r, front_l = ("carry", rel_r), ("carry", rel_l)
+    b_reach = dict(RELAX, pelvis=(0.012, 0.0, -0.050, 10.0, 0.0), hinge=14.0, twist=12.0, flex=14.0, lean=8.0, head_x=-10.0, head_z=-14.0, clav_r=-6.0, curl_r=0.5, breath=0.3)
+    b_pull = dict(RELAX, foot_l=(0.03, -0.06, 10.0), foot_r=(-0.02, 0.05, 18.0), pelvis=(0.020, 0.0, -0.055, -16.0, 0.0), hinge=12.0,
+                  twist=-6.0, flex=11.0, lean=6.0, head_x=-6.0, head_z=-2.0, clav_r=-3.0, curl_r=2.2, breath=0.3)
+    b_under = dict(b_pull, foot_l=READY["foot_l"], foot_r=READY["foot_r"], pelvis=(0.005, 0.0, -0.085, -18.0, 0.0), hinge=13.0,
+                   twist=4.0, flex=13.0, lean=1.0, head_x=-8.0, head_z=4.0, curl_l=1.0)
+    b_both = dict(b_under, pelvis=(0.0, 0.004, -0.095, -19.0, 0.0), curl_l=2.2)
+    b_tip = dict(mix(b_both, aim_h, 0.65), pelvis=(0.0, 0.0, -0.025, -20.0, 0.0), flex=4.0, hinge=5.0, clav_r=6.0, curl_r=2.6, curl_l=2.2)
+    px, py, pz, yaw, roll = aim_h["pelvis"]
+    b_load = dict(aim_h, pelvis=(px - 0.008, py + 0.006, pz - 0.048, yaw, roll - 1.5), flex=aim_h["flex"] + 5.0, clav_r=aim_h["clav_r"] - 2.0)
     W1 = lambda r, b: stowed(r, "heavy")                       # noqa: E731
+    # Under the right arm: the grip place, bore yaw and roll nearest to the arm's turn at the grab (searched below).
+    under_at = lambda gx, gz, yw, ro: (lambda r, b: tube_frame(body, (gx, 0.02, gz), (yw, -0.98, -0.12), (ro, 0.0, 1.0)))     # noqa: E731
+    W_take = lambda r, b: tube_frame(body, (-0.25, -0.22, 1.08), (0.50, -0.86, 0.08), (0.0, 0.0, 1.0))       # noqa: E731
+    W_grip = lambda r, b: tube_frame(body, (-0.22, -0.26, 1.12), (0.55, -0.82, 0.14), (-0.05, 0.0, 1.0))     # noqa: E731
+    off = lambda r, M, *v: Matrix.Translation(chest(r).to_3x3() @ Vector(v)) @ M                              # noqa: E731
+    coarse = [Vector((-px, py, pz)) for px in (0.2, 0.6, 1.0) for py in (-0.3, 0.3, 0.8) for pz in (0.7, 1.1, 1.5)]
 
-    def W3(r, b):                                               # across the lower back, muzzle left
-        ch = chest(r).to_3x3()
-        al = math.radians(88.0)
-        bore = (ch @ Vector((math.sin(al), 0.12, math.cos(al)))).normalized()
-        up = ch @ Vector((-math.cos(al), 0.0, math.sin(al)))
-        return roll_w(frame(body.follow("spine_03", Vector((-0.10, 0.40, 1.15))), bore, up), -30.0, AXZ)
-    W_mid = lambda r, b: Matrix.Translation(Vector((0.0, 0.06, 0.02))) @ lerp_m(W1(r, b), W3(r, b), 0.5)  # noqa: E731
-    W_mid1 = lambda r, b: Matrix.Translation(Vector((0.0, 0.06, 0.04))) @ lerp_m(W1(r, b), W_mid(r, b), 0.5)  # noqa: E731
-    W3b = lambda r, b: Matrix.Translation(Vector((-0.10, 0.05, 0.06))) @ W3(r, b)                      # noqa: E731
-    # The right hand brings it down beside the right leg, muzzle down, rear end up outside the
-    # shoulder (as the carbine draw), swinging it well behind the thigh on the way; then forward
-    # into a diagonal in front (muzzle forward-left, rear end by the right hip) where the left hand
-    # takes the front grip; both hands lift it onto the shoulder (probe hv15: clearance 59 and 26 mm).
-    W_side = lambda r, b: tube_frame(body, (-0.50, 0.15, 1.00), (0.0, 0.2, -0.98), (-0.5, -0.849, -0.173))   # noqa: E731
-    W_sweep = lambda r, b: Matrix.Translation(chest(r).to_3x3() @ Vector((0.0, 0.30, 0.06))) \
-        @ lerp_m(W3b(r, b), W_side(r, b), 0.5)                                                           # noqa: E731
-    W_front = lambda r, b: tube_frame(body, (-0.26, -0.40, 1.18), (0.6428, -0.7660, 0.06), (-0.12, 0.17, 0.978))  # noqa: E731
+    def hold_err(Wt, p):
+        M = hand_from_socket(rig, "r", Wt @ rel_r)
+        place_poles(rig, {"r": p})
+        e = reach_report(rig, {"r": M})["r"]
+        return e["reach_err_mm"] + 2.0 * e["frame_err_deg"] + 3.0 * arm_overshoot(rig, "r")
+
+    ARM = ("clavicle_r", "upperarm_r", "lowerarm_r", "hand_r")
+    P = rig.pose.bones
+
+    def arm_at(bd, W, p):
+        """Joint turns of the right arm holding W with elbow pole p, and the error of that hold."""
+        pose_body(rig, bd, 0.0)
+        e = hold_err(W(rig, body), p)
+        q = [(P[n].parent.matrix @ P[n].parent.bone.matrix_local.inverted() @ P[n].bone.matrix_local).inverted() @ P[n].matrix for n in ARM]
+        rig["ik_arm_r"] = 0.0
+        return [m.to_quaternion() for m in q], e
+
+    def swing(bd, qa, qb, u, out):
+        """Weapon (chest space) and elbow pole with the arm's joints a share u of the way from qa to qb,
+        the upper arm lifted out degrees to the side: the tube goes where a real arm would swing it."""
+        pose_body(rig, bd, 0.0)
+        for n, a_, b_ in zip(ARM, qa, qb):
+            P[n].rotation_quaternion = a_.slerp(b_ if a_.dot(b_) >= 0 else -b_, u)
+        bpy.context.view_layer.update()
+        if out:
+            R.rotate(rig, "upperarm_r", Y, out)
+            bpy.context.view_layer.update()
+        sh, el, wr = P["upperarm_r"].head.copy(), P["lowerarm_r"].head.copy(), P["hand_r"].head.copy()
+        W = socket_world(rig, "socket_hand_r") @ rel_r.inverted()
+        mid = sh + (wr - sh) * ((el - sh).dot(wr - sh) / max(1e-6, (wr - sh).length_squared))
+        pole = el + (el - mid).normalized() * 0.45
+        Wc = to_chest(rig, W)
+        for n in ARM[1:]:
+            P[n].rotation_quaternion = (1, 0, 0, 0)
+        return Wc, pole
     # Lifting onto the shoulder: the rear end rises outside the right upper arm.
-    W_lift = lambda r, b: Matrix.Translation(chest(r).to_3x3() @ Vector((0.0, 0.0, 0.08))) \
-        @ lerp_m(W_front(r, b), W_aim_h(r, b), 0.6)                                                     # noqa: E731
-    pre_grab = ("frame", lambda r, b: hand_from_socket(r, "l", Matrix.Translation(Vector((0.04, -0.06, 0.10)))
-                                                       @ stowed(r, "heavy") @ rel))
-    pre_grip = ("frame", lambda r, b: Matrix.Translation(Vector((-0.05, 0.05, -0.06))) @ grip_target(r, W3(r, b)))
-    # In front the left hand closes round the tube (the roll that the arm reaches best is searched),
-    # and moves to the front grip as it comes to the aim.
-    hold_l = ("grab", 0.12, {})                                 # 0.12 m up the bore from the grip
-    pre_sup = ("frame", lambda r, b: Matrix.Translation(Vector((0.0, 0.0, -0.07)))
-               @ node_target(r, "l", W_front(r, b), launcher.nodes["support_hand"]))
-    back = dict(RELAX, twist=-6.0, pelvis=(0.0, 0.0, -0.01, -6.0, 0.0), head_z=-4.0, curl_l=2.0, curl_r=0.8, breath=0.3)
-    b3b = dict(RELAX, head_z=4.0, head_y=6.0, twist=-6.0, pelvis=(0.0, 0.0, -0.01, -6.0, 0.0), curl_r=2.6, breath=0.3)
-    b_side = dict(RELAX, twist=-4.0, head_z=6.0, curl_r=2.6, breath=0.3)
-    b_front = dict(RELAX, flex=12.0, twist=12.0, clav_l=4.0, head_z=-2.0, curl_r=2.6, curl_l=2.2, breath=0.3)
-    pl = lambda *v: Vector(v)                                   # noqa: E731
-    # The hand rises in front of the shoulder first (a straight path from the hip to behind the
-    # shoulder runs through the shoulder), palm back, fingers up.
-    raise_l = ("frame", lambda r, b: hand_at(r, "l", body.follow("spine_03", Vector((0.28, -0.30, 1.78))),
-                                             Vector((0.05, 0.25, 1.0)), Vector((-1.0, 0.0, 0.1))))
+    W_tip = lambda r, b: off(r, lerp_m(W_grip(r, b), W_aim_h(r, b), 0.6), -0.09, 0.0, 0.05)                   # noqa: E731
+    OUT = (10.0, 20.0, 20.0, 8.0)     # deg the upper arm swings out on the way
+    turn = lambda qa, qb: sum(2.0 * math.degrees(math.acos(min(1.0, abs(x.dot(y))))) for x, y in zip(qa, qb))      # noqa: E731
+    grabs = sorted(((*arm_at(b_reach, W1, p), p) for p in coarse), key=lambda r: r[1])[:9]
+    unders = [(*arm_at(b_under, under_at(*k), p), p, k) for k in itertools.product((-0.42, -0.36), (0.92, 1.02), (0.0, 0.25), (-0.8, -0.4, 0.0, 0.4, 0.8)) for p in coarse[::2]]
+    unders = [n for n in unders if n[1] < 25.0] or sorted(unders, key=lambda r: r[1])[:9]
+    wt = lambda qa, qb: sum(w_ * turn([x], [y]) for w_, x, y in zip((1.0, 1.0, 0.7, 0.5), qa, qb))      # noqa: E731
+    (qa, ea, pa), (qb, eb, pb, k_u) = min(((g, n) for g in grabs for n in unders), key=lambda gn: 4 * gn[0][1] + 4 * gn[1][1] + wt(gn[0][0], gn[1][0]))
+    W_under = under_at(*k_u)
+    C.log("swing", "under at", k_u, "grab err", round(ea, 1), "under err", round(eb, 1), "joint turn deg", [round(turn([x], [y])) for x, y in zip(qa, qb)])
+    swings = []
+    # The free hand rises to meet the tube while the right one still hauls.
+    rise_l = lambda x, y, z: ("frame", lambda r, b: hand_at(r, "l", body.follow("spine_03", Vector((x, y, z))), Vector((-0.4, -0.85, 0.05))))   # noqa: E731
+    lift_l = {0.56: rise_l(0.25, -0.14, 0.92), 0.66: rise_l(0.22, -0.24, 0.98), 0.77: rise_l(0.12, -0.30, 1.00)}
+    for t, u, lift in ((0.46, 0.18, OUT[0]), (0.56, 0.42, OUT[1]), (0.66, 0.66, OUT[2]), (0.77, 0.87, OUT[3])):
+        bd = mix(b_reach, b_pull, min(1.0, u / 0.6)) if u < 0.6 else mix(b_pull, b_under, (u - 0.6) / 0.4)
+        Wc, pole = swing(bd, qa, qb, u, lift)
+        swings.append(Key(t, bd, lambda r, b, Wc=Wc: chest(r) @ Wc, tube_r, lift_l.get(t, "hang"), {"r": pole, "_auto_r": True}))
+    pre_r = ("frame", lambda r, b: hand_from_socket(r, "r", Matrix.Translation(Vector((-0.07, 0.03, -0.05))) @ stowed(r, "heavy") @ rel_r))
+    pre_l = ("frame", lambda r, b: hand_from_socket(r, "l", Matrix.Translation(Vector((0.08, -0.05, -0.05))) @ W_take(r, b) @ rel_l))
     keys = [Key(0.00, RELAX),
-            Key(0.09, dict(RELAX, head_z=-6.0, head_y=-3.0, clav_l=4.0, breath=0.3), None, "hang", raise_l, {"l": pl(0.6, 0.0, 1.0)}),
-            Key(0.20, head_r, None, "hang", pre_grab, {"l": pl(0.3, -0.4, 2.3)}),
-            Key(0.36, dict(head_r, curl_l=2.0), W1, "hang", carry, {"l": pl(0.2, -0.4, 2.3)}),
-            Key(0.46, dict(head_r, head_z=-12.0, head_y=-6.0, curl_l=2.0, clav_l=16.0), W_mid1, "hang", carry, {"l": pl(0.3, -0.4, 1.4)}),
-            Key(0.58, dict(RELAX, head_z=-8.0, head_y=-4.0, twist=-4.0, curl_l=2.0, curl_r=0.8, clav_l=8.0, breath=0.3), W_mid, "hang", carry,
-                {"l": pl(0.6, 0.0, 1.8)}),
-            Key(0.70, back, W3, pre_grip, carry, {"l": pl(0.6, 0.4, 1.0), "r": pl(-0.3, 0.8, 0.6)}),
-            Key(0.82, dict(back, curl_r=2.6), W3, "grip", carry, {"l": pl(0.6, 0.4, 1.0), "r": pl(-0.3, 0.8, 0.6)}),
-            Key(0.94, dict(b3b, curl_l=1.1), W3b, "grip", "hang", {"r": pl(-0.3, 0.8, 0.6)}),
-            Key(1.08, mix(b3b, b_side, 0.5), W_sweep, "grip", "hang", {"r": pl(-0.3, 0.4, 1.8)}),
-            Key(1.24, b_side, W_side, "grip", "hang", {"r": pl(-0.3, 0.4, 1.8)}),
-            Key(1.44, b_front, W_front, "grip", "hang", {"r": pl(0.0, 0.0, 0.6)}),
-            Key(1.56, b_front, W_front, "grip", hold_l, {"r": pl(0.0, 0.0, 0.6), "l": pl(0.9, -0.4, 0.6)}),
-            Key(1.74, mix(b_front, aim_h, 0.7), W_lift, "grip", hold_l, {"r": pl(-0.6, 0.4, 1.0)}),
-            Key(1.84, aim_h, W_aim_h, "grip", "support", poles_h),
+            Key(0.20, mix(RELAX, b_reach, 0.7), None, pre_r, "hang"),
+            Key(0.36, dict(b_reach, curl_r=2.1), W1, tube_r, "hang", {"r": pa, "_auto_r": True}),
+            *swings,
+            Key(0.88, b_under, W_under, tube_r, pre_l, {"r": pb, "_auto_r": True}),
+            Key(1.00, b_both, W_take, tube_r, front_l),
+            Key(1.20, dict(b_both, curl_r=2.6), W_grip, "grip", front_l),
+            Key(1.42, b_tip, W_tip, "grip", front_l),
+            Key(1.64, b_load, W_aim_h, "grip", "support", poles_h),
+            Key(1.86, aim_h, W_aim_h, "grip", "support", poles_h),
             Key(2.05, aim_h, W_aim_h, "grip", "support", poles_h)]
-    T = 2.05
-    return [Clip("draw_heavy", launcher, keys, markers=[("attach_hand_l", 0.36), ("attach_hand", 0.82)], carry=rel, follow=True),
-            Clip("stow_heavy", launcher, reverse(keys, T), markers=[("attach_hand_l", round(T - 0.82, 3)),
-                                                                     ("attach_stow", round(T - 0.36, 3))], carry=rel, follow=True)]
+    T, hold = 2.05, {"r": rel_r, "l": rel_l}
+    return [Clip("draw_heavy", launcher, keys, markers=[("attach_hand_r", 0.36), ("attach_hand_l", 1.00), ("attach_hand", 1.20)],
+                 carry=hold, follow=True),
+            Clip("stow_heavy", launcher, reverse(keys, T), markers=[("attach_hand_l", round(T - 1.20, 3)), ("attach_hand_r", round(T - 1.00, 3)),
+                                                                     ("attach_stow", round(T - 0.36, 3))], carry=hold, follow=True)]
 
 
 def define_clips(rig, body, W):
@@ -780,14 +915,15 @@ def define_clips(rig, body, W):
     # --- medium (carbine) ------------------------------------------------------------
     aim_m, res_m, miss_m = solve_aim(rig, body, rifle, "medium", dict(SQUARE, foot_l=(0.03, -0.10, 10.0), foot_r=(-0.02, 0.08, 20.0),
                                                               pelvis=(0.0, -0.015, -0.035, -20.0, 0.0), flex=10.0),
-                             {"neck": (-5, 16), "neck_y": (-12, 5), "head_x": (-10, 14), "head_y": (-20, 10),
-                              "head_z": (-10, 25), "lean": (-10, 4), "clav_r": (-4, 20), "twist": (-30, 25),
-                              "flex": (0, 12), "hinge": (0, 10)}, butt_ranges=((0.0, 0.04), (0.0, 0.10)), face_max=15.0)
+                             {"neck": (-5, 16), "neck_y": (-9, 5), "head_x": (-10, 14), "head_y": (-9, 8),
+                              "head_z": (-10, 25), "lean": (-6, 6), "clav_r": (-4, 24), "twist": (-30, 25),
+                              "flex": (0, 12), "hinge": (0, 10)}, butt_ranges=((-0.02, 0.045), (-0.02, 0.075)), face_max=17.0)
     # Low ready scans: face near vertical, gaze a little below level (08d review: was bowed 35-40 deg).
-    ready_m = level_head(rig, aim_m, 7.0)
+    # and carried nearly upright: the cheek comes off the stock between shots.
+    ready_m = level_head(rig, dict(aim_m, neck_y=0.35 * aim_m["neck_y"], head_y=0.35 * aim_m["head_y"]), 2.0)
     W_aim_m = lambda r, b: aim_frame(b, rifle, "medium", butt=res_m)[0]           # noqa: E731
     W_low_m = lambda r, b: aim_frame(b, rifle, "medium", pitch=35, butt=res_m)[0]  # noqa: E731
-    poles_m = {"r": Vector((-0.75, 0.30, 0.95)), "l": Vector((0.35, -0.05, 0.80))}
+    poles_m = {"r": Vector((-0.45, 0.15, 0.60)), "_low_r": 0.35, "l": Vector((0.35, -0.05, 0.80))}
     clips.append(Clip("ready_medium", rifle, [Key(0, ready_m, W_low_m, "grip", "support", poles_m),
                                               Key(3.0, ready_m, W_low_m, "grip", "support", poles_m)], loop=True))
     clips.append(Clip("aim_medium", rifle, [Key(0, aim_m, W_aim_m, "grip", "support", poles_m),
@@ -799,43 +935,61 @@ def define_clips(rig, body, W):
     grasp_m = ("frame", lambda r, b: grip_target(r, stowed(r, "medium")))
     pre_m = ("frame", lambda r, b: Matrix.Translation(Vector((-0.08, 0.0, -0.10))) @ grip_target(r, stowed(r, "medium")))
     # Out beside the right hip, still muzzle down, then forward and up to low ready.
-    side_m = lambda r, b: frame(body.follow("spine_03", Vector((-0.43, 0.17, 1.04))), Vector((0.05, -0.30, -0.95)),  # noqa: E731
+    side_m = lambda r, b: frame(body.follow("spine_03", Vector((-0.43, 0.12, 1.06))), Vector((-0.08, -0.38, -0.92)),  # noqa: E731
                                 Vector((0.95, 0.0, 0.05)))
-    front_m = lambda r, b: frame(body.follow("spine_03", Vector((-0.26, -0.32, 1.12))), Vector((0.05, -0.9, -0.4)),  # noqa: E731
+    front_m = lambda r, b: frame(body.follow("spine_03", Vector((-0.19, -0.345, 1.17))), Vector((0.20, -0.9, -0.36)),  # noqa: E731
                                  Vector((0.4, -0.5, 0.75)))
+    # halfway the muzzle and magazine pass outside the thigh and the rear pouch
+    swing_m = lambda r, b: frame(body.follow("spine_03", Vector((-0.44, -0.13, 1.13))), Vector((-0.08, -0.80, -0.60)),  # noqa: E731
+                                 Vector((0.75, -0.25, 0.45)))
+    meet_l = ("frame", lambda r, b: hand_at(r, "l", body.follow("spine_03", Vector((0.14, -0.36, 1.12))), Vector((-0.45, -0.85, 0.05)),
+                                            Vector((-0.6, 0.3, 0.75))))
+    wide_r = {"r": Vector((-1.1, 0.15, 1.35)), "_auto_r": True}
     keys = [Key(0.00, RELAX),
             Key(0.30, reach, None, pre_m, "hang", back_pole),
             Key(0.45, reach, None, grasp_m, "hang", back_pole),
-            Key(0.55, reach, lambda r, b: stowed(r, "medium"), "grip", "hang", back_pole),
-            Key(0.95, mix(reach, ready_m, 0.5), side_m, "grip", "hang", {"r": Vector((-0.8, 0.3, 0.9))}),
-            Key(1.12, mix(reach, ready_m, 0.8), front_m, "grip", "hang"),
+            Key(0.55, dict(reach, pelvis=(0.0, 0.004, -0.034, -18.0, 0.0), flex=10.0), lambda r, b: stowed(r, "medium"), "grip", "hang", back_pole),
+            # the free hand rises with the swing, open, and takes the handguard before low ready
+            Key(0.95, dict(mix(reach, ready_m, 0.5), curl_l=0.6), side_m, "grip", meet_l, {"r": Vector((-0.8, 0.3, 0.9))}),
+            Key(1.03, dict(mix(reach, ready_m, 0.68), curl_l=0.6), swing_m, "grip", meet_l, {"r": Vector((-0.9, 0.35, 1.0)), "_auto_r": True}),
+            Key(1.13, dict(mix(reach, ready_m, 0.85), curl_l=1.6), front_m, "grip", "support", dict(wide_r)),   # the elbow stands out so the stock passes inside the arm
             Key(1.30, ready_m, W_low_m, "grip", "support", poles_m),
             Key(1.50, ready_m, W_low_m, "grip", "support", poles_m)]
     clips.append(Clip("draw_medium", rifle, keys, markers=[("attach_hand", 0.55)]))
     clips.append(Clip("stow_medium", rifle, reverse(keys, 1.50), markers=[("attach_stow", 0.95)]))
     # Reload: weapon brought in and canted, the left hand strips the magazine, swaps it at the
     # chest pouch and seats it again (the game swaps the actual magazine; markers only).
-    W_in_m = lambda r, b: aim_frame(b, rifle, "medium", pitch=20, butt=res_m)[0] @ Matrix.Rotation(math.radians(-15), 4, "Y")  # noqa: E731
+    # The carbine moves with the work: it dips as the magazine is pulled, cants further while the
+    # left hand is at the pouch, and is pushed up as the new magazine is seated.
+    def W_reload(dz=0.0, cant=-15.0, pitch=20.0):
+        return lambda r, b: Matrix.Translation(Vector((0.0, 0.0, dz))) @ aim_frame(b, rifle, "medium", pitch=pitch, butt=res_m)[0] \
+            @ Matrix.Rotation(math.radians(cant), 4, "Y")
+    W_in_m, W_tug_m, W_pouch_m, W_seat_m = W_reload(), W_reload(-0.050, -22.0, 32.0), W_reload(-0.010, -25.0, 14.0), W_reload(0.045, -7.0, 11.0)
     mag_down = Matrix.Translation(Vector((0.05, 0.03, -0.22)))      # well clear of the well (reads at game distance)
-    reload_m = dict(level_head(rig, ready_m, 26.0), neck_y=ready_m["neck_y"] * 0.4)     # eyes on the magazine well
-    pouch = ("frame", lambda r, b: hand_from_socket(r, "l", frame(body.follow("spine_03", body.mag_pouch + Vector((0, -0.03, 0.03))),
+    reload_m = dict(level_head(rig, ready_m, 17.0), neck_y=ready_m["neck_y"] * 0.4)     # a glance down at the well, the face still in view
+    reload_p = dict(reload_m, twist=reload_m["twist"] - 1.0, lean=reload_m["lean"] + 3.0, flex=reload_m["flex"] + 5.0,
+                    head_z=reload_m["head_z"] + 6.0, clav_l=reload_m["clav_l"] - 2.0)    # left shoulder works back to the pouch
+    mag_start = Matrix.Translation(Vector((0.012, 0.008, -0.055)))
+    pouch = ("frame", lambda r, b: hand_from_socket(r, "l", frame(body.follow("spine_03", body.mag_pouch + Vector((0.0, -0.035, -0.030))),
                                                                      Vector((0, -1, 0))) @ ATTACH.inverted()))
     keys = [Key(0.00, ready_m, W_low_m, "grip", "support", poles_m),
             Key(0.35, reload_m, W_in_m, "grip", ("node", "magazine"), poles_m),
             Key(0.50, reload_m, W_in_m, "grip", ("node", "magazine"), poles_m),
+            Key(0.60, dict(reload_m, flex=reload_m["flex"] + 4.5, clav_l=reload_m["clav_l"] - 2.0), W_tug_m, "grip", ("node", "magazine", mag_start), poles_m),
             Key(0.80, reload_m, W_in_m, "grip", ("node", "magazine", mag_down), poles_m),
-            Key(1.20, reload_m, W_in_m, "grip", pouch, poles_m),
-            Key(1.45, reload_m, W_in_m, "grip", pouch, poles_m),
+            Key(1.20, reload_p, W_pouch_m, "grip", pouch, poles_m),
+            Key(1.45, reload_p, W_pouch_m, "grip", pouch, poles_m),
             Key(1.85, reload_m, W_in_m, "grip", ("node", "magazine", mag_down), poles_m),
             Key(2.05, reload_m, W_in_m, "grip", ("node", "magazine"), poles_m),
-            Key(2.20, reload_m, W_in_m, "grip", ("node", "magazine"), poles_m),
+            Key(2.13, dict(reload_m, flex=reload_m["flex"] - 3.5, clav_l=reload_m["clav_l"] + 3.0), W_seat_m, "grip", ("node", "magazine"), poles_m),
+            Key(2.22, reload_m, W_in_m, "grip", ("node", "magazine"), poles_m),
             Key(2.55, ready_m, W_low_m, "grip", "support", poles_m),
             Key(2.70, ready_m, W_low_m, "grip", "support", poles_m)]
     clips.append(Clip("reload_medium", rifle, keys, markers=[("mag_out", 0.50), ("mag_in", 2.05)], mag=(0.50, 2.05)))
 
     # --- light (pistol) --------------------------------------------------------------
     aim_l = AIM_LIGHT
-    W_aim_l = lambda r, b: aim_frame(b, pistol, "light", relief=0.40)[0]  # noqa: E731   arms' reach
+    W_aim_l = lambda r, b: aim_frame(b, pistol, "light", relief=0.385)[0]  # noqa: E731   arms' reach
     poles_l = POLES_LIGHT
     clips.append(Clip("aim_light", pistol, [Key(0, aim_l, W_aim_l, "grip", "support", poles_l),
                                             Key(3.0, aim_l, W_aim_l, "grip", "support", poles_l)], loop=True))
@@ -843,39 +997,49 @@ def define_clips(rig, body, W):
     lift_l = lambda r, b: Matrix.Translation(Vector((0, 0, 0.16))) @ stowed(r, "light")   # noqa: E731
     chest_l = lambda r, b: frame(body.follow("spine_03", Vector((-0.12, -0.34, 1.22))), Vector((0, -1, -0.15)))  # noqa: E731
     reach_l = dict(RELAX, curl_r=0.8, flex=6.0, lean=-3.0)
+    meet_p = ("frame", lambda r, b: hand_at(r, "l", body.follow("spine_03", Vector((0.10, -0.36, 1.18))), Vector((-0.40, -0.9, 0.10)),
+                                            Vector((-0.2, 0.0, 1.0))))
     keys = [Key(0.00, RELAX),
             Key(0.35, reach_l, None, grasp_l, "hang"),
             Key(0.45, reach_l, lambda r, b: stowed(r, "light"), "grip", "hang"),
             Key(0.62, mix(reach_l, aim_l, 0.3), lift_l, "grip", "hang"),
-            Key(0.85, mix(reach_l, aim_l, 0.7), chest_l, "grip", "hang", {"r": Vector((-0.6, 0.3, 0.8))}),
+            Key(0.85, dict(mix(reach_l, aim_l, 0.7), curl_l=0.8), chest_l, "grip", meet_p, poles_l),
             Key(1.15, aim_l, W_aim_l, "grip", "support", poles_l),
             Key(1.30, aim_l, W_aim_l, "grip", "support", poles_l)]
     clips.append(Clip("draw_light", pistol, keys, markers=[("attach_hand", 0.45)]))
     clips.append(Clip("stow_light", pistol, reverse(keys, 1.30), markers=[("attach_stow", 0.85)]))
-    W_in_l = lambda r, b: frame(body.follow("spine_03", Vector((-0.06, -0.32, 1.30))), Vector((0, -1, 0.25)))  # noqa: E731
+    # Pulled in to the workspace in front of the chin, muzzle up and the well turned to the left hand.
+    def W_reload_l(dz=0.0, up=0.50, cant=-0.30):
+        return lambda r, b: frame(body.follow("spine_03", Vector((-0.04, -0.37, 1.55 + dz))), Vector((0.10, -1, up)), Vector((cant, 0.0, 1.0)))
+    W_in_l, W_tug_l, W_pouch_l, W_seat_l = W_reload_l(), W_reload_l(-0.018, 0.57), W_reload_l(-0.020, 0.40, -0.40), W_reload_l(0.024, 0.44)
+    rl = dict(aim_l, flex=12.0, neck=6.0, head_x=7.0, clav_r=2.0, clav_l=2.0)
+    rl_p = dict(rl, twist=aim_l["twist"] - 3.0, lean=4.0, flex=15.0, head_z=7.0, clav_l=-2.0)
+    mag_st_l = Matrix.Translation(Vector((0, 0, -0.035)))
     mag_dn_l = Matrix.Translation(Vector((0, 0, -0.10)))
     bpouch = ("frame", lambda r, b: hand_from_socket(r, "l", frame(body.belt_pouch + Vector((0, -0.03, 0.03)), Vector((0, -1, 0)))
                                                      @ ATTACH.inverted()))
     keys = [Key(0.00, aim_l, W_aim_l, "grip", "support", poles_l),
-            Key(0.30, aim_l, W_in_l, "grip", ("node", "magazine"), poles_l),
-            Key(0.40, aim_l, W_in_l, "grip", ("node", "magazine"), poles_l),
-            Key(0.65, aim_l, W_in_l, "grip", ("node", "magazine", mag_dn_l), poles_l),
-            Key(1.00, aim_l, W_in_l, "grip", bpouch, {"r": poles_l["r"], "l": Vector((0.6, 0.4, 0.8))}),
-            Key(1.20, aim_l, W_in_l, "grip", bpouch, {"r": poles_l["r"], "l": Vector((0.6, 0.4, 0.8))}),
-            Key(1.50, aim_l, W_in_l, "grip", ("node", "magazine", mag_dn_l), poles_l),
-            Key(1.65, aim_l, W_in_l, "grip", ("node", "magazine"), poles_l),
+            Key(0.30, rl, W_in_l, "grip", ("node", "magazine"), poles_l),
+            Key(0.40, rl, W_in_l, "grip", ("node", "magazine"), poles_l),
+            Key(0.50, rl, W_tug_l, "grip", ("node", "magazine", mag_st_l), poles_l),
+            Key(0.65, rl, W_in_l, "grip", ("node", "magazine", mag_dn_l), poles_l),
+            Key(1.00, rl_p, W_pouch_l, "grip", bpouch, {"r": poles_l["r"], "l": Vector((0.6, 0.4, 0.8))}),
+            Key(1.20, rl_p, W_pouch_l, "grip", bpouch, {"r": poles_l["r"], "l": Vector((0.6, 0.4, 0.8))}),
+            Key(1.50, rl, W_in_l, "grip", ("node", "magazine", mag_dn_l), poles_l),
+            Key(1.65, rl, W_in_l, "grip", ("node", "magazine"), poles_l),
+            Key(1.72, rl, W_seat_l, "grip", ("node", "magazine"), poles_l),
+            Key(1.80, rl, W_in_l, "grip", ("node", "magazine"), poles_l),
             Key(1.95, aim_l, W_aim_l, "grip", "support", poles_l),
             Key(2.10, aim_l, W_aim_l, "grip", "support", poles_l)]
     clips.append(Clip("reload_light", pistol, keys, markers=[("mag_out", 0.40), ("mag_in", 1.65)], mag=(0.40, 1.65)))
 
     # --- heavy (launcher) ------------------------------------------------------------
-    aim_h, _, miss_h = solve_aim(rig, body, launcher, "heavy", READY,
+    aim_h, _, miss_h = solve_aim(rig, body, launcher, "heavy", dict(READY, hinge=7.0),
                              {"neck": (-5, 25), "neck_y": (-20, 10), "head_x": (-10, 25), "head_y": (-25, 10),
-                              "head_z": (-10, 25), "lean": (-10, 6), "clav_r": (-4, 16), "twist": (-10, 30), "hinge": (0, 12)},
-                                 wrist_poles=[Vector((-0.70, 0.30, 1.05)), Vector((-0.85, 0.0, 1.0)), Vector((-0.6, 0.5, 0.9)),
-                                              Vector((-0.9, 0.3, 1.3))])
+                              "head_z": (-10, 25), "lean": (-10, 6), "clav_r": (-4, 16), "twist": (-10, 30), "hinge": (6, 13)},
+                                 wrist_poles=[Vector((-0.45, 0.10, 0.60)), Vector((-0.55, 0.25, 0.70)), Vector((-0.60, 0.0, 0.70))])
     W_aim_h = lambda r, b: aim_frame(b, launcher, "heavy")[0]  # noqa: E731
-    poles_h = {"r": Vector((-0.70, 0.30, 1.05)), "l": Vector((0.30, -0.10, 0.70))}
+    poles_h = {"r": Vector((-0.70, 0.05, 0.70)), "_auto_r": True, "l": Vector((0.30, -0.10, 0.50)), "_low_l": 0.4}
     clips.append(Clip("aim_heavy", launcher, [Key(0, aim_h, W_aim_h, "grip", "support", poles_h),
                                               Key(3.0, aim_h, W_aim_h, "grip", "support", poles_h)], loop=True))
     clips += heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h)
@@ -884,26 +1048,26 @@ def define_clips(rig, body, W):
     # 08d review: pin pulled with both hands at the sternum, the twist loaded into the hips and
     # trunk, the cocked hand well behind and above the shoulder (elbow at shoulder height).
     grasp_g = ("frame", lambda r, b: grip_target(r, stowed(r, "grenade")))
-    wind = dict(RELAX, foot_l=(0.03, -0.16, 12.0), foot_r=(-0.02, 0.12, 20.0), pelvis=(0.0, 0.02, -0.04, -30.0, 4.0),
-                twist=-20.0, flex=-4.0, lean=6.0, head_z=40.0, curl_r=2.2, curl_l=0.4)
-    throw = dict(wind, pelvis=(0.0, -0.04, -0.05, 15.0, -3.0), twist=22.0, flex=16.0, lean=-4.0, head_z=-10.0)
-    follow = dict(throw, pelvis=(0.0, -0.05, -0.06, 16.0, -4.0), flex=24.0, head_z=-18.0)
+    wind = dict(RELAX, foot_l=(0.03, -0.16, 12.0), foot_r=(-0.02, 0.12, 20.0), pelvis=(0.0, 0.03, -0.045, -36.0, 4.0),
+                twist=-41.0, flex=-5.0, lean=7.0, head_z=62.0, curl_r=2.9, curl_l=0.4)
+    throw = dict(wind, pelvis=(0.0, -0.04, -0.05, 15.0, -3.0), twist=26.0, flex=17.0, lean=-5.0, head_z=-13.0)
+    follow = dict(throw, pelvis=(0.0, -0.06, -0.075, 20.0, -4.0), twist=35.0, flex=34.0, head_z=-30.0)
     pin = dict(RELAX, foot_l=(0.02, -0.08, 10.0), foot_r=(-0.02, 0.06, 16.0), flex=9.0, neck=6.0, head_x=12.0,
-               curl_r=2.2, curl_l=1.6, breath=0.3)
+               curl_r=2.9, curl_l=1.6, breath=0.3)
     # Cocked and release: palm forward, so pinky->index (grip up) points to the body's left.
     # Placed from the right shoulder joint at each key's pose: cocked behind and above it (elbow
     # at shoulder height), released forward and up of it with the arm nearly straight.
     sh = lambda r: r.matrix_world @ r.pose.bones["upperarm_r"].head                       # noqa: E731
-    W_wind = lambda r, b: frame(sh(r) + Vector((-0.20, 0.27, 0.17)), Vector((0, 0.3, 0.95)), X)   # noqa: E731
-    W_rel = lambda r, b: frame(sh(r) + Vector((-0.04, -0.46, 0.22)), Vector((0, -0.9, 0.4)), Vector((0.7, 0, 0.7)))  # noqa: E731
+    W_wind = lambda r, b: frame(sh(r) + Vector((-0.20, 0.31, 0.14)), Vector((0, 0.3, 0.95)), X)   # noqa: E731
+    W_rel = lambda r, b: frame(sh(r) + Vector((-0.30, -0.29, 0.41)), Vector((0, -0.9, 0.4)), Vector((0.7, 0, 0.7)))  # noqa: E731
     W_pin = lambda r, b: frame(sh(r) + Vector((0.17, -0.30, -0.16)), Vector((0.2, -1, 0)), X)    # noqa: E731
     ring = lambda r, b, dx: hand_at(r, "l", (W_pin(r, b) @ Vector((0.0, 0.0, 0.0))) + Vector((0.05 + dx, -0.02, 0.06)),  # noqa: E731
                                     Vector((-1.0, -0.3, -0.2)))
-    point_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.20, -0.55, 1.55)), Vector((-0.2, -1, 0.1))))
+    point_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.08, -0.66, 1.36)), Vector((-0.1, -1, 0.10))))
     tuck_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.18, -0.20, 1.15)), Vector((-0.4, -0.6, 0.3))))
     keys = [Key(0.00, RELAX),
-            Key(0.35, dict(RELAX, curl_r=0.8, lean=-2.0), None, grasp_g, "hang"),
-            Key(0.45, dict(RELAX, curl_r=2.2, lean=-2.0), lambda r, b: stowed(r, "grenade"), "grip", "hang"),
+            Key(0.35, dict(RELAX, curl_r=0.8, lean=-2.0, clav_r=12.0, twist=-5.0, head_z=-8.0), None, grasp_g, "hang"),   # shoulder up and back for reach
+            Key(0.45, dict(RELAX, curl_r=2.2, lean=-2.0, clav_r=12.0, twist=-5.0, head_z=-6.0), lambda r, b: stowed(r, "grenade"), "grip", "hang"),
             # Brought up in front of the sternum; the left hand takes the ring and pulls it out to the left.
             Key(0.62, pin, W_pin, "grip", ("frame", lambda r, b: ring(r, b, 0.0))),
             Key(0.76, pin, W_pin, "grip", ("frame", lambda r, b: ring(r, b, 0.10))),
@@ -913,7 +1077,7 @@ def define_clips(rig, body, W):
             Key(1.02, wind, W_wind, "grip", point_l, {"r": Vector((-0.8, 0.4, 1.3))}),
             Key(1.22, throw, W_rel, "grip", tuck_l, {"r": Vector((-0.6, 0.2, 1.4))}),
             # Follow-through: the empty hand sweeps down across to the left hip.
-            Key(1.52, follow, None, ("frame", lambda r, b: grip_target(r, frame(sh(r) + Vector((0.20, -0.42, -0.48)),
+            Key(1.52, follow, None, ("frame", lambda r, b: grip_target(r, frame(sh(r) + Vector((0.36, -0.33, -0.52)),
                                                                                   Vector((0.3, -0.8, -0.4)), X))), tuck_l),
             Key(2.10, RELAX)]
     clips.append(Clip("grenade_throw", grenade, keys, markers=[("grenade_spawn", 0.45), ("grenade_pin", 0.76),
@@ -973,7 +1137,7 @@ class Props:
         t = f / FPS
         mk = dict(clip.markers) if clip else {}
         slot = clip.wpn.slot if clip else None
-        in_hand, in_left = False, False
+        in_hand, by = False, None          # by: the hand that carries it by the tube, else grip-aligned in the right hand
         if clip:
             if "attach_hand" in mk:
                 in_hand = t >= mk["attach_hand"] - 1e-6
@@ -983,13 +1147,12 @@ class Props:
                 in_hand = mk["grenade_spawn"] - 1e-6 <= t < mk["grenade_release"] - 1e-6
             else:
                 in_hand = True
-            if "attach_hand_l" in mk:          # contract §3: the left hand carries it in between
-                if "attach_hand" in mk:
-                    in_left = mk["attach_hand_l"] - 1e-6 <= t < mk["attach_hand"] - 1e-6
-                else:
-                    in_left = mk["attach_hand_l"] - 1e-6 <= t < mk["attach_stow"] - 1e-6
-                    in_hand = in_hand and not in_left
-                in_hand = in_hand or in_left
+            # contract §3: attach_hand_r and attach_hand_l keep the item in that hand's hold until the next attach marker
+            got = [(mt, n) for n, mt in clip.markers if n.startswith("attach_") and mt <= t + 1e-6]
+            if any(n in mk for n in ("attach_hand_r", "attach_hand_l")):
+                last = max(got)[1] if got else None
+                in_hand = last not in (None, "attach_stow") if "attach_hand" in mk else last != "attach_stow"
+                by = {"attach_hand_r": "r", "attach_hand_l": "l"}.get(last)
         for sl, copies in self.stow.items():
             for k, (sk, root) in enumerate(copies):
                 root.matrix_world = socket_world(rig, sk) @ ATTACH
@@ -1002,7 +1165,7 @@ class Props:
             on = sl == slot and in_hand
             show(root, on)
             if on:
-                root.matrix_world = clip.carry_weapon(rig) if in_left else socket_world(rig, "socket_hand_r") @ ATTACH
+                root.matrix_world = clip.carry_weapon(rig, by) if by else socket_world(rig, "socket_hand_r") @ ATTACH
         if clip and clip.mag and slot:
             # Contract: at mag_out the game parents the magazine node to socket_hand_l keeping its
             # world transform; at mag_in it returns to the weapon at its own local transform.
@@ -1208,22 +1371,24 @@ def main():
     body = Body(rig)
     W = {slot: Weapon(wid) for slot, wid in LOADOUT.items()}
     only = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else None
-    clips, solve = define_clips(rig, body, W)
+    with C.rig_only():
+        clips, solve = define_clips(rig, body, W)
     clips = [c for c in clips if not only or c.name in only]
     names = A.deform_names(rig)
     report = {"stage": "08b_weapon_anim", "pass": PASS, "fps": FPS, "aim_solve": solve, "clips": {},
               "weapons": {s: f"{w.id}@{w.version}" for s, w in W.items()}}
     built = []
     for clip in clips:
-        clip.prepare(rig, body)
         targets = []
         frames, Ws = [], []
-        for f in range(clip.N + 1):
-            Wf = clip.pose(rig, f % clip.N if clip.loop else f)
-            P = rig.pose.bones
-            targets.append({s: P[f"ctrl_hand_ik_{s}"].matrix.copy() for s, _ in SIDES})
-            frames.append(A.capture(rig, names))
-            Ws.append(Wf)
+        with C.rig_only():
+            clip.prepare(rig, body)
+            for f in range(clip.N + 1):
+                Wf = clip.pose(rig, f % clip.N if clip.loop else f)
+                P = rig.pose.bones
+                targets.append({s: P[f"ctrl_hand_ik_{s}"].matrix.copy() for s, _ in SIDES})
+                frames.append(A.capture(rig, names))
+                Ws.append(Wf)
         act, slot = A.bake(rig, clip.name, frames, names)
         for n, t in clip.markers:
             m = act.pose_markers.new(n)
@@ -1271,10 +1436,10 @@ def main():
             keyf = [int(round(k.t * FPS)) for k in clip.keys]
             if os.environ.get("DIAG") == clip.name:
                 keyf = sorted(set(keyf) | set(range(27, 55, 3)))
-            for view in ("three_quarter_r", "back_three_quarter_r", "back_three_quarter_l"):
-                filmstrip(rig, clip, act, slot, props, keyf, view, res=(420, 900), frame_=(0.6, 2.1))
+            for view in ("three_quarter_r", "back_three_quarter_l", "left"):
+                filmstrip(rig, clip, act, slot, props, keyf, view, res=(620, 900), frame_=(-0.05, 2.25))
             continue
-        filmstrip(rig, clip, act, slot, props, fr[:8], "three_quarter_r", res=(560, 900), frame_=(0.6, 2.0))
+        filmstrip(rig, clip, act, slot, props, fr[:8], "three_quarter_r", res=(620, 900), frame_=(-0.05, 2.1))
         if clip.name.startswith("aim") or clip.name.startswith("ready"):
             filmstrip(rig, clip, act, slot, props, [0], "right", res=(900, 900), frame_=(0.9, 2.0))
             filmstrip(rig, clip, act, slot, props, [0], "front", res=(900, 900), frame_=(0.9, 2.0))

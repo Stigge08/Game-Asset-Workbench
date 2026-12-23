@@ -7,7 +7,7 @@
 
 Loads 08d_motion, so the 37 clips of stages 08 to 08d stay exactly as they are, and adds:
 
-- sprint (5.2 m/s): loaded sprint, forefoot strike, flight, 14 deg lean.
+- sprint (5.2 m/s): loaded sprint, forefoot strike, flight, 18 deg lean.
 - walk_back, run_back: backward walk and run, built as forward gaits with backward-gait numbers
   and played in reverse (toe lands first, the heel leaves last).
 - walk_strafe_l/r, run_strafe_l/r: sideways steps with the hips square to the front and the feet
@@ -50,7 +50,7 @@ A = importlib.import_module("08_anim")
 WA = importlib.import_module("08b_weapon_anim")
 M = importlib.import_module("08c_motion")
 
-PASS = "08e-2"
+PASS = "08e-5"
 FPS = 30
 SIDES = A.SIDES
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -60,24 +60,24 @@ TRAVEL = {"forward": Vector((0, -1, 0)), "backward": Vector((0, 1, 0)),      # B
 
 # Forward-built gaits. *_back clips are these gaits played in reverse.
 WALK, RUN = A.GAITS["walk"], A.GAITS["run"]
-SPRINT = dict(RUN, frames=19, stride=3.293, stance=0.28, ff=0.001, ho=0.10, pelvis_tilt=10.0, pitch_hs=0.0,
-              pitch_to=40.0, lift=0.30, lift_peak=0.30, foot_x=0.105, toe_out=3.0, bob=0.045, bob_phase=0.13,
-              knee_min=18.0, sway=0.010, yaw=8.0, list=4.0, lean=14.0, arm=40.0, elbow=88.0, elbow_swing=12.0,
+SPRINT = dict(RUN, give=3.2, frames=19, stride=3.293, stance=0.28, ff=0.001, ho=0.10, pelvis_tilt=10.0, pitch_hs=0.0,
+              pitch_to=48.0, lift=0.30, lift_peak=0.30, foot_x=0.105, toe_out=3.0, bob=0.045, bob_phase=0.13,
+              knee_min=11.0, sway=0.010, yaw=9.0, list=4.0, lean=18.0, arm_mid=-8.0, arm=54.0, elbow=88.0, elbow_swing=12.0,
               mid=0.13, slope=0.45, arms="run")
-WALK_BACK = dict(WALK, frames=34, stride=1.10, stance=0.66, ff=0.08, ho=0.36, pitch_hs=10.0, pitch_to=30.0,
+WALK_BACK = dict(WALK, reverse=True, give=1.5, frames=34, stride=1.10, stance=0.66, ff=0.08, ho=0.36, pitch_hs=10.0, pitch_to=30.0,
                  lift=0.065, foot_x=0.125, toe_out=6.0, knee_lr=8.0, yaw=3.0, lean=6.0, arm=12.0, elbow_swing=10.0, mid=0.31, arms="walk")
-RUN_BACK = dict(RUN, frames=20, stride=1.667, stance=0.40, ff=0.03, ho=0.14, pitch_hs=4.0, pitch_to=34.0,
+RUN_BACK = dict(RUN, reverse=True, give=2.2, arm_mid=2.0, frames=20, stride=1.667, stance=0.40, ff=0.03, ho=0.14, pitch_hs=4.0, pitch_to=34.0,
                 lift=0.14, foot_x=0.125, bob=0.035, bob_phase=0.19, yaw=4.0, lean=7.0, arm=22.0, mid=0.19, arms="run")
 # Sideways gaits: stride = ground travel per cycle; foot_x is solved for the narrowest ankle gap
 # (gap); offsets: each foot's strike phase (left lands at 0, so foot_l_down is at 0).
-STRAFE_WALK = dict(frames=18, stride=0.56, stance=0.60, delta=0.5, gap=0.22, ff=0.10, ho=0.42, pitch_hs=-5.0,
+STRAFE_WALK = dict(give=1.3, retract=0.8, frames=18, stride=0.56, stance=0.60, delta=0.5, gap=0.22, ff=0.10, ho=0.42, pitch_hs=-5.0,
                    pitch_to=16.0, lift=0.075, lift_peak=0.45, toe_out=6.0, height="reach", cap=-0.05,
-                   knee_min=20.0, knee_lr=0.0, sway=0.012, yaw=1.5, list=3.0, tilt=1.5, pelvis_tilt=4.0,
+                   knee_min=26.0, knee_lr=0.0, sway=0.042, yaw=1.5, list=3.0, tilt=1.5, pelvis_tilt=4.0,
                    lean=7.0, roll=1.5, arm=6.0, elbow=24.0, elbow_swing=6.0, arms="walk")
 # Shuffle: on the balls of the feet; it lands with the heel already up as the stance holds it.
-STRAFE_RUN = dict(frames=15, stride=1.20, stance=0.30, delta=0.25, gap=0.22, ff=0.05, ho=0.18, pitch_hs=-16.0,
+STRAFE_RUN = dict(give=2.0, arm_mid=6.0, retract=0.3, frames=15, stride=1.20, stance=0.30, delta=0.25, gap=0.22, ff=0.05, ho=0.18, pitch_hs=-16.0,
                   pitch_to=18.0, bob_support=0.035, lift=0.13, lift_peak=0.40, toe_out=12.0, height="reach", cap=-0.075,
-                  knee_min=24.0, knee_lr=0.0, sway=0.015, yaw=2.0, list=3.0, tilt=2.0, pelvis_tilt=8.0,
+                  knee_min=32.0, knee_lr=0.0, sway=0.015, yaw=2.0, list=3.0, tilt=2.0, pelvis_tilt=8.0,
                   lean=12.0, roll=4.0, arm=10.0, elbow=80.0, elbow_swing=8.0, arms="run")
 
 
@@ -105,7 +105,7 @@ def fwd_foot(g, s, sx, ph):
     r = (Quaternion(Z, math.radians(yaw)) @ Quaternion(X, math.radians(-pitch))).to_matrix().to_4x4()
     Mx = r @ foot.M0.normalized().to_3x3().to_4x4()
     Mx.translation = pos
-    return Mx, max(0.0, g["pitch_to"] * (1 - smoothstep(0.0, 0.3, q))) * 0.5, False, p
+    return Mx, max(0.0, g["pitch_to"] * (1 - smoothstep(0.0, 0.3, q))), False, p
 
 
 def lat_stance(g, foot, sx, p):
@@ -134,17 +134,12 @@ def lat_foot(g, s, sx, ph):
     a, _ = lat_stance(g, foot, sx, sig - 1e-6)
     b, _ = lat_stance(g, foot, sx, 0.0)
     q = (p - sig) / (1 - sig)
-    # Landing planned on the ground: the ground moves m per unit of q; the foot's ground position
-    # eases to its next landing spot with zero ground speed, so it sets straight down.
-    # In the air the foot is drawn in toward the travel side at once (eased in the body's frame, so
-    # it does not drift out with the ground and splay the legs), then hands over to the ground plan
-    # for the landing.
+    # Review 08e-2: easing to the landing spot in the ground's frame made the lead foot overshoot it by
+    # 13 cm (run) before coming back, which read as a lunge. The foot now eases across in the body's
+    # frame and only retracts by "retract" of the ground speed at touchdown (about 3-4 cm overshoot).
     m = -g["dir"] * g["stride"] * (1 - sig)
     pa, pb = a.translation, b.translation
-    gx = pa.x + (pb.x - m - pa.x) * smoothstep(0.08, 0.85, q)
-    body_x = pa.x + (pb.x - pa.x) * smoothstep(0.0, 1.0, q)
-    w = smoothstep(0.45, 0.9, q)
-    pos = Vector((body_x * (1 - w) + (gx + m * q) * w, pa.y + (pb.y - pa.y) * smoothstep(0, 1, q),
+    pos = Vector((hermite(pa.x, pb.x, 0.0, m * g["retract"], q), pa.y + (pb.y - pa.y) * smoothstep(0, 1, q),
                   pa.z + (pb.z - pa.z) * smoothstep(0, 1, q)))
     k = math.log(0.5) / math.log(g["lift_peak"])
     pos.z += g["lift"] * math.sin(math.pi * (q ** k))
@@ -152,7 +147,7 @@ def lat_foot(g, s, sx, ph):
     r = (Quaternion(Z, math.radians(sx * g["toe_out"])) @ Quaternion(X, math.radians(-pitch))).to_matrix().to_4x4()
     Mx = r @ foot.M0.normalized().to_3x3().to_4x4()
     Mx.translation = pos
-    return Mx, max(0.0, g["pitch_to"] * (1 - smoothstep(0.0, 0.3, q))) * 0.5, False, p
+    return Mx, max(0.0, g["pitch_to"] * (1 - smoothstep(0.0, 0.3, q))), False, p
 
 
 def lateral(base, side):
@@ -209,6 +204,7 @@ def pose_loco(rig, g, foot_fn, height, ph):
     R.rotate(rig, "neck_01", X, -g["lean"] * 0.35)
     R.rotate(rig, "head", X, -g["lean"] * 0.25 - (tilt - g["pelvis_tilt"]) * 0.5 + 1.2 * math.cos(4 * math.pi * (ph - 0.1)))
     run = g["arms"] == "run"
+    give = A.footfall(rig, g, ph, (0.0, g.get("delta", 0.5)))
     A.arms_down(rig, 17.0 if run else 26.0)
     c = math.cos(2 * math.pi * ph)
     c_el = math.cos(2 * math.pi * (ph - 0.07))
@@ -216,8 +212,8 @@ def pose_loco(rig, g, foot_fn, height, ph):
     for s, sign in (("r", 1), ("l", -1)):
         sx = 1 if s == "l" else -1
         R.rotate(rig, f"clavicle_{s}", Z, -sx * 3.0 * sign * c * g["arm"] / 28.0)
-        flex = g["arm"] * sign * c + (6.0 if run else 2.0)
-        elbow = g["elbow"] + g["elbow_swing"] * max(0.0, sign * c_el) + 3.0 * sign * c_el
+        flex = g["arm"] * sign * c + g.get("arm_mid", 2.0)
+        elbow = g["elbow"] + g["elbow_swing"] * max(0.0, sign * c_el) + 3.0 * sign * c_el - 2.2 * give
         A.arm_swing(rig, s, flex, elbow)
         du, dl = R.bdir(rig, f"upperarm_{s}"), R.bdir(rig, f"lowerarm_{s}")
         ax = du.cross(dl)
@@ -258,6 +254,7 @@ def lookup(curve):
     return h
 
 
+@C.rig_only()
 def reach_curve(rig, g, foot_fn, n_sub=4):
     """Stage 08's walk height: as high as the planted legs allow (knee_min, plus the loading
     response), capped at g['cap'] below standing, smoothed but never above the reach limit.
@@ -288,6 +285,7 @@ def reach_curve(rig, g, foot_fn, n_sub=4):
     return [z[f * n_sub] for f in range(N)]
 
 
+@C.rig_only()
 def bob_curve(rig, g, foot_fn):
     """Stage 08's run height: the highest pelvis offset at which every planted leg keeps knee_min,
     plus a bob lowest at midstance."""
@@ -317,6 +315,7 @@ def bob_curve(rig, g, foot_fn):
     return [lo + bob(f / N) for f in range(N)], lo
 
 
+@C.rig_only()
 def reach_fix(rig, g, foot_fn, curve, tol=0.0005, planted_only=False):
     """Pose every frame and lower the pelvis where a leg cannot reach its foot target (as stage 08;
     planted_only: only the stance legs count, for gaits with flight)."""
@@ -400,9 +399,10 @@ def build(rig, clip, names, report):
         report["solve"][f"{clip.name}_foot_x_m"] = round(g["foot_x"], 4)
     h = lookup(curve)
     frames = []
-    for f in range(clip.N + 1):
-        pose_loco(rig, g, clip.foot_fn, h, clip.phase(f % clip.N))
-        frames.append(A.capture(rig, names))
+    with C.rig_only():
+        for f in range(clip.N + 1):
+            pose_loco(rig, g, clip.foot_fn, h, clip.phase(f % clip.N))
+            frames.append(A.capture(rig, names))
     act, slot = A.bake(rig, clip.name, frames, names)
     for n, t in clip.markers():
         m = act.pose_markers.new(n)
@@ -479,13 +479,14 @@ def ready_light(rig, body, pistol):
 
 
 def weapon_clip(rig, clip, body, names, limits, orders):
-    clip.prepare(rig, body)
     targets, frames = [], []
-    for f in range(clip.N + 1):
-        clip.pose(rig, f % clip.N if clip.loop else f)
-        P = rig.pose.bones
-        targets.append({s: P[f"ctrl_hand_ik_{s}"].matrix.copy() for s, _ in SIDES})
-        frames.append(A.capture(rig, names))
+    with C.rig_only():
+        clip.prepare(rig, body)
+        for f in range(clip.N + 1):
+            clip.pose(rig, f % clip.N if clip.loop else f)
+            P = rig.pose.bones
+            targets.append({s: P[f"ctrl_hand_ik_{s}"].matrix.copy() for s, _ in SIDES})
+            frames.append(A.capture(rig, names))
     act, slot = A.bake(rig, clip.name, frames, names)
     R.reset_pose(rig)
     tmp = {}
@@ -572,7 +573,7 @@ def layer_previews(rig, acts, wacts, W, props):
             for f in frames:
                 layered(rig, (lact, lslot), (uact, uslot), f, 0)
                 props.place(stub, 0)
-                paths += C.render_views(f"{PASS}_layer_{legs}+{upper}_{view}_f{f:03d}", views=(view,), res=(520, 1080))
+                paths += C.render_views(f"{PASS}_layer_{legs}+{upper}_{view}_f{f:03d}", views=(view,), res=(800, 1080))
                 A.stop(rig)
             C.contact_sheet(paths, f"{PASS}_layer_{legs}+{upper}_{view}")
             for p in paths:
@@ -606,11 +607,11 @@ def render(rig, clip, act, slot):
     eight = sorted({int(round(i * n / 8)) for i in range(8)})
     four = sorted({int(round(i * n / 4)) for i in range(4)})
     if clip.direction in ("forward", "backward"):
-        strip(rig, act, slot, clip.name, eight, "left", (600, 1080))
-        strip(rig, act, slot, clip.name, four, "front", (600, 1080))
+        strip(rig, act, slot, clip.name, eight, "left", (860, 1080))
+        strip(rig, act, slot, clip.name, four, "front", (860, 1080))
     else:
-        strip(rig, act, slot, clip.name, eight, "front", (560, 1080))
-        strip(rig, act, slot, clip.name, four, "three_quarter_r", (560, 1080))
+        strip(rig, act, slot, clip.name, eight, "front", (860, 1080))
+        strip(rig, act, slot, clip.name, four, "three_quarter_r", (860, 1080))
 
 
 # ------------------------------------------------------------------ main

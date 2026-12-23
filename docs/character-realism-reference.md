@@ -173,7 +173,7 @@ These clips play under the weapon upper bodies (`aim_*`, `ready_*`), which the g
 | `sprint` | 5.2 m/s | 189 | 3.29 m | 28 % | 19 |
 | `walk_back` | 0.97 m/s | 106 | 1.10 m | 66 % | 34 |
 | `run_back` | 2.5 m/s | 180 | 1.67 m | 40 % | 20 |
-| `walk_strafe_l`, `walk_strafe_r` | 0.93 m/s | 180 | 0.62 m | 60 % | 20 |
+| `walk_strafe_l`, `walk_strafe_r` | 0.93 m/s | 200 | 0.56 m | 60 % | 18 |
 | `run_strafe_l`, `run_strafe_r` | 2.4 m/s | 240 | 1.20 m | 30 % | 15 |
 
 - **Loaded sprint:** the unloaded `sprint` reference is 6.0 m/s (table above). Data on sprinting in armour is thin. Fit and load slow the sprint, but no study gives a clean percentage **[S]**. The game asked for about 5.2 m/s, so use the loaded rule from §5: a shorter stride and a cadence close to the unloaded one. Land on the forefoot or midfoot **[S]**, with the heel only brushing the ground. Use contact of about 0.18 s, a 12–15° forward lean (sprint plus load), and arms at about 90° at the elbow with a bigger swing than `run` **[T]**.

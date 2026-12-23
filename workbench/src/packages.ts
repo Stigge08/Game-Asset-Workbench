@@ -19,7 +19,12 @@ export interface ClipInfo {
   moveDirection?: 'forward' | 'backward' | 'left' | 'right';
   /** Clip that starts from a ragdoll: the pose it starts in, and the blend from the ragdoll pose in seconds. */
   startPose?: string; blendIn?: number;
+  /** Vehicle clip (contract section 6): where it starts and ends on the vehicle, and the door's opening angle over time. */
+  vehicle?: { class: string; seat: string; door?: string; doorTrack?: [number, number][];
+              holds?: { hand: 'l' | 'r'; point: string; from: number; to: number }[];
+              start: VehiclePlace; end?: VehiclePlace };
 }
+export interface VehiclePlace { node?: string; fwdUpLeft?: [number, number, number]; headingDeg: number }
 /** Draft ragdoll profile (asset contract §6): shapes in bone-local frames, joint limits in degrees. */
 export interface Ragdoll {
   bodies: { name: string; bone: string; mass: number; shape: 'box' | 'capsule'; center: number[];

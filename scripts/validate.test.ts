@@ -68,7 +68,7 @@ async function main() {
     });
     await glb(join(w, 'rifle.glb'), ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt']);
 
-    const run = () => spawnSync('npx', ['tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
+    const run = () => spawnSync(process.execPath, ['--import', 'tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
     const good = run();
     if (good.status !== 0) {
       failed++;

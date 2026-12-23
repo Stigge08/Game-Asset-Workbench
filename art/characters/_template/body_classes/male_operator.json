@@ -3,8 +3,12 @@
   "description": "Adult male, athletic military build. Every character of this class shares the skeleton and clips built from this body; height and mass apply at scale 1.",
   "reference_character": "rugged_operator",
   "animations": {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "changelog": [
+      {
+        "version": "1.2.0",
+        "notes": "Motion pass: every clip re-keyed or re-weighted for heavier, more physical movement and weapon handling. Clip names, lengths and reference speeds are unchanged. draw_heavy and stow_heavy are new: the right hand takes the tube behind the right hip, the left hand joins under it and the right moves to the grip (new marker attach_hand_r, new times for attach_hand_l, attach_hand and attach_stow; needs contract 0.12). One-shots start and end in the pose of the clip they join (asset contract, Clip joins)."
+      },
       {
         "version": "1.1.0",
         "notes": "Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready). The 37 clips of 1.0.0 are unchanged."
@@ -49,5 +53,25 @@
     ["lowerarm-scale-depth-incr", "forearm_girth_max", 0.305],
     ["lowerarm-scale-horiz-incr", "forearm_girth_max", 0.305],
     ["measure-wrist-circ-incr", "wrist_girth", 0.175]
-  ]
+  ],
+  "vehicles": {
+    "light_4x4": {
+      "comment": "Contact points the vehicle clips are built on (08f), driver's side, metres: (forward, up, left) from the ground at the wheelbase centre, door shut. A vehicle of this class keeps them within about 2 cm.",
+      "asset": "patrol_generic",
+      "doorBone": "door_fl",
+      "hinge": [0.87, 1.0, 1.075],
+      "handle": [-0.12, 1.283, 1.103],
+      "pull": [0.235, 1.175, 0.968],
+      "doorEdge": [-0.17, 1.26, 1.075],
+      "step": [0.33, 0.517, 1.02],
+      "seat": [-0.10, 0.95, 0.50],
+      "floor": 0.62,
+      "wheel": [0.34, 1.28, 0.50],
+      "column": [-0.722, 0.692],
+      "rimRadius": 0.19,
+      "feet": {"throttle": [0.655, 0.62, 0.40], "rest": [0.52, 0.62, 0.64]},
+      "enterFrom": [-0.45, 0, 1.80],
+      "exitTo": [-0.45, 0, 2.05]
+    }
+  }
 }

@@ -31,24 +31,25 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 import common as C  # noqa: E402
+import heft as H  # noqa: E402
 
 R = importlib.import_module("06_rig")
 
-PASS = "08i"
+PASS = "08l"
 FPS = 30
 SIDES = (("l", 1), ("r", -1))
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 GAITS = {
     "walk": {"frames": 32, "stride": 1.50, "stance": 0.60, "ff": 0.08, "ho": 0.32, "pelvis_tilt": 3.0, "height": "reach", "pitch_hs": 18.0,
-             "pitch_to": 42.0, "lift": 0.085, "lift_peak": 0.35, "foot_x": 0.105, "toe_out": 6.0,
-             "bob": 0.025, "bob_phase": 0.30, "bob_high_at_mid": True, "knee_min": 6.0, "knee_lr": 15.0, "cap": -0.002, "sway": 0.020,
-             "yaw": 4.0, "list": 5.0, "tilt": 2.0, "lean": 7.0, "arm": 18.0, "elbow": 22.0, "elbow_swing": 15.0,
+             "pitch_to": 42.0, "lift": 0.062, "lift_peak": 0.35, "foot_x": 0.105, "toe_out": 6.0,
+             "bob": 0.025, "bob_phase": 0.30, "bob_high_at_mid": True, "knee_min": 6.0, "knee_lr": 15.0, "cap": -0.002, "sway": 0.032, "level": 1.1,
+             "give": 1.9, "yaw": 6.0, "list": 5.0, "tilt": 2.0, "lean": 7.0, "arm": 18.0, "elbow": 22.0, "elbow_swing": 15.0,
              "mid": 0.28},
     "run": {"frames": 22, "stride": 2.55, "stance": 0.34, "ff": 0.04, "ho": 0.16, "pelvis_tilt": 8.0, "pitch_hs": 5.0,
             "pitch_to": 38.0, "lift": 0.20, "lift_peak": 0.28, "foot_x": 0.110, "toe_out": 4.0,
-            "bob": 0.040, "bob_phase": 0.17, "bob_high_at_mid": False, "knee_min": 15.0, "sway": 0.012,
-            "yaw": 6.0, "list": 4.0, "tilt": 2.0, "lean": 10.0, "arm": 28.0, "elbow": 90.0, "elbow_swing": 10.0,
+            "bob": 0.040, "bob_phase": 0.17, "bob_high_at_mid": False, "knee_min": 11.0, "sway": 0.012, "give": 2.7, "arm_mid": -5.0,
+            "yaw": 6.0, "list": 4.0, "tilt": 2.0, "lean": 10.0, "arm": 36.0, "elbow": 90.0, "elbow_swing": 10.0,
             "mid": 0.15},
 }
 
@@ -126,7 +127,7 @@ def foot_pose(g, foot, p, sx):
     r = (Quaternion(Z, math.radians(yaw)) @ Quaternion(X, math.radians(-pitch))).to_matrix().to_4x4()
     M = r @ foot.M0.normalized().to_3x3().to_4x4()
     M.translation = pos
-    return M, max(0.0, g["pitch_to"] * (1 - smoothstep(0.0, 0.3, s))) * 0.5, False
+    return M, max(0.0, g["pitch_to"] * (1 - smoothstep(0.0, 0.3, s))), False
 
 
 def ankle_of(foot, M):
@@ -235,6 +236,7 @@ def pelvis_base(rig, g, feet, bob):
     return lo
 
 
+@C.rig_only()
 def pelvis_reach_curve(rig, g, feet, n_sub=4):
     """Walk: pelvis offset per frame = as high as the planted legs allow (knee_min), capped at the
     standing height, smoothed but never above the reach limit. Highest at midstance, lowest in double
@@ -314,6 +316,21 @@ def arm_swing(rig, s, flex, elbow, across=0.0):
     R.rotate(rig, f"lowerarm_{s}", du.cross(dl).normalized(), elbow - REST_ELBOW[s])
 
 
+def footfall(rig, g, ph, strikes=(0.0, 0.5)):
+    """The load coming down on each step: the trunk folds a little, the shoulders and the arms drop
+    and the head nods, then the legs push it up again."""
+    k = g.get("give", 0.0) * H.impact(ph, strikes, g["frames"] / FPS, g["stance"] if g.get("reverse") else None)
+    if k <= 0.0:
+        return 0.0
+    R.rotate(rig, "spine_02", X, 0.8 * k)
+    R.rotate(rig, "spine_03", X, 1.0 * k)
+    R.rotate(rig, "neck_01", X, -0.5 * k)
+    R.rotate(rig, "head", X, 0.9 * k)
+    for s, sx in SIDES:
+        R.rotate(rig, f"clavicle_{s}", -sx * Y, -1.4 * k)
+    return k
+
+
 def pose_gait(rig, g, feet, base, bob, ph):
     R.reset_pose(rig)
     P = rig.pose.bones
@@ -335,13 +352,14 @@ def pose_gait(rig, g, feet, base, bob, ph):
     # Trunk: lean for the load (and the run), counter-rotation, list cancelled so the chest stays level.
     R.rotate(rig, "spine_01", X, g["lean"] * 0.6 - g["pelvis_tilt"])          # trunk lean net of the pelvis tilt
     R.rotate(rig, "spine_02", X, g["lean"] * 0.25)
-    R.rotate(rig, "spine_01", Y, -lst * 0.8)
+    R.rotate(rig, "spine_01", Y, -lst * g.get("level", 0.8))       # above 1 the chest follows over the stance foot
     for n, k in (("spine_01", 0.6), ("spine_02", 0.25), ("spine_03", 0.15)):
         R.rotate(rig, n, Z, -yaw * 1.6 * k)
     R.rotate(rig, "neck_01", Z, yaw * 0.3)
     R.rotate(rig, "neck_01", X, -g["lean"] * 0.35)          # gaze level
     R.rotate(rig, "head", X, -g["lean"] * 0.25 - (tilt - g["pelvis_tilt"]) * 0.5
              + 1.2 * math.cos(4 * math.pi * (ph - 0.1)))        # slight settle after each step
+    give = footfall(rig, g, ph)
     # Arms: down to the sides, swinging opposite the legs.
     arms_down(rig, 26.0 if g is GAITS["walk"] else 17.0)          # run: elbows out, fists clear the vest
     c = math.cos(2 * math.pi * ph)
@@ -351,8 +369,8 @@ def pose_gait(rig, g, feet, base, bob, ph):
         sx = 1 if s == "l" else -1
         # Shoulder girdle rides with the swing: protracts forward, retracts back.
         R.rotate(rig, f"clavicle_{s}", Z, -sx * 3.0 * sign * c)
-        flex = g["arm"] * sign * c + (6.0 if g is GAITS["run"] else 2.0)
-        elbow = g["elbow"] + g["elbow_swing"] * max(0.0, sign * c_el) + 3.0 * sign * c_el
+        flex = g["arm"] * sign * c + g.get("arm_mid", 2.0)
+        elbow = g["elbow"] + g["elbow_swing"] * max(0.0, sign * c_el) + 3.0 * sign * c_el - 2.2 * give
         arm_swing(rig, s, flex, elbow)
         du, dl = R.bdir(rig, f"upperarm_{s}"), R.bdir(rig, f"lowerarm_{s}")
         ax = du.cross(dl)
@@ -381,10 +399,16 @@ def pose_gait(rig, g, feet, base, bob, ph):
     bpy.context.view_layer.update()
 
 
+# idle's planted feet: ankle x (m from the middle), heel offset (+ back), toe-out (deg)
+IDLE_FEET = {"r": (0.125, 0.0, 7.0), "l": (0.150, -0.09, 12.0)}
+
+
 def pose_idle(rig, f, N):
     """Relaxed, loaded stance: weight on the right leg, the left leg loose and a little forward,
     hip dropped on the free side, slight slouch, shoulders down, head turned a little. Breathing,
-    a small weight drift and head and arm drift keep it alive; the loop is seamless."""
+    a slow weight shift, a look to each side that settles, and arm drift keep it alive; the loop is
+    seamless. Every movement is zero at frame 0: 08c's STAND is that pose, and the one-shots start and
+    end in it."""
     R.reset_pose(rig)
     P = rig.pose.bones
     ph = f / N
@@ -392,18 +416,16 @@ def pose_idle(rig, f, N):
     breath = math.sin(w * 3)                                 # 3 breaths per 6.7 s loop = 27 / min, settling after exertion
     for s, sx in SIDES:
         foot = FEET[s]
-        if s == "r":                                         # weighted leg, under the body
-            dx, dy, yaw = -sx * (abs(foot.ankle.x) - 0.125), 0.0, sx * 7.0
-        else:                                                # free leg: out and forward, toe out
-            dx, dy, yaw = -sx * (abs(foot.ankle.x) - 0.150), -0.09, sx * 12.0
-        M = foot.matrix(foot.heel, foot.heel + Vector((dx, dy, 0.0)), 0.0, yaw)
+        ax, dy, yaw = IDLE_FEET[s]                           # right: weighted, under the body; left: out, forward, toe out
+        M = foot.matrix(foot.heel, foot.heel + Vector((-sx * (abs(foot.ankle.x) - ax), dy, 0.0)), 0.0, sx * yaw)
         P[f"ctrl_foot_ik_{s}"].matrix = M
     bpy.context.view_layer.update()
-    drift = 0.008 * math.sin(w)                              # small weight drift around the pose
-    R.move_to(rig, "pelvis", pos=P["pelvis"].matrix.translation + Vector((-0.050 + drift, 0.012, -0.012)),
-              rot=Quaternion(Z, math.radians(-5.0)) @ Quaternion(Y, math.radians(-5.5 - 1.0 * math.sin(w))))
-    R.rotate(rig, "spine_01", Y, 3.5 + 1.0 * math.sin(w))   # trunk bends back over the hip
-    R.rotate(rig, "spine_01", Z, 3.0)                        # chest turns back toward the front
+    drift = 0.013 * math.sin(w)                              # slow weight shift around the pose
+    glance = math.tanh(2.5 * math.sin(w)) / math.tanh(2.5)   # looks to one side, holds, then to the other
+    R.move_to(rig, "pelvis", pos=P["pelvis"].matrix.translation + Vector((-0.060 + drift, 0.012, -0.012)),
+              rot=Quaternion(Z, math.radians(-5.0 + 1.5 * math.sin(w))) @ Quaternion(Y, math.radians(-7.0 + 2.0 * math.sin(w))))
+    R.rotate(rig, "spine_01", Y, 4.5 - 1.3 * math.sin(w))   # trunk bends back over the hip
+    R.rotate(rig, "spine_01", Z, 3.0 + 2.5 * math.sin(w))    # chest turns back toward the front
     R.rotate(rig, "spine_01", X, 2.5)
     R.rotate(rig, "spine_02", X, 2.5)                        # easy slouch under the carrier
     R.rotate(rig, "spine_03", X, 1.0 - 1.8 * breath)        # chest rises on the in-breath
@@ -412,11 +434,11 @@ def pose_idle(rig, f, N):
         R.rotate(rig, f"clavicle_{s}", -sx * Y, -3.0 + 2.0 * breath)   # shoulders dropped
     R.rotate(rig, "neck_01", X, 2.0)
     R.rotate(rig, "neck_01", Y, -2.0)
-    R.rotate(rig, "head", Z, 8.0 + 7.0 * math.sin(w + 1.0))  # looking a little off to the side
-    R.rotate(rig, "head", Y, -4.0 + 2.0 * math.sin(w * 2 + 0.5))
-    R.rotate(rig, "head", X, -1.5 - 0.5 * breath)
+    R.rotate(rig, "head", Z, 8.0 + 13.0 * glance)            # looking a little off to the side
+    R.rotate(rig, "head", Y, -4.0 + 1.5 * math.sin(w * 2))
+    R.rotate(rig, "head", X, -5.0 - 0.5 * breath + 1.5 * math.sin(w * 2))
     arms_hang(rig, breath, w)
-    relax_hands(rig, 1.1)
+    relax_hands(rig, 1.1 + 0.12 * math.sin(w * 2))
     bpy.context.view_layer.update()
 
 
@@ -426,7 +448,7 @@ def arms_hang(rig, breath, w):
     for s, sx in SIDES:
         loose = s == "l"
         R.rotate(rig, f"upperarm_{s}", -sx * Y, -(31.0 if loose else 28.0))   # right clears the holster
-        flex = (7.0 if loose else 3.0) + 1.0 * math.sin(w + (0.0 if loose else 1.3))
+        flex = (7.0 if loose else 3.0) + (1.6 * math.sin(w) if loose else 1.0 * math.sin(2 * w))
         elbow = (16.0 if loose else 11.0) + 1.0 * breath
         arm_swing(rig, s, flex, elbow)
         dl = R.bdir(rig, f"lowerarm_{s}")
@@ -434,6 +456,7 @@ def arms_hang(rig, breath, w):
     bpy.context.view_layer.update()
 
 
+@C.rig_only()
 def reach_correction(rig, g, feet, names, curve, tol=0.0005):
     """Pose every frame and lower the pelvis where a leg cannot reach its foot target (heel lift,
     pelvis list and sway are only known once posed); the dip is smoothed over its neighbours."""
@@ -710,9 +733,9 @@ def main():
     if os.environ.get("NO_RENDER"):
         return
 
-    filmstrip(rig, *acts["walk"], "walk", [0, 4, 8, 12, 16, 20, 24, 28], "left")
+    filmstrip(rig, *acts["walk"], "walk", [0, 4, 8, 12, 16, 20, 24, 28], "left", res=(760, 1080))
     filmstrip(rig, *acts["walk"], "walk", [0, 8, 16, 24], "front", res=(600, 1080))
-    filmstrip(rig, *acts["run"], "run", [0, 3, 6, 8, 11, 14, 17, 19], "left")
+    filmstrip(rig, *acts["run"], "run", [0, 3, 6, 8, 11, 14, 17, 19], "left", res=(860, 1080))
     filmstrip(rig, *acts["run"], "run", [0, 5, 11, 16], "front", res=(600, 1080))
     filmstrip(rig, *acts["idle"], "idle", [0, 50, 100, 150], "front", res=(600, 1080))
 

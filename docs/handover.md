@@ -1,6 +1,6 @@
 # Handover: workbench and Game03
 
-As of 2026-12-22. The workbench stays on the PC; Game03 work moves to the MacBook Air. Game03's own handover is `docs/HANDOVER.md` on its `docs/handover` branch.
+As of 2026-12-23. The workbench stays on the PC; Game03 work moves to the MacBook Air. Game03's own handover is `docs/HANDOVER.md` on its `docs/handover` branch.
 
 ## How exports reach Game03
 
@@ -12,6 +12,15 @@ Game03 gets assets only through GitHub:
 An export that is not on GitHub's `main` does not reach Game03. When this was written, Game03 was pinned to workbench commit `ff1630c` (`character.rugged_operator` 0.6.0 and the four generic weapons). `main` now has 0.7.0, whose clips live in `animations.male_operator` 1.0.0, so Game03's loader needs that change before it updates.
 
 Game03's tests compare clip names, durations, markers, `travel` and speeds with the manifest. Keep bone, socket and clip names, the 37 existing clips' timing, the upper/lower split at `spine_01`, and the manifest fields `referenceSpeed`, `markers`, `travel` and `entryDistance`.
+
+## Changes on `feat/clips-batch1` that Game03 must handle
+
+Asset contract 0.12, `character.rugged_operator` 0.8.0, `animations.male_operator` 1.2.0. No bone, socket, node or clip is renamed, and every earlier clip keeps its length.
+
+- **Launcher carry:** `socket_back_heavy` is turned. The tube now hangs muzzle down over the right hip.
+- **Launcher draw and stow:** `draw_heavy` and `stow_heavy` use two new kinds of marker. At `attach_hand_r` or `attach_hand_l`, parent the launcher to `socket_hand_r` or `socket_hand_l` and keep its world transform. At `attach_hand`, snap it to the grip as before. Order in the draw: `attach_hand_r` 0.36 s, `attach_hand_l` 1.00 s, `attach_hand` 1.20 s. The workbench does this in `updateCarry()` in `workbench/src/main.ts`.
+- **Vehicle clips (new):** `vehicle_enter_driver`, `vehicle_drive` and `vehicle_exit_driver`, made for `vehicle.patrol_generic`. The manifest gives each clip's start and end place in vehicle space, the door angle over time and the times each hand holds the door or the wheel. See the asset contract, *Vehicle clips*.
+- **Sprint** exists since 1.1.0 (`sprint`, item 1 of the wishlist below). Play the held upper body over it for each weapon slot.
 
 ## Branches
 
@@ -40,6 +49,17 @@ Game03's list, most important first:
 5. Launcher reload with markers and a rocket node.
 6. Swim idle and forward.
 7. A 1.30 m wall vault, a 1.50 m ledge mantle, then ladder, slide and prone.
+
+Added by Game03 on 2026-12-23, for the owner to decide:
+
+- Additive `fire_light`, `fire_medium` and `fire_heavy`.
+- Draws and stows of 0.35-0.5 s (Game03 plays the current ones at 2×).
+- A tool model with `draw_tool`, `stow_tool`, `ready_tool` and `use_tool`.
+- `reload_heavy`, `interact`, `pickup`, `revive_other`, and getting up from the front.
+- A quick left-hand grenade of about 0.9 s.
+- An `eject` node on `rifle_generic` and `pistol_generic` at the ejection port, its forward axis along the way casings fly.
+
+Game03 shoots along the `muzzle` node and measures hit areas from `head`, `spine_03`, `pelvis`, the calves and the feet: tell it when a new character is taller or stands differently.
 
 Also from the playtest:
 

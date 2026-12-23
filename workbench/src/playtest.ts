@@ -211,7 +211,7 @@ class Layer {
   get time() { return this.acts[0]?.time ?? 0; }
   set time(t: number) { this.acts.forEach((a) => (a.time = t)); }
   get duration() { return this.acts[0]?.getClip().duration ?? 0; }
-  play(name: string, part: Part, o: { fade?: number; loop?: boolean; at?: number; scale?: number } = {}): boolean {
+  play(name: string, part: Part, o: { fade?: number; loop?: boolean; at?: number; scale?: number; sync?: boolean } = {}): boolean {
     const clip = this.rig.clip(name, part);
     if (!clip) return false;
     const fade = o.fade ?? 0.2, loop = o.loop ?? true, at = o.at ?? 0, scale = o.scale ?? 1;
@@ -226,6 +226,8 @@ class Layer {
       a.time = at;
       a.play();
       if (prev && prev !== a) {
+        // sync: the outgoing gait takes the new one's tempo while it fades, so both stay on the same foot.
+        if (o.sync) prev.setEffectiveTimeScale(scale * prev.getClip().duration / clip.duration);
         if (fade > 0) { fadeAction(prev, weightNow(prev), 0, fade); fadeAction(a, was, 1, fade); }
         else prev.stop();
       } else if (!prev && fade > 0) fadeAction(a, was, 1, fade);
@@ -711,11 +713,12 @@ export class Playtest {
     const part = this.part();
     if (this.base.name === name && this.base.part === part) { this.base.setScale(scale); return; }
     let at = 0;
-    if (GAITS.has(name) && GAITS.has(this.base.name) && this.base.duration > 0) {
+    const sync = GAITS.has(name) && GAITS.has(this.base.name) && this.base.duration > 0;
+    if (sync) {
       const dur = this.rig.clip(name, 'full')?.duration ?? 0;
       at = ((this.base.time / this.base.duration) % 1) * dur;
     }
-    this.base.play(name, part, { fade, at, scale });
+    this.base.play(name, part, { fade, at, scale, sync });
   }
 
   private visualYaw() {
