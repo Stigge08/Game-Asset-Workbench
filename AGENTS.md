@@ -151,6 +151,12 @@ We create every asset ourselves, using only free tools.
   - Currently in use: Blender, MPFB/MakeHuman, Node.js, Vite, TypeScript, Three.js, glTF Transform, meshoptimizer, ktx2-encoder (Basis Universal) and sharp.
   - Do not introduce paid tools or subscriptions, for example Substance, ZBrush, Marvelous Designer, Maya or Houdini, or any paid add-on.
   - A free tier that limits commercial use counts as paid.
+  - One approved exception: Audio Studio MCP with Stable Audio 3, for sounds only.
+    It covers no other tool, and not its song feature. Register with Stability AI
+    before any commercial use. The licence ends when total yearly revenue from any
+    source passes USD 1 million. Show the credit "Powered by Stability AI", never
+    present the sounds as made by a person, and label every file with its tool,
+    model, prompt, seed, date and licence (art/sounds/_template/README.md).
 - **Free base data:** generated output from free tools may be used as a starting point when its licence allows redistribution in a game, for example MakeHuman CC0 bodies and system assets. Record each in the package `provenance` and in the asset README. Anything else needs approval first.
 - **Images in `Image Reference Library/`** are references only. Never trace, project or ship them as textures.
 - Before adding any dependency, tool, download or asset, check that it is free and that its licence fits. State the licence in the change.

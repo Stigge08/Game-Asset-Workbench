@@ -1,0 +1,17 @@
+{
+  "aiGenerated": true,
+  "tool": "Audio Studio MCP 1.3.1",
+  "model": "stabilityai/stable-audio-3-small-sfx",
+  "prompt": "TrackType: SFX, One boot step on grass and dirt, close, dry.",
+  "negativePrompt": "",
+  "seed": 402,
+  "steps": 8,
+  "cfg": 1.0,
+  "date": "2026-12-23",
+  "licence": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+  "licenceUrl": "https://stability.ai/community-license-agreement",
+  "seconds": 0.564,
+  "sampleRate": 44100,
+  "loop": false,
+  "sha256": "87d69462abf5d761b9dbb6417bcf76b75d70dbb8edcbbedcf46318c7ab5180f9"
+}

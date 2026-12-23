@@ -1,0 +1,17 @@
+{
+  "aiGenerated": true,
+  "tool": "Audio Studio MCP 1.3.1",
+  "model": "stabilityai/stable-audio-3-small-sfx",
+  "prompt": "TrackType: SFX, Single assault rifle shot, close, dry, outdoors, sharp crack, short tail.",
+  "negativePrompt": "",
+  "seed": 101,
+  "steps": 8,
+  "cfg": 1.0,
+  "date": "2026-12-23",
+  "licence": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+  "licenceUrl": "https://stability.ai/community-license-agreement",
+  "seconds": 1.237,
+  "sampleRate": 44100,
+  "loop": false,
+  "sha256": "a2b0f78ded46878210748d8f1e9cbebc3c1bcb6c2d500f20e6d0f7e54934ec59"
+}

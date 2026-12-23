@@ -1,0 +1,17 @@
+{
+  "aiGenerated": true,
+  "tool": "Audio Studio MCP 1.3.1",
+  "model": "stabilityai/stable-audio-3-small-sfx",
+  "prompt": "TrackType: SFX, Military truck diesel engine, steady medium revs, seamless loop.",
+  "negativePrompt": "",
+  "seed": 304,
+  "steps": 8,
+  "cfg": 1.0,
+  "date": "2026-12-23",
+  "licence": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+  "licenceUrl": "https://stability.ai/community-license-agreement",
+  "seconds": 10.5,
+  "sampleRate": 44100,
+  "loop": true,
+  "sha256": "09874c62de60d4140c068d8948b803926f186b0e950ee2169aebfa7f0c528e91"
+}

@@ -1,0 +1,17 @@
+{
+  "aiGenerated": true,
+  "tool": "Audio Studio MCP 1.3.1",
+  "model": "stabilityai/stable-audio-3-small-sfx",
+  "prompt": "TrackType: SFX, Bullet whiz by, single near miss, sound effect.",
+  "negativePrompt": "",
+  "seed": 513,
+  "steps": 8,
+  "cfg": 1.0,
+  "date": "2026-12-23",
+  "licence": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+  "licenceUrl": "https://stability.ai/community-license-agreement",
+  "seconds": 1.601,
+  "sampleRate": 44100,
+  "loop": false,
+  "sha256": "79686e21688c329e16e0f2b8ac5e4d1d143a589f037ec268b2006557d3149822"
+}
