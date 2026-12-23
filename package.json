@@ -10,6 +10,7 @@
     "preview": "vite preview --config workbench/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "validate": "tsx scripts/validate.ts",
+    "blend-check": "tsx scripts/blend-check.ts",
     "vehicle-check": "tsx scripts/vehicle-check.ts",
     "ground:encode": "tsx scripts/ground-encode.ts",
     "tree:export": "tsx scripts/tree-export.ts",

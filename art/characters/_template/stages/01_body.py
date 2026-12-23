@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import face_sculpt as FS  # noqa: E402
 import common as C  # noqa: E402
 
 # MakeHuman macro values and body targets come from the body class (shared shape, so a shared skeleton);
@@ -179,6 +180,34 @@ def ground(basemesh):
     bpy.context.view_layer.update()
 
 
+def sculpt_face(basemesh) -> dict:
+    """Mould the face to the character's landmarks (face_sculpt.py) as one more shape key, before the
+    eyes, brows, lashes and the rig are fitted. Joint helpers do not move, so the skeleton stays."""
+    import numpy as np
+    key = basemesh.shape_key_add(name="face_sculpt", from_mix=True)
+    n = len(key.data)
+    local = np.empty(n * 3, np.float64)
+    key.data.foreach_get("co", local)
+    local = local.reshape(n, 3)
+    off = np.array(basemesh.matrix_world.translation)
+    names = {g.index: g.name for g in basemesh.vertex_groups}
+    groups: dict[str, list[int]] = {}
+    for v in basemesh.data.vertices:
+        for g in v.groups:
+            if g.weight > 0.5:
+                groups.setdefault(names[g.group], []).append(v.index)
+    faces = [tuple(p.vertices) for p in basemesh.data.polygons]
+    new, rep = FS.sculpt(local + off, groups, faces, _FACE["sculpt"])
+    # The key holds base shape + sculpt offset only: the other keys keep adding their own part.
+    basis = np.empty(n * 3, np.float64)
+    basemesh.data.shape_keys.key_blocks[0].data.foreach_get("co", basis)
+    key.data.foreach_set("co", (basis.reshape(n, 3) + (new - off - local)).ravel())
+    key.value = 1.0
+    basemesh.data.update()
+    bpy.context.scene["face_frame"] = rep["origin_m"]      # stages 03 to 05 place hair, brows and paint in it
+    return rep
+
+
 def _hull_perimeter(pts2d) -> float:
     pts = sorted(set(pts2d))
     if len(pts) < 3:
@@ -296,6 +325,7 @@ def main():
     for suffix, key, target in GIRTH_TARGETS:
         solved[suffix] = round(solve_girth(services, basemesh, suffix, key, target), 4)
     ground(basemesh)
+    sculpt = sculpt_face(basemesh) if _FACE.get("sculpt") else None
 
     for key, (rel, kind) in ASSETS.items():
         path = C.mpfb_user_data(rel)
@@ -316,6 +346,7 @@ def main():
         "macros": {**MACROS, "height": round(macro, 4)},
         "detail_targets": {**DETAIL_TARGETS, "measure-upperarm-length-incr": round(arm_weight, 4)},
         "solved_girth_targets": solved,
+        "face_sculpt": sculpt,
         "objects": {o.name: C.evaluated_triangles(o) for o in bpy.data.objects if o.type == "MESH"},
         "bones": len(armature.data.bones),
         "measurements": measure(basemesh, armature),

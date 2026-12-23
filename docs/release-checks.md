@@ -2,6 +2,34 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
+## character.rugged_operator 0.8.0 and animations.male_operator 1.2.0 (2026-12-23)
+
+Realism pass on the character and every clip, a new way to draw the launcher, and the first vehicle clips. Asset contract 0.12, humanoid template 1.5.0.
+
+| Item | LOD0 | LOD1 | Budget |
+|---|---|---|---|
+| Triangles | 39,443 | 10,930 | 40,000 / 12,000 |
+| Download | 5,185 KB | 528 KB | first download with clips 6,556 KB of 6,656 KB |
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` | 9 packages, 0 errors, 0 warnings |
+| `npm test`, type checks, `npm run build`, `npm run integration:build` | passed |
+| Clips against 1.0.0 | the 37 clips keep their names, lengths, markers and speeds, except `draw_heavy` and `stow_heavy`: new markers `attach_hand_r` / `attach_hand_l` and new times. All motion is re-keyed |
+| `npm run blend-check` | 34 of 65 checks over its strict limits (41 of 53 before). Feet at the joins: 0 to 9 mm, 44 mm into run from the vaults (were 83 to 405 mm). What is left is mostly hand speed at loop seams, a knee 14 mm off at `idle`, and free arms |
+| Vehicle clips on `vehicle.patrol_generic` | head clear of roof and windscreen; cloth and boots overlap door, sill and steering shroud by 1 to 4 cm for a few frames. Hands leave their hold point by up to 43 mm at the end of three holds (limit 15) |
+| Independent scene, pinned to these versions | all 8 character checks and all 7 vehicle checks passed (headless Edge, GTX 1070). 24 characters with rifles: 60 fps, 9.6 ms CPU, 8.2 ms GPU, 793 draw calls |
+| `npm run vehicle-check` | passed |
+| Reference reviews | weapon clips pass; vehicle clips pass 2, both medium findings fixed; character pass 3 with open findings, see below |
+
+The export stores the cloth and gear normal maps at 1K (`--normal-tex`); colour maps and the face stay at 2K.
+
+### Outstanding
+
+- Character review pass 3 has one high finding (the hair, only with the helmet off) and six medium ones (boots, soles, dirt on the skin, hair at the nape, knee pads, overall value). The owner released this build without another round; the changes are prepared on `feat/character-polish`.
+- Passenger, rear seat and gunner clips are not made.
+- Clips were judged from rendered frames, not in motion in the browser.
+
 ## vehicle.patrol_generic 0.2.0 (2026-12-23)
 
 First vehicle, contract 0.11. One skinned mesh with 103 bones, two paint schemes, three LODs.
@@ -51,6 +79,27 @@ Another program was using the same graphics card. The first column was measured 
 - The gunner was checked facing forward only.
 - Lamps have no emissive map.
 - Physics: the tuning values are starting points; verify them in the game.
+
+## animations.male_operator 1.1.0 and character.rugged_operator 0.7.1 (2026-12-22)
+
+Contract 0.10, clip batch 1. Built from the humanoid template 1.4.0 (new stage `08e_locomotion`).
+
+| Package | Version | Notes |
+|---|---|---|
+| `animations.male_operator` | 1.1.0 | 45 clips: the 37 of 1.0.0 with identical samples, plus `sprint`, `walk_back`, `run_back`, `walk_strafe_l`/`_r`, `run_strafe_l`/`_r`, `ready_light`; `moveDirection` on the new locomotion, `layerYawDeg` on the held clips; 677 KB |
+| `character.rugged_operator` | 0.7.1 | the pistol pairing adds `ready_light`; names `^1.1.0`; LOD and ragdoll files byte-identical to 0.7.0 |
+| weapons | unchanged | as for 0.6.0 |
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` | 6 packages, 0 errors, 0 warnings |
+| `npm test` | passed, with new checks: invalid `moveDirection`, `moveDirection` without `referenceSpeed`, invalid `layerYawDeg` |
+| `npm run build`, `npm run integration:build` | passed |
+| Earlier clips against 1.0.0 | all 37 clips sample-identical in the GLB; manifest fields unchanged apart from the added `layerYawDeg` |
+| Stage 08e checks (renders/08e_locomotion_report.json) | no joint-limit overshoot in any new clip; planted-foot slide in the ground frame 0.01–0.09 mm/frame (sprint, backward), 2.8 mm/frame at toe-off (walk strafes), about 8 mm/frame at the push-off frame (run strafes, where the ground moves 80 mm per frame) |
+| Independent scene, pinned `character.rugged_operator@0.7.1` + `animations.male_operator@1.1.0` | all eight checks passed (new: layers). The muzzle over locomotion legs with `layerYawDeg` stays within ±3.5° of ahead for the new clips and within ±6.4° for `walk` and `run`; without it, it is 14–26° off. Other values as for 0.7.0 (45 clips loaded, support gap 0 mm, `mag_out` 0.517 s, `mag_in` 2.067 s, hit peaks 32.6° / 7.8° / 18.7°, LOD1 from 9.0 m). 24 pairs: LOD0 CPU 3.37 ms, GPU 7.96 ms; LOD1 CPU 3.29 ms, GPU 5.99 ms; first download 6,335 KB |
+
+Still outstanding: as for 0.6.0; first-person clips come with the first-person project.
 
 ## character.rugged_operator 0.7.0 and animations.male_operator 1.0.0 (2026-12-22)
 

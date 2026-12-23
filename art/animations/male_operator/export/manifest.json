@@ -2,10 +2,10 @@
   "manifestVersion": 1,
   "id": "animations.male_operator",
   "type": "animations",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.3.0",
-  "builtFrom": "character.rugged_operator@0.7.0",
+  "template": "humanoid_base@1.5.0",
+  "builtFrom": "character.rugged_operator@0.8.0",
   "files": {
     "animations": "male_operator_anims.glb"
   },
@@ -137,12 +137,16 @@
       "loop": false,
       "markers": [
         {
-          "name": "attach_hand_l",
+          "name": "attach_hand_r",
           "time": 0.36
         },
         {
+          "name": "attach_hand_l",
+          "time": 1.0
+        },
+        {
           "name": "attach_hand",
-          "time": 0.82
+          "time": 1.2
         }
       ]
     },
@@ -152,7 +156,11 @@
       "markers": [
         {
           "name": "attach_hand_l",
-          "time": 1.23
+          "time": 0.85
+        },
+        {
+          "name": "attach_hand_r",
+          "time": 1.05
         },
         {
           "name": "attach_stow",
@@ -395,7 +403,7 @@
         "rise": 0.175,
         "going": 0.28,
         "stepsPerCycle": 2,
-        "entryDistance": 0.258
+        "entryDistance": 0.26
       },
       "markers": [
         {
@@ -416,7 +424,7 @@
         "rise": 0.175,
         "going": 0.28,
         "stepsPerCycle": 2,
-        "entryDistance": 0.218
+        "entryDistance": 0.22
       },
       "markers": [
         {
@@ -471,14 +479,1003 @@
     {
       "name": "downed_wave",
       "loop": true
+    },
+    {
+      "name": "sprint",
+      "loop": true,
+      "referenceSpeed": 5.1995,
+      "moveDirection": "forward",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.317
+        }
+      ]
+    },
+    {
+      "name": "walk_back",
+      "loop": true,
+      "referenceSpeed": 0.9706,
+      "moveDirection": "backward",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.019
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.585
+        }
+      ]
+    },
+    {
+      "name": "run_back",
+      "loop": true,
+      "referenceSpeed": 2.5005,
+      "moveDirection": "backward",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.333
+        }
+      ]
+    },
+    {
+      "name": "walk_strafe_l",
+      "loop": true,
+      "referenceSpeed": 0.9333,
+      "moveDirection": "left",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.3
+        }
+      ]
+    },
+    {
+      "name": "walk_strafe_r",
+      "loop": true,
+      "referenceSpeed": 0.9333,
+      "moveDirection": "right",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.3
+        }
+      ]
+    },
+    {
+      "name": "run_strafe_l",
+      "loop": true,
+      "referenceSpeed": 2.4,
+      "moveDirection": "left",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.125
+        }
+      ]
+    },
+    {
+      "name": "run_strafe_r",
+      "loop": true,
+      "referenceSpeed": 2.4,
+      "moveDirection": "right",
+      "markers": [
+        {
+          "name": "foot_l_down",
+          "time": 0.0
+        },
+        {
+          "name": "foot_r_down",
+          "time": 0.375
+        }
+      ]
+    },
+    {
+      "name": "ready_light",
+      "loop": true
+    },
+    {
+      "name": "vehicle_enter_driver",
+      "loop": false,
+      "turnDeg": 90.0,
+      "holdLastFrame": true,
+      "travel": {
+        "forward": 1.3,
+        "left": 0.35,
+        "up": 0.95
+      },
+      "vehicle": {
+        "class": "light_4x4",
+        "seat": "driver",
+        "holds": [
+          {
+            "hand": "l",
+            "point": "handle",
+            "from": 0.56,
+            "to": 1.24
+          },
+          {
+            "hand": "l",
+            "point": "pull",
+            "from": 1.66,
+            "to": 3.9
+          },
+          {
+            "hand": "r",
+            "point": "wheel",
+            "from": 1.9,
+            "to": 3.9
+          }
+        ],
+        "start": {
+          "fwdUpLeft": [
+            -0.45,
+            0,
+            1.8
+          ],
+          "headingDeg": -90.0
+        },
+        "end": {
+          "node": "seat_driver",
+          "headingDeg": 0.0
+        },
+        "door": "door_fl",
+        "doorTrack": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.6,
+            0.0
+          ],
+          [
+            0.6333,
+            0.41
+          ],
+          [
+            0.6667,
+            1.53
+          ],
+          [
+            0.7,
+            3.2
+          ],
+          [
+            0.7333,
+            5.27
+          ],
+          [
+            0.7667,
+            7.59
+          ],
+          [
+            0.8,
+            10.0
+          ],
+          [
+            0.8333,
+            13.07
+          ],
+          [
+            0.8667,
+            17.24
+          ],
+          [
+            0.9,
+            22.18
+          ],
+          [
+            0.9333,
+            27.56
+          ],
+          [
+            0.9667,
+            33.03
+          ],
+          [
+            1.0,
+            38.26
+          ],
+          [
+            1.0333,
+            42.92
+          ],
+          [
+            1.0667,
+            46.69
+          ],
+          [
+            1.1,
+            50.17
+          ],
+          [
+            1.1333,
+            53.57
+          ],
+          [
+            1.1667,
+            56.64
+          ],
+          [
+            1.2,
+            59.12
+          ],
+          [
+            1.2333,
+            60.79
+          ],
+          [
+            1.2667,
+            61.74
+          ],
+          [
+            1.3,
+            62.59
+          ],
+          [
+            1.3333,
+            63.34
+          ],
+          [
+            1.3667,
+            63.98
+          ],
+          [
+            1.4,
+            64.47
+          ],
+          [
+            1.4333,
+            64.81
+          ],
+          [
+            1.4667,
+            64.98
+          ],
+          [
+            1.5,
+            64.95
+          ],
+          [
+            1.5333,
+            64.69
+          ],
+          [
+            1.5667,
+            64.28
+          ],
+          [
+            1.6,
+            63.79
+          ],
+          [
+            1.6333,
+            63.32
+          ],
+          [
+            1.6667,
+            62.93
+          ],
+          [
+            1.7,
+            62.61
+          ],
+          [
+            1.7333,
+            62.3
+          ],
+          [
+            1.7667,
+            62.01
+          ],
+          [
+            1.8,
+            61.73
+          ],
+          [
+            1.8333,
+            61.46
+          ],
+          [
+            1.8667,
+            61.19
+          ],
+          [
+            1.9,
+            60.93
+          ],
+          [
+            1.9333,
+            60.66
+          ],
+          [
+            1.9667,
+            60.39
+          ],
+          [
+            2.0,
+            60.11
+          ],
+          [
+            2.0333,
+            59.81
+          ],
+          [
+            2.0667,
+            59.5
+          ],
+          [
+            2.1,
+            59.16
+          ],
+          [
+            2.1333,
+            58.81
+          ],
+          [
+            2.1667,
+            58.42
+          ],
+          [
+            2.2,
+            58.0
+          ],
+          [
+            2.2333,
+            57.51
+          ],
+          [
+            2.2667,
+            56.94
+          ],
+          [
+            2.3,
+            56.28
+          ],
+          [
+            2.3333,
+            55.56
+          ],
+          [
+            2.3667,
+            54.78
+          ],
+          [
+            2.4,
+            53.96
+          ],
+          [
+            2.4333,
+            53.12
+          ],
+          [
+            2.4667,
+            52.25
+          ],
+          [
+            2.5,
+            51.37
+          ],
+          [
+            2.5333,
+            50.51
+          ],
+          [
+            2.5667,
+            49.66
+          ],
+          [
+            2.6,
+            48.84
+          ],
+          [
+            2.6333,
+            48.06
+          ],
+          [
+            2.6667,
+            47.34
+          ],
+          [
+            2.7,
+            46.68
+          ],
+          [
+            2.7333,
+            46.1
+          ],
+          [
+            2.7667,
+            45.59
+          ],
+          [
+            2.8,
+            45.09
+          ],
+          [
+            2.8333,
+            44.61
+          ],
+          [
+            2.8667,
+            44.16
+          ],
+          [
+            2.9,
+            43.75
+          ],
+          [
+            2.9333,
+            43.39
+          ],
+          [
+            2.9667,
+            43.1
+          ],
+          [
+            3.0,
+            42.86
+          ],
+          [
+            3.0333,
+            42.63
+          ],
+          [
+            3.0667,
+            42.41
+          ],
+          [
+            3.1,
+            42.19
+          ],
+          [
+            3.1333,
+            41.99
+          ],
+          [
+            3.1667,
+            41.79
+          ],
+          [
+            3.2,
+            41.62
+          ],
+          [
+            3.2333,
+            41.46
+          ],
+          [
+            3.2667,
+            41.32
+          ],
+          [
+            3.3,
+            41.2
+          ],
+          [
+            3.3333,
+            41.11
+          ],
+          [
+            3.3667,
+            41.04
+          ],
+          [
+            3.4,
+            41.01
+          ],
+          [
+            3.4333,
+            41.0
+          ],
+          [
+            3.4667,
+            40.63
+          ],
+          [
+            3.5,
+            39.3
+          ],
+          [
+            3.5333,
+            37.05
+          ],
+          [
+            3.5667,
+            33.95
+          ],
+          [
+            3.6,
+            30.01
+          ],
+          [
+            3.6333,
+            25.26
+          ],
+          [
+            3.6667,
+            19.71
+          ],
+          [
+            3.7,
+            13.37
+          ],
+          [
+            3.7333,
+            6.25
+          ],
+          [
+            3.7667,
+            0.0
+          ],
+          [
+            4.6,
+            0.0
+          ]
+        ]
+      },
+      "markers": [
+        {
+          "name": "hand_l_door",
+          "time": 0.56
+        },
+        {
+          "name": "door_open",
+          "time": 0.62
+        },
+        {
+          "name": "foot_l_step",
+          "time": 1.9
+        },
+        {
+          "name": "gear_stow",
+          "time": 2.2
+        },
+        {
+          "name": "seat_down",
+          "time": 2.98
+        },
+        {
+          "name": "door_latch",
+          "time": 3.76
+        },
+        {
+          "name": "hands_wheel",
+          "time": 4.34
+        }
+      ]
+    },
+    {
+      "name": "vehicle_drive",
+      "loop": true,
+      "vehicle": {
+        "class": "light_4x4",
+        "seat": "driver",
+        "start": {
+          "node": "seat_driver",
+          "headingDeg": 0.0
+        }
+      }
+    },
+    {
+      "name": "vehicle_exit_driver",
+      "loop": false,
+      "turnDeg": 90.0,
+      "travel": {
+        "forward": -0.35,
+        "left": 1.55,
+        "up": -0.95
+      },
+      "vehicle": {
+        "class": "light_4x4",
+        "seat": "driver",
+        "holds": [
+          {
+            "hand": "l",
+            "point": "pull",
+            "from": 0.4,
+            "to": 0.4
+          },
+          {
+            "hand": "r",
+            "point": "wheel",
+            "from": 0.4,
+            "to": 1.26
+          },
+          {
+            "hand": "r",
+            "point": "pull",
+            "from": 1.48,
+            "to": 1.84
+          },
+          {
+            "hand": "r",
+            "point": "doorEdge",
+            "from": 2.32,
+            "to": 2.56
+          }
+        ],
+        "start": {
+          "node": "seat_driver",
+          "headingDeg": 0.0
+        },
+        "end": {
+          "fwdUpLeft": [
+            -0.45,
+            0,
+            2.05
+          ],
+          "headingDeg": 90.0
+        },
+        "door": "door_fl",
+        "doorTrack": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.4333,
+            0.0
+          ],
+          [
+            0.4667,
+            1.02
+          ],
+          [
+            0.5,
+            4.62
+          ],
+          [
+            0.5333,
+            9.86
+          ],
+          [
+            0.5667,
+            15.75
+          ],
+          [
+            0.6,
+            21.27
+          ],
+          [
+            0.6333,
+            25.61
+          ],
+          [
+            0.6667,
+            29.63
+          ],
+          [
+            0.7,
+            33.59
+          ],
+          [
+            0.7333,
+            37.43
+          ],
+          [
+            0.7667,
+            41.06
+          ],
+          [
+            0.8,
+            44.43
+          ],
+          [
+            0.8333,
+            47.44
+          ],
+          [
+            0.8667,
+            50.19
+          ],
+          [
+            0.9,
+            52.87
+          ],
+          [
+            0.9333,
+            55.35
+          ],
+          [
+            0.9667,
+            57.52
+          ],
+          [
+            1.0,
+            59.24
+          ],
+          [
+            1.0333,
+            60.43
+          ],
+          [
+            1.0667,
+            61.48
+          ],
+          [
+            1.1,
+            62.45
+          ],
+          [
+            1.1333,
+            63.32
+          ],
+          [
+            1.1667,
+            64.04
+          ],
+          [
+            1.2,
+            64.59
+          ],
+          [
+            1.2333,
+            64.91
+          ],
+          [
+            1.2667,
+            65.0
+          ],
+          [
+            1.3,
+            64.98
+          ],
+          [
+            1.3333,
+            64.95
+          ],
+          [
+            1.3667,
+            64.89
+          ],
+          [
+            1.4,
+            64.82
+          ],
+          [
+            1.4333,
+            64.74
+          ],
+          [
+            1.4667,
+            64.65
+          ],
+          [
+            1.5,
+            64.55
+          ],
+          [
+            1.5333,
+            64.45
+          ],
+          [
+            1.5667,
+            64.35
+          ],
+          [
+            1.6,
+            64.25
+          ],
+          [
+            1.6333,
+            64.15
+          ],
+          [
+            1.6667,
+            64.07
+          ],
+          [
+            1.7,
+            64.0
+          ],
+          [
+            1.7333,
+            63.93
+          ],
+          [
+            1.7667,
+            63.86
+          ],
+          [
+            1.8,
+            63.79
+          ],
+          [
+            1.8333,
+            63.72
+          ],
+          [
+            1.8667,
+            63.64
+          ],
+          [
+            1.9,
+            63.57
+          ],
+          [
+            1.9333,
+            63.5
+          ],
+          [
+            1.9667,
+            63.42
+          ],
+          [
+            2.0,
+            63.35
+          ],
+          [
+            2.0333,
+            63.29
+          ],
+          [
+            2.0667,
+            63.23
+          ],
+          [
+            2.1,
+            63.17
+          ],
+          [
+            2.1333,
+            63.12
+          ],
+          [
+            2.1667,
+            63.08
+          ],
+          [
+            2.2,
+            63.05
+          ],
+          [
+            2.2333,
+            63.02
+          ],
+          [
+            2.2667,
+            63.01
+          ],
+          [
+            2.3,
+            63.0
+          ],
+          [
+            2.3333,
+            62.84
+          ],
+          [
+            2.3667,
+            61.18
+          ],
+          [
+            2.4,
+            58.06
+          ],
+          [
+            2.4333,
+            53.9
+          ],
+          [
+            2.4667,
+            49.12
+          ],
+          [
+            2.5,
+            44.13
+          ],
+          [
+            2.5333,
+            39.37
+          ],
+          [
+            2.5667,
+            35.55
+          ],
+          [
+            2.6,
+            32.45
+          ],
+          [
+            2.6333,
+            28.88
+          ],
+          [
+            2.6667,
+            25.04
+          ],
+          [
+            2.7,
+            21.01
+          ],
+          [
+            2.7333,
+            16.84
+          ],
+          [
+            2.7667,
+            12.55
+          ],
+          [
+            2.8,
+            8.15
+          ],
+          [
+            2.8333,
+            3.65
+          ],
+          [
+            2.8667,
+            0.0
+          ],
+          [
+            3.4667,
+            0.0
+          ]
+        ]
+      },
+      "markers": [
+        {
+          "name": "hand_l_door",
+          "time": 0.4
+        },
+        {
+          "name": "door_open",
+          "time": 0.46
+        },
+        {
+          "name": "foot_l_step",
+          "time": 1.02
+        },
+        {
+          "name": "gear_unstow",
+          "time": 1.74
+        },
+        {
+          "name": "foot_r_down",
+          "time": 1.72
+        },
+        {
+          "name": "hand_r_door",
+          "time": 2.32
+        },
+        {
+          "name": "door_latch",
+          "time": 2.86
+        }
+      ]
     }
   ],
   "provenance": {
     "sources": [
-      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) on the male_operator skeleton"
+      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08f) on the male_operator skeleton"
     ],
     "license": "Original work of this project",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
+  "notes": "1.2.0: Motion pass: every clip re-keyed or re-weighted for heavier, more physical movement and weapon handling. Clip names, lengths and reference speeds are unchanged. draw_heavy and stow_heavy are new: the right hand takes the tube behind the right hip, the left hand joins under it and the right moves to the grip (new marker attach_hand_r, new times for attach_hand_l, attach_hand and attach_stow; needs contract 0.12). One-shots start and end in the pose of the clip they join (asset contract, Clip joins). 1.1.0: Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready). The 37 clips of 1.0.0 are unchanged. 1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
 }

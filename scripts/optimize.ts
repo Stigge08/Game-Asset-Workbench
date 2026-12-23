@@ -10,6 +10,7 @@
  *                        attributes are kept, so the result stays on the same skeleton)
  *   --simplify-error <e> max error relative to the mesh size (default 0.004)
  *   --ao-tex <size>      max size of occlusion textures (default: half of --tex)
+ *   --normal-tex <l>     smaller normal maps for some texture sets, by the start of the image name: cloth=1024,gear=1024
  *   --normal-rdo <l>     UASTC rate-distortion level for normal maps (default 1; higher is smaller)
  *   --drop-normals       remove normal maps (far LODs, where they add little; saves download and GPU work)
  *   --color-quality <q>  ETC1S quality for base colour, 1-255 (default 192)
@@ -35,7 +36,7 @@ import { ktx2 } from 'ktx2-encoder/gltf-transform';
 import sharp from 'sharp';
 
 const args = process.argv.slice(2);
-const VALUE_FLAGS = ['--tex', '--ao-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt', '--color-quality', '--orm-quality'];
+const VALUE_FLAGS = ['--tex', '--ao-tex', '--normal-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt', '--color-quality', '--orm-quality'];
 const [input, output] = args.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.includes(args[i - 1] ?? ''));
 if (!input || !output) {
   console.error('usage: npm run optimize -- <in.glb> <out.glb> [--tex 2048] [--no-ktx2]');
@@ -49,6 +50,8 @@ const useKtx2 = !args.includes('--no-ktx2') && !raw;
 const num = (flag: string, dflt: number) => (args.includes(flag) ? Number(args[args.indexOf(flag) + 1]) : dflt);
 const simplifyRatio = num('--simplify', 1);
 const simplifyError = num('--simplify-error', 0.004);
+const normalTex = (args.includes('--normal-tex') ? args[args.indexOf('--normal-tex') + 1] : '').split(',').filter(Boolean).map((p) => p.split('='));
+for (const [set, px] of normalTex) if (!set || !(Number(px) > 0)) throw new Error(`--normal-tex: expected set=size, got "${set}=${px}"`);
 const normalRdo = num('--normal-rdo', 1);
 const colorQuality = num('--color-quality', 192);
 const ormQuality = num('--orm-quality', 192);
@@ -194,6 +197,7 @@ async function main() {
     // low-frequency, so it ships at half size by default.
     textureCompress({ encoder: sharp, resize: [aoSize, aoSize], slots: /^occlusionTexture$/ }),
     textureCompress({ encoder: sharp, resize: [texSize, texSize] }),
+    ...normalTex.map(([set, px]) => textureCompress({ encoder: sharp, resize: [Number(px), Number(px)], slots: /^normalTexture$/, pattern: new RegExp(`^${set}`) })),
   );
   if (useKtx2) {
     await doc.transform(

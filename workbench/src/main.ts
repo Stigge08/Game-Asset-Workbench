@@ -324,6 +324,7 @@ function setClip(name: string) {
   }
   const speed = clipInfo?.referenceSpeed;
   ui.clipInfo.textContent = `${clip.duration.toFixed(3)} s · ${Math.round(clip.duration * 30)} frames @30` + (speed ? ` · ${speed} m/s reference` : '')
+    + (clipInfo?.moveDirection && clipInfo.moveDirection !== 'forward' ? ` · moves ${clipInfo.moveDirection}` : '')
     + (clipInfo?.turnDeg ? ` · turns ${clipInfo.turnDeg}°` : '') + (clipInfo?.holdLastFrame ? ' · holds last frame' : '');
   ui.treadmill.disabled = !speed;
   if (!speed) ui.treadmill.checked = false;
@@ -336,7 +337,7 @@ const STOW: Record<string, string[]> = {
 };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
-interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; left?: boolean }
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number }
 interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
 let carried: Carried[] = [];
 
@@ -375,7 +376,7 @@ async function attachWeapon() {
       return root ? [{ socket, root }] : [];
     });
     const node = hand.getObjectByName('magazine');
-    next.push({ pkg: w, hand, stowed, mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
+    next.push({ pkg: w, hand, stowed, carry: -1, mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
   }
   carried = next;
   updateLoadout();
@@ -383,21 +384,30 @@ async function attachWeapon() {
 
 const markerTime = (info: ClipInfo | undefined, name: string) => info?.markers?.find((m) => m.name === name)?.time;
 
+/** The clip's hand carries in order: which hand takes the item, and when (contract §3). */
+function carryMarkers(info: ClipInfo | undefined): { hand: 'r' | 'l'; time: number }[] {
+  return (['r', 'l'] as const).flatMap((hand) => {
+    const time = markerTime(info, `attach_hand_${hand}`);
+    return time === undefined ? [] : [{ hand, time }];
+  }).sort((x, y) => x.time - y.time);
+}
+
 /** Which item the clip has in hand at time t, by its markers (contract §3). undefined: no pairing. */
-function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | null; slot?: string; spawned: boolean; left: boolean } | undefined {
+function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | null; slot?: string; spawned: boolean; carry: number } | undefined {
   const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(info?.name ?? ''));
   if (!p) return undefined;
-  const attach = markerTime(info, 'attach_hand'), stow = markerTime(info, 'attach_stow'), carry = markerTime(info, 'attach_hand_l');
+  const attach = markerTime(info, 'attach_hand'), stow = markerTime(info, 'attach_stow');
   const spawn = markerTime(info, 'grenade_spawn'), release = markerTime(info, 'grenade_release');
-  let held = true, left = false;
+  const taken = carryMarkers(info).filter((m) => t >= m.time).length - 1;
+  let held = true, carry = -1;   // carry: index of the running hand carry, before the grip (draw) or before the stow
   if (attach !== undefined) {
     held = t >= attach;
-    left = carry !== undefined && t >= carry && t < attach;   // draw: left hand from stow to the right hand
+    if (!held) carry = taken;
   } else if (stow !== undefined) {
     held = t < stow;
-    left = carry !== undefined && t >= carry && t < stow;     // stow: left hand from the right hand to stow
+    if (held) carry = taken;
   } else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
-  return { id: held || left ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, left };
+  return { id: held || carry >= 0 ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, carry };
 }
 
 /** In the viewer, the playing clip and the "In hand" pick drive the loadout; in the playtest, its upper-body layer does. */
@@ -410,7 +420,7 @@ function updateLoadout() {
   for (const c of carried) {
     const held = c.pkg.manifest.id === inHand;
     c.hand.visible = held;
-    updateLeftCarry(c, held && !!paired?.left, src.info, t);
+    updateCarry(c, held ? paired?.carry ?? -1 : -1, src.info, t);
     for (const s of c.stowed) {
       // A grenade thrown from socket_grenade_r leaves the left one in place.
       const takenOut = c.pkg.manifest.slot === 'grenade'
@@ -422,33 +432,36 @@ function updateLoadout() {
   }
 }
 
-/** attach_hand_l (contract §3): the item is parented to socket_hand_l keeping its world transform,
- * so its offset from the left hand is the one at the marker, from where it was then (the stowed
- * copy on a draw, the right-hand copy on a stow). Leaving the window puts it back on
- * socket_hand_r with the identity grip alignment. Scrubbing re-creates the offset at the marker. */
-function updateLeftCarry(c: Carried, want: boolean, info: ClipInfo | undefined, t: number) {
-  if (want === !!c.left) return;
-  const handL = findNode('socket_hand_l'), handR = findNode('socket_hand_r');
+/** attach_hand_r / attach_hand_l (contract §3): the item is parented to that hand's socket keeping
+ * its world transform, so its offset is the one at the marker, from where it was then (the stowed
+ * copy on a draw, the gripped copy on a stow, or the other hand). Leaving the last carry puts it
+ * back on socket_hand_r with the identity grip alignment. Scrubbing re-creates the chain of
+ * offsets marker by marker, as a play-through would. */
+function updateCarry(c: Carried, want: number, info: ClipInfo | undefined, t: number) {
+  if (want === c.carry) return;
   const lod = current?.lods.find((l) => l.level === activeLod);
-  if (!handL || !handR || !lod) return;
-  handR.add(c.hand);
-  c.hand.position.set(0, 0, 0);
-  c.hand.quaternion.identity();
-  c.hand.scale.set(1, 1, 1);
-  if (want) {
-    const at = markerTime(info, 'attach_hand_l')!;
-    const draw = markerTime(info, 'attach_hand') !== undefined;
-    if (!play) lod.mixer.setTime(at);   // scrubbing: re-create the pose at the marker (the playtest is already there)
+  const hands = { r: findNode('socket_hand_r'), l: findNode('socket_hand_l') };
+  if (!hands.r || !hands.l || !lod) return;
+  const home = () => {
+    hands.r!.add(c.hand);
+    c.hand.position.set(0, 0, 0);
+    c.hand.quaternion.identity();
+    c.hand.scale.set(1, 1, 1);
+  };
+  const chain = carryMarkers(info);
+  // The playtest is already at the marker, so it takes the item from where it is now.
+  const first = play && want > 0 && want === c.carry + 1 ? want : 0;
+  if (first === 0) home();
+  for (let i = first; i <= want; i++) {
+    if (!play) lod.mixer.setTime(chain[i].time);
     lod.root.updateMatrixWorld(true);
-    const from = draw ? c.stowed[0]?.root ?? c.hand : c.hand;
-    const world = from.matrixWorld.clone();
-    handL.add(c.hand);
-    handL.updateMatrixWorld(true);
-    new THREE.Matrix4().copy(handL.matrixWorld).invert().multiply(world)
-      .decompose(c.hand.position, c.hand.quaternion, c.hand.scale);
-    if (!play) lod.mixer.setTime(t);
+    const from = i === 0 && markerTime(info, 'attach_hand') !== undefined ? c.stowed[0]?.root ?? c.hand : c.hand;
+    const local = hands[chain[i].hand]!.matrixWorld.clone().invert().multiply(from.matrixWorld);
+    hands[chain[i].hand]!.add(c.hand);
+    local.decompose(c.hand.position, c.hand.quaternion, c.hand.scale);
   }
-  c.left = want;
+  if (want >= 0 && !play) lod.mixer.setTime(t);
+  c.carry = want;
 }
 
 /** mag_out: the magazine node goes to socket_hand_l keeping its world transform; mag_in: it
@@ -795,8 +808,11 @@ renderer.setAnimationLoop(() => {
   updateLoadout();
   if (ui.treadmill.checked && clipInfo?.referenceSpeed && playing) {
     treadmillT += dt * rate;
-    grid.position.z = -((clipInfo.referenceSpeed * treadmillT) % 1); // character faces +Z, ground moves −Z
-  } else if (!ui.treadmill.checked) grid.position.z = 0;
+    // The character faces +Z (its left is +X); the ground moves opposite moveDirection.
+    const d = ({ forward: [0, 1], backward: [0, -1], left: [1, 0], right: [-1, 0] } as Record<string, number[]>)[clipInfo.moveDirection ?? 'forward'];
+    const s = (clipInfo.referenceSpeed * treadmillT) % 1;
+    grid.position.set(-d[0] * s, grid.position.y, -d[1] * s);
+  } else if (!ui.treadmill.checked) grid.position.set(0, grid.position.y, 0);
   if (ui.follow.checked && current) {
     // Smoothly keep the pelvis centred; the camera keeps its angle and distance (orbit and zoom work).
     const goal = focusPoint(new THREE.Vector3());

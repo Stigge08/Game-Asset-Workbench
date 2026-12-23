@@ -30,6 +30,7 @@ renders/09_lod_export_report.json
 """
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -231,7 +232,7 @@ def export_material(name, base, orm=None):
         nt.links.new(tb.outputs["Alpha"], rnd.inputs[0])
         nt.links.new(rnd.outputs[0], bsdf.inputs["Alpha"])
     tn = nt.nodes.new("ShaderNodeTexImage")
-    tn.image = master(name, "normal")
+    tn.image = master(name, "normal_detail" if (C.ASSET_DIR / "textures_master" / f"{name}_normal_detail.png").exists() else "normal")
     nm = nt.nodes.new("ShaderNodeNormalMap")
     nm.uv_map = "atlas"
     nt.links.new(uv.outputs[0], tn.inputs["Vector"])
@@ -408,8 +409,10 @@ def gltf(path, objs, animations):
 
 
 def node_run(*args):
-    tsx = C.REPO / "node_modules" / ".bin" / "tsx"
-    r = subprocess.run([str(tsx), *map(str, args)], cwd=C.REPO, capture_output=True, text=True)
+    # tsx through node itself: the .bin entry is a shell script, which Windows cannot start directly
+    tsx = C.REPO / "node_modules" / "tsx" / "dist" / "cli.mjs"
+    r = subprocess.run([shutil.which("node") or "node", str(tsx), *map(str, args)], cwd=C.REPO, capture_output=True,
+                       text=True, encoding="utf-8")
     C.log(r.stdout.strip() or r.stderr.strip()[-2000:])
     if r.returncode != 0 and "validate" not in str(args[0]):
         raise RuntimeError(f"{args[0]} failed: {r.stderr[-2000:]}")
@@ -426,7 +429,8 @@ def optimize_all(report):
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  "--color-quality", 176)   # 0.5.0: RDO 5 and ETC1S 176 keep the textured package under 6 MB
+                  "--normal-tex", "cloth=1024,gear=1024",
+                  "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
     ratio, err, lod1 = 0.34, 0.01, None
     for _ in range(6):
@@ -452,7 +456,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08d reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08f reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -469,7 +473,8 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion"):     # 08c: turns, jump/fall/land, downed, hits; 08d: traversal, crouch
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle
         mpath = C.RENDERS / f"{stage}_report.json"
         motion.update(json.loads(mpath.read_text())["clips"] if mpath.exists() else {})
     for name, d in motion.items():
@@ -482,7 +487,7 @@ def class_clips():
             c["turnDeg"] = meta["turnDeg"]
         if meta.get("holdLastFrame"):
             c["holdLastFrame"] = True
-        for k in ("referenceSpeed", "travel", "traversal", "stairs", "startPose", "blendIn"):   # contract section 8
+        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle"):   # contract section 8
             if k in meta:
                 c[k] = meta[k]
         if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand
@@ -557,7 +562,7 @@ def manifest(rig, report):
             "skeleton": {"root": "root", "boneCount": len(bones)},
             "clips": clips,
             "provenance": {
-                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08d) "
+                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08f) "
                             f"on the {CLASS} skeleton"],
                 "license": "Original work of this project",
                 "authoredWith": f"Blender {bpy.app.version_string}",

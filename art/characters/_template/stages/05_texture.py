@@ -11,7 +11,7 @@ Pass 05a:
        - rest-pose world position (float, so 3D noise has no UV seams) and a material ID
        - AO and curvature from the stage 04 masters
   2. A generic multi-tone camouflage (our own design: tan ground, sand, brown and olive
-     patches, dark brush lines, light specks) on the shirt, pants, carrier and helmet cover,
+     patches, small dark blots, light specks) on the shirt, pants, carrier and helmet cover,
      in 3D noise on the rest position, so it runs across seams.
   3. Weathering in linear colour: cavity dirt from AO; fading and fraying on convex edges
      from curvature; a dust coat on the gear; mud rising from the boots (dense to the ankle,
@@ -35,22 +35,25 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import hair_detail as HD  # noqa: E402
+import skin_detail as SD  # noqa: E402
+import skin_layout as SL  # noqa: E402
 import common as C  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("lod09", HERE / "09_lod_export.py")
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)          # helpers only: 09 runs main() under __main__
 
-PASS = "05b"
+PASS = "05c"
 TEX = 2048
 MASTER = C.ASSET_DIR / "textures_master"
 
 # roughness per material (metalness is 0 everywhere: buckles, mags and the holster are polymer)
 ROUGH = {
     "body.body": 0.70, "body.low-poly": 0.08, "body.eyebrow001": 0.60, "body.eyelashes01": 0.60, "M_hair": 0.80,
-    "M_clothing": 0.93, "M_carrier": 0.86, "M_pouch": 0.86, "M_webbing": 0.80, "M_patch": 0.92,
-    "M_helmet": 0.82, "M_hardware": 0.50, "M_sole": 0.88, "M_boot": 0.80, "M_glove": 0.68,
-    "M_glove_guard": 0.55, "M_headset": 0.55, "M_holster": 0.45, "M_padcap": 0.50, "M_magazine": 0.45,
+    "M_clothing": 0.93, "M_carrier": 0.86, "M_pouch": 0.86, "M_webbing": 0.86, "M_patch": 0.97,
+    "M_helmet": 0.82, "M_hardware": 0.55, "M_sole": 0.88, "M_boot": 0.80, "M_glove": 0.68,
+    "M_glove_guard": 0.55, "M_headset": 0.55, "M_holster": 0.45, "M_padcap": 0.62, "M_magazine": 0.45,
 }
 SKIN_GAIN = 2.2
 BROW = tuple(C.CHARACTER["look"]["brow_srgb"])               # sRGB brows (character.json)
@@ -248,17 +251,51 @@ def save_png(name, rgba, srgb_space):
     return img
 
 
+# ------------------------------------------------------------------ surface relief (template 1.5)
+def load_normal(name):
+    im = bpy.data.images.load(str(MASTER / f"{name}_normal.png"))
+    im.colorspace_settings.name = "Non-Color"
+    im.scale(TEX, TEX)
+    a = np.array(im.pixels[:], np.float32).reshape(TEX, TEX, 4)[..., :3] * 2 - 1
+    bpy.data.images.remove(im)
+    return a
+
+
+def relief_normal(name, height, pos, filled, limit=0.9):
+    """Add a height field (metres, one value per texel) to the baked tangent-space normal map.
+    The slope along U and V is the height step divided by the surface distance between texels, taken
+    from the rest positions, so relief has its true depth on every island."""
+    n = load_normal(name)
+    slopes = []
+    for axis in (1, 0):                                         # U, then V
+        a, b = np.roll(height, -1, axis), np.roll(height, 1, axis)
+        pa, pb = np.roll(pos, -1, axis), np.roll(pos, 1, axis)
+        dist = np.linalg.norm(pa - pb, axis=2)
+        ok = filled & np.roll(filled, -1, axis) & np.roll(filled, 1, axis) & (dist > 1e-5) & (dist < 0.008)
+        slopes.append(np.where(ok, np.clip((a - b) / np.maximum(dist, 1e-5), -limit, limit), 0.0))
+    z = np.maximum(n[..., 2], 0.05)
+    out = np.stack([n[..., 0] / z - slopes[0], n[..., 1] / z - slopes[1], np.ones_like(z)], axis=2)
+    out /= np.linalg.norm(out, axis=2, keepdims=True)
+    rgba = np.ones((TEX, TEX, 4), np.float32)
+    rgba[..., :3] = out * 0.5 + 0.5
+    rgba[~filled, :3] = n[~filled] * 0.5 + 0.5
+    save_png(f"{name}_normal_detail", rgba, False)
+
+
+def gauss(x, s):
+    return np.exp(-(x / s) ** 2)
+
+
 # ------------------------------------------------------------------ texture synthesis
 def camo(p):
     """Generic multi-tone camouflage in linear colour, for points p (N, 3) in metres."""
     P = {k: lin(v) for k, v in PAL.items()}
     c = np.broadcast_to(P["ground"], p.shape).copy()
-    s = (1.0, 1.0, 0.7)                                    # patches a little taller than wide
-    c = mix(c, P["sand"], sstep(0.600, 0.612, fbm(p, 18.0, 11, stretch=s)))
-    c = mix(c, P["olive"], sstep(0.530, 0.542, fbm(p, 20.0, 23, stretch=s)))
-    c = mix(c, P["brown"], sstep(0.520, 0.532, fbm(p, 22.0, 37, stretch=s)))
-    lines = np.abs(fbm(p, 14.0, 51, octaves=3, stretch=(1.0, 1.0, 0.5)) - 0.5)
-    c = mix(c, P["dark"], sstep(0.020, 0.012, lines) * sstep(0.50, 0.54, fbm(p, 9.0, 67, 2)))
+    s = (1.0, 1.0, 1.7)                                    # patches wider than tall, as on the sheet
+    c = mix(c, P["sand"], sstep(0.600, 0.612, fbm(p, 27.0, 11, stretch=s)))
+    c = mix(c, P["olive"], sstep(0.530, 0.542, fbm(p, 30.0, 23, stretch=s)))
+    c = mix(c, P["brown"], sstep(0.520, 0.532, fbm(p, 32.0, 37, stretch=s)))
+    c = mix(c, P["dark"], sstep(0.665, 0.675, fbm(p, 30.0, 51, 3, stretch=s)))       # small dark blots (review 05c-1: no lines)
     c = mix(c, P["speck"], sstep(0.72, 0.745, fbm(p, 32.0, 83, 2)) * 0.6)
     return c
 
@@ -295,8 +332,13 @@ def synth(name, objs, report):
     a = ao[sel]
     cv = curv[sel]
     rough = np.zeros(len(p), np.float32)
-    names = np.array([""] + mats)[m]
-    for mn in mats:
+    names = np.array([""] + mats)[m].astype("U40")
+    relief = np.zeros(len(p), np.float32)          # metres, added to the normal map
+    if name == "gear" and (MASTER / "gear_detailid.png").exists():
+        did = load_master("gear", "detailid")[sel]
+        for mn, v in (("M_webbing", 0.25), ("M_hardware", 0.50), ("M_patch", 0.75)):
+            names[np.abs(did - v) < 0.10] = mn
+    for mn in sorted(set(names)):
         rough[names == mn] = ROUGH.get(mn, 0.7)
     is_ = lambda group: np.isin(names, list(group))   # noqa: E731
     P = {k: lin(v) for k, v in PAL.items()}
@@ -310,18 +352,54 @@ def synth(name, objs, report):
         col[cm] = camo(p[cm])
     gear_camo = is_({"M_carrier", "M_pouch"})              # coyote nylon with a faint print
     if gear_camo.any():
-        col[gear_camo] = mix(np.broadcast_to(P["coyote"], (gear_camo.sum(), 3)), col[gear_camo], 0.28)
-    dark = is_({"M_hardware", "M_webbing", "M_holster", "M_magazine"})
-    col[dark] = np.minimum(col[dark], lin((0.20, 0.19, 0.18)))   # black polymer, albedo ~0.03
+        col[gear_camo] = mix(np.broadcast_to(P["coyote"], (gear_camo.sum(), 3)), col[gear_camo], 0.42)
+    web = is_({"M_webbing"})
+    col[web] = np.broadcast_to(P["coyote"] * 0.62, (web.sum(), 3))                  # webbing: darker than the pouches
+    leg_strap = web & (z < 0.90)                             # holster and knee-pad straps: near black, as on the sheet
+    knee_strap = web & (z < 0.64)                            # knee pads: coyote elastic; holster: matte black
+    col[leg_strap] = np.broadcast_to(lin((0.14, 0.13, 0.12)), (leg_strap.sum(), 3))
+    col[knee_strap] = np.broadcast_to(lin((0.37, 0.30, 0.21)), (knee_strap.sum(), 3))
+    rough[leg_strap] = 0.93
+    patch_ = is_({"M_patch"})
+    col[patch_] = np.broadcast_to(P["coyote"] * 0.92, (patch_.sum(), 3)) * 0.80 * (0.75 + 0.5 * fbm(p[patch_], 420.0, 311, 1))[:, None]
+    dark = is_({"M_hardware", "M_holster", "M_magazine"})
+    col[dark] = np.minimum(col[dark], lin((0.155, 0.148, 0.137)))   # black polymer, albedo ~0.03
     boot = is_({"M_boot"})
-    col[boot] = mix(col[boot], np.broadcast_to(lin((0.29, 0.20, 0.12)), (boot.sum(), 3)), 0.9)
+    col[boot] = mix(col[boot], np.broadcast_to(lin((0.30, 0.235, 0.175)), (boot.sum(), 3)), 0.92)
+    for sx in (-1, 1):                                       # boots: darker reinforced toe cap and heel counter
+        b_ = boot & (np.sign(p[:, 0]) == sx)
+        if b_.any():
+            y_ = p[b_, 1] - np.percentile(p[b_, 1], 2)      # from the toe tip backwards
+            ln = np.percentile(p[b_, 1], 98) - np.percentile(p[b_, 1], 2)
+            zb = z[b_]
+            toe = sstep(0.076, 0.072, y_ + 0.25 * np.maximum(zb - 0.06, 0)) * sstep(0.110, 0.100, zb)
+            heel = sstep(ln - 0.066, ln - 0.062, y_ - 0.12 * zb) * sstep(0.125, 0.118, zb)
+            cuffb = sstep(0.196, 0.202, zb)
+            col[b_] = col[b_] * (1.0 - 0.34 * np.maximum(np.maximum(toe, heel), cuffb))[:, None]
+            for q_ in (y_ + 0.25 * np.maximum(zb - 0.06, 0) - 0.074, (y_ - 0.12 * zb) - (ln - 0.064)):    # seams
+                seam_ = gauss(q_, 0.0013) * sstep(0.115, 0.105, zb)
+                col[b_] = col[b_] * (1.0 - 0.55 * seam_)[:, None]
     sole = is_({"M_sole"})
-    col[sole] = np.broadcast_to(lin((0.17, 0.14, 0.11)), (sole.sum(), 3))
+    col[sole] = np.broadcast_to(lin((0.15, 0.125, 0.10)), (sole.sum(), 3))
 
     if name != "skin":
         lo_c, hi_c = np.percentile(cv, 80), np.percentile(cv, 97)   # the gear bake leans convex
         edge = sstep(lo_c, max(hi_c, lo_c + 0.02), cv)          # convex edges
         cav = sstep(0.85, 0.35, a)                      # occluded folds and gaps
+        # Concave detail from the high-poly bake (seams, webbing edges, flap gaps) collects dirt.
+        crease = sstep(np.percentile(cv, 22), np.percentile(cv, 3), cv)
+        col = col * (1.0 - 0.66 * crease)[:, None]
+        # Relief too fine for the high mesh. The atlas has about 1 mm per texel, so this is the
+        # coarse grid of ripstop cloth and the grain of heavy nylon, not single threads.
+        fab_c, fab_n = is_({"M_clothing", "M_helmet"}), is_(NYLON)
+        rip = np.maximum.reduce([gauss(((p[:, k] * 165.0) % 1.0) - 0.5, 0.16) for k in (0, 2)])
+        relief += np.where(fab_c, 0.00008 * rip + 0.00022 * (fbm(p, 230.0, 321, 2) - 0.5), 0.0)
+        relief += np.where(fab_n, 0.00034 * (fbm(p, 330.0, 323, 2) - 0.5), 0.0)
+        col = col * (1.0 + np.where(fab_c, 0.10 * (rip - 0.4), 0.0) + np.where(fab_c | fab_n, 0.22 * (fbm(p, 380.0, 325, 1) - 0.5), 0.0))[:, None]
+        leather = is_({"M_boot", "M_glove"})
+        grain_l = fbm(p, 150.0, 327, 3)
+        relief += np.where(leather, 0.00050 * (grain_l - 0.5) - 0.0005 * sstep(0.035, 0.0, np.abs(fbm(p, 42.0, 329, 2) - 0.5)), 0.0)
+        relief += np.where(is_(HARD), 0.00012 * (fbm(p, 420.0, 331, 1) - 0.5), 0.0)
         # 3a. cavity dirt
         col = mix(col, col * (P["dirt"] / P["dust"]) * 0.6, np.clip(cav * 1.2, 0, 1))
         # grime where the body rubs and kneels: knees, seat, elbows, hems, chest front
@@ -334,7 +412,7 @@ def synth(name, objs, report):
             sstep(0.10, 0.0, np.abs(z - 1.30)) * sstep(-0.05, -0.12, y) * 0.6,    # chest front
         ])
         grime = zone * sstep(0.35, 0.65, fbm(p, 6.0, 141, 4))
-        col = mix(col, np.broadcast_to(P["dirt"], col.shape), grime * 0.55)
+        col = mix(col, np.broadcast_to(P["dirt"], col.shape), grime * 0.70)
         # low-frequency brown wash on the seat, thighs and elbows
         wash = np.maximum.reduce([sstep(0.20, 0.0, np.abs(z - 0.80)) * 0.8,
                                   sstep(0.08, 0.0, np.abs(ax - 0.47)) * sstep(0.12, 0.0, np.abs(z - 1.18))])
@@ -346,11 +424,18 @@ def synth(name, objs, report):
         col[fab] = mix(col[fab], faded[fab], edge[fab] * (0.35 + 0.35 * n_fine[fab]))
         hd = is_(HARD)
         scuff = edge * sstep(0.45, 0.6, n_fine)
-        col[hd] = mix(col[hd], np.broadcast_to(lin((0.33, 0.32, 0.30)), col[hd].shape), scuff[hd] * 0.55)
-        rough[hd] -= 0.15 * scuff[hd]
+        soft_ = np.where(is_({"M_padcap"}), 0.55, 0.22)          # moulded polymer greys at the edges; it does not shine
+        col[hd] = mix(col[hd], np.broadcast_to(lin((0.31, 0.29, 0.26)), col[hd].shape), (scuff * soft_)[hd])
+        cap = is_({"M_padcap"})
+        col[cap] = np.broadcast_to(lin((0.314, 0.280, 0.215)), (cap.sum(), 3)) * (0.80 + 0.40 * fbm(p[cap], 34.0, 361, 3))[:, None]
+        scr = sstep(0.70, 0.74, fbm(p, 210.0, 363, 2, stretch=(1.0, 1.0, 0.12))) * edge.clip(0.25, 1.0)          # vertical scrapes
+        col[cap] = mix(col[cap], np.broadcast_to(lin((0.46, 0.42, 0.34)), (cap.sum(), 3)), (scr * 0.55 + scuff * 0.45)[cap])
         # 3c. dust coat on everything but the camo print (it already reads dusty), patchy
         dust = 0.10 + 0.18 * sstep(0.4, 0.7, n_mid)
         dust = np.where(cm, dust * 0.4, np.where(hd, dust * 0.45, dust))
+        dust = np.where(is_({"M_padcap"}), 0.14 + 0.34 * sstep(0.35, 0.65, fbm(p, 26.0, 145, 3)), dust)      # knees meet the ground
+        dust = np.where(is_({"M_boot"}), 0.10 + 0.16 * sstep(0.30, 0.06, z), dust)
+        dust = np.where(leg_strap & ~knee_strap, 0.05, dust)
         col = mix(col, np.broadcast_to(P["dust"], col.shape), dust)
         rough = rough + 0.06 * dust
         # 3d. mud from the boots up: dense to the ankle, patchy splashes to the knee
@@ -365,12 +450,60 @@ def synth(name, objs, report):
         splat = sstep(0.74, 0.76, fbm(p, 45.0, 163, 2)) * sstep(0.62, 0.20, z)
         mud = np.clip(np.maximum(mud, splat * 0.9), 0, 1)
         dry = sstep(0.52, 0.60, fbm(p, 40.0, 171, 3)) * sstep(0.02, 0.12, z)   # crust flecks; wet at the welt
+        # Boots stay plain leather (review 05c-1: wet and dry blots read as camouflage): one dried
+        # tone that thins out from the welt upwards.
+        bt = is_({"M_boot"})
+        # Solid to about 7 cm, breaking up into crusts by 14 cm, flecks above (review 05c-2: no gradation).
+        ragged = z + 0.060 * (fbm(p, 24.0, 173, 4) - 0.5)
+        crust = sstep(0.47, 0.55, fbm(p, 52.0, 175, 4))
+        cake = np.maximum(sstep(0.080, 0.062, ragged), sstep(0.150, 0.080, ragged) * crust)
+        cake = np.maximum(cake, 0.85 * sstep(0.66, 0.70, fbm(p, 60.0, 177, 3)) * sstep(0.23, 0.12, z))
+        mud = np.where(bt, np.clip(cake, 0, 1) * (0.80 + 0.20 * fbm(p, 90.0, 179, 2)), mud)
+        dry = np.where(bt, 0.55 + 0.55 * (fbm(p, 34.0, 187, 3) - 0.35), dry)
+        # On the cloth: brown dust with broken edges, never a grey stain over the print.
+        cloth_mud = cm & (z > 0.10)
+        mud = np.where(cloth_mud, mud * 0.50 * sstep(0.44, 0.56, fbm(p, 70.0, 189, 3)), mud)
+        dry = np.where(cloth_mud, 1.0, dry)
         mcol = mix(np.broadcast_to(P["mud_wet"], col.shape), np.broadcast_to(P["mud_dry"], col.shape), dry)
+        mcol[cloth_mud] = lin((0.45, 0.37, 0.27))
+        mcol[bt] = mix(np.broadcast_to(lin((0.33, 0.265, 0.195)), (bt.sum(), 3)), np.broadcast_to(lin((0.50, 0.425, 0.325)), (bt.sum(), 3)), dry[bt])
         col = mix(col, mcol, mud * 0.97)
         rough = mix(rough, 0.55 + 0.42 * dry, mud)                       # wet mud glistens, dry crust is chalky
         gl = is_({"M_glove", "M_glove_guard"})
+        col[gl] = mix(col[gl], np.broadcast_to(lin((0.150, 0.130, 0.112)), (gl.sum(), 3)), 0.94)        # palm: dark worn leather
+        for sx in (-1, 1):                                       # back of the hand: coyote stretch fabric
+            h = (names == "M_glove") & (np.sign(p[:, 0]) == sx)
+            if h.any():
+                q = p[h] - p[h].mean(0)
+                back = sstep(-0.002, 0.004, q[:, 0] * sx * 0.62 + q[:, 2] * 0.78 + 0.010 * (fbm(p[h], 60.0, 183, 2) - 0.5))
+                weave = 0.80 + 0.40 * fbm(p[h], 360.0, 185, 1)
+                col[h] = mix(col[h], lin((0.315, 0.250, 0.175))[None, :] * weave[:, None], back * 0.92)
+                rough[h] = mix(rough[h], 0.90, back)
         col[gl] = mix(col[gl], np.broadcast_to(P["grime"], (gl.sum(), 3)),
-                      sstep(0.40, 0.65, fbm(p[gl], 12.0, 181, 3)) * 0.6 + cav[gl] * 0.3)
+                      sstep(0.40, 0.65, fbm(p[gl], 12.0, 181, 3)) * 0.35 + cav[gl] * 0.3)
+        gg = is_({"M_glove_guard"})                              # moulded knuckles: near black, dull
+        col[gg] = np.broadcast_to(lin((0.155, 0.137, 0.118)), (gg.sum(), 3)) * (0.85 + 0.3 * fbm(p[gg], 80.0, 191, 2))[:, None]
+        rough[gg] = 0.58
+        for s_ in ("l", "r"):                                    # plain loop field on each sleeve pocket (no insignia)
+            o_ = bpy.data.objects.get(f"pocket_sleeve_{s_}_low")
+            if o_ is None:
+                continue
+            q_ = np.array([tuple(o_.matrix_world @ v.co) for v in o_.data.vertices], np.float32)
+            c_ = q_.mean(0)
+            ev, ax_ = np.linalg.eigh(np.cov((q_ - c_).T))       # thickness, width, length of the pocket
+            loc = (p - c_) @ ax_
+            half_ = np.abs((q_ - c_) @ ax_).max(0)
+            hw, hl = min(0.040, half_[1] * 0.80), min(0.045, half_[2] * 0.66)
+            side_ = np.abs(loc[:, 0]) < half_[0] + 0.012
+            box_ = np.maximum(np.abs(loc[:, 1]) / hw, np.abs(loc[:, 2]) / hl)
+            fld = side_ & (box_ < 1.0) & cm
+            col[fld] = np.broadcast_to(lin((0.47, 0.395, 0.275)), (fld.sum(), 3)) * (0.72 + 0.5 * fbm(p[fld], 420.0, 311, 1))[:, None]
+            brd = side_ & (np.abs(box_ - 1.0) < 0.05) & cm
+            col[brd] = col[brd] * 0.55
+            rough[fld] = 0.96
+            relief += np.where(fld, 0.0006, 0.0)
+            report.setdefault("sleeve_patch_texels", {})[s_ + "_" + name] = int(fld.sum())
+        relief += 0.0011 * mud * (0.35 + 0.65 * fbm(p, 95.0, 333, 3))          # caked mud stands proud
         report.setdefault("mud_cover", {})[name] = round(float((mud > 0.3).mean()), 3)
     else:
         # 3e. skin: forearm grime, stubble, slight AO darkening; roughness variation
@@ -385,89 +518,44 @@ def synth(name, objs, report):
         col[body] = np.clip(col[body] * (lin(SKIN_TARGET) / col[body].mean(0)), 0, 1)
         col[body] = mix(col[body], col[body] * 0.85, sstep(0.9, 0.5, a[body]) * 0.5)
         arm = body & (np.abs(p[:, 0]) > 0.30) & (z < 1.42)
+        hair_arm = sstep(0.60, 0.72, fbm(p, 420.0, 341, 2, stretch=(0.22, 1.0, 0.45))) * 0.22
+        col[arm] = col[arm] * (1.0 - hair_arm[arm])[:, None]
         grime = sstep(0.48, 0.62, fbm(p, 8.0, 191, 4)) * 0.6
-        col[arm] = mix(col[arm], np.broadcast_to(P["grime"], col[arm].shape), grime[arm])
-        hx, hy, hz = report["head_ref"]
-        rel = p - np.array([hx, hy, hz], np.float32)
-        # lower face: in front of the ears, from the throat to the upper lip
-        # Review 05b #2: the band was set from head_ref and stopped above the chin. It is now measured
-        # from the eye centres: cheek line 4.5 cm below them, down under the jaw (about 16 cm).
-        eyes_z = float(z[names == "body.low-poly"].mean()) if (names == "body.low-poly").any() else hz + 0.04
-        ez = z - eyes_z
-        report["eyes_z"] = round(eyes_z, 3)
-        # Review 05b-6: the |x| cut at the side of the face drew a vertical streak down the cheek and
-        # neck. The beard now wraps back to the ears (in front of the ear plane) and its cheek line
-        # drops toward the side, with 2.5-3.5 cm fades on every edge.
-        top = -0.052 - 0.020 * np.clip(np.abs(rel[:, 0]) / 0.07, 0, 1)
-        face = sstep(0.0, -0.03, rel[:, 1]) * sstep(-0.215, -0.180, ez) * sstep(top, top - 0.028, ez)
-        cheek = np.ones_like(ez)
-        chin = sstep(0.045, 0.02, np.abs(rel[:, 0])) * sstep(-0.01, -0.06, rel[:, 1])   # chin and upper lip
-        dots = fbm(p, 300.0, 211, 1)              # a light grain: thresholded dots read as dirt patches (05b check)
-        stub = np.clip(face * cheek * (0.85 + 0.30 * chin), 0, 1) * (0.80 + 0.20 * dots)
-        stub = np.where(body, stub, 0.0)
-        report["stubble_texels"] = int((stub > 0.3).sum())
-        # Review 05b-7: jaw 20% darker than the cheekbone (sRGB) did not read; aim for about 35%, cooler.
-        col = mix(col, col * 0.30 + P["stubble_cool"] * 0.70, stub * 0.95)
-        mottle = (fbm(p, 18.0, 213, 3) - 0.5) * 0.16                                     # uneven, sun-worn skin
-        col[body] = col[body] * (1.0 + mottle[body])[:, None]
-        head = body & (rel[:, 2] > -0.12)
-        smudge = sstep(0.62, 0.74, fbm(p, 14.0, 197, 3)) * 0.25
-        col[head] = mix(col[head], np.broadcast_to(P["grime"], col[head].shape), smudge[head])
-        rough[body] += (fbm(p[body], 40.0, 223, 2) - 0.5) * 0.12 + (fbm(p[body], 6.0, 225, 2) - 0.5) * 0.14 + stub[body] * 0.12
-        jaw, upper = body & (stub > 0.6), body & (face < 0.05) & (ez > -0.03) & (ez < 0.0) & (rel[:, 1] < -0.03)
-        report["stubble_check_srgb"] = {"jaw": [round(float(x), 3) for x in srgb(col[jaw]).mean(0)] if jaw.any() else None,
-                                        "cheekbone": [round(float(x), 3) for x in srgb(col[upper]).mean(0)] if upper.any() else None,
-                                        "texels_jaw": int(jaw.sum())}
-        # eyes: the MPFB eye shader does not bake; sclera, iris and pupil from the rest position
-        eye = names == "body.low-poly"
-        for side in (-1, 1):
-            e = eye & (np.sign(p[:, 0]) == side)
-            if not e.any():
-                continue
-            ctr = p[e].mean(0)
-            d = p[e] - ctr
-            d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
-            front = -d[:, 1]                                      # the eyes look down -Y
-            ec = np.broadcast_to(lin((0.78, 0.74, 0.70)), (e.sum(), 3)).copy()
-            ec = mix(ec, np.broadcast_to(lin((0.30, 0.22, 0.14)), ec.shape), sstep(0.88, 0.90, front))
-            ec = mix(ec, np.broadcast_to(lin((0.03, 0.03, 0.03)), ec.shape), sstep(0.975, 0.98, front))
-            col[e] = ec
-        # 3f. hair (pass 05b, user 2026-12-22: the bare head read as a black cap). Dark brown in
-        # sRGB, matte, with a fine grain; it fades to the scalp's own tone over the last 2.5 cm to
-        # the hairline, and the scalp under the hair takes the hair tone, so the 0.8 mm feather
-        # (where hair and scalp depth-fight in a browser) shows no colour flicker.
-        over = p[:, 2] - hairline_height(p)
+        col[arm] = mix(col[arm], np.broadcast_to(lin((0.33, 0.25, 0.185)), col[arm].shape), grime[arm])
+        col[arm] = col[arm] * (0.90 - 0.12 * sstep(0.50, 0.62, np.abs(p[arm, 0])))[:, None]
+        # Template 1.6: head, eyes and hair are painted by skin_detail.py in the face frame (mm).
+        origin = SL.face_frame()
+        pal = {**C.CHARACTER["palette"], "brow": BROW}
+        mm = np.where(filled[..., None], (pos[..., :3] - origin.astype(np.float32)) * 1000.0, 0.0).astype(np.float32)
+        surf = SD.Surface(mm, filled)
+        over = p[:, 2] - SL.floor_lift() - hairline_height(p)
+        report["face"] = SD.paint_head(surf, sel, body, a, col, rough, relief, over, C.CHARACTER["face"], pal, SKIN_TARGET)
+        SD.paint_eyes(surf, sel, names == "body.low-poly", col, rough, C.CHARACTER["face"],
+                      C.CHARACTER["look"].get("iris_srgb", (0.25, 0.155, 0.09)))
         hair = names == "M_hair"
-        scalp = body & (over > -0.004) & (rel[:, 2] > -0.08)   # the nape hairline is 4.5 cm below head_ref
-        tone = col[body & (rel[:, 2] > -0.02) & (over < -0.01)].mean(0)            # forehead and temples
-        grain = (0.72 + 0.50 * fbm(p, 260.0, 241, 2) + 0.20 * (fbm(p, 7.0, 243, 3) - 0.5)
-                 + 0.30 * (fbm(p, 55.0, 247, 2) - 0.5))                                   # strands and clumps
-        hair_col = np.clip(np.broadcast_to(P["hair"], (len(p), 3)) * grain[:, None], 0, 1)
-        skin_dark = mix(np.broadcast_to(tone, (len(p), 3)), np.broadcast_to(P["hair"], (len(p), 3)), 0.35)
-        over_n = over + (fbm(p, 90.0, 245, 2) - 0.5) * 0.012                              # ragged, not a straight band
-        w = sstep(0.0, 0.030, over_n)[:, None]
-        col[hair] = mix(skin_dark[hair], hair_col[hair], 0.45 + 0.55 * w[hair])           # some scalp at the edge, not balding
-        col[scalp] = mix(col[scalp], hair_col[scalp], (0.35 + 0.6 * w[scalp]) * sstep(-0.004, 0.006, over[scalp])[:, None])
-        rough[hair] = 0.92 + 0.05 * (grain[hair] - 0.9)                                   # no glossy cap
-        rough[scalp] = mix(rough[scalp], 0.78, sstep(-0.004, 0.006, over[scalp]))
-        report["hair"] = {"texels": int(hair.sum()), "scalp_texels": int(scalp.sum()),
-                          "tone_srgb": [round(float(x), 3) for x in srgb(tone)],
-                          "hair_mean_srgb": [round(float(x), 3) for x in srgb(col[hair]).mean(0)] if hair.any() else None}
-        # brows and lashes: the hair's dark brown, not black
-        hairy = np.isin(names, ["body.eyebrow001", "body.eyelashes01"])
-        brow = names == "body.eyebrow001"
-        lash = names == "body.eyelashes01"
-        col[brow] = np.broadcast_to(lin(BROW), (brow.sum(), 3)) * grain[brow][:, None]
-        rough[brow] = 0.88
-        col[lash] = np.broadcast_to((P["hair"] * 0.65 + tone * 0.35) * 0.8, (lash.sum(), 3))   # not an eyeliner ring
-        thin = np.where(lash, 0.62, np.where(brow, 0.72, 1.0))                            # alpha scale: thinner lines at the MASK cutoff
+        HD_S = HD.settings(C.CHARACTER["look"])
+        if hair.any():                                     # the shell under the strips: dark roots with single hairs
+            col[hair] = np.broadcast_to(P["hair"] * 0.50, (hair.sum(), 3)) * (0.6 + 0.8 * fbm(p[hair], 300.0, 241, 2))[:, None]
+            dens = np.zeros((TEX, TEX), np.float32)
+            dens[sel] = hair
+            cov, tone = surf.hairs(dens, 60, 14.0, lambda q, n: HD.flow(q, n, HD_S), np.random.default_rng(9), spread=0.22)
+            k_, t_ = cov[sel][hair], tone[sel][hair]
+            col[hair] = mix(col[hair], P["hair"][None, :] * (0.55 + 1.3 * t_)[:, None], k_ * 0.85)
+            relief[hair] = 0.00012 * k_
+            rough[hair] = 0.62
+        lash = np.char.startswith(names, "body.eyelashes")
+        brow = np.char.startswith(names, "body.eyebrow")
+        hairy = lash | brow
+        col[lash] = np.broadcast_to(P["hair"] * 0.45, (lash.sum(), 3))
+        thin = np.ones(len(p), np.float32)
+        lash_a = SD.paint_lashes(surf, sel, lash, C.CHARACTER["face"])
         # Only brows and lashes are cut out by alpha. Body, hair and eyes are opaque: a soft alpha at
         # UV seams cut thin holes along the jaw and neck that showed the dark inside.
         opaque = ~hairy
-        arm = body & (np.abs(p[:, 0]) > 0.30) & (z < 1.42)
-        facem = body & (rel[:, 2] > -0.10) & (rel[:, 1] < 0.0) & (over < -0.01)
+        ez_ = p[:, 2] - origin[2]
+        facem = body & (ez_ > -0.11) & (p[:, 1] < origin[1] + 0.03) & (over < -0.01)
         report["skin_regions_srgb"] = {"face": [round(float(x), 3) for x in srgb(col[facem].mean(0))],
-                                       "forearms": [round(float(x), 3) for x in srgb(col[arm].mean(0))]}
+                                       "forearms": [round(float(x), 3) for x in srgb(col[arm].mean(0))] if arm.any() else None}
     rough = rough + (n_fine - 0.5) * 0.06
 
     # write back, dilate into the empty texels
@@ -477,22 +565,37 @@ def synth(name, objs, report):
         full = np.zeros((TEX, TEX), bool)
         full[sel] = opaque
         out[full, 3] = 1.0                         # dilated below, so the gutters around them are opaque too
-        a_scaled = out[sel, 3] * thin
+        a_scaled = np.clip(out[sel, 3] * thin, 0, 1)
+        if lash.any():
+            a_scaled[lash] = lash_a
         out[sel, 3] = a_scaled
     orm = np.zeros((TEX, TEX, 4), np.float32)
     orm[..., 3] = 1.0
     orm[..., 0] = ao
     orm[sel, 1] = np.clip(rough, 0.04, 1.0)
+    hmap = np.zeros((TEX, TEX), np.float32)
+    hmap[sel] = relief
+    if name == "skin":                             # hair and brow strips: painted strand sheet
+        ro_, ao_, rgb_, al_ = orm[..., 1], orm[..., 0], out[..., :3], out[..., 3]
+        cell = SD.paint_strips(rgb_, al_, hmap, ro_, ao_, lin(PAL["hair"]), TEX, lin(BROW))
+        out[cell][..., :3] = srgb(out[cell][..., :3])
+        filled = filled.copy()
+        filled[cell] = True
     out = L.dilate(out, filled, steps=16)
     orm = L.dilate(orm, filled, steps=16)
     orm[..., 1] = np.where(orm[..., 1] > 0, orm[..., 1], float(np.median(rough)))   # gutters: no glossy seams in mips
     orm[..., 3] = 1.0
     save_png(f"{name}_basecolor", out, True)
     save_png(f"{name}_orm", orm, False)
+    if name == "skin":
+        # The sheet has no single place in space: give its texels the size they have on a strip.
+        yy, xx = np.mgrid[0:cell[0].stop - cell[0].start, 0:cell[1].stop - cell[1].start].astype(np.float32)
+        pos[cell[0], cell[1], :3] = np.stack([xx * 0.00022, yy * 0.00009, xx * 0], 2)
+    relief_normal(name, hmap, pos[..., :3], filled)
     report.setdefault("material_mean_srgb", {}).update(
-        {mn: [round(float(x), 2) for x in srgb(col[names == mn]).mean(0)] for mn in mats if (names == mn).any()})
+        {mn: [round(float(x), 2) for x in srgb(col[names == mn]).mean(0)] for mn in sorted(set(names))})
     report.setdefault("material_z", {}).update(
-        {mn: [round(float(np.percentile(z[names == mn], q)), 2) for q in (5, 95)] for mn in mats if (names == mn).any()})
+        {mn: [round(float(np.percentile(z[names == mn], q)), 2) for q in (5, 95)] for mn in sorted(set(names))})
     report.setdefault("sets", {})[name] = {
         "coverage": cover, "materials": mats,
         "roughness_mean": round(float(np.clip(rough, 0.04, 1).mean()), 3),
@@ -529,7 +632,7 @@ def preview_materials(objs):
         nt.links.new(o.outputs["Color"], sep.inputs[0])
         nt.links.new(sep.outputs[1], bsdf.inputs["Roughness"])
         nt.links.new(sep.outputs[2], bsdf.inputs["Metallic"])
-        n = tex("normal", True)
+        n = tex("normal_detail", True)
         nm = nt.nodes.new("ShaderNodeNormalMap")
         nm.uv_map = "atlas"
         nt.links.new(n.outputs["Color"], nm.inputs["Color"])
