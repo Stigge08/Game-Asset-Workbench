@@ -45,6 +45,18 @@ def fillet(pts, n):
     return out
 
 
+def curve(p, n):
+    """Smooth path through the points, n steps between each pair."""
+    q = []
+    for i in range(len(p) - 1):
+        a, b, c, d = p[max(i - 1, 0)], p[i], p[i + 1], p[min(i + 2, len(p) - 1)]
+        for j in range(n):
+            t = j / n
+            q.append(tuple(0.5 * (2 * b[x] + (c[x] - a[x]) * t + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * t * t + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * t ** 3)
+                           for x in range(3)))
+    return [*q, p[-1]]
+
+
 class Kit:
     def __init__(self, hi: bool):
         self.hi = hi
@@ -226,6 +238,30 @@ class Kit:
             bm.faces.new(rings[0])
             bm.faces.new(rings[-1])
         return self.add(name, bm, mat, node, ch, smooth=smooth)
+
+    def loft(self, name, levels, mat, angle=18, node=None, segs=(40, 20), square=0.62, smooth=55):
+        """Handle: rounded-rectangle rings [(height along the axis, back, front, half width)], the axis raked forward by angle."""
+        s, c = math.sin(math.radians(angle)), math.cos(math.radians(angle))
+        bm, rings, S = bmesh.new(), [], self.seg(*segs)
+        for h, back, front, half in levels:
+            ring = []
+            for i in range(S):
+                a = 2 * math.pi * (i + 0.5) / S
+                x, y = (math.copysign(abs(t) ** square, t) for t in (math.cos(a), math.sin(a)))
+                d = (front + back) / 2 + (front - back) / 2 * x
+                ring.append(bm.verts.new(P(h * s + d * c, h * c - d * s, half * y)))
+            rings.append(ring)
+        for A, B in zip(rings, rings[1:]):
+            for i in range(S):
+                bm.faces.new((A[i], A[(i + 1) % S], B[(i + 1) % S], B[i]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+        o = self.add(name, bm, mat, node, smooth=smooth)
+        if self.hi:
+            m = o.modifiers.new("ss", "SUBSURF")
+            m.levels = 2
+            self._apply(o, m)
+        return o
 
     def ring(self, r, n=(12, 6)):
         S = self.seg(*n)
