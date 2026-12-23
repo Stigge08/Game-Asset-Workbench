@@ -19,7 +19,9 @@ interface Tree { id: string; files: { model: string }; variants: { id: string; h
 interface Ground { id: string; tileMetres: number; files: { textures: Record<string, string> } }
 const trees = import.meta.glob('../../art/trees/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Tree>;
 const grounds = import.meta.glob('../../art/ground/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Ground>;
-const urls = import.meta.glob(['../../art/trees/*/export/*.glb', '../../art/ground/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+interface Rocks { id: string; files: { model: string }; variants: { id: string; height: number; lods: { node: string; triangles: number }[] }[] }
+const rockSets = import.meta.glob('../../art/rocks/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Rocks>;
+const urls = import.meta.glob(['../../art/trees/*/export/*.glb', '../../art/rocks/*/export/*.glb', '../../art/ground/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 const q = new URLSearchParams(location.search);
 const still = q.has('still');
@@ -170,7 +172,7 @@ function cliffShape() {
 function dressRock(m: THREE.MeshStandardMaterial, tile: number, macro = true) {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRockP; varying vec3 vRockN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRockP = (modelMatrix * vec4(position, 1.)).xyz; vRockN = mat3(modelMatrix) * normal;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nmat4 rockM = modelMatrix;\n#ifdef USE_INSTANCING\nrockM = modelMatrix * instanceMatrix;\n#endif\nvRockP = (rockM * vec4(position, 1.)).xyz; vRockN = mat3(rockM) * normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRockP; varying vec3 vRockN;
       // Texture position on the plane facing axis a (0 x, 1 y, 2 z). The image's top row is v = 0, so v runs against the image's up.
@@ -265,7 +267,31 @@ async function main() {
   const put = (v: number, l: number, x: number, z = 0, r = 0) => { const n = node(v, l); n.position.set(x, 0, z); n.rotation.y = r; stage.add(n); return n; };
   const cam = (p: number[], a: number[], fov = 40) => { camera.position.fromArray(p); controls.target.fromArray(a); camera.fov = fov; };
   let extent = 16; const fog = scene.fog;
+  // Loose rocks: the cliffs' own material plus the occlusion stored in their vertices.
+  const [rockPath, rs] = Object.entries(rockSets)[0] ?? []; let loose: THREE.Object3D | null = null;
+  if (rs && rock) { loose = (await gltf.loadAsync(urls[rockPath!.replace("manifest.json", rs.files.model)])).scene; const m = rock.clone(); m.onBeforeCompile = rock.onBeforeCompile; m.vertexColors = true; loose.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = m; o.castShadow = o.receiveShadow = true; } }); }
+  const rockAt = (id: string, l: number, x: number, z = 0, turn = 0, y = 0) => { const v = rs!.variants.find((v) => v.id === id)!; const n = loose!.getObjectByName(v.lods[Math.min(l, v.lods.length - 1)].node)!.clone(); n.position.set(x, y, z); n.rotation.y = turn; stage.add(n); return n; };
   const views: Record<string, () => void> = {
+    rocks: () => { let x = -6.2; for (const [id, w] of [['stone_a', .8], ['stone_b', 1], ['stone_c', 1.3], ['boulder_a', 2.3], ['boulder_b', 3.4], ['boulder_c', 5.2]] as const) { rockAt(id, Number(q.get('lod') ?? 0), x + w / 2, 0, Number(q.get('turn') ?? 0)); x += w; } cam([.8, 1.9, 13.5], [.8, 1.1, 0], 42); extent = 12; },
+    rocklods: () => { ['boulder_c', 'boulder_b', 'cliff_a'].forEach((id, r) => [0, 1, 2].forEach((l) => rockAt(id, l, (l - 1) * (r === 2 ? 11 : 6), [4, 9, -5][r]))); cam([0, 5, 27], [0, 1.8, 0], 44); extent = 22; },
+    outcrop: () => { rockAt('cliff_a', Number(q.get('lod') ?? 0), 0, 0, Number(q.get('turn') ?? 0)); cam([2.5, 1.7, 13], [0, 3, 0], 50); extent = 14; },
+    boulder: () => { rockAt('boulder_c', 0, 0, 0, Number(q.get('turn') ?? 0)); rockAt('boulder_a', 0, 2.9, 1.2, 2); rockAt('stone_c', 0, 1.6, 2.3, 1); rockAt('stone_b', 0, 2.2, 2.7, 3); rockAt('stone_a', 0, .9, 2.8, 5); cam([1.2, 1.7, 6.8], [.5, 1.2, 0], 50); extent = 9; },
+    foot: () => {                                                                                                   // what the rocks are for: an outcrop, and fallen rock heaped against a cliff
+      cliff(false); stage.updateMatrixWorld(true); const wall = stage.children.find((o) => o instanceof THREE.Mesh)!, ray = new THREE.Raycaster();
+      const face = (x: number, y = .8) => { ray.set(new THREE.Vector3(x, y, 25), new THREE.Vector3(0, 0, -1)); return ray.intersectObject(wall)[0]?.point.z ?? -12; };
+      const rnd = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+      rockAt('cliff_a', 0, -8.5, face(-8.5) - .3, .12, -.4); rockAt('cliff_a', 0, 13, face(13) - .2, -.3, -1.4);
+      const tall = (x: number) => 3.3 * Math.exp(-((x - 1.5) ** 2) / 26) + .9 * Math.exp(-((x + 15) ** 2) / 14) + .25, run = 1.55;      // height of the heap at the wall, and its slope of about 33 degrees
+      const base = new THREE.PlaneGeometry(50, 1, 100, 8), bp = base.attributes.position;
+      for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), t = bp.getY(i) + .5, h = tall(x); bp.setXYZ(i, x, h * t - .22, face(x) - .4 + h * run * (1 - t)); } base.computeVertexNormals(); const bed = new THREE.Mesh(base, rock!); bed.receiveShadow = true; stage.add(bed);
+      for (let i = 0; i < 620; i++) {
+        const x = (rnd() - .5) * 40, h = tall(x), far = rnd() ** 1.25 * 1.35, big = rnd() * (.55 + far * .6), z = face(x) + far * h * run, y = Math.max(0, h * (1 - far)) - .1;
+        const id = big > .97 ? 'boulder_b' : big > .80 ? 'boulder_a' : big > .55 ? 'stone_c' : big > .3 ? 'stone_b' : 'stone_a', n = rockAt(id, 0, x, z, rnd() * 6.3, y); n.scale.setScalar(id.startsWith('stone') ? .8 + rnd() * .9 : .5 + rnd() * .6); if (y > .1) n.rotation.set((rnd() - .5) * .5, rnd() * 6.3, (rnd() - .5) * .5);
+      }
+      rockAt('boulder_c', 0, 8.4, face(8.4) + 5.2, 2.2); rockAt('boulder_b', 0, -3.4, face(-3.4) + 6.4, 1.1); rockAt('boulder_a', 0, 2.2, face(2.2) + 7.4, 4); rockAt('boulder_a', 0, 5.2, face(5.2) + 6.6, .4);
+      for (let i = 0; i < 46; i++) { const c = [[4, 7.4], [-1, 7.6], [10, 7.2], [-4.5, 7.6]][i % 4], x = c[0] + (rnd() - .5) * 4.2; rockAt(['stone_a', 'stone_a', 'stone_b', 'stone_c'][Math.floor(rnd() * 4)], 0, x, face(c[0]) + c[1] + (rnd() - .5) * 3.2, rnd() * 6.3).scale.setScalar(.7 + rnd() * .6); }
+      cam([1, 1.7, 9], [.5, 2.2, -6], 60); extent = 26;
+   },
     variants: () => { [0, 1, 2].forEach((v) => put(v, 0, (v - 1) * 8.5)); cam([0, 5, 38], [0, 9.3, 0]); },
     lods: () => { [0, 1, 2].forEach((l) => put(0, l, (l - 1) * 8)); cam([0, 5, 38], [0, 8.3, 0]); },
     lodfar: () => { [0, 1, 2].forEach((l) => put(0, l, (l - 1) * 10)); cam([0, 3, 110], [0, 8, 0], 22); },

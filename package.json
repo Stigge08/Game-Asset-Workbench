@@ -12,6 +12,7 @@
     "validate": "tsx scripts/validate.ts",
     "vehicle-check": "tsx scripts/vehicle-check.ts",
     "ground:encode": "tsx scripts/ground-encode.ts",
+    "rock:export": "tsx scripts/rock-export.ts",
     "tree:export": "tsx scripts/tree-export.ts",
     "optimize": "tsx scripts/optimize.ts",
     "blender": "tsx scripts/blender.ts",
