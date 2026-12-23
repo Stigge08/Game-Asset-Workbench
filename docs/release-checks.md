@@ -32,7 +32,7 @@ The export stores the cloth and gear normal maps at 1K (`--normal-tex`); colour 
 
 ## vehicle.patrol_generic_wreck 0.1.0 (2026-12-23)
 
-Burnt-out version of the patrol truck, contract 0.13. Sizes and budgets are in [its README](../art/vehicles/patrol_generic_wreck/README.md).
+Burnt-out version of the patrol truck, contract 0.14. Sizes and budgets are in [its README](../art/vehicles/patrol_generic_wreck/README.md).
 
 | Check | Result |
 |---|---|

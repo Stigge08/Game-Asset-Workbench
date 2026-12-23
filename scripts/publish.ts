@@ -22,7 +22,7 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 
 interface Manifest {
   id: string; version: string; type: string;
-  files: { lods?: { file: string }[]; animations?: string; ragdoll?: string; model?: string; [k: string]: unknown };
+  files: { lods?: { file: string }[]; animations?: string; ragdoll?: string; model?: string; closeUp?: string; [k: string]: unknown };
 }
 
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
@@ -53,7 +53,7 @@ function glbUris(path: string): string[] {
 
 function listedFiles(m: Manifest): string[] {
   const f = m.files;
-  return [...(f.lods ?? []).map((l) => l.file), ...((f.paintSchemes ?? []) as { baseColor?: Record<string, string> }[]).flatMap((x) => Object.values(x.baseColor ?? {})), f.animations, f.ragdoll, f.model].filter((x): x is string => !!x);
+  return [...(f.lods ?? []).map((l) => l.file), ...((f.paintSchemes ?? []) as { baseColor?: Record<string, string> }[]).flatMap((x) => Object.values(x.baseColor ?? {})), f.animations, f.ragdoll, f.model, f.closeUp].filter((x): x is string => !!x);
 }
 
 const v = spawnSync(process.execPath, ['--import', 'tsx', join(REPO, 'scripts/validate.ts'), '--strict'], { cwd: REPO, encoding: 'utf8' });

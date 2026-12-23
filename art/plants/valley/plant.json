@@ -1,0 +1,15 @@
+{
+  "name": "valley",
+  "version": "0.1.0",
+  "seed": 611,
+  "sheet": 2048,
+  "samples": 48,
+  "baseDepth": 0.1,
+  "farTint": [1.0, 0.97, 0.75],
+  "farTone": 0.5,
+  "screens": { "bush": [0.078, 0.026, 0.008], "ground": [0.062, 0.014] },
+  "variants": [
+    { "id": "juniper_a", "species": "juniper", "kind": "bush", "seed": 4, "height": 1.35, "radius": 1.25 },
+    { "id": "fern_a", "species": "fern", "kind": "ground", "seed": 9, "length": 0.88, "fronds": 13 }
+  ]
+}

@@ -21,7 +21,9 @@ const trees = import.meta.glob('../../art/trees/*/export/manifest.json', { eager
 const grounds = import.meta.glob('../../art/ground/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Ground>;
 interface Rocks { id: string; files: { model: string }; variants: { id: string; height: number; lods: { node: string; triangles: number }[] }[] }
 const rockSets = import.meta.glob('../../art/rocks/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Rocks>;
-const urls = import.meta.glob(['../../art/trees/*/export/*.glb', '../../art/rocks/*/export/*.glb', '../../art/ground/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+interface Plants { id: string; files: { model: string }; variants: { id: string; species: string; kind: string; height: number; lods: { node: string; triangles: number }[]; shadow?: { node: string } }[] }
+const plantSets = import.meta.glob('../../art/plants/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Plants>;
+const urls = import.meta.glob(['../../art/plants/*/export/*.glb', '../../art/trees/*/export/*.glb', '../../art/rocks/*/export/*.glb', '../../art/ground/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 const q = new URLSearchParams(location.search);
 const still = q.has('still');
@@ -215,6 +217,7 @@ function dressRock(m: THREE.MeshStandardMaterial, tile: number, macro = true) {
   m.customProgramCacheKey = () => `env-rock-${tile}-${macro}`;
 }
 
+const shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const depthOf = new Map<THREE.Material, THREE.MeshDepthMaterial>();
 function prepare(root: THREE.Object3D, views: number) {
   root.traverse((o) => {
@@ -271,7 +274,28 @@ async function main() {
   const [rockPath, rs] = Object.entries(rockSets)[0] ?? []; let loose: THREE.Object3D | null = null;
   if (rs && rock) { loose = (await gltf.loadAsync(urls[rockPath!.replace("manifest.json", rs.files.model)])).scene; const m = rock.clone(); m.onBeforeCompile = rock.onBeforeCompile; m.vertexColors = true; loose.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = m; o.castShadow = o.receiveShadow = true; } }); }
   const rockAt = (id: string, l: number, x: number, z = 0, turn = 0, y = 0) => { const v = rs!.variants.find((v) => v.id === id)!; const n = loose!.getObjectByName(v.lods[Math.min(l, v.lods.length - 1)].node)!.clone(); n.position.set(x, y, z); n.rotation.y = turn; stage.add(n); return n; };
+  // Bushes and ground plants. Only the simple shape casts a bush's shadow; ground plants cast none.
+  const [plantPath, ps] = Object.entries(plantSets)[0] ?? []; let greens: THREE.Object3D | null = null;
+  if (ps) { greens = (await gltf.loadAsync(urls[plantPath!.replace('manifest.json', ps.files.model)])).scene; prepare(greens, 1); }
+  const plantAt = (id: string, l: number, x: number, z = 0, turn = 0, k = 1) => {
+    const v = ps!.variants.find((v) => v.id === id)!, g = new THREE.Group(), n = greens!.getObjectByName(v.lods[Math.min(l, v.lods.length - 1)].node)!.clone() as THREE.Mesh; n.castShadow = false; g.add(n);
+    if (v.shadow) { const s = greens!.getObjectByName(v.shadow.node)!.clone() as THREE.Mesh, m = shadowOnly; s.material = m; s.castShadow = true; s.receiveShadow = false; g.add(s); }
+    g.position.set(x, 0, z); g.rotation.y = turn; g.scale.setScalar(k); stage.add(g); return g;
+  };
   const views: Record<string, () => void> = {
+    plants: () => {                                                                                                 // the plants where they belong: beside a spruce, rocks and grass
+      const rnd = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+      put(1, 0, -4.6, -6.5); put(0, 0, 6.5, -11, 2); put(2, 0, -11, -14, 1); rockAt('boulder_b', 0, 2.9, -2.6, 1); rockAt('stone_c', 0, 1.3, -1.2, 2); rockAt('stone_b', 0, 4.6, -.9, 4);
+      plantAt('juniper_a', 0, .1, -3.2, .5); plantAt('juniper_a', 0, 5.4, -4.6, 2.6, .8); plantAt('juniper_a', 0, 8.6, -7.4, 4, 1.15); plantAt('juniper_a', 0, 1.6, -9, 1.4, 1.1);
+      for (const [x, z] of [[-2.4, -2.3], [-3.7, -3.4], [-2.7, -4.6], [-5.4, -3.6], [-1.7, -5.8], [-6.6, -5], [-4.1, -1.9], [3.9, -1.3]]) plantAt('fern_a', 0, x + rnd() * .3, z, rnd() * 6.3, .8 + rnd() * .4);
+      cam([-.6, 1.65, 4.2], [.1, .75, -3.2], 55); extent = 13;
+    },
+    bush: () => { plantAt('juniper_a', Number(q.get('lod') ?? 0), 0, 0, Number(q.get('turn') ?? 0)); cam([0, 1.65, 4], [0, .6, 0], 42); extent = 5; },
+    fern: () => { plantAt('fern_a', Number(q.get('lod') ?? 0), 0, 0, Number(q.get('turn') ?? 0)); cam([0, 1.5, 1.9], [0, .3, 0], 42); extent = 3; },
+    plantlods: () => { [0, 1, 2].forEach((l) => plantAt('juniper_a', l, (l - 1) * 3.2, -1)); [0, 1].forEach((l) => plantAt('fern_a', l, (l - .5) * 1.8, 1.4)); cam([0, 1.65, 6.4], [0, .5, 0], 48); extent = 8; },
+    // Each pair of levels at the distance and view where the game would switch.
+    plantswitch: () => { for (let i = 0; i < 3; i++) { plantAt('juniper_a', 0, i * 5 - 6.4, -8, i * 2); plantAt('juniper_a', 1, i * 5 - 3.8, -8, i * 2); plantAt('fern_a', 0, i * 3 - 3.6, -2, i); plantAt('fern_a', 1, i * 3 - 2.3, -2, i); } cam([0, 1.7, 8], [0, 1, -8], 62); extent = 16; },
+    plantfar: () => { for (let i = 0; i < 4; i++) { plantAt('juniper_a', 1, i * 7 - 12.5, -37, i * 2); plantAt('juniper_a', 2, i * 7 - 9, -37, i * 2); } cam([0, 1.7, 8], [0, 1, -37], 30); extent = 45; },
     rocks: () => { let x = -6.2; for (const [id, w] of [['stone_a', .8], ['stone_b', 1], ['stone_c', 1.3], ['boulder_a', 2.3], ['boulder_b', 3.4], ['boulder_c', 5.2]] as const) { rockAt(id, Number(q.get('lod') ?? 0), x + w / 2, 0, Number(q.get('turn') ?? 0)); x += w; } cam([.8, 1.9, 13.5], [.8, 1.1, 0], 42); extent = 12; },
     rocklods: () => { ['boulder_c', 'boulder_b', 'cliff_a'].forEach((id, r) => [0, 1, 2].forEach((l) => rockAt(id, l, (l - 1) * (r === 2 ? 11 : 6), [4, 9, -5][r]))); cam([0, 5, 27], [0, 1.8, 0], 44); extent = 22; },
     outcrop: () => { rockAt('cliff_a', Number(q.get('lod') ?? 0), 0, 0, Number(q.get('turn') ?? 0)); cam([2.5, 1.7, 13], [0, 3, 0], 50); extent = 14; },
