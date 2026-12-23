@@ -60,7 +60,7 @@ Markers are presentation cues in clip seconds (`clips[].markers` in the animatio
 | `mag_out` | `socket_hand_l.attach(magazine)`, keeping its world transform |
 | `mag_in` | put the magazine back under its original parent, with its original local transform |
 | `attach_hand` / `attach_stow` | move the item between the hand socket and its stow socket |
-| `attach_hand_l` (`draw_heavy`, `stow_heavy`) | `socket_hand_l.attach(item)`, keeping its world transform; the next `attach_hand` or `attach_stow` moves it on as usual |
+| `attach_hand_r` / `attach_hand_l` (`draw_heavy`, `stow_heavy`) | `socket_hand_r.attach(item)` / `socket_hand_l.attach(item)`, keeping its world transform; the next marker moves it on (the other hand the same way, `attach_hand` or `attach_stow` as usual) |
 | `grenade_spawn` / `grenade_release` | show the grenade in the hand / hand it to your projectile code |
 | `grenade_pin` | pin-pull sound and effect (presentation only) |
 | `foot_l_down` / `foot_r_down` | footstep sounds and effects |
@@ -145,3 +145,39 @@ Load the animation package once and play its clips on every character of the cla
 **Test change.** Compare names, durations, markers, travel and speeds against `a.clips` instead of `m.clips`. The values are the same as in 0.6.0, so tests that passed on 0.6.0 pass unchanged after this one switch.
 
 **Later clip batches** (sprint, strafes and more) arrive as new versions of `animations.male_operator` (1.1.0, 1.2.0, …), all inside the character's `^1.0.0`. Existing clips keep their names and timing. Update the animation pin; the character pin stays.
+
+## 10. Clip batch 1: animations 1.1.0 (contract 0.10)
+
+`animations.male_operator` 1.1.0 adds eight clips. The 37 clips of 1.0.0 keep their names, timing and markers. Character 0.7.1 only adds `ready_light` to the pistol pairing (and so names `^1.1.0`); 0.7.0 also works with 1.1.0, since `^1.0.0` accepts it.
+
+| Clip | `moveDirection` | `referenceSpeed` | Up to 1.5× |
+|---|---|---|---|
+| `sprint` | forward | 5.2 m/s | 7.8 m/s |
+| `walk_back` | backward | 0.97 m/s | 1.46 m/s |
+| `run_back` | backward | 2.5 m/s | 3.75 m/s |
+| `walk_strafe_l`, `walk_strafe_r` | left, right | 0.93 m/s | 1.40 m/s |
+| `run_strafe_l`, `run_strafe_r` | left, right | 2.4 m/s | 3.6 m/s |
+| `ready_light` | — | held pistol low ready (loop) | — |
+
+The backward and sideways clips are slower than forward because people move that way; the last column shows that each still reaches the game's 1.4 and 3.5 m/s within the 1.5× playback limit. Every loop starts on `foot_l_down`, so carry the normalized time over when changing direction.
+
+**Move the entity** by `moveDirection` at the clip's speed; the character keeps facing forward. For diagonals, blend the two neighbouring clips (for example `walk` and `walk_strafe_l`) by the movement angle and keep their normalized times equal.
+
+**Under a weapon.** Play the legs (everything outside `spine_01`'s subtree) from the locomotion clip and the upper body (`spine_01` and below) from the weapon clip. Then set `spine_01` so the upper body keeps the rotation the weapon clip gave it, whatever the legs' pelvis does:
+
+```ts
+// Local rotation of a bone in a clip at time t; the bone's rest rotation if the clip has no track for it.
+const sample = (clip: THREE.AnimationClip, bone: string, t: number, rest: THREE.Quaternion) => {
+  const tr = clip.tracks.find((k) => k.name === `${bone}.quaternion`);
+  return tr ? new THREE.Quaternion().fromArray(new THREE.QuaternionLinearInterpolant(tr.times, tr.values, 4, new Float32Array(4)).evaluate(t)) : rest.clone();
+};
+mixer.update(dt);                                   // legs action and upper-body action
+// spine_01 = legs pelvis^-1 x weapon-clip pelvis x weapon-clip spine_01 (write it every frame)
+spine.quaternion.copy(pelvis.quaternion.clone().invert()
+  .multiply(sample(aimClip, 'pelvis', upper.time, restPelvis))
+  .multiply(sample(aimClip, 'spine_01', upper.time, restSpine)));
+```
+
+`restPelvis` and `restSpine` are the bones' rotations in the unanimated character (read them once after loading). Write `spine_01` every frame: three.js writes a bone only when its clip value changes, so a held (constant) weapon pose is not rewritten by the mixer.
+
+Without this step the weapon swings with the legs: the weapon clips are authored over their own, partly bladed, stance (the carbine aim turns the hips about 20° to the right), so over square legs the carbine points about 20° left, and the pelvis turn and tilt of the gait move it further. That includes `walk` and `run`. With it, the muzzle aims exactly as in the weapon clip, and the upper body still moves with the pelvis height and sway. [integration/src/main.ts](../integration/src/main.ts) checks this for every locomotion clip.

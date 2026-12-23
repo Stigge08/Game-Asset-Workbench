@@ -40,6 +40,8 @@ Ground textures, trees, rocks and plants. The [asset contract](asset-contract.md
 - **Repeats:** the texture position drifts by up to 1.3 m sideways and 1.9 m in height, over about 8 to 20 m. Without it the 5 m tile shows as rows on a flat wall. It costs no extra texture samples.
 - **Occlusion on sunlight:** direct light is multiplied by `0.5 + 0.5 × AO`, because joints are too narrow for the shadow map.
 - **Distance:** world noise at about 17, 5 and 2 m shifts brightness by roughly ±18%, and dark water marks run down the walls.
+- **Measured in Game03 (0.3.0, M1 Air, 2020 x 1312, 2026-12-23):** 11.6 to 12.4 ms of GPU time a frame close to a cliff, about the same as its earlier noise rock. Flicker when the camera turns half a pixel is 8 to 20% higher in two distant views; not yet judged by eye in motion.
+- **Changes Game03 made:** it uses the texture as a difference from `meanAlbedoLinear`, so the land keeps its own colours. The small layer fades out at 110 to 150 m, and the large layer drops to a quarter between 90 and 260 m, because its repeat showed as rows on distant cliffs. The up direction is weighted 0.72, so leaning walls keep level beds.
 
 ## 3. Trees, rocks and plants
 
@@ -136,3 +138,30 @@ No prop exists yet and Game03 cannot open or pick anything up yet. These convent
 - **Travel:** the manifest says how far each part turns (degrees) or slides (metres), and about which axis.
 - **Vaultable walls and fences:** straight tops that match the traversal standards in the [asset contract](asset-contract.md): 0.50 m high and 0.25 m deep, or 1.00 m high and 0.30 m deep.
 - **Phones:** the game may also run on phones, so every asset needs a light last level and must still look right with the first texture mip dropped.
+
+## 5. Effects (draft)
+
+Asked for by Game03 on 2026-12-23. The whole set should stay within about 25 MB of GPU memory. Nothing has shipped yet, so channels can still change.
+
+| Type | ID example | Folder | Holds |
+|---|---|---|---|
+| `effect` | `effect.explosion` | `art/effects/<name>/export/` | One flipbook: two textures and a manifest |
+
+### Flipbooks
+
+| File | Channels | Colour space |
+|---|---|---|
+| `<name>_light.ktx2` | R lit from the right, G from the left, B from above, A coverage (alpha) | linear |
+| `<name>_heat.ktx2` | R heat | linear |
+
+- **Frames:** in rows from the top left. The manifest gives `columns`, `rows`, `frames`, `fps` and `loop`. Every frame has an empty border, so neighbours do not bleed in the smaller mips.
+- **Playback:** `duration` is the length in seconds. If `frameStarts` is present, frame i starts at `frameStarts[i]` seconds and the rate falls over time, so blast smoke lingers. Otherwise the rate is `fps`. Blend each frame into the next.
+- **No light baked in:** the light channels say how much of a light from that side reaches the viewer. Weight them with the sun's direction in the sprite's own frame, add sky light from their average, and multiply by the smoke colour. For light from below, use the smaller of right and left.
+- **Alpha:** the light channels are already multiplied by coverage (premultiplied). Blend with `ONE, ONE_MINUS_SRC_ALPHA`.
+- **Colour conversion:** if the card is blended after tone mapping and sRGB conversion (the normal three.js path without post-processing), divide the lit smoke by coverage, convert it, then multiply by coverage again. Converting the premultiplied value gives thin smoke bright rims. In a linear HDR buffer, write the value as it is. Clamp the tone-mapped colour at 0 before the sRGB conversion, because three.js's neutral tone mapping can return tiny negative values.
+- **Heat:** 0 to 1. The game turns it into colour (dark red, orange, yellow-white) and adds it on top, so bloom and night use the same texture. Raise the card's alpha where the flame is bright, so it hides the sky behind it; flame that is only added turns pink by day. `workbench/src/effects.ts` holds the reference shader.
+- **One layout:** every flipbook has 8 x 8 frames of 192 px (1536 x 1536), so all of them can be layers of one texture array. Five take about 24 MB.
+- **Direction:** right in the image is +U. Up is toward the top row, and V runs down, because files store the top row first. If the game spins a card, it turns the light direction the other way.
+- **Size and origin:** `sizeMetres` is the side of the whole frame and stays the same from first to last frame. `origin` is the point in the frame that sits on the ground or at the muzzle.
+- **Tight cards:** `bounds` lists the used part of each frame (left, top, right, bottom, from 0 to 1). Shrink the card to it: empty space costs as much as smoke. Game03 measured on 2026-12-23 that all smoke and fire together may cover about two full screens on the M1, so an explosion is one or two cards.
+- **Heat:** after `heatEndFrame` there is no fire left, and the game can skip that part of the shader.

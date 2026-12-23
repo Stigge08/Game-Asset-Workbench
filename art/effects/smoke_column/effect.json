@@ -1,0 +1,43 @@
+{
+  "name": "smoke_column",
+  "version": "0.1.0",
+  "columns": 8,
+  "rows": 8,
+  "fps": 21,
+  "loop": true,
+  "framePixels": 192,
+  "sizeMetres": 7,
+  "groundOffset": 0.3,
+  "simResolution": 60,
+  "density": 9,
+  "warmup": 70,
+  "overlap": 20,
+  "smokeColour": [
+    0.072,
+    0.067,
+    0.063
+  ],
+  "sim": {
+    "vorticity": 0.2,
+    "alpha": 1.4,
+    "beta": 4.2,
+    "burning_rate": 0.9,
+    "flame_smoke": 1.6,
+    "flame_vorticity": 0.6,
+    "flame_max_temp": 2.6,
+    "flame_ignition": 1.4,
+    "noise_strength": 0.8,
+    "dissolve_speed": 110
+  },
+  "simRoom": 1.4,
+  "topFade": 0.38,
+  "foot": 0.2,
+  "hazeFloor": 0.05,
+  "heatGamma": 0.6,
+  "climb": 0.13,
+  "column": [
+    0.2,
+    0.3
+  ],
+  "columnShift": 0.01
+}

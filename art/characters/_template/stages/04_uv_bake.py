@@ -34,9 +34,10 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import skin_layout as SL  # noqa: E402
 import common as C  # noqa: E402
 
-PASS = "04b"
+PASS = "04c"
 RES = 4096
 MASTERS = C.ASSET_DIR / "textures_master"
 UV = "atlas"
@@ -44,15 +45,8 @@ UV = "atlas"
 # left 65 % of the gear atlas empty (hundreds of small box faces, each wrapped in margin).
 MARGIN_PX = 8
 
-# Skin atlas cells (u0, v0, size): MakeHuman layouts are square, so each keeps its aspect.
-SKIN_CELLS = {
-    "body_game": (0.0, 0.0, 0.75),
-    "hair": (0.75, 0.75, 0.25),
-    "hair_helmet": (0.75, 0.75, 0.25),      # same texture as hair, same cell
-    "eyes": (0.75, 0.50, 0.25),
-    "eyebrows": (0.75, 0.25, 0.25),
-    "eyelashes": (0.75, 0.0, 0.25),
-}
+# Skin atlas: the cells and the face-first body layout are in skin_layout.py.
+SKIN_PARTS = ("body_game", "hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")
 
 # Parts seen up close (first person, close cameras) get more texels than the rest of the gear.
 CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "headset", "holster",
@@ -67,7 +61,7 @@ RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
 def sets():
     game_low = [o for o in bpy.data.collections["game_low"].objects if o.type == "MESH"]
     gear_low = [o for o in bpy.data.collections["gear_low"].objects if o.type == "MESH"]
-    skin = [bpy.data.objects[n] for n in SKIN_CELLS]
+    skin = [bpy.data.objects[n] for n in SKIN_PARTS]
     cloth = [o for o in game_low if o.name != "body_game"]
     gear = [o for o in gear_low if o.name != "hair_helmet"]
     return {"skin": skin, "cloth": cloth, "gear": gear}
@@ -128,18 +122,23 @@ def pin_source_uvs(objs, src="UVMap"):
 
 
 def layout_skin(objs):
-    """Place each MakeHuman layout in its cell; stage 05 bakes colour and alpha across."""
+    """Lay out the skin set (skin_layout.py); stage 05 bakes colour and alpha across from UVMap."""
     pin_source_uvs(objs)
+    info = {}
     for o in objs:
-        u0, v0, size = SKIN_CELLS[o.name]
         src = o.data.uv_layers.active.name if o.data.uv_layers.active.name != UV else "UVMap"
         lay = ensure_atlas_layer(o, copy_from=src)
-        for d in lay.data:
-            u, v = d.uv
-            # MakeHuman layouts sit in 0..1; clamp the few seam overshoots before scaling.
-            d.uv = (u0 + min(max(u, 0.0), 1.0) * size, v0 + min(max(v, 0.0), 1.0) * size)
+        if o.name == "body_game":
+            info = SL.layout_body(o, UV)
+        elif o.name in ("hair", "hair_helmet", "eyebrows"):
+            SL.place_strips(o, UV, SL.HAIR)
+        else:
+            SL.place(o, UV, SL.EYES if o.name == "eyes" else SL.LASHES)
         o.data.uv_layers[src].active_render = False
+        lay = o.data.uv_layers[UV]
+        o.data.uv_layers.active = lay
         lay.active_render = True
+    return info
 
 
 def scale_uvs(o, f):
@@ -230,10 +229,13 @@ def setup_cycles():
     scene.render.engine = "CYCLES"
     try:
         prefs = bpy.context.preferences.addons["cycles"].preferences
-        prefs.compute_device_type = "METAL"
+        types = [i[0] for i in prefs.get_device_types(bpy.context)]
+        prefs.compute_device_type = next(t for t in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI") if t in types)
         prefs.get_devices()
         for d in prefs.devices:
-            d.use = True
+            d.use = d.type != "CPU"
+        if not any(d.use for d in prefs.devices):
+            raise RuntimeError("no GPU device")
         scene.cycles.device = "GPU"
     except Exception as e:  # noqa: BLE001  (CPU fallback is fine, only slower)
         C.log("GPU setup failed, baking on CPU:", e)
@@ -300,6 +302,26 @@ def bake_material(name, image, emit_from=None):
         if bsdf:
             nt.nodes.remove(bsdf)
     return m
+
+
+# Template 1.5: which high-poly detail a texel shows (webbing, hardware, hook-and-loop), so stage 05
+# can colour straps, zips and patches that exist only in the bake source.
+DETAIL_ID = {"M_webbing": 0.25, "M_hardware": 0.50, "M_patch": 0.75}
+
+
+def id_materials(obj, image):
+    for sl in obj.material_slots:
+        key = f"_bake_id_{DETAIL_ID.get(sl.material.name if sl.material else '', 0.0)}"
+        m = bpy.data.materials.get(key)
+        if m is None:
+            m = bpy.data.materials.new(key)
+            m.use_nodes = True
+            nt = m.node_tree
+            em = nt.nodes.new("ShaderNodeEmission")
+            v = float(key.rsplit("_", 1)[1])
+            em.inputs["Color"].default_value = (v, v, v, 1.0)
+            nt.links.new(em.outputs["Emission"], nt.nodes.get("Material Output").inputs["Surface"])
+        sl.material = m
 
 
 def new_image(name, colour=(0.5, 0.5, 1.0, 1.0), non_color=True):
@@ -444,6 +466,38 @@ def atlas_sheet(paths, out_name):
     C.contact_sheet(small, out_name)
 
 
+def far_apart(pairs, reach):
+    """Group the parts so that no bake ray of one can reach another part of its group. Each bake into
+    a 4K image has a fixed cost, so a group bakes in the time of one part, with the same result."""
+    def bounds(*objs):
+        pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+        return [min(p[k] for p in pts) for k in range(3)], [max(p[k] for p in pts) for k in range(3)]
+    gap = 2 * reach + 0.005
+    groups = []
+    for pair in sorted(pairs, key=lambda p: -max(p[0].dimensions)):
+        lo, hi = bounds(*pair)
+        for g in groups:
+            if all(any(lo[k] > b[k] + gap or hi[k] < a[k] - gap for k in range(3)) for a, b in g[1]):
+                break
+        else:
+            g = ([], [])
+            groups.append(g)
+        g[0].append(pair)
+        g[1].append((lo, hi))
+    return [g[0] for g in groups]
+
+
+def merged(objs):
+    if len(objs) > 1:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.hide_set(False)
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+    return objs[0]
+
+
 # ------------------------------------------------------------------ main
 def main():
     C.load_stage("03_gear")
@@ -481,15 +535,25 @@ def main():
                 imgs["curvature"] = new_image(f"{set_name}_curvature", (0.5, 0.5, 0.5, 1.0))
                 kinds.append(("EMIT", "curvature", bake_material(f"_bake_c_t_{set_name}", imgs["curvature"]),
                               bake_material(f"_bake_c_{set_name}", imgs["curvature"], emit_from="pointiness")))
+            if set_name == "gear":
+                imgs["detailid"] = new_image("gear_detailid", (0.0, 0.0, 0.0, 1.0))
+                m_id = bake_material("_bake_id_t", imgs["detailid"])
             t0 = time.time()
-            for lo, hi in pairs:
-                lo_c = evaluated_copy(lo, f"_bl_{lo.name}")
-                hi_c = evaluated_copy(hi, f"_bh_{hi.name}")
+            batches = far_apart(pairs, ext + ray) if set_name == "gear" else [[p] for p in pairs]
+            report.setdefault("bake_batches", {})[set_name] = len(batches)
+            for batch in batches:
+                lo_c = merged([evaluated_copy(lo, f"_bl_{lo.name}") for lo, _ in batch])
+                hi_c = merged([evaluated_copy(hi, f"_bh_{hi.name}") for _, hi in batch])
                 if set_name == "cloth":
                     # Review 04-1: the sim left fine ripples and pole pinches; bake broad folds only.
                     sm = hi_c.modifiers.new("smooth", "SMOOTH")
-                    sm.factor, sm.iterations = 0.5, 4
+                    sm.factor, sm.iterations = 0.5, 2        # template 1.5: 4 erased the folds of cloth_detail
                 only_visible([lo_c, hi_c])
+                if set_name == "gear":
+                    id_materials(hi_c, imgs["detailid"])
+                    lo_c.data.materials.clear()
+                    lo_c.data.materials.append(m_id)
+                    bake("EMIT", lo_c, [hi_c], ext, ray)
                 for kind, _, m_target, m_source in kinds:
                     lo_c.data.materials.clear()
                     lo_c.data.materials.append(m_target)
@@ -501,6 +565,8 @@ def main():
                     me = ob.data
                     bpy.data.objects.remove(ob)
                     bpy.data.meshes.remove(me)
+            if set_name == "gear":
+                save_image(imgs["detailid"], "gear_detailid")
             timings[f"{set_name}_normal_curvature"] = round(time.time() - t0, 1)
             for _, key, _, _ in kinds:
                 report.setdefault("filled", {})[f"{set_name}_{key}"] = check_filled(imgs[key], key)

@@ -82,7 +82,7 @@ Rules that keep motion clean:
 Model the in-hand item as a small state machine, as `updateWeapons` in the playtest does:
 
 - `want` is what the player asked for and `equipped` is what is in hand. When they differ, stow, then draw.
-- Move item meshes between sockets on `attach_hand`, `attach_stow` and `attach_hand_l`, and the magazine on `mag_out` and `mag_in`.
+- Move item meshes between sockets on `attach_hand`, `attach_stow`, `attach_hand_r` and `attach_hand_l`, and the magazine on `mag_out` and `mag_in`.
 - The server decides when a reload completes and what ammunition is left. The client plays the clip and shows the server's numbers.
 
 ## 4. Networking

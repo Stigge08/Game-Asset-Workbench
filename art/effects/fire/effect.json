@@ -1,0 +1,40 @@
+{
+  "name": "fire",
+  "version": "0.1.0",
+  "columns": 8,
+  "rows": 8,
+  "fps": 24,
+  "loop": true,
+  "framePixels": 192,
+  "sizeMetres": 2.3,
+  "groundOffset": 0.1,
+  "simResolution": 60,
+  "density": 5,
+  "warmup": 48,
+  "overlap": 18,
+  "smokeColour": [
+    0.055,
+    0.05,
+    0.046
+  ],
+  "sim": {
+    "vorticity": 0.45,
+    "alpha": 1,
+    "beta": 4.5,
+    "burning_rate": 0.85,
+    "flame_smoke": 0.4,
+    "flame_vorticity": 1.2,
+    "flame_max_temp": 3,
+    "flame_ignition": 1.5,
+    "noise_strength": 0.9,
+    "dissolve_speed": 16
+  },
+  "heatGamma": 1.2,
+  "hazeFloor": 0.09,
+  "simRoom": 1.4,
+  "topFade": 0.2,
+  "heatCut": 0.1,
+  "sootHides": 0.7,
+  "smokeFrom": 0.9,
+  "climb": 0.05
+}

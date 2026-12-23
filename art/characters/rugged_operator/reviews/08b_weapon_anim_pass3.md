@@ -1,12 +1,24 @@
-# Review: Rugged Operator, stage 08b weapon animation, pass 3
+# 08b weapon animations, pass 3 (reference-reviewer, 2026-12-23)
 
-Verdict: PASS WITH FIXES (reference-reviewer, sonnet). Launcher stow reads like the reference; the arm no longer clips the helmet.
+Verdict: PASS WITH FIXES. The launcher draw and stow redesign and the left-hand fix work. No high findings; four medium. Tiles are counted left to right, top to bottom.
 
-| # | Change | Severity | View, frame | Finding | Suggested fix |
-|---|---|---|---|---|---|
-| 1 | Carbine head bow | Medium | aim_medium three_quarter_r, right | Head still tilted down, eye ~4.5 cm above the sight line, trunk reads as a hunch; a grey plate (rail mount or stock toe) in front of the cheek. | Raise the sight or stock 3–4 cm so the eye lands on the line. |
-| 2 | Launcher stow | Low | 10a_stow_back | Bottom cap over the right hip above the holster, clear of the arm; the muzzle-end cap sits on the carbine receiver near the waist; top cap next to the helmet. | Tube 2–3 cm lower and 2–3 cm right. |
-| 3 | Launcher draw | Low | draw_heavy f2–4 | Elbow at shoulder height, forearm behind the back, no helmet clipping; sleeve bunches. Reads as acceptable. | Optional small trunk twist. |
-| 4 | Launcher stow clip | Low | stow_heavy f3–6 | End cap in front of the right hip at holster height in the 3/4 view. | Check holster contact in the walk clips. |
+| # | Severity | Clip, tile | Seen | Fix |
+|---|---|---|---|---|
+| 1 | Medium | draw_heavy 7-8/14, stow_heavy 4/8 | At the hand-over neither hand visibly holds the tube: right hand flat on top, left open below with a gap | Right fingers wrapped (curl 60-70°) until the left palm is in contact |
+| 2 | Medium | ready_medium, and the same pose in reload_medium, draw_medium 6, stow_medium 1 | Right elbow flared near chest height | Upper arm 25-35° from the torso (now about 60°) |
+| 3 | Medium | aim_medium | Head rolled about 20°, butt at collar height close to the neck, right elbow high | Head roll 8-10°, butt 4 cm out and 3 cm down, right clavicle forward, elbow 10-15° lower |
+| 4 | Medium | grenade 7/10 | Symmetrical goalpost, chest nearly square | 20° more chest yaw right, hand 15 cm further back, lead arm toward the target and lower |
+| 5 | Low | grenade 8/10 | Fist overlaps the helmet brim | 15 cm clearance outside the ear |
+| 6 | Low | grenade 9/10 | Hand does not clearly cross to the left hip | 20 cm further across, 10° more yaw and flexion |
+| 7 | Low | draw_heavy 1-7 | Left arm hangs dead while the right hauls | Start the left elbow bending by tile 5 |
+| 8 | Low | draw_heavy 12-14 | No settle when the tube lands | Dip pelvis and tube 3-4 cm, then recover |
+| 9 | Low | aim_heavy, draw_heavy 12-14 | Left upper arm level; tube mostly ahead of the shoulder | Left elbow 30° down; tube back 10-15 cm if the grips allow |
+| 10 | Low | draw_medium 2-3, stow_medium 4-5 | Frozen hold | 3-5 cm of drift |
+| 11 | Low (verify) | draw_medium 4, stow_medium 3 | Barrel crowds the holster | Close-up; 5 cm out if it touches |
+| 12 | Low | reload_medium 2-6 | Chest and rifle barely react | 3° chest dip and rifle pitch per beat |
+| 13 | Low | reload_light 3-5 | Short left hand dip, no magazine visible | Hand down to the front pouches |
+| 14 | Low | aim_light | Hips still back | Pelvis 3 cm forward, knees 5° straighter |
 
-Fixed since pass 2: launcher stow outside the arm, arm clipping into the helmet.
+Pass 2 status: 1, 2, 3, 5, 6 fixed; 8 fixed for height; 4, 7, 9, 10 partly (findings 3, 12, 4 and 6, 14).
+
+Not judged: movement between the tiles, materials, face and hair.

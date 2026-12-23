@@ -77,6 +77,7 @@ SOCKETS = ["socket_hand_r", "socket_hand_l", "socket_back", "socket_back_heavy",
 def lift_to_floor(rig):
     """Move every mesh and the skeleton up FLOOR_LIFT; the rig object ends at the origin."""
     d = Vector((0, 0, FLOOR_LIFT))
+    bpy.context.scene["floor_lift"] = FLOOR_LIFT      # the face paint of stage 05 follows (skin_layout.face_frame)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     before = {o.name: o.matrix_world.copy() for o in meshes}
     offset = rig.location.copy()
@@ -238,14 +239,16 @@ def build_skeleton(rig, report):
     frames["socket_back"] = (Vector((-0.14, plate_y + 0.035, 1.10 + FLOOR_LIFT)), up_c, fc, "spine_03")
     # Launcher: tube top over the left shoulder, outer layer, lying flat (its sight faces the back).
     # 08b review pass 2-3, chosen by a placement search (08b PROBE2): placed by the tube centre T,
-    # 4.5 cm right of the spine, 30 deg from vertical, muzzle up: top beside the head over the left
-    # shoulder, bottom over the right hip (about 0.95 m). The grip lies just left of the spine at
-    # mid-back, where the right hand closes on it with the elbow low (the muzzle-down flip put the
-    # grip at the right edge but drove the elbow up behind the head). Weapon space: the tube centre
-    # is 0.15 up and 0.10 back from the grip.
-    fl = Vector((0.50, 0, 0.866)).normalized()
-    up_l = Matrix.Rotation(math.radians(90), 3, fl) @ Vector((0, 1, 0))
-    T = Vector((-0.045, plate_y + 0.035 + 0.030 + 0.053, 1.335 + FLOOR_LIFT))   # 8 mm off the carbine
+    # 4.5 cm right of the spine, 30 deg from vertical, tail beside the head over the left shoulder,
+    # muzzle down over the right hip (about 0.90 m). The right hand takes the tube itself just
+    # above the muzzle, behind the hip at the height of the hanging wrist (template 1.5.0; probe: no
+    # reach error, wrist inside its limits), and swings it forward under the arm. The handle lies nearly
+    # flat toward the right shoulder blade. Weapon space: the tube centre is 0.15 up
+    # and 0.10 back from the grip.
+    fl = Vector((-0.50, 0, -0.866)).normalized()
+    beta = math.radians(20)                           # handle direction: 90 = straight back, 0 = flat, toward the right shoulder
+    up_l = -(Vector((-0.866, 0, 0.50)).normalized() * math.cos(beta) + Vector((0, 1, 0)) * math.sin(beta))
+    T = Vector((-0.045, plate_y + 0.035 + 0.030 + 0.058, 1.335 + FLOOR_LIFT))   # the sight, on the inner side, clears the carbine
     frames["socket_back_heavy"] = (T - up_l * 0.15 + fl * 0.10, up_l, fl, "spine_03")
     # Grenades clip onto the cummerbund side (user 2026-12-21: no side pouches). The socket is the
     # grenade centre, 3.2 cm out from the webbing; it rides with the carrier (rigid on spine_03).

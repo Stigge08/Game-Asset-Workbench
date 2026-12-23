@@ -94,6 +94,10 @@ async function main() {
       tileMetres: 3, heightRangeMetres: 0.05, provenance: { sources: ['test'] },
     });
     for (const f of Object.values(textures)) ktx2(join(g, f), 1024, 1024, 11);
+    const sheets = { light: 'x_light.ktx2', heat: 'x_heat.ktx2' };
+    const flipbook = { columns: 8, rows: 8, frames: 64, framePixels: 192, fps: 30, loop: false, sizeMetres: 5, origin: [0.5, 0.9], heatEndFrame: 20, bounds: Array(64).fill([0.1, 0.1, 0.9, 0.9]) };
+    const fx = pkg(root, 'effects', 'good', { manifestVersion: 1, id: 'effect.good', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook, provenance: { sources: ['test'] } });
+    for (const f of Object.values(sheets)) ktx2(join(fx, f), 1536, 1536, 11);
 
     const hull = { shape: 'hull', points: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]] }, box3 = { min: [0, 0, 0], max: [1, 1, 1] };
     const rockGlb = async (dir: string, names: string[], move = 0, colour = true) => {
@@ -125,7 +129,9 @@ async function main() {
     const badA = pkg(root, 'animations', 'bad_class', {
       manifestVersion: 1, id: 'animations.bad_class', type: 'animations', version: '0.1.0', bodyClass: 'bad_class',
       files: { animations: 'bad_anims.glb' }, skeleton: { root: 'root' },
-      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] }],
+      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] },
+              { name: 'walk_strafe_l', referenceSpeed: 0.9, moveDirection: 'sideways' },
+              { name: 'shuffle', moveDirection: 'left' }],
     });
     await glb(join(badA, 'bad_anims.glb'), ['root', 'spine_77'], { name: 'idle', duration: 2 });
     const bad = pkg(root, 'characters', 'bad', {
@@ -146,6 +152,8 @@ async function main() {
     pkg(root, 'characters', 'badver', {
       manifestVersion: 1, id: 'character.badver', type: 'character', version: '0.1', files: { lods: [] },
     });
+    const badFx = pkg(root, 'effects', 'bad', { manifestVersion: 1, id: 'effect.bad', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook: { ...flipbook, framePixels: 128, bounds: [[0, 0, 2, 1]] } });
+    ktx2(join(badFx, sheets.light), 1536, 1536, 1);
     const bg = pkg(root, 'ground', 'bad', { manifestVersion: 1, id: 'ground.bad', type: 'ground', version: '0.1.0', files: { textures } });
     ktx2(join(bg, 'g_albedo.ktx2'), 1024, 512, 11);
     ktx2(join(bg, 'g_normal.ktx2'), 1024, 1024, 1);
@@ -173,6 +181,8 @@ async function main() {
       ['missing clip', /clip not found in animation file/],
       ['locomotion speed', /locomotion clip has no referenceSpeed/],
       ['marker past end', /time 9\.000s is past clip end 2\.000s/],
+      ['bad moveDirection', /invalid moveDirection 'sideways'/],
+      ['moveDirection without speed', /moveDirection without referenceSpeed/],
       ['missing hit bone', /missing bone 'spine_99'/],
       ['unknown pairing', /pairs with unknown asset 'weapon\.nope'/],
       ['pairing version range', /'weapon\.rifle' is 0\.1\.0, outside the tested range '\^0\.2\.0'/],
@@ -193,6 +203,11 @@ async function main() {
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
       ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
       ['vehicle record missing', /vehicle\.bare: vehicle record is missing/],
+      ['effect grid', /effect\.bad: flipbook is 8x8 frames of 128 px/],
+      ['effect frame bounds', /effect\.bad: flipbook\.bounds needs one box/],
+      ['effect texture missing', /effect\.bad: missing texture 'heat'/],
+      ['effect sheet size', /'x_light\.ktx2' is 1536x1536/],
+      ['effect without mips', /'x_light\.ktx2' has no mip levels/],
       ['ground texture missing', /ground\.bad: missing texture 'arh'/],
       ['ground texture not square', /'g_albedo\.ktx2' is 1024x512/],
       ['ground texture without mips', /'g_normal\.ktx2' has 1 mip levels/],

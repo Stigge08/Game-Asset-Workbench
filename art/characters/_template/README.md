@@ -1,6 +1,6 @@
 # humanoid_base (character template)
 
-Version **1.3.0** (in [template.json](template.json), which the stages write into every manifest). The shared mold for every human character: the Blender build stages, skeleton,
+Version **1.5.0** (in [template.json](template.json), which the stages write into every manifest). The shared mold for every human character: the Blender build stages, skeleton,
 skinning rules, clips, export and checks. A character folder in `art/characters/<name>/` holds only
 what makes that character different. Design and roadmap: [docs/humanoid-template.md](../../../docs/humanoid-template.md).
 
@@ -26,6 +26,10 @@ These steps are done once per machine.
    cd "$HOME/Library/Application Support/Blender/5.3/extensions/.user/user_default/mpfb/data" && unzip -o /tmp/mh_assets.zip
    ```
 
+On Windows, set `BLENDER` to the full path of `blender.exe` before you run the stages, use the same
+`extension install-file` command with that executable, and unzip the assets into
+`%APPDATA%\Blender Foundation\Blender\5.3\extensions\.user\user_default\mpfb\data`.
+
 ## Building a character
 
 ```sh
@@ -40,14 +44,14 @@ npm run renders:prune -- [<asset>] [--apply] # delete superseded review images (
 
 `char:new` copies the spec of `--from` (default `rugged_operator`) with version 0.1.0 and an empty
 `references`; edit the face, look and palette before the first build. A character that is not its
-body class's reference skips the clip stages 08 to 08d (about 35 minutes for a full build instead of
+body class's reference skips the clip stages 08 to 08f (about 35 minutes for a full build instead of
 about 55): its manifest names the class animation package, and its weapon pairings come from the
 reference character's manifest.
 
 `<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
 stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
 
-Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 05 → 09 → 10. Stage 05 makes
+Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 08e → 08f → 05 → 09 → 10. Stage 05 makes
 the textures and renders them on the animated character, so it runs after the 08 stages.
 
 | Stage | Job |
@@ -62,13 +66,20 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08b_weapon_anim` | weapon clips for the standard loadout |
 | `08c_motion` | turns, jump, vault_low (legacy), downed, hits |
 | `08d_motion` | traversal, crouch, downed recovery |
+| `08e_locomotion` | sprint, backward and sideways locomotion, pistol ready; layered previews (legs plus weapon upper body) |
+| `08f_vehicle` | getting into, sitting in and getting out of a vehicle, on the contact points in the body class's `vehicles`; `TUNE=1` solves the key poses again (`08f_fit.json`) |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
 
 Stage flags (environment variables, passed through by the runner): `NO_RENDER=1` skips review
-renders (08–08d); `ONLY=a,b` builds only some clips and merges the report without saving (08b–08d);
-`DIAG`, `DIAG08D=<clip>` print per-frame diagnostics. Stage 10 takes `-- norender`.
+renders (08–08e); `ONLY=a,b` builds only some clips and merges the report without saving (08b–08e);
+`DIAG`, `DIAG08D=<clip>`, `DIAG08E=<clip>` print per-frame diagnostics. Stage 10 takes `-- norender`.
+
+Shared modules the stages import: `common` (paths, scene, lights, `rig_only`), `cloth_detail`,
+`gear_detail` and `hair_detail` (03), `motion_curves` and `heft` (the 08 stages). While a clip stage only
+poses bones it runs inside `rig_only()`, which hides the meshes and is much faster; measure meshes
+outside it.
 
 ## Character spec and body classes
 
@@ -83,6 +94,10 @@ is absent. Everything else in the stages is the template and applies to every ch
 | `package.version`, `package.changelog` | 09 | package version; changelog entries (`version`, `notes`) become the manifest `notes` |
 | `face.race` | 01 | MakeHuman race mix |
 | `face.sided_targets`, `face.targets` | 01 | face detail targets (name → weight); sided ones apply to both sides |
+| `face.sculpt` | 01, 05 | landmark sculpt on top of the targets (mm in the face frame): `landmarks`, `eye`, `ears`, `ear_scale`, `brushes`, `neck_cords`; see `face_sculpt.py`. The skeleton and cranium do not move |
+| `face.skin` | 03, 05 | `brow` curve, `beard_line`, `beard`, `forehead_lines`, `frown`, `marks` (bruise, scrape, cut), `smudges`, `dirt`, `redness`, `age`; defaults in `skin_detail.py` |
+| `look.hair` | 03, 05 | cut of the bare head: `strips`, `length`, `lift`, `volume`, `mess`, `whorl`, `part`; defaults in `hair_detail.py` |
+| `look.iris_srgb` | 05 | iris colour |
 | `look.skin_material`, `look.mh_assets` | 01 | MakeHuman skin material; eyes, brows, lashes and hair assets |
 | `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
 | `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
@@ -110,8 +125,25 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.5.0** (2026-12-22): detail and weight. New modules: `gear_detail` (finished pouches, magazines,
+  webbing, boots, helmet fittings, holster), `cloth_detail` (looser trousers, folds, clean collar edge),
+  `hair_detail` (alpha-cut strips on the bare head and brows), `face_sculpt` (landmark face sculpt in 01), `skin_layout` (skin atlas, face first), `skin_detail` (face, eye, beard and strand painting in 05), `motion_curves` (values flow through the keys instead of
+  stopping at each one) and `heft` (inertia, weapon mass and footfall give). `04` bakes parts that
+  are far apart in one go (gear about 4 minutes instead of 35) and adds a detail map; `05` adds fine relief and new
+  wear, skin and glove work. One-shot clips start and end in the pose of the clip they join; check
+  with `npm run blend-check`. The launcher hangs muzzle end down (`socket_back_heavy` turned end for end):
+  the right hand takes the tube behind the hip, swings it under the arm, the left hand joins, then it goes up.
+  Marker `attach_hand_r` is new (contract 0.12). `09` runs the exporter through `node` directly, so it works on Windows.
+  `animations.male_operator` 1.2.0. No bone, socket, node or clip is renamed and no clip changes length.
+  The helmet shell is faired over the brow, so the sculpted face no longer dents its front rim.
+  New stage `08f_vehicle`: `vehicle_enter_driver`, `vehicle_drive` and `vehicle_exit_driver` for the vehicle class `light_4x4`.
+- **1.4.0** (2026-12-22): clip batch 1. New stage `08e_locomotion` (after `08d`, which it loads, so
+  the 37 earlier clips are unchanged): `sprint`, `walk_back`, `run_back`, `walk_strafe_l`/`_r`,
+  `run_strafe_l`/`_r` and `ready_light`, with `moveDirection`, and the rule for layering weapon
+  clips over locomotion legs (asset contract 0.10). `animations.male_operator` 1.1.0. The pistol aim body in `08b` moves to
+  module constants (`AIM_LIGHT`, `POLES_LIGHT`) with no change to its clips.
 - **1.3.0** (2026-12-22): tools. `char:new`, `char:rebuild-all`, `renders:prune`; a character that is
-  not its class's reference skips stages 08 to 08d and exports from `07_skin`.
+  not its class's reference skips stages 08 to 08d (08e from 1.4.0) and exports from `07_skin`.
 - **1.2.0** (2026-12-22): shared clips. Stage 09 writes the body class animation package
   (`animations.male_operator` 1.0.0) from the reference character; character manifests name it and
   record `bodyClass` and `template` (asset contract 0.9). Version moves to `template.json`.

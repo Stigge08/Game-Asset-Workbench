@@ -34,6 +34,8 @@ const BUDGET = {
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   rock: { lodTris: { boulder: [3_000, 800, 100], cliff: [3_000, 800, 100], stone: [600, 100] } as Record<string, number[]>, hullPoints: 32, packageBytes: 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
+  /** All flipbooks share one grid, so the game can stack them in one texture array. */
+  effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
 };
@@ -51,7 +53,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|rock)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -73,8 +75,9 @@ export function satisfies(range: string, version: string): boolean | null {
 interface Marker { name: string; time: number }
 interface Clip {
   name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
-  additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean;
+  additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean; moveDirection?: string;
   travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
+  vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
 }
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
@@ -90,7 +93,9 @@ interface VehicleRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'rock';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock';
+  /** Effect flipbook (docs/environment-contract.md §5). */
+  flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
   /** Character: the body class's animation package (contract 0.9). */
   animations?: { id: string; versions: string };
@@ -219,7 +224,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'rock'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|rock`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -250,6 +255,19 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       report('error', at, `invalid turnDeg ${clip.turnDeg}`, 'Degrees about +Y, non-zero, within ±360.');
     }
     if (clip.holdLastFrame !== undefined && clip.loop) report('error', at, 'holdLastFrame on a looping clip', 'A held clip must not loop.');
+    if (clip.moveDirection !== undefined) {
+      if (!['forward', 'backward', 'left', 'right'].includes(clip.moveDirection)) report('error', at, `invalid moveDirection '${clip.moveDirection}'`, 'One of forward, backward, left, right (asset-contract §6).');
+      else if (!(typeof clip.referenceSpeed === 'number' && clip.referenceSpeed > 0)) report('error', at, 'moveDirection without referenceSpeed', 'A clip that moves needs its in-place speed in m/s.');
+    }
+    if (clip.vehicle !== undefined) {
+      const v = clip.vehicle;
+      if (!v.class || !v.seat) report('error', at, 'vehicle clip without class or seat', 'asset-contract §6: vehicle clips.');
+      const track = v.doorTrack ?? [];
+      if (v.door && track.length < 2) report('error', at, 'vehicle clip names a door but has no doorTrack', 'Pairs of [seconds, degrees open].');
+      if (track.some((p, i) => p.length !== 2 || !p.every(Number.isFinite) || p[1] < 0 || (i > 0 && p[0] <= track[i - 1][0]))) {
+        report('error', at, 'doorTrack must be [seconds, degrees open >= 0] pairs in rising time order', 'asset-contract §6: vehicle clips.');
+      }
+    }
     if (clip.travel !== undefined) {
       const t = clip.travel;
       if (![t.forward, t.left, t.up].every((v) => typeof v === 'number' && Number.isFinite(v))) report('error', at, 'travel needs numeric forward, left and up (m)', 'asset-contract §6: traversal clips.');
@@ -316,6 +334,25 @@ function checkGround(m: Manifest, where: string, dir: string) {
   }
   if (!(typeof m.tileMetres === 'number' && m.tileMetres > 0)) report('error', where, 'tileMetres is not set', 'Metres covered by one repeat.');
   if (!(typeof m.heightRangeMetres === 'number' && m.heightRangeMetres > 0)) report('error', where, 'heightRangeMetres is not set', 'Metres between height 0 and 1.');
+}
+
+/** Effect flipbooks (docs/environment-contract.md §5): two KTX2 sheets on the shared grid, and what the game needs to play them. */
+function checkEffect(m: Manifest, where: string, dir: string) {
+  const B = BUDGET.effect, f = m.flipbook;
+  if (!f) { report('error', where, 'flipbook is missing', 'Run npm run effect:encode.'); return; }
+  if (f.columns !== B.columns || f.rows !== B.rows || f.framePixels !== B.framePixels) report('error', where, `flipbook is ${f.columns}x${f.rows} frames of ${f.framePixels} px`, `Use ${B.columns}x${B.rows} of ${B.framePixels} px, so all effects fit one texture array.`);
+  if (f.frames !== f.columns * f.rows) report('error', where, `flipbook has ${f.frames} frames for ${f.columns * f.rows} cells`, 'Fill the grid.');
+  if (!(f.fps > 0 && f.sizeMetres > 0 && f.origin?.length === 2)) report('error', where, 'flipbook needs fps, sizeMetres and origin', 'Run npm run effect:encode.');
+  if (f.bounds?.length !== f.frames || f.bounds.some((b) => b.length !== 4 || b.some((x) => !(x >= 0 && x <= 1)) || b[2] < b[0] || b[3] < b[1])) report('error', where, 'flipbook.bounds needs one box from 0 to 1 per frame', 'Run the effect build again.');
+  for (const map of ['light', 'heat']) {
+    const file = m.files.textures?.[map];
+    if (!file || !existsSync(join(dir, file))) { report('error', where, `missing texture '${map}' (${file ?? 'not listed'})`, 'Run npm run effect:encode.'); continue; }
+    const b = readFileSync(join(dir, file));
+    if (b.length < 80 || b.toString('latin1', 1, 7) !== 'KTX 20') { report('error', where, `'${file}' is not a KTX2 file`, 'Run npm run effect:encode.'); continue; }
+    const [w, h, levels] = [b.readUInt32LE(20), b.readUInt32LE(24), b.readUInt32LE(40)];
+    if (w !== f.columns * f.framePixels || h !== f.rows * f.framePixels) report('error', where, `'${file}' is ${w}x${h}`, 'The sheet does not match its grid.');
+    if (levels < 2) report('error', where, `'${file}' has no mip levels`, 'Encode with mipmaps.');
+  }
 }
 
 /** Trees (docs/environment-contract.md §3): nodes, counts, identity transforms, wind data and material setup. */
@@ -495,6 +532,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   } else if (m.type === 'rock') {
     await checkRock(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.rock.packageBytes / 1024), ' KB');
+  } else if (m.type === 'effect') {
+    checkEffect(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.effect.packageBytes / 1024), ' KB');
   } else if (m.type === 'ground') {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');

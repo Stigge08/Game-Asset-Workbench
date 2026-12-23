@@ -1,0 +1,30 @@
+{
+  "name": "dust_ring",
+  "version": "0.1.0",
+  "columns": 8,
+  "rows": 8,
+  "fps": 56,
+  "loop": false,
+  "framePixels": 192,
+  "sizeMetres": 6.4,
+  "groundOffset": 0.25,
+  "simResolution": 88,
+  "density": 7,
+  "fadeLast": 26,
+  "smokeColour": [
+    0.26,
+    0.205,
+    0.145
+  ],
+  "sim": {
+    "vorticity": 0.25,
+    "alpha": -0.25,
+    "beta": 0.6,
+    "noise_strength": 0.9,
+    "dissolve_speed": 95
+  },
+  "foot": 0.3,
+  "hazeFloor": 0.05,
+  "fpsEnd": 15,
+  "fastFrames": 12
+}

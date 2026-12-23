@@ -168,7 +168,7 @@ def skin_hidden(L: Landmarks, co: Vector, bone: str) -> bool:
         forearm_len = (L.h[f"hand_{side}"] - L.h[f"lowerarm_{side}"]).length
         cuff_t = L.sleeve_end_t - CUFF_PULL / forearm_len
         return L.forearm_t(co, side) < cuff_t - (L.roll_width + 0.03) / forearm_len
-    if in_v_opening(L, co, 0.02):
+    if in_v_opening(L, co, 0.045):          # wide enough that the cut edge of the skin stays under the collar
         return False
     if shirt_vert(L, co, bone, margin=0.035) and not bone.startswith("lowerarm_"):
         return True
