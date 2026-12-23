@@ -34,6 +34,7 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import skin_layout as SL  # noqa: E402
 import common as C  # noqa: E402
 
 PASS = "04c"
@@ -44,15 +45,8 @@ UV = "atlas"
 # left 65 % of the gear atlas empty (hundreds of small box faces, each wrapped in margin).
 MARGIN_PX = 8
 
-# Skin atlas cells (u0, v0, size): MakeHuman layouts are square, so each keeps its aspect.
-SKIN_CELLS = {
-    "body_game": (0.0, 0.0, 0.75),
-    "hair": (0.75, 0.75, 0.25),
-    "hair_helmet": (0.75, 0.75, 0.25),      # same texture as hair, same cell
-    "eyes": (0.75, 0.50, 0.25),
-    "eyebrows": (0.75, 0.25, 0.25),
-    "eyelashes": (0.75, 0.0, 0.25),
-}
+# Skin atlas: the cells and the face-first body layout are in skin_layout.py.
+SKIN_PARTS = ("body_game", "hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")
 
 # Parts seen up close (first person, close cameras) get more texels than the rest of the gear.
 CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "headset", "holster",
@@ -67,7 +61,7 @@ RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
 def sets():
     game_low = [o for o in bpy.data.collections["game_low"].objects if o.type == "MESH"]
     gear_low = [o for o in bpy.data.collections["gear_low"].objects if o.type == "MESH"]
-    skin = [bpy.data.objects[n] for n in SKIN_CELLS]
+    skin = [bpy.data.objects[n] for n in SKIN_PARTS]
     cloth = [o for o in game_low if o.name != "body_game"]
     gear = [o for o in gear_low if o.name != "hair_helmet"]
     return {"skin": skin, "cloth": cloth, "gear": gear}
@@ -128,18 +122,23 @@ def pin_source_uvs(objs, src="UVMap"):
 
 
 def layout_skin(objs):
-    """Place each MakeHuman layout in its cell; stage 05 bakes colour and alpha across."""
+    """Lay out the skin set (skin_layout.py); stage 05 bakes colour and alpha across from UVMap."""
     pin_source_uvs(objs)
+    info = {}
     for o in objs:
-        u0, v0, size = SKIN_CELLS[o.name]
         src = o.data.uv_layers.active.name if o.data.uv_layers.active.name != UV else "UVMap"
         lay = ensure_atlas_layer(o, copy_from=src)
-        for d in lay.data:
-            u, v = d.uv
-            # MakeHuman layouts sit in 0..1; clamp the few seam overshoots before scaling.
-            d.uv = (u0 + min(max(u, 0.0), 1.0) * size, v0 + min(max(v, 0.0), 1.0) * size)
+        if o.name == "body_game":
+            info = SL.layout_body(o, UV)
+        elif o.name in ("hair", "hair_helmet", "eyebrows"):
+            SL.place_strips(o, UV, SL.HAIR)
+        else:
+            SL.place(o, UV, SL.EYES if o.name == "eyes" else SL.LASHES)
         o.data.uv_layers[src].active_render = False
+        lay = o.data.uv_layers[UV]
+        o.data.uv_layers.active = lay
         lay.active_render = True
+    return info
 
 
 def scale_uvs(o, f):

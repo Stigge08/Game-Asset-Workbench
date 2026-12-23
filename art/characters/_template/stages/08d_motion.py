@@ -773,7 +773,7 @@ CROUCH_FEET = {"l": std(dx=0.14, dy=-0.22, yaw=30.0), "r": std(dx=0.14, dy=0.10,
 
 
 def crouch_body(pz, **kw):
-    b = dict(BASE, breath=0.0, pelvis=(0.0, 0.12, pz, 6.0, 0.0), hinge=13.0, lumbar=14.0, flex=5.0, twist=-4.0, neck=0.0, head_x=-25.0, arm_l=(16.0, 38.0, 58.0, 0.0), arm_r=(14.0, 40.0, 62.0, 0.0), curl=1.1)
+    b = dict(BASE, breath=0.0, pelvis=(0.0, 0.12, pz, 6.0, 0.0), hinge=13.0, lumbar=14.0, flex=5.0, twist=-4.0, neck=0.0, head_x=-25.0, arm_l=(11.0, 58.0, 64.0, -6.0), arm_r=(21.0, 63.0, 74.0, -4.0), curl=1.1)
     b.update(kw)
     return b
 
@@ -806,8 +806,8 @@ def crouch_clips(rig, pz):
     # leads into the crouch and is the last to come upright.
     m_ = mix(stand, cb, 0.5)
     half = dict(m_, pelvis=(0.0, 0.115, pz * 0.45, 3.0, 0.0), hinge=m_["hinge"] + 20.0, flex=m_["flex"] + 7.0, head_x=m_["head_x"] - 8.0,
-                arm_l=(18.0, 34.0, 44.0, 10.0), arm_r=(16.0, 28.0, 48.0, 10.0))
-    rise = dict(half, pelvis=(0.0, 0.125, pz * 0.34, 3.0, 0.0), hinge=m_["hinge"] + 25.0, arm_l=(20.0, 22.0, 36.0, 10.0), arm_r=(18.0, 26.0, 40.0, 10.0))
+                arm_l=(13.0, 48.0, 52.0, 2.0), arm_r=(12.0, 44.0, 56.0, 2.0))
+    rise = dict(half, pelvis=(0.0, 0.125, pz * 0.34, 3.0, 0.0), hinge=m_["hinge"] + 25.0, arm_l=(15.0, 38.0, 44.0, 4.0), arm_r=(14.0, 36.0, 48.0, 4.0))
     # down: the left foot steps forward as the body drops, then the right steps back onto its ball;
     # up: the right foot steps in under the body as it rises, then the left steps back
     l_fwd, r_home = CROUCH_FEET["l"], M.idle_feet(pitch=-6.0)["r"]

@@ -139,9 +139,9 @@ class Clip:
 
     def door(self, t):
         """Door angle at t. A slam runs into the latch at speed instead of easing to a stop."""
-        for t0, t1, a in self.slams:
+        for t0, t1, a, *power in self.slams:
             if t0 <= t <= t1:
-                return a * (1.0 - ((t - t0) / (t1 - t0)) ** 1.9)
+                return a * (1.0 - ((t - t0) / (t1 - t0)) ** (power[0] if power else 1.9))
         ts, vs = zip(*self.door_keys)
         if t >= ts[-1]:
             return vs[-1]
@@ -309,7 +309,7 @@ def enter(rig, veh):
         Key(0.56, b(hip=tuple(V(f_ + 0.07, hs - 0.055, l_ - 0.12)), yaw=-87.0, pitch=4.0, flex=13.0, lean=-1.0, roll=2.0, head_z=15.0, head_x=12.0, clav_l=3.0, pro_l=14.0,
                     curl_l=2.8, pole_l=ELBOW), {"r": f0["r"], "l": G(f_ + 0.17, l_ - 0.29, 0.0, -84.0)}, {"r": h0["r"], "l": handle}),
         # he leans back on the arm, the seal lets go and the door comes
-        Key(0.80, b(hip=tuple(V(f_ + 0.00, hs - 0.085, l_ + 0.02)), yaw=-90.0, pitch=0.0, flex=6.0, twist=8.0, lean=0.0, roll=0.0, head_z=14.0, head_x=10.0, clav_l=-1.0, pro_l=6.0,
+        Key(0.80, b(hip=tuple(V(f_ + 0.00, hs - 0.085, l_ + 0.06)), yaw=-90.0, pitch=-3.0, flex=6.0, twist=8.0, lean=0.0, roll=0.0, head_z=14.0, head_x=10.0, clav_l=-1.0, pro_l=6.0,
                     curl_l=2.8, pole_l=ELBOW), {"r": f0["r"], "l": G(f_ + 0.17, l_ - 0.29, 0.0, -84.0)}, {"r": h0["r"], "l": handle}),
         Key(1.06, b(hip=tuple(V(f_ + 0.01, hs - 0.070, l_ + 0.05)), yaw=-74.0, pitch=2.0, flex=7.0, twist=16.0, lean=-2.0, roll=-2.0, head_z=8.0, head_x=6.0, clav_l=0.0, pro_l=4.0,
                     curl_l=2.6, pole_l=ELBOW), {"r": f0["r"], "l": G(f_ + 0.17, l_ - 0.29, -8.0, -78.0)}, {"r": hang["r"], "l": handle}),
@@ -349,7 +349,7 @@ def enter(rig, veh):
         Key(4.60, seat, seat_f, seat_h),
     ]
     T = keys[-1].t
-    door = [(0.0, 0.0), (0.60, 0.0), (0.80, 14.0), (1.06, 46.0), (1.24, 61.0), (1.48, 65.0), (1.66, 64.0), (2.20, 63.0), (2.74, 50.0), (2.98, 43.0), (3.42, 41.0), (3.44, 41.0), (3.76, 0.0), (T, 0.0)]
+    door = [(0.0, 0.0), (0.60, 0.0), (0.80, 10.0), (1.06, 46.0), (1.24, 61.0), (1.48, 65.0), (1.66, 63.0), (2.20, 58.0), (2.74, 46.0), (2.98, 43.0), (3.42, 41.0), (3.44, 41.0), (3.76, 0.0), (T, 0.0)]
     slams = [(3.44, 3.76, 41.0)]
     return Clip("vehicle_enter_driver", keys, root, door, slams,
                 holds=[("l", "handle", 0.56, 1.24), ("l", "pull", 1.66, 3.90), ("r", "wheel", 1.90, 3.90)],
@@ -378,9 +378,10 @@ def leave(rig, veh):
     b = lambda **kw: with_(b1, **kw)                                 # noqa: E731
     near = lambda h, off: (h[0], Matrix.Translation(off) @ h[1], "near")      # noqa: E731
     pull = ("door", palm("l", veh.pull, Vector((0.80, -0.30, -0.50)), Vector((0.2, -1.0, 0.1))))
-    push = ("door", palm("l", veh.pull + V(0.0, 0.10, 0.035), Vector((0.35, -0.55, 0.75)), Vector((0.0, -0.8, -0.6))))   # open palm on the door card
+    push = ("door", palm("l", veh.pull + V(0.0, 0.10, -0.025), Vector((0.06, -0.55, 0.80)), Vector((0.0, -0.8, -0.6))))   # open palm on the door card
     rim_in = ("world", veh.on_wheel("r", 58))
-    edge = ("door", palm("r", veh.edge + V(0.0, 0.0, 0.035), Vector((-0.25, -0.95, 0.20)), Vector((0.0, 0.2, 1.0))))     # right hand flat on the outside of the door
+    brace = ("door", palm("r", veh.pull, Vector((0.80, 0.10, -0.50)), Vector((0.1, 1.0, 0.1))))      # palm down: the open door takes some of his weight on the way down
+    edge = ("door", palm("r", veh.edge + V(-0.055, 0.0, 0.030), Vector((-0.25, -0.95, 0.20)), Vector((0.0, 0.2, 1.0))))     # fingers round the rear edge, onto the outside of the door
     bz = A.FEET["l"].ball.z
     G = lambda f, l, p=0.0, hd=90.0, u=0.0: foot_at("l", "ball", V(f, u + bz, l), p, hd)   # noqa: E731
     step = foot_at("l", "ball", veh.step + V(-0.02, bz, 0.045), 0.0, 40.0)
@@ -400,17 +401,20 @@ def leave(rig, veh):
         Key(1.02, with_(seat, hip=tuple(V(0.00, 0.985, 0.70)), yaw=36.0, pitch=8.0, flex=28.0, twist=10.0, lean=4.0, head_z=12.0, neck_z=2.0, head_x=-2.0, curl_l=1.2, pro_l=8.0),
             {"r": seat_f["r"], "l": step}, {"r": rim_in, "l": near(push, Vector((-0.12, 0.06, 0.02)))}),
         # out from under the roof on the left leg, the right leg follows over the sill
-        Key(1.26, with_(seat, hip=tuple(V(0.06, 1.060, 0.94)), yaw=46.0, pitch=20.0, flex=28.0, twist=0.0, lean=2.0, roll=-3.0, head_z=8.0, neck=2.0, head_x=-6.0, curl_l=1.3, curl_r=2.4, pro_l=2.0,
+        Key(1.26, with_(seat, hip=tuple(V(0.06, 1.060, 0.94)), yaw=46.0, pitch=17.0, flex=23.0, twist=0.0, lean=2.0, roll=-3.0, head_z=8.0, neck=2.0, head_x=-6.0, curl_l=1.3, curl_r=2.4, pro_l=2.0,
                         pole_l=ELBOW), {"r": foot_at("r", "ball", V(0.46, 0.86, 0.66), -6.0, 34.0), "l": step}, {"r": rim_in, "l": h1["l"]}),
-        Key(1.48, b(hip=tuple(V(0.08, 1.060, 1.17)), yaw=56.0, pitch=16.0, flex=22.0, twist=-6.0, lean=0.0, roll=-5.0, head_z=6.0, neck=4.0, head_x=0.0, curl_r=1.2, pole_l=ELBOW, pole_r=ELBOW),
-            {"r": foot_at("r", "ball", V(0.26, 0.76, 1.16), -14.0, 52.0), "l": step}, {"r": near(rim_in, Vector((0.22, 0.04, 0.06))), "l": near(h1["l"], Vector((0.10, -0.10, 0.10)))}),
+        Key(1.48, b(hip=tuple(V(0.08, 1.060, 1.17)), yaw=56.0, pitch=13.0, flex=17.0, twist=-2.0, lean=0.0, roll=-5.0, head_z=6.0, neck=4.0, head_x=0.0, curl_r=2.4, pro_r=10.0, pole_l=ELBOW, pole_r=ELBOW),
+            {"r": foot_at("r", "ball", V(0.26, 0.76, 1.16), -14.0, 52.0), "l": step}, {"r": brace, "l": near(h1["l"], Vector((0.10, -0.10, 0.10)))}),
         # the drop: he lands on the right leg and it takes the weight
-        Key(1.70, b(hip=tuple(V(0.02, hs - 0.030, 1.42)), yaw=64.0, pitch=8.0, flex=12.0, twist=-4.0, lean=0.0, roll=-2.0, head_z=4.0, neck=4.0, head_x=4.0, pole_l=ELBOW, pole_r=ELBOW),
-            {"r": G(0.02, 1.52, -12.0, 64.0, 0.02), "l": foot_at("l", "ball", veh.step + V(-0.10, bz + 0.12, 0.20), -34.0, 58.0)}, {"r": near(h1["r"], Vector((-0.12, -0.16, 0.10))), "l": near(h1["l"], Vector((0.12, -0.06, 0.12)))}),
-        Key(1.84, b(hip=tuple(V(0.00, hs - 0.150, 1.52)), yaw=66.0, pitch=16.0, flex=19.0, twist=-2.0, lean=0.0, roll=2.0, head_z=4.0, neck=2.0, head_x=8.0, pole_l=ELBOW, pole_r=ELBOW),
-            {"r": G(0.02, 1.52, 0.0, 64.0), "l": G(0.12, 1.36, -30.0, 60.0, 0.34)}, {"r": near(h1["r"], Vector((-0.08, -0.12, 0.06))), "l": near(h1["l"], Vector((0.06, -0.02, 0.05)))}),
+        Key(1.70, b(hip=tuple(V(0.02, hs - 0.030, 1.42)), yaw=64.0, pitch=8.0, flex=12.0, twist=-4.0, lean=0.0, roll=-2.0, head_z=4.0, neck=4.0, head_x=4.0, curl_r=2.6, pro_r=8.0, pole_l=ELBOW, pole_r=ELBOW),
+            {"r": G(0.02, 1.52, -12.0, 64.0, 0.02), "l": foot_at("l", "ball", veh.step + V(-0.10, bz + 0.12, 0.20), -34.0, 58.0)}, {"r": brace, "l": near(h1["l"], Vector((0.12, -0.06, 0.12)))}),
+        Key(1.84, b(hip=tuple(V(0.00, hs - 0.150, 1.52)), yaw=66.0, pitch=16.0, flex=19.0, twist=-2.0, lean=0.0, roll=2.0, head_z=4.0, neck=2.0, head_x=8.0, curl_r=2.6, pro_r=8.0, pole_l=ELBOW, pole_r=ELBOW),
+            {"r": G(0.02, 1.52, 0.0, 64.0), "l": G(0.12, 1.36, -30.0, 60.0, 0.34)}, {"r": brace, "l": near(h1["l"], Vector((0.06, -0.02, 0.05)))}),
+        # lets go: the hand comes off the card before it goes round the edge
+        Key(1.97, b(hip=tuple(V(-0.06, hs - 0.115, 1.63)), yaw=66.0, pitch=12.0, flex=15.5, twist=-8.0, lean=0.0, roll=0.0, head_z=-5.0, neck=2.0, head_x=6.0, curl_r=1.2, clav_r=2.0, pro_r=8.0, pole_l=ELBOW, pole_r=ELBOW),
+            {"r": G(0.02, 1.52, -6.0, 65.0), "l": G(-0.03, 1.66, -14.0, 69.0, 0.17)}, {"r": near(brace, Vector((-0.20, 0.22, 0.05))), "l": h1["l"]}),
         Key(2.10, b(hip=tuple(V(-0.14, hs - 0.070, 1.74)), yaw=66.0, pitch=8.0, flex=12.0, twist=-14.0, lean=0.0, roll=-2.0, head_z=-14.0, neck=2.0, head_x=4.0, curl_r=0.6, clav_r=3.0, pro_r=8.0, pole_l=ELBOW, pole_r=ELBOW),
-            {"r": G(0.02, 1.52, -16.0, 66.0), "l": G(-0.20, 1.98, 6.0, 78.0, 0.01)}, {"r": near(edge, Vector((0.10, -0.16, 0.04))), "l": h1["l"]}),
+            {"r": G(0.02, 1.52, -16.0, 66.0), "l": G(-0.20, 1.98, 6.0, 78.0, 0.01)}, {"r": near(edge, Vector((0.03, 0.15, 0.03))), "l": h1["l"]}),
         # past the edge of the door: the right hand throws it shut behind him
         Key(2.32, b(hip=tuple(V(-0.24, hs - 0.055, 1.90)), yaw=62.0, pitch=5.0, flex=9.0, twist=-20.0, lean=0.0, roll=2.0, head_z=-20.0, neck=2.0, head_x=4.0, curl_r=0.5, clav_r=3.0, pro_r=14.0, pole_l=ELBOW, pole_r=ELBOW),
             {"r": G(-0.10, 1.66, -34.0, 68.0, 0.08), "l": G(-0.20, 1.98, 0.0, 80.0)}, {"r": edge, "l": h1["l"]}),
@@ -425,9 +429,9 @@ def leave(rig, veh):
     ]
     T = keys[-1].t
     door = [(0.0, 0.0), (0.44, 0.0), (0.62, 24.0), (0.84, 48.0), (1.02, 60.0), (1.26, 65.0), (1.70, 64.0), (2.30, 63.0), (2.32, 63.0), (2.56, 36.0), (2.86, 0.0), (T, 0.0)]
-    slams = []
+    slams = [(2.56, 2.86, 36.0, 1.15)]      # already moving when he lets go
     clip = Clip("vehicle_exit_driver", keys, root, door, slams,
-                holds=[("l", "pull", 0.40, 0.40), ("r", "wheel", 0.40, 1.26), ("r", "doorEdge", 2.32, 2.56)],
+                holds=[("l", "pull", 0.40, 0.40), ("r", "wheel", 0.40, 1.26), ("r", "pull", 1.48, 1.84), ("r", "doorEdge", 2.32, 2.56)],
                 markers=[("hand_l_door", 0.40), ("door_open", 0.46), ("foot_l_step", 1.02), ("gear_unstow", 1.74), ("foot_r_down", 1.72), ("hand_r_door", 2.32), ("door_latch", 2.86)])
     clip.start = place(veh.seat, 0.0)
     return clip
@@ -448,6 +452,9 @@ RANGE = {"hx": 0.14, "hy": 0.14, "hz": 0.12, "yaw": 30.0, "pitch": 18.0, "roll":
 # spheres on the body that must clear the vehicle: (bone, along it 0..1, radius)
 BALLS = [("head", 0.55, 0.145), ("head", 0.95, 0.12), ("spine_03", 0.6, 0.17), ("pelvis", 0.3, 0.15)] + \
         [(f"{b}_{s}", u, q) for s in "lr" for b, u, q in (("upperarm", 0.15, 0.075), ("lowerarm", 0.0, 0.055), ("lowerarm", 0.6, 0.045), ("calf", 0.0, 0.080), ("calf", 0.5, 0.065), ("foot", 0.6, 0.050))]
+
+
+EYE = V(-0.15, 1.45, 0.50)          # the driver's eye: anything beyond the windscreen from here is through it
 
 
 def adjusted(key, d):
@@ -519,7 +526,7 @@ def fit_cost(rig, veh, clip, key, d, prev, limits, orders, trees, detail=None):
                 note[f"{n}>{nm}"] = round((rad - q[3]) * 100, 1)
     # The head stays behind the windscreen: a thin pane has no inside, so a sphere past it would not be noticed.
     pb = P["head"]
-    eye = V(-0.15, 1.45, 0.50)
+    eye = EYE
     for u, rad in ((0.55, 0.16), (0.95, 0.14)):
         p = pb.head.lerp(pb.tail, u)
         way = (p - eye).normalized()
@@ -722,8 +729,16 @@ def collide(rig, clip, act, slot, model, step=3):
             for nm, (tree, (a, b_)) in trees.items():
                 if np.any(lo > b_) or np.any(hi < a) or "glass" in nm:
                     continue
+                pane = "windscreen_" in nm
                 for i in np.nonzero(np.all((pts > a) & (pts < b_), axis=1))[0]:
                     p = Vector(pts[i])
+                    if pane:                                      # thin open sheet: past it as seen from the seat, not "inside" it
+                        h = tree.ray_cast(EYE, (p - EYE).normalized(), (p - EYE).length)
+                        if h[0] is not None:
+                            d = (p - h[0]).length
+                            if d > worst.get(nm, (0.004,))[0]:
+                                worst[nm] = (d, f, o.name, [round(v, 2) for v in (-p.y, p.z, p.x)])
+                        continue
                     c, n, _, d = tree.find_nearest(p)
                     if (p - c).dot(n) >= 0 or d <= worst.get(nm, (0.004,))[0]:
                         continue
@@ -754,7 +769,7 @@ def camera(clip, at, look, lens=42.0):
     return cam
 
 
-VIEWS = {"front": ((3.6, 1.9, 5.2), (0.15, 1.0, 1.15), 46.0), "rear": ((-3.6, 1.8, 4.6), (0.1, 1.0, 1.15), 46.0),
+VIEWS = {"pull": ((-0.05, 1.95, 2.35), (0.45, 1.10, 1.65), 58.0), "front": ((3.6, 1.9, 5.2), (0.15, 1.0, 1.15), 46.0), "rear": ((-3.6, 1.8, 4.6), (0.1, 1.0, 1.15), 46.0),
          "inside": ((1.1, 1.75, -2.1), (0.05, 1.15, 0.75), 30.0), "door": ((-2.3, 1.75, 3.7), (0.05, 0.92, 1.30), 34.0), "over": ((-1.3, 3.6, 2.6), (0.15, 0.9, 1.15), 40.0)}
 
 

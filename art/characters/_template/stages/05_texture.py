@@ -35,6 +35,9 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import hair_detail as HD  # noqa: E402
+import skin_detail as SD  # noqa: E402
+import skin_layout as SL  # noqa: E402
 import common as C  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("lod09", HERE / "09_lod_export.py")
@@ -283,24 +286,6 @@ def gauss(x, s):
     return np.exp(-(x / s) ** 2)
 
 
-def face_lines(p, ez, front):
-    """Depth (0..1) of age and expression lines on the face, from the eye height ez."""
-    ax = np.abs(p[:, 0])
-    wob = (fbm(p, 45.0, 301, 2) - 0.5) * 0.006
-    d = np.zeros(len(p), np.float32)
-    for k, zz in enumerate((0.044, 0.055, 0.066)):
-        d = np.maximum(d, gauss(ez - zz - wob + ax * 0.10 * (1 - k * 0.5), 0.0021) * sstep(0.052, 0.030, ax) * (0.8 - 0.15 * k))
-    d = np.maximum(d, gauss(ax - 0.0085 - (ez - 0.02) * 0.10, 0.0020) * sstep(0.008, 0.016, ez) * sstep(0.042, 0.030, ez) * 0.9)
-    t = np.clip((-0.034 - ez) / 0.036, 0, 1)                                   # nose wing to mouth corner
-    d = np.maximum(d, gauss(ax - (0.0175 + 0.0155 * t ** 0.9), 0.0034) * sstep(-0.030, -0.038, ez) * sstep(-0.076, -0.066, ez))
-    bag = gauss(ez + 0.0135 + (ax - 0.032) ** 2 * -6.0, 0.0017) * sstep(0.014, 0.022, ax) * sstep(0.050, 0.040, ax)
-    d = np.maximum(d, bag * 0.6)
-    for k in (-1, 0, 1):                                                       # outer eye corners
-        d = np.maximum(d, gauss(ez - 0.001 - k * 0.0045 - (ax - 0.050) * 0.35 * k, 0.0010) * sstep(0.048, 0.053, ax) * sstep(0.066, 0.058, ax) * 0.6)
-    # Skin folds fade and break up along their length: an even line reads as drawn on.
-    return d * front * (0.35 + 0.65 * sstep(0.32, 0.62, fbm(p, 70.0, 303, 3)))
-
-
 # ------------------------------------------------------------------ texture synthesis
 def camo(p):
     """Generic multi-tone camouflage in linear colour, for points p (N, 3) in metres."""
@@ -538,118 +523,39 @@ def synth(name, objs, report):
         grime = sstep(0.48, 0.62, fbm(p, 8.0, 191, 4)) * 0.6
         col[arm] = mix(col[arm], np.broadcast_to(lin((0.33, 0.25, 0.185)), col[arm].shape), grime[arm])
         col[arm] = col[arm] * (0.90 - 0.12 * sstep(0.50, 0.62, np.abs(p[arm, 0])))[:, None]
-        hx, hy, hz = report["head_ref"]
-        rel = p - np.array([hx, hy, hz], np.float32)
-        # lower face: in front of the ears, from the throat to the upper lip
-        # Review 05b #2: the band was set from head_ref and stopped above the chin. It is now measured
-        # from the eye centres: cheek line 4.5 cm below them, down under the jaw (about 16 cm).
-        eyes_z = float(z[names == "body.low-poly"].mean()) if (names == "body.low-poly").any() else hz + 0.04
-        ez = z - eyes_z
-        report["eyes_z"] = round(eyes_z, 3)
-        # Review 05b-6: the |x| cut at the side of the face drew a vertical streak down the cheek and
-        # neck. The beard now wraps back to the ears (in front of the ear plane) and its cheek line
-        # drops toward the side, with 2.5-3.5 cm fades on every edge.
-        top = -0.052 - 0.020 * np.clip(np.abs(rel[:, 0]) / 0.07, 0, 1)
-        face = sstep(0.0, -0.03, rel[:, 1]) * sstep(-0.215, -0.180, ez) * sstep(top, top - 0.028, ez)
-        cheek = np.ones_like(ez)
-        chin = sstep(0.045, 0.02, np.abs(rel[:, 0])) * sstep(-0.01, -0.06, rel[:, 1])   # chin and upper lip
-        dots = sstep(0.40, 0.62, fbm(p, 520.0, 211, 1))              # a light grain: thresholded dots read as dirt patches (05b check)
-        stub = np.clip(face * cheek * (0.85 + 0.30 * chin), 0, 1) * (0.62 + 0.38 * dots)
-        stub = np.where(body, stub, 0.0)
-        report["stubble_texels"] = int((stub > 0.3).sum())
-        # Review 05b-7: jaw 20% darker than the cheekbone (sRGB) did not read; aim for about 35%, cooler.
-        col = mix(col, col * 0.20 + P["stubble_cool"] * 0.42, stub * 0.97)
-        # Weathered face (template 1.5): expression lines, redness, dirt, small healed cuts.
-        front = sstep(-0.02, -0.05, rel[:, 1])
-        ax = np.abs(p[:, 0])
-        lines = np.where(body, face_lines(p, ez, front), 0.0)
-        pores = fbm(p, 620.0, 343, 1) - 0.5
-        relief += np.where(body, -0.0011 * lines + 0.00022 * pores + 0.0005 * (fbm(p, 120.0, 345, 3) - 0.5), 0.0)
-        relief += 0.00045 * stub * (fbm(p, 700.0, 347, 1) - 0.5)
-        col = col * (1.0 - 0.13 * lines)[:, None] * (1.0 + np.where(body, 0.16 * pores, 0.0))[:, None]
-        blush = np.maximum(gauss(np.sqrt((ax - 0.036) ** 2 + (ez + 0.032) ** 2), 0.020), gauss(np.sqrt(ax ** 2 + (ez + 0.034) ** 2), 0.013)) * front
-        socket = gauss(np.sqrt((ax - 0.032) ** 2 * 0.6 + (ez + 0.004) ** 2), 0.015) * front
-        col[body] = mix(col[body], col[body] * np.array([1.08, 0.74, 0.70], np.float32), (blush * 0.75)[body])
-        col[body] = mix(col[body], col[body] * np.array([0.72, 0.62, 0.62], np.float32), (socket * 0.75)[body])
-        lips = gauss((ez + 0.0735) / 1.0, 0.0075) * sstep(0.027, 0.018, ax) * front
-        col[body] = mix(col[body], col[body] * np.array([0.98, 0.66, 0.62], np.float32), (lips * 0.7)[body])
-        # Grit: brown specks and short smears gathered in patches (review 05c-2: airbrushed grey read as bruises).
-        where_ = sstep(0.44, 0.62, fbm(p, 20.0, 349, 3)) * sstep(0.05, 0.0, rel[:, 1])
-        fd = where_ * (0.22 + 0.78 * sstep(0.50, 0.60, fbm(p, 190.0, 365, 3))) + 0.7 * sstep(0.71, 0.75, fbm(p, 240.0, 367, 2)) * sstep(0.05, 0.0, rel[:, 1])
-        fd = np.maximum(fd, where_ * sstep(0.56, 0.66, fbm(p, 95.0, 369, 3, stretch=(1.0, 1.0, 0.25))))
-        col[body] = mix(col[body], np.broadcast_to(lin((0.36, 0.27, 0.20)), (body.sum(), 3)), (np.clip(fd, 0, 1) * 0.50)[body])
-        for cx, cz, ang, ln in ((0.043, -0.020, 0.5, 0.010), (-0.030, 0.052, -0.7, 0.008), (-0.047, -0.030, 1.0, 0.007), (0.012, -0.012, 0.2, 0.005)):
-            u_ = (p[:, 0] - cx) * np.cos(ang) + (ez - cz) * np.sin(ang)
-            v_ = -(p[:, 0] - cx) * np.sin(ang) + (ez - cz) * np.cos(ang)
-            # A scraped patch with broken, dried scabs in it, not one straight red stroke.
-            v_ = v_ + (fbm(p, 160.0, 351, 2) - 0.5) * 0.005
-            along = sstep(ln * 1.1, ln * 0.4, np.abs(u_))
-            cut = gauss(v_, 0.0016) * along * sstep(0.46, 0.60, fbm(p, 420.0, 353, 2)) * front * body
-            halo = gauss(v_, 0.0060) * sstep(ln * 1.7, ln * 0.4, np.abs(u_)) * sstep(0.30, 0.60, fbm(p, 110.0, 355, 2)) * front * body
-            col = mix(col, col * np.array([0.92, 0.64, 0.58], np.float32), halo * 0.60)
-            col = mix(col, np.broadcast_to(lin((0.22, 0.09, 0.07)), col.shape), cut * 0.75)
-            relief += 0.0003 * cut
-        mottle = (fbm(p, 18.0, 213, 3) - 0.5) * 0.24                                     # uneven, sun-worn skin
-        col[body] = col[body] * (1.0 + mottle[body])[:, None]
-        head = body & (rel[:, 2] > -0.12)
-        smudge = sstep(0.62, 0.74, fbm(p, 14.0, 197, 3)) * 0.18
-        col[head] = mix(col[head], np.broadcast_to(lin((0.36, 0.27, 0.20)), col[head].shape), smudge[head])
-        rough[body] += (fbm(p[body], 40.0, 223, 2) - 0.5) * 0.12 + (fbm(p[body], 6.0, 225, 2) - 0.5) * 0.14 + stub[body] * 0.12
-        jaw, upper = body & (stub > 0.6), body & (face < 0.05) & (ez > -0.03) & (ez < 0.0) & (rel[:, 1] < -0.03)
-        report["stubble_check_srgb"] = {"jaw": [round(float(x), 3) for x in srgb(col[jaw]).mean(0)] if jaw.any() else None,
-                                        "cheekbone": [round(float(x), 3) for x in srgb(col[upper]).mean(0)] if upper.any() else None,
-                                        "texels_jaw": int(jaw.sum())}
-        # eyes: the MPFB eye shader does not bake; sclera, iris and pupil from the rest position
-        eye = names == "body.low-poly"
-        for side in (-1, 1):
-            e = eye & (np.sign(p[:, 0]) == side)
-            if not e.any():
-                continue
-            ctr = p[e].mean(0)
-            d = p[e] - ctr
-            d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
-            front = -d[:, 1]                                      # the eyes look down -Y
-            ec = np.broadcast_to(lin((0.50, 0.44, 0.395)), (e.sum(), 3)).copy()
-            ec = mix(ec, np.broadcast_to(lin((0.30, 0.22, 0.14)), ec.shape), sstep(0.88, 0.90, front))
-            ec = mix(ec, np.broadcast_to(lin((0.03, 0.03, 0.03)), ec.shape), sstep(0.975, 0.98, front))
-            lid = 1.0 - 0.55 * sstep(0.02, 0.42, d[:, 2]) - 0.20 * sstep(0.02, 0.40, -d[:, 2])      # shade of the lids
-            col[e] = ec * lid[:, None]
-        # 3f. hair (pass 05b, user 2026-12-22: the bare head read as a black cap). Dark brown in
-        # sRGB, matte, with a fine grain; it fades to the scalp's own tone over the last 2.5 cm to
-        # the hairline, and the scalp under the hair takes the hair tone, so the 0.8 mm feather
-        # (where hair and scalp depth-fight in a browser) shows no colour flicker.
-        over = p[:, 2] - hairline_height(p)
+        # Template 1.6: head, eyes and hair are painted by skin_detail.py in the face frame (mm).
+        origin = SL.face_frame()
+        pal = {**C.CHARACTER["palette"], "brow": BROW}
+        mm = np.where(filled[..., None], (pos[..., :3] - origin.astype(np.float32)) * 1000.0, 0.0).astype(np.float32)
+        surf = SD.Surface(mm, filled)
+        over = p[:, 2] - SL.floor_lift() - hairline_height(p)
+        report["face"] = SD.paint_head(surf, sel, body, a, col, rough, relief, over, C.CHARACTER["face"], pal, SKIN_TARGET)
+        SD.paint_eyes(surf, sel, names == "body.low-poly", col, rough, C.CHARACTER["face"],
+                      C.CHARACTER["look"].get("iris_srgb", (0.25, 0.155, 0.09)))
         hair = names == "M_hair"
-        scalp = body & (over > -0.004) & (rel[:, 2] > -0.08)   # the nape hairline is 4.5 cm below head_ref
-        tone = col[body & (rel[:, 2] > -0.02) & (over < -0.01)].mean(0)            # forehead and temples
-        grain = (0.70 + 0.34 * fbm(p, 260.0, 241, 2) + 0.34 * fbm(p, 420.0, 249, 2, stretch=(1.0, 0.16, 0.30)) + 0.24 * (fbm(p, 7.0, 243, 3) - 0.5)
-                 + 0.30 * (fbm(p, 55.0, 247, 2) - 0.5))                                   # strands and clumps
-        hair_col = np.clip(np.broadcast_to(P["hair"], (len(p), 3)) * grain[:, None], 0, 1)
-        skin_dark = mix(np.broadcast_to(tone, (len(p), 3)), np.broadcast_to(P["hair"], (len(p), 3)), 0.35)
-        over_n = over + (fbm(p, 90.0, 245, 2) - 0.5) * 0.012                              # ragged, not a straight band
-        w = sstep(0.002, 0.028, over_n)[:, None]
-        col[hair] = mix(skin_dark[hair], hair_col[hair], 0.12 + 0.88 * w[hair])           # some scalp at the edge, not balding
-        col[scalp] = mix(col[scalp], hair_col[scalp], (0.12 + 0.83 * w[scalp]) * sstep(-0.004, 0.006, over[scalp])[:, None])
-        rough[hair] = 0.92 + 0.05 * (grain[hair] - 0.9)                                   # no glossy cap
-        rough[scalp] = mix(rough[scalp], 0.78, sstep(-0.004, 0.006, over[scalp]))
-        report["hair"] = {"texels": int(hair.sum()), "scalp_texels": int(scalp.sum()),
-                          "tone_srgb": [round(float(x), 3) for x in srgb(tone)],
-                          "hair_mean_srgb": [round(float(x), 3) for x in srgb(col[hair]).mean(0)] if hair.any() else None}
-        # brows and lashes: the hair's dark brown, not black
-        hairy = np.isin(names, ["body.eyebrow001", "body.eyelashes01"])
-        brow = names == "body.eyebrow001"
-        lash = names == "body.eyelashes01"
-        col[brow] = np.broadcast_to(lin(BROW), (brow.sum(), 3)) * grain[brow][:, None]
-        rough[brow] = 0.88
-        col[lash] = np.broadcast_to((P["hair"] * 0.65 + tone * 0.35) * 0.8, (lash.sum(), 3))   # not an eyeliner ring
-        thin = np.where(lash, 0.62, np.where(brow, 0.58 + 0.46 * fbm(p, 330.0, 371, 2, stretch=(0.5, 1.0, 1.0)), 1.0))                            # alpha scale: thinner lines at the MASK cutoff
+        HD_S = HD.settings(C.CHARACTER["look"])
+        if hair.any():                                     # the shell under the strips: dark roots with single hairs
+            col[hair] = np.broadcast_to(P["hair"] * 0.50, (hair.sum(), 3)) * (0.6 + 0.8 * fbm(p[hair], 300.0, 241, 2))[:, None]
+            dens = np.zeros((TEX, TEX), np.float32)
+            dens[sel] = hair
+            cov, tone = surf.hairs(dens, 60, 14.0, lambda q, n: HD.flow(q, n, HD_S), np.random.default_rng(9), spread=0.22)
+            k_, t_ = cov[sel][hair], tone[sel][hair]
+            col[hair] = mix(col[hair], P["hair"][None, :] * (0.55 + 1.3 * t_)[:, None], k_ * 0.85)
+            relief[hair] = 0.00012 * k_
+            rough[hair] = 0.62
+        lash = np.char.startswith(names, "body.eyelashes")
+        brow = np.char.startswith(names, "body.eyebrow")
+        hairy = lash | brow
+        col[lash] = np.broadcast_to(P["hair"] * 0.45, (lash.sum(), 3))
+        thin = np.ones(len(p), np.float32)
+        lash_a = SD.paint_lashes(surf, sel, lash, C.CHARACTER["face"])
         # Only brows and lashes are cut out by alpha. Body, hair and eyes are opaque: a soft alpha at
         # UV seams cut thin holes along the jaw and neck that showed the dark inside.
         opaque = ~hairy
-        arm = body & (np.abs(p[:, 0]) > 0.30) & (z < 1.42)
-        facem = body & (rel[:, 2] > -0.10) & (rel[:, 1] < 0.0) & (over < -0.01)
+        ez_ = p[:, 2] - origin[2]
+        facem = body & (ez_ > -0.11) & (p[:, 1] < origin[1] + 0.03) & (over < -0.01)
         report["skin_regions_srgb"] = {"face": [round(float(x), 3) for x in srgb(col[facem].mean(0))],
-                                       "forearms": [round(float(x), 3) for x in srgb(col[arm].mean(0))]}
+                                       "forearms": [round(float(x), 3) for x in srgb(col[arm].mean(0))] if arm.any() else None}
     rough = rough + (n_fine - 0.5) * 0.06
 
     # write back, dilate into the empty texels
@@ -660,19 +566,31 @@ def synth(name, objs, report):
         full[sel] = opaque
         out[full, 3] = 1.0                         # dilated below, so the gutters around them are opaque too
         a_scaled = np.clip(out[sel, 3] * thin, 0, 1)
+        if lash.any():
+            a_scaled[lash] = lash_a
         out[sel, 3] = a_scaled
     orm = np.zeros((TEX, TEX, 4), np.float32)
     orm[..., 3] = 1.0
     orm[..., 0] = ao
     orm[sel, 1] = np.clip(rough, 0.04, 1.0)
+    hmap = np.zeros((TEX, TEX), np.float32)
+    hmap[sel] = relief
+    if name == "skin":                             # hair and brow strips: painted strand sheet
+        ro_, ao_, rgb_, al_ = orm[..., 1], orm[..., 0], out[..., :3], out[..., 3]
+        cell = SD.paint_strips(rgb_, al_, hmap, ro_, ao_, lin(PAL["hair"]), TEX, lin(BROW))
+        out[cell][..., :3] = srgb(out[cell][..., :3])
+        filled = filled.copy()
+        filled[cell] = True
     out = L.dilate(out, filled, steps=16)
     orm = L.dilate(orm, filled, steps=16)
     orm[..., 1] = np.where(orm[..., 1] > 0, orm[..., 1], float(np.median(rough)))   # gutters: no glossy seams in mips
     orm[..., 3] = 1.0
     save_png(f"{name}_basecolor", out, True)
     save_png(f"{name}_orm", orm, False)
-    hmap = np.zeros((TEX, TEX), np.float32)
-    hmap[sel] = relief
+    if name == "skin":
+        # The sheet has no single place in space: give its texels the size they have on a strip.
+        yy, xx = np.mgrid[0:cell[0].stop - cell[0].start, 0:cell[1].stop - cell[1].start].astype(np.float32)
+        pos[cell[0], cell[1], :3] = np.stack([xx * 0.00022, yy * 0.00009, xx * 0], 2)
     relief_normal(name, hmap, pos[..., :3], filled)
     report.setdefault("material_mean_srgb", {}).update(
         {mn: [round(float(x), 2) for x in srgb(col[names == mn]).mean(0)] for mn in sorted(set(names))})

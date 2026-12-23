@@ -62,8 +62,8 @@ TRAVEL = {"forward": Vector((0, -1, 0)), "backward": Vector((0, 1, 0)),      # B
 WALK, RUN = A.GAITS["walk"], A.GAITS["run"]
 SPRINT = dict(RUN, give=3.2, frames=19, stride=3.293, stance=0.28, ff=0.001, ho=0.10, pelvis_tilt=10.0, pitch_hs=0.0,
               pitch_to=48.0, lift=0.30, lift_peak=0.30, foot_x=0.105, toe_out=3.0, bob=0.045, bob_phase=0.13,
-              knee_min=11.0, sway=0.010, yaw=9.0, list=4.0, lean=18.0, arm_mid=-8.0, arm=54.0, elbow=88.0, elbow_swing=12.0,
-              mid=0.13, slope=0.45, arms="run")
+              knee_min=11.0, sway=0.010, yaw=9.0, list=4.0, lean=18.0, arm_mid=-8.0, arm=54.0, arm_out=22.0, elbow=88.0, elbow_swing=12.0,
+              mid=0.085, slope=0.45, arms="run")
 WALK_BACK = dict(WALK, reverse=True, give=1.5, frames=34, stride=1.10, stance=0.66, ff=0.08, ho=0.36, pitch_hs=10.0, pitch_to=30.0,
                  lift=0.065, foot_x=0.125, toe_out=6.0, knee_lr=8.0, yaw=3.0, lean=6.0, arm=12.0, elbow_swing=10.0, mid=0.31, arms="walk")
 RUN_BACK = dict(RUN, reverse=True, give=2.2, arm_mid=2.0, frames=20, stride=1.667, stance=0.40, ff=0.03, ho=0.14, pitch_hs=4.0, pitch_to=34.0,
@@ -205,7 +205,7 @@ def pose_loco(rig, g, foot_fn, height, ph):
     R.rotate(rig, "head", X, -g["lean"] * 0.25 - (tilt - g["pelvis_tilt"]) * 0.5 + 1.2 * math.cos(4 * math.pi * (ph - 0.1)))
     run = g["arms"] == "run"
     give = A.footfall(rig, g, ph, (0.0, g.get("delta", 0.5)))
-    A.arms_down(rig, 17.0 if run else 26.0)
+    A.arms_down(rig, g.get("arm_out", 17.0 if run else 26.0))
     c = math.cos(2 * math.pi * ph)
     c_el = math.cos(2 * math.pi * (ph - 0.07))
     c_wr = math.cos(2 * math.pi * (ph - 0.14))

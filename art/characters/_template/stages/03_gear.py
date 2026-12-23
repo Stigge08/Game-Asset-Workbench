@@ -905,6 +905,22 @@ class Shell:
                     continue
                 w = 1.0 if th <= rim else (1 - (th - rim) / 12) ** 2
                 r[j][i] = max(field[j][i], r[j][i] - 0.014 * w)
+        # The tuck follows the brow and the eye sockets: over the face its dents are filled and the ridge
+        # faired, or the coarse game shell misses it and the bake paints a black band above the rim.
+        for step in range(46):
+            nr = [row[:] for row in r]
+            for j in range(1, self.nth - 1):
+                th = t0 + j * dt
+                for i in range(nphi):
+                    ph = 360 * i / nphi
+                    p, rim = min(ph, 360 - ph), rim_theta(ph)
+                    if p > 84 or th > rim + 22:
+                        continue
+                    w = min(1.0, (84 - p) / 24) * min(1.0, (rim + 22 - th) / 6)
+                    a = (r[j - 1][i] + r[j + 1][i] + r[j][i - 1] + r[j][(i + 1) % nphi]) / 4
+                    a = max(r[j][i], a) if step < 34 else (a + r[j][i]) / 2
+                    nr[j][i] = r[j][i] + (a - r[j][i]) * w
+            r = nr
         self.r = r
 
     def r_in(self, phi, theta):
@@ -1757,7 +1773,9 @@ def main():
     shell = build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
                  low, high, report)
     ear_y = report["helmet"]["ear_centre_l"][1] if "helmet" in report else -0.072
-    HD.add_locks(hair, lambda p: p.z - hairline_z(math.degrees(math.atan2(p.x, -(p.y - ear_y)))), report)
+    HD.add_locks(hair, lambda p: p.z - hairline_z(math.degrees(math.atan2(p.x, -(p.y - ear_y)))), report,
+                 C.CHARACTER["look"])
+    HD.build_brows(bpy.data.objects["eyebrows"], baked, C.CHARACTER["face"], report)
 
     # --- drop-leg holster with pistol (pass 03d)
     M_HOL = material("M_holster", (0.040, 0.040, 0.038), 0.7)   # near-black worn polymer (sheet-2)

@@ -406,7 +406,7 @@ def jump_clips():
                   head_y=0.0, head_z=2.0, arm_l=(24.0, -42.0, 24.0, 20.0), arm_r=(22.0, -46.0, 26.0, 20.0))
     # Take-off (08d review): legs straight (knees <= 10 deg), ankles plantarflexed, arms driving up.
     push = dict(st, pelvis=(-0.005, -0.020, 0.078, 0.0, 0.0), hinge=2.0, flex=0.0, lean=0.0, twist=-2.0, head_x=-8.0, head_y=0.0,
-                head_z=0.0, arm_l=(14.0, 66.0, 48.0, 20.0), arm_r=(12.0, 58.0, 52.0, 20.0))
+                head_z=0.0, arm_l=(2.0, 60.0, 34.0, 0.0), arm_r=(-1.0, 52.0, 38.0, 0.0))
     air = dict(st, pelvis=(0.0, 0.02, 0.06, 0.0, 0.0), hinge=9.0, flex=8.0, lean=0.0, twist=-6.0, head_x=-4.0, neck=4.0, head_y=0.0,
                head_z=4.0, arm_l=(-20.0, 20.0, 40.0, 20.0), arm_r=(-24.0, 2.0, 36.0, 20.0))
     tuck = {"l": std(dx=0.02, dy=-0.10, lift=0.19, pitch=-16.0), "r": std(dx=0.02, dy=0.17, lift=0.10, pitch=-34.0)}
@@ -546,8 +546,8 @@ def define_clips(rig, objs):
     hl, hr = HANG["l"], HANG["r"]
     clips += [hit_clip("hit_head", {"head_x": -17.0, "neck": -7.0, "head_z": 12.0, "head_y": 7.0, "flex": -9.0, "twist": 7.0, "lean": 4.0, "clav_l": 5.0,
                                     "arm_l": (hl[0] - 5.0, hl[1] + 12.0, hl[2] + 14.0, hl[3]), "arm_r": (hr[0] - 6.0, hr[1] + 10.0, hr[2] + 12.0, hr[3])}),
-              hit_clip("hit_torso", {"flex": -16.0, "twist": 13.0, "lean": 6.0, "head_x": 13.0, "neck": 6.0, "clav_l": 6.0, "clav_r": 6.0,
-                                     "arm_l": (hl[0] - 7.0, hl[1] + 20.0, hl[2] + 20.0, hl[3]), "arm_r": (hr[0] - 9.0, hr[1] + 16.0, hr[2] + 18.0, hr[3])}),
+              hit_clip("hit_torso", {"flex": -21.0, "twist": 17.0, "lean": 8.0, "head_x": 18.0, "neck": 8.0, "clav_l": 8.0, "clav_r": 8.0,
+                                     "arm_l": (hl[0] - 9.0, hl[1] + 26.0, hl[2] + 26.0, hl[3]), "arm_r": (hr[0] - 11.0, hr[1] + 21.0, hr[2] + 24.0, hr[3])}),
               # 08d review: shoulder extension ~25 and abduction ~14 deg, elbow +28, shoulder girdle up,
               # trunk and head turned toward the hit, so the hand travels ~25 cm at the peak.
               hit_clip("hit_arm_l", {"arm_l": (hl[0] - 14.0, hl[1] - 30.0, hl[2] + 28.0, hl[3]), "clav_l": 6.0,

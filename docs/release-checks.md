@@ -2,6 +2,34 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
+## character.rugged_operator 0.8.0 and animations.male_operator 1.2.0 (2026-12-23)
+
+Realism pass on the character and every clip, a new way to draw the launcher, and the first vehicle clips. Asset contract 0.12, humanoid template 1.5.0.
+
+| Item | LOD0 | LOD1 | Budget |
+|---|---|---|---|
+| Triangles | 39,443 | 10,930 | 40,000 / 12,000 |
+| Download | 5,185 KB | 528 KB | first download with clips 6,556 KB of 6,656 KB |
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` | 9 packages, 0 errors, 0 warnings |
+| `npm test`, type checks, `npm run build`, `npm run integration:build` | passed |
+| Clips against 1.0.0 | the 37 clips keep their names, lengths, markers and speeds, except `draw_heavy` and `stow_heavy`: new markers `attach_hand_r` / `attach_hand_l` and new times. All motion is re-keyed |
+| `npm run blend-check` | 34 of 65 checks over its strict limits (41 of 53 before). Feet at the joins: 0 to 9 mm, 44 mm into run from the vaults (were 83 to 405 mm). What is left is mostly hand speed at loop seams, a knee 14 mm off at `idle`, and free arms |
+| Vehicle clips on `vehicle.patrol_generic` | head clear of roof and windscreen; cloth and boots overlap door, sill and steering shroud by 1 to 4 cm for a few frames. Hands leave their hold point by up to 43 mm at the end of three holds (limit 15) |
+| Independent scene, pinned to these versions | all 8 character checks and all 7 vehicle checks passed (headless Edge, GTX 1070). 24 characters with rifles: 60 fps, 9.6 ms CPU, 8.2 ms GPU, 793 draw calls |
+| `npm run vehicle:check` | passed |
+| Reference reviews | weapon clips pass; vehicle clips pass 2, both medium findings fixed; character pass 3 with open findings, see below |
+
+The export stores the cloth and gear normal maps at 1K (`--normal-tex`); colour maps and the face stay at 2K.
+
+### Outstanding
+
+- Character review pass 3 has one high finding (the hair, only with the helmet off) and six medium ones (boots, soles, dirt on the skin, hair at the nape, knee pads, overall value). The owner released this build without another round; the changes are prepared on `feat/character-polish`.
+- Passenger, rear seat and gunner clips are not made.
+- Clips were judged from rendered frames, not in motion in the browser.
+
 ## vehicle.patrol_generic 0.2.0 (2026-12-23)
 
 First vehicle, contract 0.11. One skinned mesh with 103 bones, two paint schemes, three LODs.

@@ -429,7 +429,8 @@ def optimize_all(report):
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  "--color-quality", 176)   # 0.5.0: RDO 5 and ETC1S 176 keep the textured package under 6 MB
+                  "--normal-tex", "cloth=1024,gear=1024",
+                  "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
     ratio, err, lod1 = 0.34, 0.01, None
     for _ in range(6):

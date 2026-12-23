@@ -883,7 +883,7 @@ def heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h):
     swings = []
     # The free hand rises to meet the tube while the right one still hauls.
     rise_l = lambda x, y, z: ("frame", lambda r, b: hand_at(r, "l", body.follow("spine_03", Vector((x, y, z))), Vector((-0.4, -0.85, 0.05))))   # noqa: E731
-    lift_l = {0.56: rise_l(0.25, -0.14, 0.92), 0.66: rise_l(0.22, -0.24, 0.98), 0.77: rise_l(0.12, -0.30, 1.00)}
+    lift_l = {0.46: rise_l(0.27, -0.06, 0.88), 0.56: rise_l(0.25, -0.15, 0.93), 0.66: rise_l(0.22, -0.24, 0.98), 0.77: rise_l(0.12, -0.30, 1.00)}
     for t, u, lift in ((0.46, 0.18, OUT[0]), (0.56, 0.42, OUT[1]), (0.66, 0.66, OUT[2]), (0.77, 0.87, OUT[3])):
         bd = mix(b_reach, b_pull, min(1.0, u / 0.6)) if u < 0.6 else mix(b_pull, b_under, (u - 0.6) / 0.4)
         Wc, pole = swing(bd, qa, qb, u, lift)

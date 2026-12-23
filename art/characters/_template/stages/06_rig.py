@@ -77,6 +77,7 @@ SOCKETS = ["socket_hand_r", "socket_hand_l", "socket_back", "socket_back_heavy",
 def lift_to_floor(rig):
     """Move every mesh and the skeleton up FLOOR_LIFT; the rig object ends at the origin."""
     d = Vector((0, 0, FLOOR_LIFT))
+    bpy.context.scene["floor_lift"] = FLOOR_LIFT      # the face paint of stage 05 follows (skin_layout.face_frame)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     before = {o.name: o.matrix_world.copy() for o in meshes}
     offset = rig.location.copy()
