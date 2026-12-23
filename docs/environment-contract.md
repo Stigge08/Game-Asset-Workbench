@@ -55,6 +55,18 @@ One GLB holds all variants and LODs of a package, so textures are downloaded and
 - **Leaf coverage:** each mip's alpha is scaled so that the share above 0.5 stays the same. Trees do not thin out with distance, and the game should not add its own correction.
 - **Units and size:** the manifest states `units`, and `variants[].bounds` gives the full-detail box in metres.
 
+### Loose rocks
+
+`rock.valley` holds three boulders, three stones and one cliff piece in one GLB of about 0.4 MB.
+
+- **No textures and no UVs.** `surface.ground` names the ground package that colours them, with the same world-space projection as cliffs (`dressRock()` in [env.ts](../workbench/src/env.ts)). They match the cliff behind them and cost no texture memory. Include the instance matrix in the world position when instancing.
+- **`COLOR_0`:** occlusion as one grey value, multiplied into the base colour.
+- **`variants[].kind`:** `boulder`, `cliff` or `stone`; it decides the triangle limits.
+- **`variants[].baseDepth`:** set per rock, because a stone of 0.4 m cannot reach as deep as a cliff piece. The underside is open: sink rocks into the ground, never tip them over.
+- **Normals** of every level come from the full-detail rock, so light does not jump at a switch.
+- **Cliff piece:** its front faces +Z. Put its back against or into a slope. Two pieces turned a little differently hide that they are the same.
+- **Placing:** turn freely about Y, scale 0.7 to 1.3. The pattern comes from the world position, so copies do not look alike.
+
 ### Wind data
 
 The vertex attribute `_WIND` holds four normalised 8-bit channels. three.js exposes it as `geometry.attributes._wind`. It is not `COLOR_0`, because three.js multiplies that into the base colour.
