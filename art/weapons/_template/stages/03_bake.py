@@ -3,7 +3,7 @@
   env: WEAPON  MAPS=comma list (default all)  SIZE=2048
 Needs 01_model_hi.blend and 02_runtime.blend. Writes source/maps/<map>_<size>.npy, linear floats:
   normal  tangent-space normal        ao     occlusion, each moving part on its own
-  wear    R convex edges, G cavities  id     material index in weapon.json order
+  wear    R convex edges, G cavities  id     material index in weapon.json order (bake it at 4096 when a material has "print")
   pos     weapon-space position (m)   nrm    weapon-space normal
 """
 import os
@@ -40,7 +40,7 @@ sc.cycles.use_denoising = False
 sc.world = sc.world or bpy.data.worlds.new("w")
 sc.world.light_settings.distance = 0.06
 B = sc.render.bake
-B.use_selected_to_active, B.cage_extrusion, B.max_ray_distance = True, 0.0020, 0.0
+B.use_selected_to_active, B.cage_extrusion, B.max_ray_distance = True, C.spec.get("cage_mm", 2.0) / 1000, 0.0
 B.margin, B.margin_type, B.use_clear = max(1, SIZE // 512), "ADJACENT_FACES", False
 
 im = bpy.data.images.new("bake", SIZE, SIZE, float_buffer=True, alpha=True)
@@ -74,7 +74,7 @@ def emit(kind):
             e.inputs[0].default_value = (v, v, v, 1)
         else:
             cc = nt.nodes.new("ShaderNodeCombineColor")
-            for i, (inside, dist) in enumerate(((True, 0.0022), (False, 0.0050))):
+            for i, (inside, dist) in enumerate(zip((True, False), [x / 1000 for x in C.spec.get("wear_mm", [2.2, 5.0])])):      # reach of edges, cavities
                 a = nt.nodes.new("ShaderNodeAmbientOcclusion")
                 a.inside, a.only_local, a.samples = inside, inside, 8
                 a.inputs["Distance"].default_value = dist

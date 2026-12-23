@@ -88,6 +88,13 @@ async function main() {
     });
     const carBones = ['root', 'body', 'wheel_fl', 'upright_fl', 'door_fl', 'antenna_01', 'seat_driver'];
     await glb(join(car, 'car.glb'), carBones);
+    const loosePart = { bone: 'door_fl', massKg: 48, box: { centre: [0, 0, 0], size: [0.1, 1, 1], yawDeg: 0 } };
+    const pose = { position: [0, -0.2, 0], quaternion: [0, 0, 0, 1] };
+    const burntPkg = (id: string, wreck: object) => ({
+      manifestVersion: 1, id, type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'w.glb' }] }, vehicle: { body: 'body' }, wreck, provenance: { sources: ['test'] },
+    });
+    const burnt = pkg(root, 'vehicles', 'burnt', burntPkg('vehicle.car_burnt', { of: 'vehicle.car', settle: { whole: pose, partsGone: pose }, loose: [loosePart] }));
+    await glb(join(burnt, 'w.glb'), carBones);
     const textures = { albedo: 'g_albedo.ktx2', normal: 'g_normal.ktx2', arh: 'g_arh.ktx2' };
     const g = pkg(root, 'ground', 'good', {
       manifestVersion: 1, id: 'ground.good', type: 'ground', version: '0.1.0', files: { textures },
@@ -132,6 +139,8 @@ async function main() {
         joints: [{ bone: 'door_fl', axis: [0, 2, 0], minDeg: 10, maxDeg: 68 }], secondary: [{ ...vehicle.secondary[0], weights: [1, 2] }] },
     });
     await glb(join(wreck, 'wreck.glb'), carBones);
+    const badBurnt = pkg(root, 'vehicles', 'bad_burnt', burntPkg('vehicle.bad_burnt', { of: 'vehicle.nope', settle: { whole: { ...pose, quaternion: [0, 0, 0, 2] } }, loose: [{ ...loosePart, massKg: 0 }, { ...loosePart, bone: 'hood' }] }));
+    await glb(join(badBurnt, 'w.glb'), carBones);
     const bare = pkg(root, 'vehicles', 'bare', { manifestVersion: 1, id: 'vehicle.bare', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'bare.glb' }] }, provenance: { sources: ['test'] } });
     await glb(join(bare, 'bare.glb'), carBones);
 
@@ -215,6 +224,11 @@ async function main() {
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
       ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
       ['vehicle record missing', /vehicle\.bare: vehicle record is missing/],
+      ['wreck of an unknown vehicle', /wreck\.of names unknown vehicle 'vehicle\.nope'/],
+      ['wreck pose not a unit quaternion', /wreck\.settle\.whole needs a position and a unit quaternion/],
+      ['wreck pose missing', /wreck\.settle\.partsGone needs a position/],
+      ['wreck part without mass', /loose part 'door_fl' needs massKg/],
+      ['wreck part without bone', /wreck\.loose names missing node 'hood'/],
       ['effect grid', /effect\.bad: flipbook is 8x8 frames of 128 px/],
       ['effect frame bounds', /effect\.bad: flipbook\.bounds needs one box/],
       ['effect texture missing', /effect\.bad: missing texture 'heat'/],

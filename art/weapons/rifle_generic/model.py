@@ -121,31 +121,7 @@ def grip(k):
         return (h * s + d * c, h * c - d * s)
     levels = [(-54, -19.5, 19.5, 14.2), (-50, -20.5, 20.5, 15.2), (-30, -20.0, 19.4, 15.0), (-8, -18.4, 17.4, 14.8), (12, -17.8, 17.8, 14.8),
               (28, -18.6, 17.4, 14.4), (40, -22.5, 19.0, 14.0), (54, -24.0, 26.0, 13.4)]
-    import bmesh
-    from kit import P
-    bm, rings, S = bmesh.new(), [], k.seg(40, 20)
-    for h, back, frontd, half in levels if k.hi else levels[::1]:
-        ring = []
-        for i in range(S):
-            a = 2 * math.pi * (i + 0.5) / S
-            ca, sa = math.cos(a), math.sin(a)
-            e = 0.62                                                        # a rounded rectangle, not an oval
-            x = math.copysign(abs(ca) ** e, ca)
-            y = math.copysign(abs(sa) ** e, sa)
-            d = (frontd + back) / 2 + (frontd - back) / 2 * x
-            f, u = at(h, d)
-            ring.append(bm.verts.new(P(f, u, half * y)))
-        rings.append(ring)
-    for A, B in zip(rings, rings[1:]):
-        for i in range(S):
-            bm.faces.new((A[i], A[(i + 1) % S], B[(i + 1) % S], B[i]))
-    bm.faces.new(rings[0])
-    bm.faces.new(rings[-1])
-    g = k.add("pistol_grip", bm, "polymer", smooth=55)
-    if k.hi:
-        m = g.modifiers.new("ss", "SUBSURF")
-        m.levels = 2
-        k._apply(g, m)
+    k.loft("pistol_grip", levels, "polymer")
     for sd in (-1, 1):                                                      # rubber side panels
         k.prism(f"grip_panel{sd}", [(*at(-45, -13.5), 5), (*at(-45, 14), 5), (*at(19, 11.5), 5), (*at(19, -12.5), 5)], 1.6, "stipple",
                 left=sd * 14.8, ch=1.0)

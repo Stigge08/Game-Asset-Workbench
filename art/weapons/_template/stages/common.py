@@ -71,6 +71,7 @@ def render(stage):
     b = bounds()
     C = Vector((sum(b["left_m"]) / 2, -sum(b["fwd_m"]) / 2, sum(b["up_m"]) / 2))
     L = b["fwd_m"][1] - b["fwd_m"][0]
+    F = max(L, 1.95 * (b["up_m"][1] - b["up_m"][0]))                        # frame width: a short, tall weapon needs more
     rig = []
     for n, d, e, s in (("key", (-0.9, -0.7, 1.5), 22, 0.7), ("fill", (-1.4, 0.9, 0.3), 7, 1.2), ("rim", (1.1, 0.4, 1.3), 24, 0.5),
                        ("low", (-0.3, -1.2, -0.8), 5, 1.0)):
@@ -84,8 +85,9 @@ def render(stage):
     cam.data.clip_start = 0.01
     want = os.environ.get("VIEWS", "").split(",") if os.environ.get("VIEWS") else None
     # view: direction from the weapon to the camera (left, back, up), frame width m, centre (f, u, l) mm or None, lens or ortho
-    views = {"ref": ((-1, -0.62, 0.42), L * 1.02, None, 70), "right": ((-1, 0, 0), L * 1.06, None, 0), "left": ((1, 0, 0), L * 1.06, None, 0),
-             "top": ((0, 0, 1), L * 1.06, None, 0), "left34": ((1, -0.6, 0.4), L * 1.02, None, 70)}
+    views = {"ref": ((-1, -0.62, 0.42), F * 1.02, None, 70), "right": ((-1, 0, 0), F * 1.15 if F > L else L * 1.06, None, 0),
+             "left": ((1, 0, 0), F * 1.15 if F > L else L * 1.06, None, 0), "top": ((0, 0, 1), L * 1.06, None, 0),
+             "left34": ((1, -0.6, 0.4), F * 1.02, None, 70)}
     for n, v in spec.get("views", {}).items():
         views[n] = (v["dir"], v["width"], v["at"], v.get("lens", 70))
     for n, (d, width, at, lens) in views.items():

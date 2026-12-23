@@ -19,9 +19,15 @@
       </section>
       <section>
         <h2>Drive</h2>
-        <div class="muted">W/S or ↑/↓: drive, brake, reverse · A/D or ←/→: steer · Space: handbrake · R: reset · C: camera · drag: look · scroll: zoom</div>
+        <div class="muted">W/S or ↑/↓: drive, brake, reverse · A/D or ←/→: steer · Space: handbrake · R: reset · B: blow up, repair · C: camera · drag: look · scroll: zoom</div>
         <div class="row"><button id="auto" class="primary">Drive the course for me</button></div>
         <label>Go to <select id="goto"></select></label>
+      </section>
+      <section>
+        <h2>Destroyed</h2>
+        <div class="row"><button id="blow">Blow it up (B)</button></div>
+        <label class="check"><input id="throw" type="checkbox" checked /> Throw the loose parts</label>
+        <div id="wreck-info" class="muted"></div>
       </section>
       <section>
         <h2>Camera</h2>
