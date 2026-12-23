@@ -1,0 +1,118 @@
+{
+  "manifestVersion": 1,
+  "units": {
+    "length": "metre",
+    "up": "+Y",
+    "origin": "plant centre at ground level"
+  },
+  "id": "plant.valley",
+  "type": "plant",
+  "version": "0.1.0",
+  "template": "plant_base@1.0.0",
+  "files": {
+    "model": "valley.glb"
+  },
+  "baseDepth": 0.1,
+  "materials": {
+    "leaves": "valley_leaves"
+  },
+  "wind": {
+    "attribute": "_WIND",
+    "r": "trunkBend",
+    "g": "branchBend",
+    "b": "leafFlutter",
+    "a": "phase"
+  },
+  "alphaCutoff": 0.5,
+  "shade": {
+    "attribute": "COLOR_0",
+    "meaning": "shade inside the plant"
+  },
+  "variants": [
+    {
+      "id": "juniper_a",
+      "species": "juniper",
+      "kind": "bush",
+      "height": 1.462,
+      "radius": 1.659,
+      "lods": [
+        {
+          "level": 0,
+          "node": "valley_juniper_a_lod0",
+          "triangles": 574,
+          "screenHeightMin": 0.078
+        },
+        {
+          "level": 1,
+          "node": "valley_juniper_a_lod1",
+          "triangles": 146,
+          "screenHeightMin": 0.026
+        },
+        {
+          "level": 2,
+          "node": "valley_juniper_a_lod2",
+          "triangles": 4,
+          "screenHeightMin": 0.008
+        }
+      ],
+      "collision": [],
+      "bounds": {
+        "min": [
+          -1.266,
+          -0.19,
+          -1.556
+        ],
+        "max": [
+          1.162,
+          1.462,
+          1.335
+        ]
+      },
+      "shadow": {
+        "node": "valley_juniper_a_shadow",
+        "triangles": 55
+      }
+    },
+    {
+      "id": "fern_a",
+      "species": "fern",
+      "kind": "ground",
+      "height": 0.538,
+      "radius": 0.843,
+      "lods": [
+        {
+          "level": 0,
+          "node": "valley_fern_a_lod0",
+          "triangles": 188,
+          "screenHeightMin": 0.062
+        },
+        {
+          "level": 1,
+          "node": "valley_fern_a_lod1",
+          "triangles": 52,
+          "screenHeightMin": 0.014
+        }
+      ],
+      "collision": [],
+      "bounds": {
+        "min": [
+          -0.741,
+          -0.031,
+          -0.652
+        ],
+        "max": [
+          0.771,
+          0.538,
+          0.842
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "sources": [
+      "Modelled and baked in this repo; photos were looked at, never used as textures"
+    ],
+    "license": "Own work",
+    "authoredWith": "Blender 5.3.1"
+  }
+}
