@@ -152,7 +152,7 @@ def add_locks(hair, over, report, look=None):
         length = length * (1 - fr) + L_["front"] * fr
         length = length * (1 - nape) + L_["nape"] * nape
         length = length * (1 - burn) + L_["sideburn"] * burn
-        length *= rng.uniform(0.75, 1.25)
+        length *= rng.uniform(0.75, 1.25) if fr < 0.4 else rng.uniform(0.55, 1.40)      # a staggered fringe, not a cut line
         if fr < 0.4 and p[1] < 55 and p[2] < 70:                   # around the temple: do not cover the face
             length *= 0.75 + 0.25 * float(_ss(0, 22, o))
         f0 = Vector(flow(p[None].astype(np.float32), np.array([tuple(n)], np.float32), s)[0])
@@ -171,7 +171,7 @@ def add_locks(hair, over, report, look=None):
         q = root - n * 0.0012
         path, nn = [q], [n]
         dirn = (d + n * lift * 1.5).normalized()
-        turn = rng.normal(0, 0.30) * (0.6 + 0.6 * tp)
+        turn = rng.normal(0, 0.17) * (0.6 + 0.6 * tp)
         for k in range(segs):
             q = q + dirn * step
             hit, hn, _, dist = tree.find_nearest(inv @ q)
@@ -183,6 +183,8 @@ def add_locks(hair, over, report, look=None):
             roof = (0.006 + 0.006 * tp + (0.004 if wild else 0.0)) * (0.5 + 0.5 * (k + 1) / segs)      # tousled, never on end
             if h > roof:
                 q = q - hnw * (h - roof)
+            if nape > 0.2 and (q - hitw).length > 0.012:            # past the rim of the shell: no loose thread down the neck
+                q = hitw + (q - hitw).normalized() * 0.012
             e_ = (np.array(q) - org) * 1000.0
             if abs(e_[0]) > 58 and 62 < e_[1] < 92 and e_[2] < 5:   # rests on the ear, never runs through it
                 q = q + Vector((0, 0, (5 - e_[2]) / 1000.0)) + hnw * 0.002
@@ -198,7 +200,7 @@ def add_locks(hair, over, report, look=None):
             t = (path[min(k + 1, segs)] - path[max(k - 1, 0)]).normalized()
             sd = t.cross(nn[k]).normalized()
             side.append((sd + nn[k] * math.sin(rng.normal(0, 0.22) if k == 0 else 0)).normalized())
-        roll = rng.normal(0, 0.28) * tp
+        roll = rng.normal(0, 0.12) * tp
         side = [(sd * math.cos(roll) + nv * math.sin(roll)).normalized() for sd, nv in zip(side, nn)]
         W = [width / 1000.0 * v for v in ((0.72, 1.0, 1.0, 0.86) if segs == 3 else (0.8, 1.0, 0.9))]
         made += _strip(bm, uvl, inv, path, side, W, col, shell[0].material_index, custom, nn)

@@ -547,8 +547,8 @@ def detail_boots(ob, M, tree_of, sole_bottom, sole_top):
             if F.n.dot(m - c) < 0:
                 F.n = -F.n
             lift = m.z - (sole_top + 0.004)
-            F.o = V((m.x, m.y, sole_bottom + 0.0095 + lift)) - F.n * 0.005
-            F.w, F.h, F.d = (b - a).length * 0.95, 0.018, 0.0065
+            F.o = V((m.x, m.y, sole_bottom + 0.0070 + lift)) - F.n * 0.005
+            F.w, F.h, F.d = (b - a).length * 0.90, 0.013, 0.0056
             bm = bmesh.new()
             loft(bm, F, [(outline(F.w, F.h, 0.002, 1), 0.0), (outline(F.w * 0.86, F.h * 0.92, 0.002, 1), F.d)], cap_start=False)
             me = bpy.data.meshes.new("_lug")

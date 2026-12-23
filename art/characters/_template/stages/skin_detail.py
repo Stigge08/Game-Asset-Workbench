@@ -316,9 +316,9 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
     # broad shade around the frown and beside the fold: the skin bunches up there
     soft = np.maximum.reduce([0.55 * g(np.hypot((ax - 6) / 5.5, (z - 16) / 10), 1.0), 0.50 * g(d_nl, 4.5) * ss(1.0, 0.7, t_nl), 0.35 * g(z - ml - ax * 0.12, 4.5) * ss(24, 8, ax)]) * front
     c = blend(c, c * np.array([0.66, 0.55, 0.52], np.float32), np.clip(soft * age, 0, 1))
-    c = blend(c, c * np.array([0.70, 0.64, 0.61], np.float32), np.clip(folds * front * age, 0, 1) * 0.55)
-    c = blend(c, c * np.array([0.50, 0.44, 0.42], np.float32), lines * 0.72)
-    r = -0.00062 * deep * age - 0.00020 * fine * age - 0.00028 * folds * front * age
+    c = blend(c, c * np.array([0.70, 0.64, 0.61], np.float32), np.clip(folds * front * age, 0, 1) * 0.36)
+    c = blend(c, c * np.array([0.50, 0.44, 0.42], np.float32), lines * 0.46)
+    r = -0.00078 * deep * age - 0.00020 * fine * age - 0.00028 * folds * front * age
     r = r + 0.00007 * (fb(330, 415, 2) - 0.5) * (0.6 + 0.4 * front)
     r = r - 0.000085 * ss(0.52, 0.80, pores) * ss(0.2, 1, 0.4 + red + front * 0.5)
     c *= (1 - 0.10 * ss(0.5, 0.85, pores))[:, None]
@@ -329,7 +329,7 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
     # 4. lips
     lip, lh, zl = lip_mask(x, z, y, LM)
     crack = fb(900, 421, 2, (1.0, 0.25, 0.10))
-    lipc = lin((0.53, 0.355, 0.33)) * (0.80 + 0.40 * crack)[:, None]
+    lipc = lin((0.475, 0.345, 0.31)) * (0.80 + 0.40 * crack)[:, None]
     lipc = np.where((lh > 0)[:, None], lipc * 0.66, lipc)             # the upper lip faces down
     c = blend(c, lipc, lip * 0.80)
     slit = g(z - zl, 0.75) * ss(mc[0] + 2.0, mc[0] - 2, ax) * ss(6, -2, y)
@@ -380,17 +380,17 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
             ro = ro + (0.32 - ro) * np.clip(cut, 0, 1) * 0.6
 
     # 7. dirt: soot rubbed into patches with grain, and fine splashes
-    zone = ss(0.50, 0.66, fb(26, 441, 3) * 0.75 + n_mid * 0.25)
+    zone = 0.8 * ss(0.48, 0.74, fb(26, 441, 3) * 0.85 + n_mid * 0.15)
     for sm in K["smudges"]:
         q = np.hypot((x - sm["at"][0]) / sm["r"], (z - sm["at"][1]) / (sm["r"] * sm.get("aspect", 1.0)))
-        zone = np.maximum(zone, ss(1.25, 0.3, q + (n_mid - 0.5) * 1.5) * sm.get("amount", 1.0) * ss(0.0, 0.3, -N[:, 1] + 0.2))
-    grain = 0.34 + 0.40 * ss(0.15, 0.85, fb(160, 445, 3)) + 0.45 * ss(0.45, 0.62, fb(620, 443, 2)) * ss(0.35, 0.6, fb(90, 446, 2))
+        zone = np.maximum(zone, ss(1.35, 0.1, q + (n_mid - 0.5) * 0.9) * sm.get("amount", 1.0) * ss(0.0, 0.3, -N[:, 1] + 0.2))
+    grain = 0.46 + 0.44 * ss(0.10, 0.90, fb(120, 445, 3, (1, 1, 0.45))) + 0.14 * ss(0.40, 0.70, fb(620, 443, 2)) * ss(0.35, 0.6, fb(90, 446, 2))      # smeared, not speckled
     dirt = np.clip(zone * grain * K["dirt"] * 1.5, 0, 0.8)
-    fleck = np.maximum(ss(0.70, 0.80, fb(520, 447, 2)), ss(0.76, 0.80, fb(170, 449, 3)) * 0.8) * ss(0.45, 0.62, fb(30, 451, 2))
+    fleck = 0.7 * np.maximum(ss(0.76, 0.86, fb(520, 447, 2)), ss(0.79, 0.84, fb(170, 449, 3)) * 0.8) * ss(0.45, 0.62, fb(30, 451, 2))
     fleck *= np.clip(0.32 / np.sqrt(np.maximum(S.area[sel][hd], 1e-6)), 0.15, 1)     # coarse texels would make blots
     dirt = np.maximum(dirt, fleck * min(1.0, K["dirt"] * 2.2) * 0.80)
     dirt *= 1 - 0.7 * lip
-    c = blend(c, lin(pal["soot"]) if "soot" in pal else lin((0.20, 0.145, 0.115)), dirt)
+    c = blend(c, lin(pal["soot"]) if "soot" in pal else lin((0.255, 0.178, 0.125)), dirt)
     ro = ro + (0.86 - ro) * dirt
 
     # 8. beard: the shadow of the roots, then single hairs
@@ -453,13 +453,16 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
     ov = over[hd] * 1000.0 + (bn - 0.5) * 9.0
     sc = ss(-1.0, 7.0, ov) * (1 - ears * ss(9.0, 4.0, ov))
     c = blend(c, lin(pal["hair"]) * (0.75 + 0.5 * n_small)[:, None], sc * 0.93)
-    ro = ro + (0.8 - ro) * sc
+    ro = ro + (0.93 - ro) * sc
 
     def scalp_dir(p, n):
         d = np.stack([np.sign(p[:, 0]) * 0.15, -0.2 + 0.7 * ss(0, 70, p[:, 1]), np.full(len(p), -1.0)], 1)
         return d
     edge = ss(-7.0, 1.0, ov) * ss(12.0, 4.0, ov) * (1 - ears) * ss(-75, -60, z)
     lay(*S.hairs(grid(edge), 150, 6.5, scalp_dir, rng, width=1.0, spread=0.35), lin(pal["hair"]), 0.9, 0.00006)
+    # the nape: hair thins out down the neck, under the helmet too
+    back = ss(62, 84, y) * (1 - ears)
+    lay(*S.hairs(grid(ss(-17.0, -1.0, ov) * ss(9.0, 2.0, ov) * back), 170, 7.5, scalp_dir, rng, width=1.0, spread=0.30), lin(pal["hair"]) * 0.9, 0.9, 0.00006)
 
     col[hd] = np.clip(c, 0.004, 1)
     rough[hd] = np.clip(ro, 0.3, 0.95)
@@ -486,7 +489,7 @@ def paint_eyes(S, sel, eye_t, col, rough, spec, iris_srgb):
         M = np.stack([np.cos(an) * 0.02, np.sin(an) * 0.02, r * 0.0], 1) + 2.0
         R, PUP = 6.15 * k, 2.35 * k
         red = ss(6.5, 15, r)
-        c = np.broadcast_to(lin((0.53, 0.475, 0.44)), q.shape).astype(np.float32).copy()
+        c = np.broadcast_to(lin((0.485, 0.432, 0.40)), q.shape).astype(np.float32).copy()
         c = blend(c, lin((0.47, 0.30, 0.26)), red * 0.60)
         vein = ss(0.60, 0.70, fbm(q / 1000 + 2, 420.0, 471, 3, stretch=(0.35, 1.0, 1.6))) * ss(7, 10, r)
         c = blend(c, lin((0.50, 0.20, 0.17)), vein * 0.35)

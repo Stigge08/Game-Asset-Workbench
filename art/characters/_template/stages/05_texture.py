@@ -365,7 +365,7 @@ def synth(name, objs, report):
     dark = is_({"M_hardware", "M_holster", "M_magazine"})
     col[dark] = np.minimum(col[dark], lin((0.155, 0.148, 0.137)))   # black polymer, albedo ~0.03
     boot = is_({"M_boot"})
-    col[boot] = mix(col[boot], np.broadcast_to(lin((0.30, 0.235, 0.175)), (boot.sum(), 3)), 0.92)
+    col[boot] = mix(col[boot], np.broadcast_to(lin((0.245, 0.185, 0.135)), (boot.sum(), 3)), 0.92)
     for sx in (-1, 1):                                       # boots: darker reinforced toe cap and heel counter
         b_ = boot & (np.sign(p[:, 0]) == sx)
         if b_.any():
@@ -375,12 +375,14 @@ def synth(name, objs, report):
             toe = sstep(0.076, 0.072, y_ + 0.25 * np.maximum(zb - 0.06, 0)) * sstep(0.110, 0.100, zb)
             heel = sstep(ln - 0.066, ln - 0.062, y_ - 0.12 * zb) * sstep(0.125, 0.118, zb)
             cuffb = sstep(0.196, 0.202, zb)
-            col[b_] = col[b_] * (1.0 - 0.34 * np.maximum(np.maximum(toe, heel), cuffb))[:, None]
+            col[b_] = col[b_] * (1.0 - 0.42 * np.maximum(np.maximum(toe, heel), cuffb))[:, None]
             for q_ in (y_ + 0.25 * np.maximum(zb - 0.06, 0) - 0.074, (y_ - 0.12 * zb) - (ln - 0.064)):    # seams
                 seam_ = gauss(q_, 0.0013) * sstep(0.115, 0.105, zb)
                 col[b_] = col[b_] * (1.0 - 0.55 * seam_)[:, None]
     sole = is_({"M_sole"})
     col[sole] = np.broadcast_to(lin((0.15, 0.125, 0.10)), (sole.sum(), 3))
+    rand = sole & (z > 0.021)                                # the upper part is a leather rand: the rubber reads thinner
+    col[rand] = np.broadcast_to(lin((0.205, 0.155, 0.115)), (rand.sum(), 3))
 
     if name != "skin":
         lo_c, hi_c = np.percentile(cv, 80), np.percentile(cv, 97)   # the gear bake leans convex
@@ -427,14 +429,14 @@ def synth(name, objs, report):
         soft_ = np.where(is_({"M_padcap"}), 0.55, 0.22)          # moulded polymer greys at the edges; it does not shine
         col[hd] = mix(col[hd], np.broadcast_to(lin((0.31, 0.29, 0.26)), col[hd].shape), (scuff * soft_)[hd])
         cap = is_({"M_padcap"})
-        col[cap] = np.broadcast_to(lin((0.314, 0.280, 0.215)), (cap.sum(), 3)) * (0.80 + 0.40 * fbm(p[cap], 34.0, 361, 3))[:, None]
+        col[cap] = np.broadcast_to(lin((0.238, 0.208, 0.158)), (cap.sum(), 3)) * (0.80 + 0.40 * fbm(p[cap], 34.0, 361, 3))[:, None]
         scr = sstep(0.70, 0.74, fbm(p, 210.0, 363, 2, stretch=(1.0, 1.0, 0.12))) * edge.clip(0.25, 1.0)          # vertical scrapes
         col[cap] = mix(col[cap], np.broadcast_to(lin((0.46, 0.42, 0.34)), (cap.sum(), 3)), (scr * 0.55 + scuff * 0.45)[cap])
         # 3c. dust coat on everything but the camo print (it already reads dusty), patchy
         dust = 0.10 + 0.18 * sstep(0.4, 0.7, n_mid)
         dust = np.where(cm, dust * 0.4, np.where(hd, dust * 0.45, dust))
-        dust = np.where(is_({"M_padcap"}), 0.14 + 0.34 * sstep(0.35, 0.65, fbm(p, 26.0, 145, 3)), dust)      # knees meet the ground
-        dust = np.where(is_({"M_boot"}), 0.10 + 0.16 * sstep(0.30, 0.06, z), dust)
+        dust = np.where(is_({"M_padcap"}), 0.07 + 0.26 * sstep(0.42, 0.68, fbm(p, 26.0, 145, 3)), dust)      # knees meet the ground
+        dust = np.where(is_({"M_boot"}), 0.05 + 0.11 * sstep(0.30, 0.06, z), dust)
         dust = np.where(leg_strap & ~knee_strap, 0.05, dust)
         col = mix(col, np.broadcast_to(P["dust"], col.shape), dust)
         rough = rough + 0.06 * dust
@@ -466,11 +468,11 @@ def synth(name, objs, report):
         dry = np.where(cloth_mud, 1.0, dry)
         mcol = mix(np.broadcast_to(P["mud_wet"], col.shape), np.broadcast_to(P["mud_dry"], col.shape), dry)
         mcol[cloth_mud] = lin((0.45, 0.37, 0.27))
-        mcol[bt] = mix(np.broadcast_to(lin((0.33, 0.265, 0.195)), (bt.sum(), 3)), np.broadcast_to(lin((0.50, 0.425, 0.325)), (bt.sum(), 3)), dry[bt])
+        mcol[bt] = mix(np.broadcast_to(lin((0.20, 0.155, 0.112)), (bt.sum(), 3)), np.broadcast_to(lin((0.385, 0.315, 0.235)), (bt.sum(), 3)), dry[bt])
         col = mix(col, mcol, mud * 0.97)
         rough = mix(rough, 0.55 + 0.42 * dry, mud)                       # wet mud glistens, dry crust is chalky
         gl = is_({"M_glove", "M_glove_guard"})
-        col[gl] = mix(col[gl], np.broadcast_to(lin((0.150, 0.130, 0.112)), (gl.sum(), 3)), 0.94)        # palm: dark worn leather
+        col[gl] = mix(col[gl], np.broadcast_to(lin((0.205, 0.170, 0.132)), (gl.sum(), 3)), 0.94)        # palm: dark worn leather
         for sx in (-1, 1):                                       # back of the hand: coyote stretch fabric
             h = (names == "M_glove") & (np.sign(p[:, 0]) == sx)
             if h.any():
@@ -535,14 +537,14 @@ def synth(name, objs, report):
         hair = names == "M_hair"
         HD_S = HD.settings(C.CHARACTER["look"])
         if hair.any():                                     # the shell under the strips: dark roots with single hairs
-            col[hair] = np.broadcast_to(P["hair"] * 0.50, (hair.sum(), 3)) * (0.6 + 0.8 * fbm(p[hair], 300.0, 241, 2))[:, None]
+            col[hair] = np.broadcast_to(P["hair"] * 0.46, (hair.sum(), 3)) * (0.6 + 0.8 * fbm(p[hair], 300.0, 241, 2))[:, None]
             dens = np.zeros((TEX, TEX), np.float32)
             dens[sel] = hair
             cov, tone = surf.hairs(dens, 60, 14.0, lambda q, n: HD.flow(q, n, HD_S), np.random.default_rng(9), spread=0.22)
             k_, t_ = cov[sel][hair], tone[sel][hair]
             col[hair] = mix(col[hair], P["hair"][None, :] * (0.55 + 1.3 * t_)[:, None], k_ * 0.85)
             relief[hair] = 0.00012 * k_
-            rough[hair] = 0.62
+            rough[hair] = 0.94                             # no grey sheen between the strips or on the pressed hair
         lash = np.char.startswith(names, "body.eyelashes")
         brow = np.char.startswith(names, "body.eyebrow")
         hairy = lash | brow
