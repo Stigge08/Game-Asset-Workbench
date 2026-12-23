@@ -44,14 +44,14 @@ npm run renders:prune -- [<asset>] [--apply] # delete superseded review images (
 
 `char:new` copies the spec of `--from` (default `rugged_operator`) with version 0.1.0 and an empty
 `references`; edit the face, look and palette before the first build. A character that is not its
-body class's reference skips the clip stages 08 to 08f (about 35 minutes for a full build instead of
+body class's reference skips the clip stages 08 to 08g (about 35 minutes for a full build instead of
 about 55): its manifest names the class animation package, and its weapon pairings come from the
 reference character's manifest.
 
 `<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
 stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
 
-Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 08e → 08f → 05 → 09 → 10. Stage 05 makes
+Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 08e → 08f → 08g → 05 → 09 → 10. Stage 05 makes
 the textures and renders them on the animated character, so it runs after the 08 stages.
 
 | Stage | Job |
@@ -68,6 +68,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08d_motion` | traversal, crouch, downed recovery |
 | `08e_locomotion` | sprint, backward and sideways locomotion, pistol ready; layered previews (legs plus weapon upper body) |
 | `08f_vehicle` | getting into, sitting in and getting out of a vehicle, on the contact points in the body class's `vehicles`; `TUNE=1` solves the key poses again (`08f_fit.json`) |
+| `08g_revive` | kneeling by a fallen soldier, working on them, standing up |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -125,6 +126,10 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.6.0** (2026-12-23): new stage `08g_revive`: `revive_other_enter`, `revive_other_loop` and `revive_other_exit`.
+  `08d`: `downed_recover` and `downed_wave` rest on the body, not on the stowed weapons, which hang into
+  the ground instead. `09` with `CLIPS_ONLY=1` exports only the class animation package, so new clips do not
+  touch the character's meshes and textures. `PROBE=1` on `08g` shows the key poses only. `animations.male_operator` 1.3.0.
 - **1.5.0** (2026-12-22): detail and weight. New modules: `gear_detail` (finished pouches, magazines,
   webbing, boots, helmet fittings, holster), `cloth_detail` (looser trousers, folds, clean collar edge),
   `hair_detail` (alpha-cut strips on the bare head and brows), `face_sculpt` (landmark face sculpt in 01), `skin_layout` (skin atlas, face first), `skin_detail` (face, eye, beard and strand painting in 05), `motion_curves` (values flow through the keys instead of
