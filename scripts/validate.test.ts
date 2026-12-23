@@ -94,6 +94,20 @@ async function main() {
       tileMetres: 3, heightRangeMetres: 0.05, provenance: { sources: ['test'] },
     });
     for (const f of Object.values(textures)) ktx2(join(g, f), 1024, 1024, 11);
+    const sheets = { light: 'x_light.ktx2', heat: 'x_heat.ktx2' };
+    const flipbook = { columns: 8, rows: 8, frames: 64, framePixels: 192, fps: 30, loop: false, sizeMetres: 5, origin: [0.5, 0.9], heatEndFrame: 20, bounds: Array(64).fill([0.1, 0.1, 0.9, 0.9]) };
+    const fx = pkg(root, 'effects', 'good', { manifestVersion: 1, id: 'effect.good', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook, provenance: { sources: ['test'] } });
+    for (const f of Object.values(sheets)) ktx2(join(fx, f), 1536, 1536, 11);
+
+    const hull = { shape: 'hull', points: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]] }, box3 = { min: [0, 0, 0], max: [1, 1, 1] };
+    const rockGlb = async (dir: string, names: string[], move = 0, colour = true) => {
+      const d = new Document(), b = d.createBuffer(), scene = d.createScene(), v3 = () => d.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(b), mat = d.createMaterial('r');
+      for (const n of names) { const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', v3()).setAttribute('NORMAL', v3()); if (colour) p.setAttribute('COLOR_0', v3()); scene.addChild(d.createNode(n).setTranslation([move, 0, 0]).setMesh(d.createMesh().addPrimitive(p))); }
+      await new NodeIO().write(join(dir, 'r.glb'), d);
+    };
+    const rk = pkg(root, 'rocks', 'good', { manifestVersion: 1, id: 'rock.good', type: 'rock', version: '0.1.0', files: { model: 'r.glb' }, surface: { ground: 'ground.good' }, provenance: { sources: ['test'] },
+      variants: [{ id: 'a', kind: 'stone', baseDepth: 0.1, bounds: box3, collision: [hull], lods: [{ level: 0, node: 'g_a_lod0', triangles: 1 }, { level: 1, node: 'g_a_lod1', triangles: 1 }] }] });
+    await rockGlb(rk, ['g_a_lod0', 'g_a_lod1']);
 
     const run = () => spawnSync(process.execPath, ['--import', 'tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
     const good = run();
@@ -138,9 +152,14 @@ async function main() {
     pkg(root, 'characters', 'badver', {
       manifestVersion: 1, id: 'character.badver', type: 'character', version: '0.1', files: { lods: [] },
     });
+    const badFx = pkg(root, 'effects', 'bad', { manifestVersion: 1, id: 'effect.bad', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook: { ...flipbook, framePixels: 128, bounds: [[0, 0, 2, 1]] } });
+    ktx2(join(badFx, sheets.light), 1536, 1536, 1);
     const bg = pkg(root, 'ground', 'bad', { manifestVersion: 1, id: 'ground.bad', type: 'ground', version: '0.1.0', files: { textures } });
     ktx2(join(bg, 'g_albedo.ktx2'), 1024, 512, 11);
     ktx2(join(bg, 'g_normal.ktx2'), 1024, 1024, 1);
+    const br = pkg(root, 'rocks', 'bad', { manifestVersion: 1, id: 'rock.bad', type: 'rock', version: '0.1.0', files: { model: 'r.glb' },
+      variants: [{ id: 'a', kind: 'stone', collision: [{ shape: 'mesh' }], lods: [{ level: 0, node: 'b_a_lod0', triangles: 7 }] }, { id: 'b', kind: 'pebble' }] });
+    await rockGlb(br, ['b_a_lod0'], 1, false);
     const bt = pkg(root, 'trees', 'bad', {
       manifestVersion: 1, id: 'tree.bad', type: 'tree', version: '0.1.0', files: { model: 'bad.glb' },
       variants: [{ id: 'a', impostor: { node: 'bad_a_impostor', views: 8 }, lods: [{ level: 0, node: 'bad_a_lod0', triangles: 5 }, { level: 1, node: 'bad_a_lod1', triangles: 1 }] }],
@@ -184,10 +203,23 @@ async function main() {
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
       ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
       ['vehicle record missing', /vehicle\.bare: vehicle record is missing/],
+      ['effect grid', /effect\.bad: flipbook is 8x8 frames of 128 px/],
+      ['effect frame bounds', /effect\.bad: flipbook\.bounds needs one box/],
+      ['effect texture missing', /effect\.bad: missing texture 'heat'/],
+      ['effect sheet size', /'x_light\.ktx2' is 1536x1536/],
+      ['effect without mips', /'x_light\.ktx2' has no mip levels/],
       ['ground texture missing', /ground\.bad: missing texture 'arh'/],
       ['ground texture not square', /'g_albedo\.ktx2' is 1024x512/],
       ['ground texture without mips', /'g_normal\.ktx2' has 1 mip levels/],
       ['ground tile size', /ground\.bad: tileMetres is not set/],
+      ['rock surface', /rock\.bad: surface\.ground does not name/],
+      ['rock kind', /rock\.bad: variant 'b' has unknown kind 'pebble'/],
+      ['rock collision', /rock\.bad: variant 'a' needs convex hulls/],
+      ['rock base', /rock\.bad: variant 'a' needs bounds and baseDepth/],
+      ['rock LOD count', /rock\.bad: variant 'a' has 1 LODs/],
+      ['rock transform', /b_a_lod0: node has a transform/],
+      ['rock occlusion', /b_a_lod0: has no normals or no occlusion/],
+      ['rock triangle count', /b_a_lod0: manifest says 7 triangles/],
       ['tree LOD node missing', /tree\.bad bad_a_lod1: LOD node is missing/],
       ['tree node transform', /bad_a_lod0: node has a transform/],
       ['tree wind data', /bad_a_lod0: no four-channel _WIND/],

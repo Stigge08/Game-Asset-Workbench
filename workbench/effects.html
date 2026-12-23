@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Effects</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b1e21;color:#e8eaec;font:13px/1.45 system-ui,sans-serif}
+  #bar{position:fixed;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#14171acc;padding:8px 12px;border-radius:6px}
+  #info{position:fixed;left:12px;bottom:12px;background:#14171acc;padding:8px 12px;border-radius:6px;white-space:pre}
+  label{display:flex;gap:6px;align-items:center} input,select{font:inherit}
+</style>
+</head>
+<body>
+<div id="bar">
+  <label>Effect <select id="effect"></select></label>
+  <label>Sun direction <input type="range" id="sun" min="0" max="360" value="60"></label>
+  <label><input type="checkbox" id="night"> Night</label>
+  <label><input type="checkbox" id="slow"> Slow motion (¼ speed)</label>
+  <label><input type="checkbox" id="tight" checked> Fit card to the frame</label>
+  <label><input type="checkbox" id="outline"> Show card</label>
+</div>
+<div id="info">Loading…</div>
+<script type="module" src="./src/effects.ts"></script>
+</body>
+</html>

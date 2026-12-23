@@ -1,0 +1,41 @@
+{
+  "name": "explosion",
+  "version": "0.1.0",
+  "columns": 8,
+  "rows": 8,
+  "fps": 43,
+  "loop": false,
+  "framePixels": 192,
+  "sizeMetres": 5.5,
+  "groundOffset": 0.2,
+  "simResolution": 88,
+  "density": 13,
+  "smokeColour": [
+    0.115,
+    0.105,
+    0.095
+  ],
+  "fadeLast": 14,
+  "sim": {
+    "vorticity": 0.25,
+    "alpha": 0.3,
+    "beta": 2.4,
+    "burning_rate": 0.75,
+    "flame_smoke": 1.2,
+    "flame_vorticity": 0.7,
+    "flame_max_temp": 3,
+    "flame_ignition": 1.4,
+    "noise_strength": 0.8,
+    "dissolve_speed": 85
+  },
+  "heatGamma": 1.7,
+  "hazeFloor": 0.05,
+  "sootHides": 1.1,
+  "flash": [
+    0.55,
+    0.95,
+    1.1
+  ],
+  "fpsEnd": 13,
+  "fastFrames": 23
+}
