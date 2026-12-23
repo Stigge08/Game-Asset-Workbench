@@ -30,6 +30,7 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 6.5 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024 },
+  vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** Average clip-file bytes per clip (asset contract §7). */
@@ -74,6 +75,17 @@ interface Clip {
   additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean;
   travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
 }
+/** Vehicle record (asset contract section 10). */
+interface VehicleRecord {
+  body?: string;
+  wheels?: { name: string; wheel: string; upright: string; armLower?: string; armUpper?: string; radius: number; centre: number[] }[];
+  suspension?: { bump: number; droop: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
+  links?: { bone: string; target: string }[];
+  propshafts?: { bone: string }[];
+  joints?: { bone: string; axis: number[]; minDeg: number; maxDeg: number }[];
+  secondary?: { bones: string[]; weights?: number[]; hz: number; damping: number; leverM: number }[];
+  seats?: { name: string; node: string; door?: string | null; entry?: string | null }[];
+}
 interface Manifest {
   manifestVersion: number;
   id: string;
@@ -85,7 +97,7 @@ interface Manifest {
   template?: string;
   builtFrom?: string;
   slot?: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string; textures?: Record<string, string> };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string> };
   /** Ground (docs/environment-contract.md §2). */
   tileMetres?: number;
   heightRangeMetres?: number;
@@ -97,6 +109,7 @@ interface Manifest {
   clips?: Clip[];
   hitRegions?: Record<string, string[]>;
   pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
+  vehicle?: VehicleRecord;
   provenance?: { sources?: string[]; license?: string };
   meshNodes?: string[];
   defaultHidden?: string[];
@@ -129,6 +142,7 @@ interface GlbStats {
   hasJoints1: boolean;
   morphTargets: number;
   maxTexture: number;
+  materialNames: Set<string>;
 }
 
 function stats(doc: Document): GlbStats {
@@ -142,6 +156,7 @@ function stats(doc: Document): GlbStats {
     hasJoints1: false,
     morphTargets: 0,
     maxTexture: 0,
+    materialNames: new Set(r.listMaterials().map((x) => x.getName())),
   };
   for (const anim of r.listAnimations()) {
     let end = 0;
@@ -450,10 +465,81 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    report('warn', where, 'vehicle validation is not defined yet (post v0.1)');
+    const B = BUDGET.vehicle, found: GlbStats[] = [];
+    if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
+    for (const lod of m.files.lods ?? []) {
+      const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
+      if (!s) continue;
+      found.push(s);
+      const lw = `${where} ${lod.file}`, at = <T>(a: T[]) => a[Math.min(lod.level, a.length - 1)];
+      budget(lw, 'triangles', s.tris, at(B.tris));
+      budget(lw, 'materials', s.materials, B.materials);
+      budget(lw, 'skin joints', s.maxJoints, B.joints);
+      budget(lw, 'max texture size', s.maxTexture, at(B.tex), 'px');
+    }
+    checkVehicle(where, m, found);
+    checkSchemes(where, dir, m, found);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
   }
   if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
   return out;
+}
+
+/** Paint schemes: one default (the maps inside the LODs); every other scheme brings files for materials all LODs have. */
+function checkSchemes(where: string, dir: string, m: Manifest, lods: GlbStats[]) {
+  const list = m.files.paintSchemes ?? [];
+  if (list.length && list.filter((x) => x.default).length !== 1) report('error', where, 'files.paintSchemes needs exactly one default scheme', 'Mark the scheme the LOD files carry with "default": true.');
+  for (const x of list) {
+    if (!x.default && !Object.keys(x.baseColor ?? {}).length) report('error', where, `paint scheme '${x.name}' has no baseColor files`, 'asset-contract §10.');
+    for (const [mat, file] of Object.entries(x.baseColor ?? {})) {
+      if (!existsSync(join(dir, file))) report('error', where, `paint scheme '${x.name}': missing file '${file}'`, 'Re-run the export stage.');
+      lods.forEach((l, i) => { if (i < 2 && !l.materialNames.has(mat)) report('error', where, `paint scheme '${x.name}' names material '${mat}' that LOD${i} lacks`, 'Material names match across LODs.'); });
+    }
+  }
+}
+
+/** Vehicle record: every bone it names exists in each LOD, and its numbers can be played. */
+function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
+  const v = m.vehicle;
+  if (!v) {
+    report('error', where, 'vehicle record is missing', 'Add "vehicle" (asset-contract §10); re-run the export stage.');
+    return;
+  }
+  const s = v.suspension, bones = new Map<string, string>();
+  const name = (n: string | null | undefined, from: string) => { if (n) bones.set(n, from); };
+  name(v.body ?? 'body', 'body');
+  if (!v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
+  for (const w of v.wheels ?? []) {
+    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper]) name(b, `wheels.${w.name}`);
+    if (!(w.radius > 0) || w.centre?.length !== 3) report('error', where, `wheel '${w.name}' needs a radius and a centre`, 'Metres, glTF axes.');
+    else if (Math.abs(w.centre[1] - w.radius) > 0.005) report('error', where, `wheel '${w.name}' does not stand on the ground (centre ${w.centre[1]}, radius ${w.radius})`, 'At rest the wheel centre is one radius above the origin plane.');
+  }
+  for (const l of v.links ?? []) { name(l.bone, 'links'); name(l.target, 'links'); }
+  for (const p of v.propshafts ?? []) name(p.bone, 'propshafts');
+  for (const j of v.joints ?? []) {
+    name(j.bone, 'joints');
+    if (!(j.minDeg <= 0 && j.maxDeg >= 0 && j.minDeg < j.maxDeg)) report('error', where, `joint '${j.bone}' has limits ${j.minDeg}..${j.maxDeg}`, 'Limits enclose the rest angle 0.');
+    if (Math.abs(Math.hypot(...(j.axis ?? [])) - 1) > 1e-3) report('error', where, `joint '${j.bone}' axis is not a unit vector`, 'Use e.g. [0, 1, 0].');
+  }
+  for (const x of v.secondary ?? []) {
+    for (const b of x.bones) name(b, 'secondary');
+    if (x.weights && x.weights.length !== x.bones.length) report('error', where, `secondary '${x.bones[0]}' has ${x.weights.length} weights for ${x.bones.length} bones`, 'One weight per bone.');
+    if (!(x.hz > 0 && x.damping > 0 && x.leverM > 0)) report('error', where, `secondary '${x.bones[0]}' needs hz, damping and leverM above 0`, 'asset-contract §10.');
+  }
+  for (const x of v.seats ?? []) { name(x.node, 'seats'); name(x.door, 'seats'); name(x.entry, 'seats'); }
+  if (!v.seats?.length) report('warn', where, 'vehicle has no seats', 'List the seats characters can use.');
+  if (!s) report('error', where, 'vehicle.suspension is missing', 'asset-contract §10.');
+  else {
+    name(s.steering?.rack, 'steering'); name(s.steering?.wheel, 'steering');
+    const t = s.kinematics?.travel ?? [];
+    if (t.length < 2 || t.some((x, i) => i > 0 && x <= t[i - 1])) report('error', where, 'suspension.kinematics.travel must rise', 'Re-run the kinematics table.');
+    else if (Math.abs(t[0] + s.droop) > 1e-3 || Math.abs(t[t.length - 1] - s.bump) > 1e-3) report('error', where, 'suspension.kinematics does not cover droop to bump', 'Re-run the kinematics table.');
+    for (const [k, col] of Object.entries(s.kinematics ?? {})) {
+      if (col.length !== t.length || col.some((x) => !Number.isFinite(x))) report('error', where, `suspension.kinematics.${k} does not match travel`, 'Every column has one finite value per travel sample.');
+    }
+  }
+  for (const n of m.nodes ?? []) name(n, 'nodes');
+  lods.forEach((l, i) => { for (const [b, from] of bones) if (!l.nodes.has(b)) report('error', `${where} LOD${i}`, `${from} names missing node '${b}'`, 'Fix the bone name; every LOD shares the rig.'); });
 }
 
 function isBone(name: string) {

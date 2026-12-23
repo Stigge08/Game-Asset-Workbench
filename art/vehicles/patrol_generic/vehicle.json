@@ -1,0 +1,49 @@
+{
+  "name": "patrol_generic",
+  "id": "vehicle.patrol_generic",
+  "version": "0.2.0",
+  "vehicleClass": "light_4x4",
+  "comment": "Metres, kg, degrees. Points are (fwd, up, left) from the ground at the wheelbase centre. Body size from the reference sheet; suspension, masses and tuning are our own design values.",
+  "dimensions": { "wheelbase": 3.30, "track": 1.90, "roof": 1.95, "bodyWidth": 2.27 },
+  "wheel": { "radius": 0.49, "width": 0.32, "rimRadius": 0.29 },
+  "suspension": {
+    "type": "double_wishbone",
+    "bump": 0.10, "droop": 0.14,
+    "kingpinLeft": 0.785, "lowerBallUp": 0.35, "upperBallUp": 0.65,
+    "lowerPivot": [0.42, 0.36], "upperPivot": [0.68, 0.46],
+    "lowerSpread": 0.24, "upperSpread": 0.275,
+    "coilOffset": 0.09, "coilBottom": [0.41, 0.64], "coilTop": [0.96, 0.52], "coilRadius": 0.05,
+    "tieOffset": 0.21, "tieUp": 0.50, "tieInner": 0.34,
+    "steerMaxDeg": 34
+  },
+  "seating": {
+    "comment": "Static check poses, not animation. Degrees: + leans forward, spine lists spine_01, 02, 03, neck, head. Hands: a palm point with finger and thumb-side directions, or degrees above level on the wheel rim.",
+    "driver": { "pelvis": -20, "spine": [-16, -12, -7, 0, 2],
+      "legs": { "r": { "heel": [0.655, 0.62, 0.40], "toes_up": 32, "out": 0.05, "yaw": 0 }, "l": { "heel": [0.52, 0.62, 0.64], "toes_up": 4, "out": 0.15, "yaw": 6 } },
+      "hands": { "l": { "on": "wheel", "clock": 20 }, "r": { "on": "wheel", "clock": 20 } } },
+    "passenger": { "pelvis": -20, "spine": [-16, -12, -7, 0, 2],
+      "legs": { "r": { "heel": [0.50, 0.62, -0.64], "toes_up": 4, "out": 0.15 }, "l": { "heel": [0.46, 0.62, -0.38], "toes_up": 2, "out": 0.12 } },
+      "hands": { "r": { "on": "thigh", "palm": [0.20, 1.12, -0.62], "fingers": [1, -0.12, 0.25], "thumb": [-0.2, 0, 1] }, "l": { "on": "thigh", "palm": [0.18, 1.12, -0.39], "fingers": [1, -0.12, -0.25], "thumb": [-0.2, 0, -1] } } },
+    "rear_l": { "pelvis": -16, "spine": [-13, -9, -4, 2, 2],
+      "legs": { "l": { "heel": [-0.54, 0.62, 0.76], "toes_up": 2, "out": 0.25, "yaw": 10 }, "r": { "heel": [-0.54, 0.62, 0.46], "toes_up": 2, "out": 0.25, "yaw": 6 } },
+      "hands": { "l": { "on": "thigh", "palm": [-0.58, 1.12, 0.72], "fingers": [1, -0.12, -0.25], "thumb": [-0.2, 0, -1] }, "r": { "on": "thigh", "palm": [-0.58, 1.12, 0.48], "fingers": [1, -0.12, 0.25], "thumb": [-0.2, 0, 1] } } },
+    "gunner": { "pelvis": -4, "spine": [2, 6, 8, 3, 0], "shoulders_fwd": 14,
+      "legs": { "r": { "heel": [-0.54, 0.67, -0.15], "toes_up": 0, "yaw": 8 }, "l": { "heel": [-0.42, 0.67, 0.15], "toes_up": 0, "yaw": 8 } },
+      "hands": { "r": { "on": "gun", "elbow": [-0.2, -1, -0.45], "palm": [-0.07, 2.09, -0.11], "fingers": [0.9, 0.1, 0.35], "thumb": [-0.1, 0.8, 0.6], "curl": [60, 110, 140] }, "l": { "on": "gun", "elbow": [-0.2, -1, 0.45], "palm": [-0.07, 2.09, 0.11], "fingers": [0.9, 0.1, -0.35], "thumb": [-0.1, 0.8, -0.6], "curl": [60, 110, 140] } } }
+  },
+  "colours": {
+    "paint": [0.46, 0.35, 0.20], "dark": [0.045, 0.047, 0.05], "rubber": [0.024, 0.023, 0.022], "steel": [0.16, 0.16, 0.16],
+    "fabric": [0.20, 0.19, 0.11], "interior": [0.09, 0.09, 0.08], "spring": [0.55, 0.40, 0.05], "red": [0.5, 0.03, 0.02],
+    "lamp": [0.8, 0.8, 0.75], "amber": [0.8, 0.30, 0.01], "chrome": [0.55, 0.56, 0.58], "lining": [0.30, 0.29, 0.25], "screen": [0.10, 0.30, 0.14], "strap": [0.10, 0.10, 0.07], "mirror": [0.10, 0.13, 0.15], "shaft": [0.30, 0.30, 0.31]
+  },
+  "schemes": {
+    "desert": { "paint": [0.50, 0.350, 0.160], "dust": [0.36, 0.265, 0.160], "canvas": [0.235, 0.205, 0.115] },
+    "woodland": { "paint": [0.105, 0.135, 0.045], "dust": [0.155, 0.115, 0.072], "canvas": [0.180, 0.175, 0.090],
+      "camo": [[[0.120, 0.060, 0.030], 0.40, 0.72, 70], [[0.016, 0.017, 0.016], 0.45, 0.62, 178]] }
+  },
+  "tuning": {
+    "massKg": 3400, "cogUp": 0.90, "unsprungKgPerWheel": 90,
+    "rideHz": 1.5, "dampingBump": 0.38, "dampingRebound": 0.70,
+    "tyreStiffness": 450000, "friction": 0.8, "driveForceN": 12000, "powerW": 150000, "brakeG": 0.75, "engineBrakeG": 0.06, "topSpeed": 31
+  }
+}

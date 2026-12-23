@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vehicle test drive · Game Asset Workbench</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <aside id="panel">
+      <h1>Vehicle test drive</h1>
+      <div class="muted"><a href="./index.html" style="color: inherit">◂ Asset workbench</a></div>
+      <section>
+        <label>Vehicle <select id="pkg"></select></label>
+        <label>Paint <select id="paint"></select></label>
+        <label>Detail level <select id="lod"></select></label>
+        <div id="info" class="muted"></div>
+      </section>
+      <section>
+        <h2>Drive</h2>
+        <div class="muted">W/S or ↑/↓: drive, brake, reverse · A/D or ←/→: steer · Space: handbrake · R: reset · C: camera · drag: look · scroll: zoom</div>
+        <div class="row"><button id="auto" class="primary">Drive the course for me</button></div>
+        <label>Go to <select id="goto"></select></label>
+      </section>
+      <section>
+        <h2>Camera</h2>
+        <div class="row" id="cams"></div>
+        <label class="check"><input id="slow" type="checkbox" /> Slow motion (¼ speed)</label>
+      </section>
+      <section>
+        <h2>Suspension feel</h2>
+        <label>Stiffness <span id="hz-v"></span><input id="hz" type="range" min="0.9" max="2.6" step="0.05" /></label>
+        <label>Damping <span id="damp-v"></span><input id="damp" type="range" min="0.3" max="2" step="0.05" value="1" /></label>
+        <label>Sway of antenna and small parts <span id="sway-v"></span><input id="sway" type="range" min="0" max="2" step="0.05" value="1" /></label>
+        <button id="defaults">Back to authored values</button>
+      </section>
+      <section>
+        <h2>Moving parts</h2>
+        <div class="row" id="joints"></div>
+        <label>Turret <input id="turret" type="range" min="-180" max="180" step="1" value="0" /></label>
+        <label class="check"><input id="wipers" type="checkbox" /> Wipers</label>
+        <label class="check"><input id="xray" type="checkbox" /> See-through body (show the suspension)</label>
+        <label class="check"><input id="frames" type="checkbox" /> Seat, handle and entry points</label>
+      </section>
+      <section><h2>Live</h2><pre id="stats"></pre></section>
+      <div id="errors"></div>
+    </aside>
+    <script type="module" src="./src/vehicle/drive.ts"></script>
+  </body>
+</html>
