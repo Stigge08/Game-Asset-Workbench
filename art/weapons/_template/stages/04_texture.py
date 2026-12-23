@@ -105,7 +105,7 @@ def par(name, dflt):
     return np.array(v, np.float32)[mid]
 
 
-big, mott = noise(W, 44, 1, 5), noise(W, 9, 11, 4)
+big, mott = noise(W, 36, 1, 5), noise(W, 9, 11, 4)
 fine = noise(W, 1.6, 21, 3)
 print(f"[04] {SIZE}px, {len(W)} texels, noise {time.time() - T0:.0f} s", flush=True)
 
@@ -130,7 +130,7 @@ for face, (ax, ay), n in ((side, (0, 1), C.spec.get("scratches", 190)), (top, (0
         q = P[i0:i1] - c
         t, e = q @ d, np.abs(q @ (-d[1], d[0]) + rng.normal(0, 0.006) * (q @ d) ** 2)
         w = rng.uniform(0.07, 0.20)
-        v = np.clip(1 - e / (w + 0.5 / PXMM), 0, 1) * (1 - np.clip(np.abs(t) * 2 / L, 0, 1)) ** 0.8 * rng.uniform(0.2, 0.8)
+        v = np.clip(1 - e / (w + 0.5 / PXMM), 0, 1) * (1 - np.clip(np.abs(t) * 2 / L, 0, 1)) ** 0.8 * rng.uniform(0.2, 0.65)
         if ay == 1:
             v = v * (lf[i0:i1] == s)
         scr[ix[i0:i1]] = np.maximum(scr[ix[i0:i1]], v)
@@ -140,7 +140,7 @@ print(f"[04] scratches {time.time() - T0:.0f} s", flush=True)
 # ---- colour, roughness, metal
 base, patina, wearc = (np.array([m.get(k, m["colour"]) for m in MATS.values()], np.float32)[mid] for k in ("colour", "patina", "wear"))
 col = base * (1 + (mott - 0.5)[:, None] * par("mottle", 0.5)[:, None] * 2)
-pat = step(0.46, 0.60, big * 0.8 + mott * 0.2) * par("patina_amount", 0)
+pat = step(0.46, 0.74, big * 0.65 + mott * 0.35) * par("patina_amount", 0)
 col += (patina - col) * pat[:, None]
 rough = par("rough", 0.5) + (mott - 0.5) * 0.22 + pat * 0.14
 metal = par("metal", 0) * (1 - 0.55 * pat)
@@ -148,6 +148,8 @@ dirt = step(0.18, 0.75, cav * 0.8 + (1 - ao) * 0.35 + (mott - 0.5) * 0.35) * par
 col *= (1 - 0.62 * dirt)[:, None]
 rough += 0.15 * dirt
 wa = par("wear_amount", 0)
+for f0, f1, u0, u1, k in C.spec.get("less_wear", []):                       # areas (mm) where edges stay darker
+    wa = np.where((W[:, 0] > f0) & (W[:, 0] < f1) & (W[:, 1] > u0) & (W[:, 1] < u1), wa * k, wa)
 halo = step(0.03, 0.36, edge + (big - 0.5) * 0.25) * wa * 0.62                # rubbed shoulder of an edge
 core = step(0.19, 0.40, edge + (mott - 0.5) * 0.45 + (fine - 0.5) * 0.25) * wa
 chip = step(0.76, 0.84, fine * 0.70 + mott * 0.30 + np.clip(edge * 1.2, 0, 0.14)) * wa * 0.7          # small nicks
@@ -155,7 +157,7 @@ bare = np.clip(np.maximum.reduce([core, halo, chip, scr * 0.75]), 0, 1)
 col += (wearc - col) * bare[:, None]
 rough += (par("wear_rough", 0.4) - rough) * bare
 metal += (np.maximum(par("wear_metal", 0), metal) - metal) * bare
-col *= (0.72 + 0.28 * np.clip(ao * 1.15, 0, 1))[:, None]
+col *= ((0.72 + 0.28 * np.clip(ao * 1.15, 0, 1)) * (0.12 + 0.88 * step(0.02, 0.16, ao)))[:, None]      # holes go black
 
 # ---- fine relief, added to the baked normal
 ht = np.zeros(len(W), np.float32)

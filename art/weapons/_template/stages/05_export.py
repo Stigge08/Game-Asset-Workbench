@@ -40,6 +40,7 @@ def frame(e):
 
 
 frames = {n: frame(bpy.data.objects[n]) for n in ("grip", *C.spec["nodes"])}
+bpy.ops.wm.save_as_mainfile(filepath=str(C.SOURCE / f"{C.NAME}.blend"))      # the character template's pairing stages read this file
 for o in bpy.data.objects:
     o.select_set(True)
 raw = C.SOURCE / f"{C.NAME}_raw.glb"
