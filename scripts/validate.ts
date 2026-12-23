@@ -72,8 +72,9 @@ export function satisfies(range: string, version: string): boolean | null {
 interface Marker { name: string; time: number }
 interface Clip {
   name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
-  additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean;
+  additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean; moveDirection?: string;
   travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
+  vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
 }
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
@@ -248,6 +249,19 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       report('error', at, `invalid turnDeg ${clip.turnDeg}`, 'Degrees about +Y, non-zero, within ±360.');
     }
     if (clip.holdLastFrame !== undefined && clip.loop) report('error', at, 'holdLastFrame on a looping clip', 'A held clip must not loop.');
+    if (clip.moveDirection !== undefined) {
+      if (!['forward', 'backward', 'left', 'right'].includes(clip.moveDirection)) report('error', at, `invalid moveDirection '${clip.moveDirection}'`, 'One of forward, backward, left, right (asset-contract §6).');
+      else if (!(typeof clip.referenceSpeed === 'number' && clip.referenceSpeed > 0)) report('error', at, 'moveDirection without referenceSpeed', 'A clip that moves needs its in-place speed in m/s.');
+    }
+    if (clip.vehicle !== undefined) {
+      const v = clip.vehicle;
+      if (!v.class || !v.seat) report('error', at, 'vehicle clip without class or seat', 'asset-contract §6: vehicle clips.');
+      const track = v.doorTrack ?? [];
+      if (v.door && track.length < 2) report('error', at, 'vehicle clip names a door but has no doorTrack', 'Pairs of [seconds, degrees open].');
+      if (track.some((p, i) => p.length !== 2 || !p.every(Number.isFinite) || p[1] < 0 || (i > 0 && p[0] <= track[i - 1][0]))) {
+        report('error', at, 'doorTrack must be [seconds, degrees open >= 0] pairs in rising time order', 'asset-contract §6: vehicle clips.');
+      }
+    }
     if (clip.travel !== undefined) {
       const t = clip.travel;
       if (![t.forward, t.left, t.up].every((v) => typeof v === 'number' && Number.isFinite(v))) report('error', at, 'travel needs numeric forward, left and up (m)', 'asset-contract §6: traversal clips.');

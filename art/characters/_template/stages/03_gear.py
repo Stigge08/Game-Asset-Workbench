@@ -32,6 +32,9 @@ from mathutils import Vector, geometry  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import common as C  # noqa: E402
+import cloth_detail as CD  # noqa: E402
+import hair_detail as HD  # noqa: E402
+import gear_detail as D  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("clothing02", HERE / "02_clothing.py")
 G = importlib.util.module_from_spec(_spec)
@@ -39,7 +42,7 @@ _spec.loader.exec_module(G)
 
 SOLE_BOTTOM = -0.020     # m: floor in boots (barefoot sole is at ~0)
 SOLE_TOP = 0.012         # m: top of the midsole, where the upper starts
-PASS = "03f"              # current review pass (03a locked); renders are tagged with it
+PASS = "03g"              # current review pass (03a locked); renders are tagged with it
 GLOVE_CUFF = 0.035       # m: glove cuff ends just above the wrist (user 2026-12-21: was 6.5 cm, too high)
 FINGERS = ("thumb_", "index_", "middle_", "ring_", "pinky_")
 
@@ -103,11 +106,11 @@ def perp_basis(d: Vector, hint=Vector((0, -1, 0))):
     return e1, d.cross(e1).normalized()
 
 
-FLARE_MAX = 0.012   # largest top-to-bottom radius change of a stiff panel (cummerbund)
+FLARE_MAX = 0.030   # largest top-to-bottom radius change of a stiff panel (cummerbund)
 
 
 def band(name, tree, a: Vector, d: Vector, ts, segs: int, offset: float, thickness: float,
-         reach: float = 0.35, smooth: int = 3, follow: bool = False) -> bpy.types.Object:
+         reach: float = 0.35, smooth: int = 3, follow: bool = False, squeeze: float | None = None) -> bpy.types.Object:
     """Closed strap/belt around the axis a + d*t, resting on the outermost surface of tree.
 
     follow=False: a taut strap (the widest radius over its height). follow=True: an elastic
@@ -127,6 +130,9 @@ def band(name, tree, a: Vector, d: Vector, ts, segs: int, offset: float, thickne
         known = [x for x in row if x is not None] or [0.05]
         row = [x if x is not None else sum(known) / len(known) for x in row]
         radii.append(row)
+    if squeeze is not None:                    # the panel is pulled in: it widens upwards by at most this much
+        for j in range(1, len(ts)):
+            radii[j] = [min(x, lo + squeeze * j / (len(ts) - 1)) for x, lo in zip(radii[j], radii[0])]
     # A strap lies taut: take the largest radius across the band height, then smooth around.
     chord = 1 / math.cos(math.pi / segs)       # a segs-gon must circumscribe the surface, not cut it
 
@@ -333,7 +339,8 @@ def build_boots(L, baked, bones, co):  # noqa: C901
             hull = geometry.convex_hull_2d([(p.x, p.y) for p in sl])
             poly = [Vector((sl[i].x, sl[i].y)) for i in hull]
             cen = sum(poly, Vector((0, 0))) / len(poly)
-            ease = 0.008 if z < 0.09 else 0.008 - 0.003 * min(1.0, (z - 0.09) / (top - 0.09))
+            # Template 1.5: leather, lining and padding are about 1 cm a side; 5 mm read as a sock.
+            ease = 0.009 if z < 0.06 else 0.009 + 0.005 * min(1.0, (z - 0.06) / 0.05)
             ease += 0.006 * math.exp(-((z - 0.095) / 0.025) ** 2)     # ankle padding flare
             ease += 0.009 * math.exp(-((z - (top - 0.012)) / 0.014) ** 2)   # padded collar
             ys = [p.y for p in poly]
@@ -650,12 +657,18 @@ def shoulder_strap(name, tree, x, axis_y, axis_z, width, thickness, samples, a0=
         base = (hits[0] + hits[-1]) / 2
         lift = max(0.0, max((h - base).dot(nrm) for h in hits))
         c = base + nrm * (lift + 0.003)
-        rows.append([bm.verts.new(c - w * width / 2), bm.verts.new(c + w * width / 2),
-                     bm.verts.new(c + w * width / 2 + nrm * thickness), bm.verts.new(c - w * width / 2 + nrm * thickness)])
+        # Padded: the edges roll down to a thin border and the middle is crowned (review 05c-1).
+        half, m = width / 2, 1 if samples < 30 else 5
+        prof = [(-half, 0.0), (half, 0.0)]
+        for k in range(m + 1):
+            a_ = math.pi / 2 * k / m
+            prof.append((half - 0.008 * (1 - math.cos(a_)), thickness * (0.35 + 0.65 * math.sin(a_))))
+        prof += [(-x, y) for x, y in reversed(prof[2:])]
+        rows.append([bm.verts.new(c + w * x + nrm * y) for x, y in prof])
     for k in range(samples):
         a, b = rows[k], rows[k + 1]
-        for q in range(4):
-            r = (q + 1) % 4
+        for q in range(len(a)):
+            r = (q + 1) % len(a)
             bm.faces.new((a[q], a[r], b[r], b[q]))
     bm.faces.new(rows[0][::-1])
     bm.faces.new(rows[-1])
@@ -696,6 +709,30 @@ def carrier_camo(base):
     return m
 
 
+def press_under(panel, cy, z0, z1, garments):
+    """The cummerbund is pulled tight: cloth outside it is pressed in under it, easing out above."""
+    tree = multi_bvh([panel])
+    n = 0
+    for o in garments:
+        mw, mi = o.matrix_world, o.matrix_world.inverted()
+        for v in o.data.vertices:
+            p = mw @ v.co
+            if not (z0 - 0.01 < p.z < z1 + 0.05) or abs(p.x) > 0.215:
+                continue
+            d = Vector((p.x, p.y - cy, 0.0))
+            rad = d.length
+            d.normalize()
+            hit, _, _, _ = tree.ray_cast(Vector((0, cy, min(max(p.z, z0 + 0.002), z1 - 0.002))), d, 0.4)
+            if hit is None:
+                continue
+            lim = (hit - Vector((0, cy, hit.z))).length - 0.003 + max(0.0, p.z - z1) * 0.9
+            if lim < rad < lim + 0.05:
+                v.co = mi @ (p - d * (rad - lim))
+                n += 1
+        o.data.update()
+    return n
+
+
 def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
     """Plate carrier: front and back plate bags, cummerbund, shoulder straps, front placard
     (triple magazine pouch with magazines, admin pouch with patch), radio and a dangler. Generic design, no branding (realism reference section 11)."""
@@ -714,10 +751,13 @@ def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
     cb_ts = [plate_bottom + 0.012 + i * 0.044 for i in range(4)]
     cbs = {}
     for tag, segs in (("low", 32), ("high", 72)):
-        cbs[tag] = band(f"cummerbund_{tag}", stree, Vector((0, cy, 0)), UP, cb_ts, segs, 0.003, 0.010, reach=0.32,
-                         follow=True)
+        cbs[tag] = band(f"cummerbund_{tag}", stree, Vector((0, cy, 0)), UP, cb_ts, segs, 0.002, 0.0075, reach=0.32,
+                         follow=True, squeeze=0.009)
         assign(cbs[tag], M_CAMO)
         (low if tag == "low" else high).append(cbs[tag])
+    rep["shirt_vertices_pressed"] = press_under(cbs["low"], cy, cb_ts[0], cb_ts[-1],
+                                                [shirt_low, bpy.data.objects["shirt_high"]])
+    stree = multi_bvh([shirt_low], keep=torso)
     ptree = multi_bvh([shirt_low, cbs["low"]], keep=torso)
 
     # Plates: front 25.5 x 30 cm, back 25.5 x 32 cm, 3 cm bags.
@@ -793,6 +833,7 @@ def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
     # User 2026-12-21: no side pouches under the arms; the grenades clip straight onto the
     # cummerbund webbing (sockets in stage 06).
     rep["cummerbund_mid_z"] = round((cb_ts[0] + cb_ts[-1]) / 2, 3)
+    return plates
 
 # ------------------------------------------------------------------ helmet and headset (pass 03c)
 # Rim height of the high-cut shell, as elevation (degrees) over the head centre, by azimuth
@@ -864,6 +905,22 @@ class Shell:
                     continue
                 w = 1.0 if th <= rim else (1 - (th - rim) / 12) ** 2
                 r[j][i] = max(field[j][i], r[j][i] - 0.014 * w)
+        # The tuck follows the brow and the eye sockets: over the face its dents are filled and the ridge
+        # faired, or the coarse game shell misses it and the bake paints a black band above the rim.
+        for step in range(46):
+            nr = [row[:] for row in r]
+            for j in range(1, self.nth - 1):
+                th = t0 + j * dt
+                for i in range(nphi):
+                    ph = 360 * i / nphi
+                    p, rim = min(ph, 360 - ph), rim_theta(ph)
+                    if p > 84 or th > rim + 22:
+                        continue
+                    w = min(1.0, (84 - p) / 24) * min(1.0, (rim + 22 - th) / 6)
+                    a = (r[j - 1][i] + r[j + 1][i] + r[j][i - 1] + r[j][(i + 1) % nphi]) / 4
+                    a = max(r[j][i], a) if step < 34 else (a + r[j][i]) / 2
+                    nr[j][i] = r[j][i] + (a - r[j][i]) * w
+            r = nr
         self.r = r
 
     def r_in(self, phi, theta):
@@ -1170,7 +1227,7 @@ def build_helmet(baked, bones, co, hair, mats, low, high, report):
             P.append([p - w, p + w])
             N.append([nrm, nrm])
         strap = sheet(f"helmet_chinstrap_{tag}", P, N, 0.002)
-        assign(strap, M_HARD)
+        assign(strap, bpy.data.materials["M_pouch"])   # matte coyote webbing
         put([strap], tag)
 
     # Hair under the helmet: a separate variant pressed inside the shell (the bare-head hair stays).
@@ -1356,7 +1413,7 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     """Generic drop-leg holster on the right thigh (no branding): leg hanger from the belt,
     platform, two thigh straps with front buckles, polymer holster shell with a retention hood.
     Empty: the pistol is a separate weapon asset on socket_holster_r."""
-    M_HOL, M_STRAP, M_PISTOL = mats
+    M_HOL, M_STRAP, M_WEBBING = mats
     rep = report.setdefault("holster", {})
     right = lambda c: c.x < -0.012  # noqa: E731
     pockets = [bpy.data.objects["pocket_thigh_r_low"]]
@@ -1401,8 +1458,8 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     for k, z in enumerate(HOLSTER_STRAPS_Z):
         ts = [t_at(z) - 0.019 + i * 0.019 for i in range(3)]
         for tag, segs in (("low", 32), ("high", 40)):
-            st = band(f"holster_thigh_strap_{k}_{tag}", leg, a, d, ts, segs, 0.003, 0.003, reach=0.2)
-            assign(st, M_STRAP)
+            st = band(f"holster_thigh_strap_{k}_{tag}", leg, a, d, ts, segs, 0.0038, 0.0020, reach=0.2)
+            assign(st, M_WEBBING)                             # matte woven strap (review 05c-2: read as metal hoops)
             put([st], tag)
             straps[k, tag] = st
         stree = multi_bvh([straps[k, "low"]])
@@ -1503,7 +1560,7 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
         N.append([n, n])
     for tag in ("low", "high"):
         hg = sheet(f"holster_hanger_{tag}", P, N, 0.003)
-        assign(hg, M_STRAP)
+        assign(hg, M_WEBBING)
         pz = plat_top + 0.035
         q = top_pt + Vector((0, 0, pz - top_pt.z))
         h_, _, _, _ = multi_bvh([hg]).ray_cast(q + n * 0.4, -n, 0.5)
@@ -1524,6 +1581,7 @@ def main():
     shirt_low, pants_low = bpy.data.objects["shirt_low"], bpy.data.objects["pants_low"]
     pants_high = bpy.data.objects["pants_high"]
     report = {"stage": "03_gear", "pass": PASS, "sole_m": [SOLE_BOTTOM, SOLE_TOP]}
+    CD.build(L, report)
 
     M_BOOT = material("M_boot", (0.25, 0.19, 0.13), 0.85)   # mid coyote (review 03a: was the lightest value)
     M_POUCH = material("M_pouch", (0.29, 0.23, 0.16), 0.85)  # darker coyote so pouches separate from the camo
@@ -1591,22 +1649,26 @@ def main():
         report[f"glove_{side}_forearm_len"] = round(flen, 3)
 
     # --- knee pads (cap + upper and lower strap)
+    domes = {}
     for side in "lr":
         sx = 1 if side == "l" else -1
         ptree = multi_bvh([pants_low], keep=lambda c, sx=sx: c.x * sx > 0)
         knee = L.h[f"calf_{side}"]
         thigh_d = (L.h[f"thigh_{side}"] - knee).normalized()
         centre = knee - thigh_d * 0.015 + Vector((0, -0.3, 0))
-        for tag, rings, segs in (("low", 3, 12), ("high", 8, 32)):
+        for tag, rings, segs in (("low", 4, 16), ("high", 14, 48)):
             cap = dome(f"kneepad_{side}_{tag}", ptree, centre, thigh_d, 0.145, 0.170, 0.022, rings, segs, square=4.0)   # user 2026-12-21: wider (was 11.5 cm)
             assign(cap, M_PADCAP)
             (low if tag == "low" else high).append(cap)
+        loc, kn, _, _ = ptree.find_nearest(centre)
+        ku = (thigh_d - kn * thigh_d.dot(kn)).normalized()
+        domes[side] = (loc, ku, ku.cross(kn).normalized(), kn, 0.145, 0.170)
         calf_d = (L.t[f"calf_{side}"] - knee).normalized()
         for name, a, d in (("upper", knee, thigh_d), ("lower", knee, calf_d)):
             ts = [0.07 + i * 0.0125 for i in range(3)]
             for tag, segs in (("low", 16), ("high", 32)):
-                strap = band(f"kneepad_strap_{name}_{side}_{tag}", ptree, a, d, ts, segs, 0.001, 0.003, reach=0.16)
-                assign(strap, M_HARD)
+                strap = band(f"kneepad_strap_{name}_{side}_{tag}", ptree, a, d, ts, segs, 0.0038, 0.0018, reach=0.16, follow=True)
+                assign(strap, M_WEB)
                 (low if tag == "low" else high).append(strap)
 
     # --- battle belt: padded belt over the trouser waistband, buckle, pouches
@@ -1697,7 +1759,7 @@ def main():
     # --- plate carrier (pass 03b)
     M_MAG = material("M_magazine", (0.09, 0.085, 0.075), 0.6)
     M_PATCH = material("M_patch", (0.33, 0.27, 0.19), 0.95)
-    build_carrier(L, shirt_low, pants_low, belts["low"], (M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH), low, high, report)
+    plates = build_carrier(L, shirt_low, pants_low, belts["low"], (M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH), low, high, report)
 
     # --- helmet and headset (pass 03c): a separate, removable asset; hair_helmet replaces the hair
     M_CUP = material("M_headset", (0.22, 0.21, 0.16), 0.6)
@@ -1707,12 +1769,22 @@ def main():
     next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Value"].default_value = 0.62
     next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Saturation"].default_value = 0.9   # review 03c-2: warmer
     hair = build_hair(baked, bones, co, report)
-    build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
+    # (messy locks are added after build_helmet has taken its pressed copy of the plain shell)
+    shell = build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
                  low, high, report)
+    ear_y = report["helmet"]["ear_centre_l"][1] if "helmet" in report else -0.072
+    HD.add_locks(hair, lambda p: p.z - hairline_z(math.degrees(math.atan2(p.x, -(p.y - ear_y)))), report,
+                 C.CHARACTER["look"])
+    HD.build_brows(bpy.data.objects["eyebrows"], baked, C.CHARACTER["face"], report)
 
     # --- drop-leg holster with pistol (pass 03d)
     M_HOL = material("M_holster", (0.040, 0.040, 0.038), 0.7)   # near-black worn polymer (sheet-2)
-    build_holster(L, pants_low, belts["low"], (M_HOL, M_HARD, None), low, high, report)
+    build_holster(L, pants_low, belts["low"], (M_HOL, M_HARD, M_WEB), low, high, report)
+
+    # --- finished shapes on the blockout (template 1.5): same objects and names, more form
+    D.build({"mats": {"web": M_WEB, "hard": M_HARD, "patch": M_PATCH, "carrier": bpy.data.materials["M_carrier"]},
+             "plates": plates, "band": band, "tree_of": multi_bvh, "domes": domes, "shell": shell,
+             "rim_theta": rim_theta, "hips_y": hips_y, "sole_bottom": SOLE_BOTTOM, "sole_top": SOLE_TOP})
 
     # --- game body: remove skin inside gloves and boots
     gbones = G.dominant_bones(body_game)
