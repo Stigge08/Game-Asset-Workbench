@@ -1,0 +1,30 @@
+{
+  "id": "weapon.rifle_generic",
+  "slot": "medium",
+  "materials": {
+    "metal": { "colour": [0.085, 0.083, 0.080], "rough": 0.44, "metal": 0.7 },
+    "steel": { "colour": [0.42, 0.42, 0.42], "rough": 0.35, "metal": 1.0 },
+    "polymer": { "colour": [0.075, 0.074, 0.070], "rough": 0.62, "metal": 0.0 },
+    "rubber": { "colour": [0.045, 0.043, 0.041], "rough": 0.85, "metal": 0.0 },
+    "tan": { "colour": [0.235, 0.150, 0.080], "rough": 0.58, "metal": 0.0 },
+    "glass": { "colour": [0.020, 0.012, 0.010], "rough": 0.04, "metal": 0.6 },
+    "black": { "colour": [0.004, 0.004, 0.004], "rough": 0.9, "metal": 0.0 }
+  },
+  "nodes": {
+    "muzzle": { "at": [545, 92, 0] },
+    "support_hand": { "at": [240, 66, 0] },
+    "stock_butt": { "at": [-296, 74, 0] },
+    "sight": { "at": [100, 180, 0] },
+    "magazine": { "at": [108, 20, 0] },
+    "charging_handle": { "at": [-25, 112, 0] },
+    "eject": { "at": [88, 97, -17], "fwd": [-0.25, 0.35, -1], "up": [0, 1, 0] }
+  },
+  "views": {
+    "receiver": { "dir": [-1, -0.35, 0.35], "width": 0.30, "at": [70, 85, 0] },
+    "receiver_left": { "dir": [1, -0.35, 0.35], "width": 0.30, "at": [70, 85, 0] },
+    "front": { "dir": [-1, -0.9, 0.45], "width": 0.32, "at": [395, 100, 0] },
+    "stock": { "dir": [-1, 0.6, 0.35], "width": 0.32, "at": [-175, 65, 0] },
+    "muzzle": { "dir": [-0.12, -1, 0.12], "width": 0.16, "at": [420, 115, 0], "lens": 90 },
+    "eye": { "dir": [0.12, 1, 0.22], "width": 0.17, "at": [40, 150, 0], "lens": 50 }
+  }
+}
