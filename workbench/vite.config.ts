@@ -31,5 +31,5 @@ export default defineConfig({
   base: './',
   plugins: [basisTranscoder()],
   server: { fs: { allow: [repo] } },
-  build: { outDir: join(here, 'dist'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
+  build: { rollupOptions: { input: [join(here, 'index.html'), join(here, 'drive.html'), join(here, 'env.html')] }, outDir: join(here, 'dist'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
 });

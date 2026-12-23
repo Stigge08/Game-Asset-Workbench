@@ -1,0 +1,24 @@
+{
+  "impostorTone": [1.24,1.06,1.9],
+  "name": "spruce",
+  "version": "0.2.0",
+  "seed": 4107,
+  "atlas": 2048,
+  "samples": 48,
+  "baseDepth": 0.4,
+  "sprays": [
+    {"id":"long","length":1.3,"width":0.6,"side":19,"droop":0.1},
+    {"id":"broad","length":1.1,"width":0.66,"side":17,"droop":0.14},
+    {"id":"thin","length":1.15,"width":0.46,"side":16,"droop":0.18},
+    {"id":"tip","length":0.75,"width":0.42,"side":12,"droop":0.05},
+    {"id":"comb","length":1.2,"width":0.66,"side":23,"droop":0.05,"comb":true},
+    {"id":"comb2","length":1,"width":0.6,"side":19,"droop":0.05,"comb":true},
+    {"id":"hang","length":1.3,"width":0.4,"side":19,"droop":0.2},
+    {"id":"dead","length":1.05,"width":0.5,"side":7,"droop":0.15,"dead":true}
+  ],
+  "variants": [
+    {"id":"a","shaded":0.8,"height":17.5,"crownRadius":3.3,"clear":1.7,"dbh":0.4,"whorls":31,"lean":0.1,"gaps":0.05},
+    {"id":"b","shaded":0.42,"height":13,"crownRadius":2.9,"clear":0.8,"dbh":0.3,"whorls":27,"lean":0.05,"gaps":0.02},
+    {"id":"c","shaded":0.72,"height":20.5,"crownRadius":3,"clear":3.6,"dbh":0.46,"whorls":35,"lean":0.28,"gaps":0.16}
+  ]
+}

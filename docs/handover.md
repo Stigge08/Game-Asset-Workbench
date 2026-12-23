@@ -28,6 +28,7 @@ Asset contract 0.12, `character.rugged_operator` 0.8.0, `animations.male_operato
 |---|---|
 | `feat/humanoid-template` | Merged to `main` (pull request #2). Shared humanoid template; contract 0.9 moves the clips out of the character manifest into `animations.male_operator` 1.0.0, and `character.rugged_operator` 0.7.0 references it with `animations: { id, versions: "^1.0.0" }`. Clip names, timing, markers, speeds and the clip file are unchanged. |
 | `feat/playtest` | Merged to `main` (pull request #3). The workbench playtest (Drop in ▸) with Game03's controls, this handover and [game-build-recommendations.md](game-build-recommendations.md). The playtest reads its clip data from the animation package (`PlayHost.clipInfos`). Typecheck, build, tests and validation pass; two review passes are fixed. |
+| `feat/vehicle-patrol` | Not merged yet. `vehicle.patrol_generic` 0.2.0: the first vehicle, contract 0.11 section 10, `/drive.html` in the workbench and `integration/vehicle.html`. Enter, seated and exit clips come later in `animations.male_operator`. |
 
 Agreed release order with Game03: merge the template work with a migration note for Game03's loader, then clip batch 1, then the weapons project, revive, traversal and swim. New clips go into `animations.male_operator` as minor versions (1.1.0, 1.2.0), so the character's `^1.0.0` range picks them up.
 

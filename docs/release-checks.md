@@ -2,6 +2,56 @@
 
 What was actually run before each release, the results, and what is still manual. The newest release is first.
 
+## vehicle.patrol_generic 0.2.0 (2026-12-23)
+
+First vehicle, contract 0.11. One skinned mesh with 103 bones, two paint schemes, three LODs.
+
+| Item | LOD0 | LOD1 | LOD2 | Budget |
+|---|---|---|---|---|
+| Triangles | 99,187 | 34,882 | 7,884 | 100,000 / 35,000 / 8,000 |
+| Draw calls | 4 | 4 | 2 | 4 |
+| Largest texture | 2048 | 1024 | 512 | 2048 / 1024 / 512 |
+
+| Check | Result |
+|---|---|
+| `npm run validate -- --strict` | 7 packages, 0 errors, 0 warnings; the package is 5,688 KB with both schemes |
+| `npm test`, `npm run build`, `npm run integration:build` | passed; new validator cases for paint schemes |
+| `npm run vehicle-check` | all 25 driving checks passed |
+| `clearance.py` | clear at 39.9° inner and 29.5° outer lock, through the whole suspension travel |
+| `seat_check.py` with `character.rugged_operator` | driver, passenger, rear left and gunner fit |
+| Reference review | textures passes 1 to 4; no high or medium finding left |
+
+### Independent browser scene (`integration/vehicle.html`, loads `release/` only)
+
+Headless Edge, NVIDIA GTX 1070, Windows 10. Run it with `npm run integration`, then open `/vehicle.html`.
+
+| Check | Result |
+|---|---|
+| Load all LODs, one rig, every listed node present | passed |
+| Metres, +Y up, front towards +Z | size 2.65 × 3.07 (with antenna) × 5.44 m; lowest point 0; wheel centres match the manifest |
+| Suspension posed from the contract text | wheel height error 6 mm at most; coils stretch 0.89 to 1.16 |
+| Doors | all four open outwards and carry their handle |
+| Paint scheme | `woodland` fits by material name |
+| LOD choice by screen height | LOD0 at 6 m, LOD1 at 25 m, LOD2 at 120 m |
+
+Eight vehicles with one shadow-casting sun, same view. Median time from draw to finished GPU work:
+
+| LOD | ms/frame, earlier run | ms/frame, card busy | Draw calls | Triangles (with shadow pass) |
+|---|---|---|---|---|
+| LOD0 | 23.2 | 65.1 | 65 | 1,586,994 |
+| LOD1 | 12.5 | 33.9 | 65 | 558,114 |
+| LOD2 | 6.1 | 14.0 | 33 | 126,146 |
+
+Another program was using the same graphics card. The first column was measured on a build of the same version with 0.7 % fewer triangles, before the last paint and wheel fixes; the second is the published package with the card about 57 % busy (middle of three runs). Repeat it on an idle machine before using it as a budget.
+
+### Still manual or outstanding
+
+- Driving in a headed browser with the final look, and performance on the game's target devices.
+- The operator's enter, seated and exit clips do not exist yet, so the entry, handle, step and grab points are drafts.
+- The gunner was checked facing forward only.
+- Lamps have no emissive map.
+- Physics: the tuning values are starting points; verify them in the game.
+
 ## animations.male_operator 1.1.0 and character.rugged_operator 0.7.1 (2026-12-22)
 
 Contract 0.10, clip batch 1. Built from the humanoid template 1.4.0 (new stage `08e_locomotion`).

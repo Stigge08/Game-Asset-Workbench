@@ -1,0 +1,74 @@
+# vehicle.patrol_generic
+
+A generic, unbranded 4x4 patrol truck: four doors, open cargo bed, roof turret ring. 5.35 m long, 2.27 m wide, 1.95 m to the roof, 3.30 m wheelbase.
+
+References: `Image Reference Library/Vehicles/Patrol 4x4/` (look only, never traced or shipped).
+
+## Build
+
+Run from `art/vehicles/patrol_generic` with `BLENDER` set to the Blender program. Every script takes the asset folder as its input.
+
+```sh
+"$BLENDER" -b --factory-startup --python scripts/build_vehicle.py -- .   # stages 04-06: rig and all geometry
+bash scripts/textures.sh bake     # stage 07: UVs, data bakes, both paint schemes (leave out "bake" if only colours changed)
+bash scripts/package.sh           # stage 08: LOD0-2, paint scheme files, manifest -> export/
+"$BLENDER" -b source/patrol_generic_final.blend --python scripts/render.py -- . 07_desert hero,wheel desert   # review renders
+```
+
+Checks, from the repo root:
+
+```sh
+npm run vehicle-check             # drives the course, no browser
+npm run validate                  # package against the asset contract
+npm run dev                       # then open /drive.html
+"$BLENDER" -b art/vehicles/patrol_generic/source/patrol_generic.blend --python art/vehicles/patrol_generic/scripts/clearance.py -- art/vehicles/patrol_generic   # tyres against body and arms at full lock
+bash art/vehicles/patrol_generic/scripts/seat_check.sh [render]   # the operator in every seat: overlaps, clearance, reach, view
+```
+
+| File | Purpose |
+|---|---|
+| `vehicle.json` | Sizes, suspension geometry, colours, paint schemes, seating and tuning |
+| `scripts/build_vehicle.py` | Rig and assembly; calls `exterior.py`, `running_gear.py` (wheels, chassis, engine bay) and `interior.py` |
+| `scripts/suspension.py` | Double-wishbone kinematics table |
+| `scripts/uv_bake.py` | UVs and data bakes (position, normal, occlusion, edges) for the painter |
+| `scripts/paint.py` | Paints base colour, ORM and normal maps from the bakes: paint, camouflage, dust, wear |
+| `scripts/export.py` | Materials, LODs and manifest |
+| `scripts/clearance.py`, `seat_check.py`, `seat_check.sh`, `unpack.mjs` | Tyre clearance; seats a shipped character and measures the fit (poses are `seating` in `vehicle.json`) |
+| `scripts/vehicle_lib.py`, `render.py` | Mesh and rig helpers; review renders |
+
+## Design decisions
+
+- **Suspension:** independent double wishbones with coilovers on all four corners, 10 cm up and 14 cm down. The references show none, so this is our own design. The wheel arches are about 4 cm higher than the references to make room.
+- **Chassis rails** kick up over both axles so the driveshafts pass underneath.
+- **Steering:** 34° mean lock (inner wheel 40°, outer 30°), 12.8 m turning circle. `clearance.py` checks the tyre meshes against the body and arms at full lock through the whole travel.
+- **Landings:** bump stops and tyres absorb the impact instead of returning it, so the truck dips once and settles (`vehicle-check` measures it).
+- **Coils** sit 9 cm to the cabin side of each axle, clear of the driveshafts and inside a wide upper arm.
+- **Glass** has a dark outer face and a clear inner face (one-sided materials), so windows read dark from outside and people inside can see out. The turret shield uses the same glass.
+- **Turret:** rotating ring and shield with an empty weapon mount (`socket_turret_weapon`). The gun will be a separate asset.
+- **Seats** are placed for a 183 cm man in a plate carrier and helmet: 8 cm from helmet to roof, and backrests set back for the rear plate. The rear seats are tight, with 2 to 3 cm from the knees to the front backrest.
+- **Gunner** stands on a 5 cm step on the cab floor, half sitting in a sling that hangs from the turret ring. `seat_gunner` turns with the turret.
+- **Masses and tuning** are estimates for a truck this size, tuned by eye and by `vehicle-check`.
+
+## Stages
+
+| Stage | State |
+|---|---|
+| 1 Setup: contract, validator, references | Done |
+| 2 Moving blockout | Approved |
+| 3 Seat check: operator in driver, passenger, rear and gunner seats | Approved |
+| 4 Exterior · 5 Wheels and underbody · 6 Interior | Done, reviewed |
+| 7 Textures: desert and woodland | Done, reviewed |
+| 8 LODs, export and release | Done, see docs/release-checks.md |
+| Operator enter, seated and exit animation | Later, as real clips in `animations.male_operator`. The door swing, handles, steps, grab points and seats are placed for it |
+
+## Provenance
+
+Every mesh, rig and texture is made by the scripts in this folder, with Blender 5.3.1 and numpy. Textures are procedural: no photos, scans or outside assets. The reference images were only looked at.
+
+## Known gaps
+
+- The `entry_`, `handle_`, `step_` and `grab_` points are confirmed when the enter and exit clips are made.
+- The gunner is checked facing forward only.
+- Lamps do not light up yet: there is no emissive map. The game can place lights at `light_head_l/r`.
+- No damage states and no gun.
+- The scripts move to `art/vehicles/_template/` when the second vehicle starts.

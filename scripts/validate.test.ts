@@ -14,6 +14,14 @@ import { Document, NodeIO } from '@gltf-transform/core';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const io = new NodeIO();
 
+/** The first 80 bytes of a KTX2 file: all the validator reads of a ground texture. */
+function ktx2(path: string, w: number, h: number, levels: number) {
+  const b = Buffer.alloc(80);
+  Buffer.from([0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b);
+  b.writeUInt32LE(w, 20); b.writeUInt32LE(h, 24); b.writeUInt32LE(levels, 40);
+  writeFileSync(path, b);
+}
+
 /** A skinned-free stand-in: a node hierarchy with the given names and one animation. */
 async function glb(path: string, nodes: string[], anim?: { name: string; duration: number }) {
   const doc = new Document();
@@ -68,12 +76,41 @@ async function main() {
     });
     await glb(join(w, 'rifle.glb'), ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt']);
 
+    const vehicle = {
+      body: 'body', wheels: [{ name: 'fl', wheel: 'wheel_fl', upright: 'upright_fl', radius: 0.5, centre: [0.9, 0.5, 1.6] }],
+      suspension: { bump: 0.1, droop: 0.1, kinematics: { travel: [-0.1, 0, 0.1], lateral: [0, 0, 0] } },
+      joints: [{ bone: 'door_fl', axis: [0, 1, 0], minDeg: 0, maxDeg: 68 }],
+      secondary: [{ bones: ['antenna_01'], weights: [1], hz: 1.2, damping: 0.1, leverM: 1 }],
+      seats: [{ name: 'driver', node: 'seat_driver', door: 'door_fl', entry: null }],
+    };
+    const car = pkg(root, 'vehicles', 'car', {
+      manifestVersion: 1, id: 'vehicle.car', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'car.glb' }] }, vehicle, provenance: { sources: ['test'] },
+    });
+    const carBones = ['root', 'body', 'wheel_fl', 'upright_fl', 'door_fl', 'antenna_01', 'seat_driver'];
+    await glb(join(car, 'car.glb'), carBones);
+    const textures = { albedo: 'g_albedo.ktx2', normal: 'g_normal.ktx2', arh: 'g_arh.ktx2' };
+    const g = pkg(root, 'ground', 'good', {
+      manifestVersion: 1, id: 'ground.good', type: 'ground', version: '0.1.0', files: { textures },
+      tileMetres: 3, heightRangeMetres: 0.05, provenance: { sources: ['test'] },
+    });
+    for (const f of Object.values(textures)) ktx2(join(g, f), 1024, 1024, 11);
+
     const run = () => spawnSync(process.execPath, ['--import', 'tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
     const good = run();
     if (good.status !== 0) {
       failed++;
       console.log('✗ valid fixtures should pass\n' + good.stdout);
     } else console.log('✓ valid fixtures pass');
+
+    const wreck = pkg(root, 'vehicles', 'wreck', {
+      manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
+      vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', centre: [0.9, 0.7, 1.6] }],
+        suspension: { bump: 0.2, droop: 0.1, kinematics: { travel: [-0.1, 0, 0.1], lateral: [0, 0] } },
+        joints: [{ bone: 'door_fl', axis: [0, 2, 0], minDeg: 10, maxDeg: 68 }], secondary: [{ ...vehicle.secondary[0], weights: [1, 2] }] },
+    });
+    await glb(join(wreck, 'wreck.glb'), carBones);
+    const bare = pkg(root, 'vehicles', 'bare', { manifestVersion: 1, id: 'vehicle.bare', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'bare.glb' }] }, provenance: { sources: ['test'] } });
+    await glb(join(bare, 'bare.glb'), carBones);
 
     const badA = pkg(root, 'animations', 'bad_class', {
       manifestVersion: 1, id: 'animations.bad_class', type: 'animations', version: '0.1.0', bodyClass: 'bad_class',
@@ -101,6 +138,20 @@ async function main() {
     pkg(root, 'characters', 'badver', {
       manifestVersion: 1, id: 'character.badver', type: 'character', version: '0.1', files: { lods: [] },
     });
+    const bg = pkg(root, 'ground', 'bad', { manifestVersion: 1, id: 'ground.bad', type: 'ground', version: '0.1.0', files: { textures } });
+    ktx2(join(bg, 'g_albedo.ktx2'), 1024, 512, 11);
+    ktx2(join(bg, 'g_normal.ktx2'), 1024, 1024, 1);
+    const bt = pkg(root, 'trees', 'bad', {
+      manifestVersion: 1, id: 'tree.bad', type: 'tree', version: '0.1.0', files: { model: 'bad.glb' },
+      variants: [{ id: 'a', impostor: { node: 'bad_a_impostor', views: 8 }, lods: [{ level: 0, node: 'bad_a_lod0', triangles: 5 }, { level: 1, node: 'bad_a_lod1', triangles: 1 }] }],
+    });
+    const td = new Document(); const tb = td.createBuffer();
+    const prim = td.createPrimitive().setMaterial(td.createMaterial('bad_leaves').setAlphaMode('BLEND'))
+      .setAttribute('POSITION', td.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(tb));
+    td.createScene().addChild(td.createNode('bad_a_lod0').setTranslation([1, 0, 0]).setMesh(td.createMesh().addPrimitive(prim)));
+    td.getRoot().listScenes()[0].addChild(td.createNode('bad_a_impostor').setMesh(td.createMesh().addPrimitive(td.createPrimitive().setMaterial(td.createMaterial('bad_impostor'))
+      .setAttribute('POSITION', td.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(tb)))));
+    await io.write(join(bt, 'bad.glb'), td);
     const res = run();
     const expect: [string, RegExp][] = [
       ['exit code 1', /./],
@@ -122,6 +173,30 @@ async function main() {
       ['animation bone missing in the character', /animation file targets bone 'spine_77' that LOD0 lacks/],
       ['character ships its own clips', /character lists its own animations file or clips/],
       ['character without animation package', /character\.noanims: animations is not set/],
+      ['vehicle bone missing', /vehicle\.wreck LOD0: wheels\.fl names missing node 'wheel_gone'/],
+      ['vehicle wheel off the ground', /vehicle\.wreck: wheel 'fl' does not stand on the ground/],
+      ['vehicle kinematics range', /vehicle\.wreck: suspension\.kinematics does not cover droop to bump/],
+      ['vehicle kinematics column', /vehicle\.wreck: suspension\.kinematics\.lateral does not match travel/],
+      ['vehicle joint limits', /vehicle\.wreck: joint 'door_fl' has limits 10\.\.68/],
+      ['vehicle joint axis', /vehicle\.wreck: joint 'door_fl' axis is not a unit vector/],
+      ['vehicle secondary weights', /vehicle\.wreck: secondary 'antenna_01' has 2 weights for 1 bones/],
+      ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
+      ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
+      ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
+      ['vehicle record missing', /vehicle\.bare: vehicle record is missing/],
+      ['ground texture missing', /ground\.bad: missing texture 'arh'/],
+      ['ground texture not square', /'g_albedo\.ktx2' is 1024x512/],
+      ['ground texture without mips', /'g_normal\.ktx2' has 1 mip levels/],
+      ['ground tile size', /ground\.bad: tileMetres is not set/],
+      ['tree LOD node missing', /tree\.bad bad_a_lod1: LOD node is missing/],
+      ['tree node transform', /bad_a_lod0: node has a transform/],
+      ['tree wind data', /bad_a_lod0: no four-channel _WIND/],
+      ['tree leaf blending', /leaves use alpha mode BLEND/],
+      ['tree triangle count', /manifest says 5 triangles, the mesh has 1/],
+      ['tree bounds', /variant 'a' has no bounds/],
+      ['impostor textures', /impostor 'bad_a_impostor' lacks its colour, normal or shade/],
+      ['impostor size', /impostor 'bad_a_impostor' has no row, width, height or depthRange/],
+      ['tree collision', /variant 'a' has no collision shape/],
       ['actionable fix line', /→ /],
     ];
     for (const [label, re] of expect) {
