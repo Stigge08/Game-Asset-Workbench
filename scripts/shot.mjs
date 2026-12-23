@@ -32,6 +32,8 @@ const profile = mkdtempSync(join(tmpdir(), 'shot-'));
 const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
   `--use-angle=${win ? 'd3d11' : 'metal'}`, `--window-size=${w},${h}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A crashed browser never answers: give up instead of waiting for ever.
+setTimeout(() => { console.error(`no answer from Chrome for ${url}`); try { proc.kill(); } catch { /* already closing */ } process.exit(1); }, 90_000 + 3_000 * (clicks.length + steps.length)).unref();
 
 let ws, seq = 0;
 const pending = new Map();
@@ -98,5 +100,6 @@ try {
   process.exitCode = 1;
 } finally {
   try { ws?.close(); } catch { /* closing */ }
-  proc.kill();
+  try { proc.kill(); } catch { /* already closing */ }
+  process.exit(process.exitCode ?? 0);                         // do not wait for a slow browser shutdown
 }
