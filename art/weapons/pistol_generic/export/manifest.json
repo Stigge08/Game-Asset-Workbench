@@ -2,12 +2,15 @@
   "manifestVersion": 1,
   "id": "weapon.pistol_generic",
   "type": "weapon",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "slot": "light",
+  "template": "weapon_base@1.1.0",
   "files": {
-    "model": "pistol_generic.glb"
+    "model": "pistol_generic.glb",
+    "closeUp": "pistol_generic_close.glb"
   },
   "nodes": [
+    "eject",
     "magazine",
     "muzzle",
     "sight",
@@ -16,20 +19,20 @@
   ],
   "envelope": {
     "fwd_m": [
-      -0.045,
+      -0.044,
       0.14
     ],
     "up_m": [
-      -0.06,
-      0.079
+      -0.063,
+      0.08
     ],
     "left_m": [
-      -0.015,
-      0.015
+      -0.016,
+      0.016
     ],
-    "length_m": 0.185,
-    "height_m": 0.14,
-    "width_m": 0.03
+    "length_m": 0.184,
+    "height_m": 0.143,
+    "width_m": 0.032
   },
   "referenceDimensions": {
     "gripAngleDeg": 18.0,
@@ -40,34 +43,17 @@
   "nodeFrames": {
     "grip": {
       "origin_fwd_up_left_m": [
-        -0.0,
+        0.0,
         0.0,
         0.0
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
-      ],
-      "up": [
-        -0.0,
-        1.0,
-        0.0
-      ]
-    },
-    "slide": {
-      "origin_fwd_up_left_m": [
-        0.0475,
-        0.0575,
+        0.0,
         0.0
       ],
-      "forward": [
-        1.0,
-        -0.0,
-        -0.0
-      ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -80,11 +66,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -97,11 +83,11 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
         1.0,
         0.0
       ]
@@ -114,11 +100,28 @@
       ],
       "forward": [
         1.0,
-        -0.0,
-        -0.0
+        0.0,
+        0.0
       ],
       "up": [
-        -0.0,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "slide": {
+      "origin_fwd_up_left_m": [
+        0.0475,
+        0.0575,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
         1.0,
         0.0
       ]
@@ -132,24 +135,37 @@
       "forward": [
         0.951,
         -0.309,
-        -0.0
+        0.0
       ],
       "up": [
         0.309,
         0.951,
         0.0
       ]
+    },
+    "eject": {
+      "origin_fwd_up_left_m": [
+        0.052,
+        0.062,
+        -0.013
+      ],
+      "forward": [
+        -0.249,
+        0.498,
+        -0.83
+      ],
+      "up": [
+        0.143,
+        0.867,
+        0.477
+      ]
     }
   },
-  "triangles": 792,
   "provenance": {
     "sources": [
-      "Authored in this repo by script (art/weapons/pistol_generic/scripts)"
+      "Authored in this repo by script (art/weapons/pistol_generic, art/weapons/_template)"
     ],
     "license": "Project-owned",
-    "authoredWith": "Blender 5.3.1",
-    "notes": [
-      "Generic, unbranded blockout. Final art may replace meshes; node names and frames are the stable interface."
-    ]
+    "authoredWith": "Blender 5.3.1"
   }
 }

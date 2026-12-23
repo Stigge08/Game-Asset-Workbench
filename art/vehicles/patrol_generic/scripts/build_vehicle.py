@@ -22,7 +22,7 @@ import bpy  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ASSET = Path(args[0]).resolve() if args else HERE.parent
-SPEC = json.loads((ASSET / "vehicle.json").read_text())
+SPEC = VL.load_spec(ASSET)
 S, D, WH = SPEC["suspension"], SPEC["dimensions"], SPEC["wheel"]
 v = VL.Vehicle(SPEC, ASSET)
 
@@ -207,6 +207,10 @@ for o in v.parts:
     if o.name.startswith("spare_"):
         o.data.transform(Matrix.Translation(VL.W(-2.59, 1.04, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"))
 v.box("spare_bracket", (-2.41, 1.04, 0), (0.08, 0.26, 0.26), colour="dark")
+
+if "wreck" in SPEC:                                                                    # burnt-out variant: strip, tear and bend the parts
+    import wreck  # noqa: E402
+    wreck.apply(v, SPEC)
 
 # ---------------------------------------------------------------- output
 groups = {}

@@ -10,15 +10,19 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import vehicle_lib as VL
 
 args = sys.argv[sys.argv.index("--") + 1:]
 ASSET, SIZE = Path(args[0]).resolve(), int(args[1]) if len(args) > 1 else 2048
 NAME = ASSET.name
+WRECK = "wreck" in VL.load_spec(ASSET)                                                      # one sheet for everything
+TEXELS = SIZE // 2 if WRECK else SIZE                                                      # a wreck is painted at twice its final size
 BAKE = ASSET / "bake"
 BAKE.mkdir(exist_ok=True)
 T0 = time.time()
@@ -26,6 +30,7 @@ log = lambda *a: print(f"[uv {time.time() - T0:5.1f}s]", *a, flush=True)        
 o = bpy.data.objects[NAME]
 me = o.data
 parts, zones, keys = list(me["parts"]), list(me["zones"]), list(me["keys"])                # per part: name, zone, colour key
+atlas_zones = ["ext" if WRECK else z for z in zones]
 KEYS = sorted(set(keys))
 nv, nf, nl = len(me.vertices), len(me.polygons), len(me.loops)
 co = np.empty(nv * 3)
@@ -53,7 +58,7 @@ for f in range(nf):
         of[pid[f]].append(f)
 
 # ---------------------------------------------------------------- parts that are copies of each other
-FLAT = [n for n in parts if "bolts" in n or "nuts" in n]                                    # too small for texels: one swatch per colour
+FLAT = [n for n in parts if "bolts" in n or "nuts" in n or (WRECK and n.startswith(("cord_", "seat_wire", "radiator_fin")))]                                    # too small for texels: one swatch per colour
 leader, info = {}, {}
 groups = defaultdict(list)
 for p, fs in of.items():
@@ -101,7 +106,7 @@ def b_in(f):
 # ---------------------------------------------------------------- charts: flat projections of smooth regions
 uv = np.zeros((nl, 2))
 uvs_of = {}
-LIMIT = math.cos(math.radians(42))
+LIMIT = math.cos(math.radians(64 if WRECK else 42))                                          # bent metal: bigger pieces, a little stretch does not show
 charts = {"ext": [], "int": []}
 edge_faces = defaultdict(list)
 for p in of:
@@ -143,10 +148,12 @@ for p in of:
         if zones[p] == "ext" and u < 0.72 and keys[p] in ("dark", "steel", "shaft", "rubber") and not parts[p].startswith(("wheel", "spare", "board", "flare", "winch", "lug")):
             w *= 0.55                                                                    # underbody
         if zones[p] == "ext" and keys[p] == "paint" and b_in(big[0]):
-            w = min(w, 0.45)                                                             # the inside of the bodywork
+            w = min(w, 0.36 if WRECK else 0.45)                                                             # the inside of the bodywork
+        if WRECK and zones[p] == "int":
+            w *= 0.75
         if zones[p] == "engine":
             w *= 0.6
-        if zones[p] == "int" and parts[p].startswith(("speedo", "revs", "gauge", "tell", "radio", "switch", "binnacle", "steering", "stalk")):
+        if not WRECK and zones[p] == "int" and parts[p].startswith(("speedo", "revs", "gauge", "tell", "radio", "switch", "binnacle", "steering", "stalk")):
             w *= 2.0                                                                     # right in front of the driver's eyes
         # turn the chart so its box is smallest
         best = None
@@ -161,8 +168,8 @@ for p in of:
         r = r - r.min(0)
         if np.ptp(r[:, 1]) > np.ptp(r[:, 0]):
             r = np.stack([r[:, 1].max() - r[:, 1], r[:, 0]], 1)
-        charts["int" if zones[p] == "int" else "ext"].append((ls, r * w))
-        stat.append((zones[p] == "int", parts[p], w, area[chart].sum() * w * w, np.prod(np.ptp(r, axis=0)) * w * w))
+        charts[atlas_zones[p] if atlas_zones[p] == "int" else "ext"].append((ls, r * w))
+        stat.append((atlas_zones[p] == "int", parts[p], w, area[chart].sum() * w * w, np.prod(np.ptp(r, axis=0)) * w * w))
 for z in (False, True):
     by = defaultdict(float)
     for i, k, w, a_, b_ in stat:
@@ -177,6 +184,8 @@ SW = 16
 if "stat" in args:
     sys.exit()
 for atlas, L in charts.items():
+    if not L:
+        continue
     tmp, verts, polys = bpy.data.meshes.new("pack"), [], []
     for k, (ls, r) in enumerate(L):                                                        # a flat copy: one loose piece per chart
         at, i = {}, 0
@@ -201,7 +210,7 @@ for atlas, L in charts.items():
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=2.6 / SIZE, shape_method="CONCAVE")
+    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method="AXIS_ALIGNED", scale=True, margin_method="FRACTION", margin=2.6 / TEXELS, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
     got = np.empty(len(order) * 2)
     tmp.uv_layers["u"].data.foreach_get("uv", got)
@@ -225,14 +234,14 @@ layer = me.uv_layers.new(name="UVMap")
 layer.data.foreach_set("uv", uv.ravel())
 
 # materials: glass stays, the body splits in two
-mats = {k: bpy.data.materials.new(f"M_{NAME}_{k}") for k in ("ext", "int")}
-ext_i = 0
+mats = {k: bpy.data.materials.new(f"M_{NAME}_{k}") for k in (("ext",) if WRECK else ("ext", "int"))}
 me.materials[0] = mats["ext"]
-me.materials.append(mats["int"])
+if "int" in mats:
+    me.materials.append(mats["int"])
 mi = np.empty(nf, int)
 me.polygons.foreach_get("material_index", mi)
 for p in of:
-    if zones[p] == "int":
+    if atlas_zones[p] == "int":
         mi[of[p]] = len(me.materials) - 1
 me.polygons.foreach_set("material_index", mi)
 me["key_names"] = KEYS
@@ -245,6 +254,8 @@ for i, b in enumerate(bones):
         move[vbone == i] = (0, 0, 6)
     elif b.startswith(("wheel_", "spare")):
         move[vbone == i] = (12, 0, 3)
+    elif WRECK and b.startswith("door_"):
+        move[vbone == i] = (0, 9 + 3 * i, 0)
 for p, n in enumerate(parts):                                                              # copies of a seat share its shading: keep the belts out of it
     if n.startswith(("belt_front", "belt_tongue", "belt_over", "belt_driver", "belt_pass", "belt_rear")):
         move[list({v for f in of[p] for v in faces[f]})] = (0, 0, -9)
@@ -274,9 +285,9 @@ def subset(name, keep):
 o.hide_render = True
 uniq = np.array([not glass[f] and leader.get(pid[f]) == pid[f] and parts[pid[f]] not in FLAT for f in range(nf)])
 wheel = np.array([b.startswith(("wheel_", "spare")) for b in bones])[vbone[lv[start]]]
-is_int = np.array([zones[p] == "int" for p in pid])
+is_int = np.array([atlas_zones[p] == "int" for p in pid])
 subset("others", ~uniq & ~glass & ~wheel)
-targets = {"ext": subset("t_ext", uniq & ~is_int), "int": subset("t_int", uniq & is_int)}
+targets = {"ext": subset("t_ext", uniq & ~is_int), **({} if WRECK else {"int": subset("t_int", uniq & is_int)})}
 
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"

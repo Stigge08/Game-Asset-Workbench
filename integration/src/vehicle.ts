@@ -10,7 +10,8 @@
  *   6. lod       pick by screenHeightMin
  *   7. perf      same scene, camera and load for each LOD
  *
- * ?vehicle=<id>@<version> overrides integration/packages.json; ?perf=0 skips timing; ?show=paint|lod|corner
+ * ?vehicle=<id>@<version> overrides integration/packages.json; ?perf=0 skips timing; a wreck package gets its
+ * own checks (same bones as the intact vehicle, resting poses on the ground, loose parts and their boxes); ?show=paint|lod|corner
  * picks the final picture. The report is logged as `integration report {…}`.
  */
 import * as THREE from 'three';
@@ -27,7 +28,10 @@ interface Vehicle {
   links: { bone: string; target: string; stretch?: boolean }[];
   joints: { bone: string; axis: number[]; minDeg: number; maxDeg: number; kind: string }[];
 }
+interface Pose { position: number[]; quaternion: number[] }
+interface Wreck { of: string; settle: { whole: Pose; partsGone: Pose }; loose: { bone: string; massKg: number; box: { centre: number[]; size: number[]; yawDeg: number } }[] }
 interface Manifest {
+  wreck?: Wreck;
   id: string; version: string; nodes: string[]; vehicle: Vehicle;
   files: { lods: { level: number; file: string; screenHeightMin?: number }[]; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[] };
 }
@@ -78,6 +82,13 @@ async function main() {
   scene.add(car);
   car.updateMatrixWorld(true);
   const at = (n: string) => get(n).getWorldPosition(new THREE.Vector3());
+
+  if (m.wreck) {
+    const i = await fetch(`./packages/${refs.vehicle.replace('@', '/')}/manifest.json`), im = (await i.json()) as Manifest;
+    const intact = (await loader.loadAsync(`./packages/${refs.vehicle.replace('@', '/')}/${im.files.lods[0].file}`)).scene;
+    checkWreck(m.wreck, im.id, lods.map((l) => l.scene), intact);
+    return finish();
+  }
 
   // 2. frame
   const box = new THREE.Box3(), p = new THREE.Vector3();
@@ -183,8 +194,65 @@ async function main() {
   if (show === 'corner') { pose([bump, -droop, -droop, bump], 25); turn('door_fl', [Y, rad(-60)]); turn('hood', [X, rad(-50)]); }
   camera.position.set(...((show === 'lod' ? [6, 5, 13] : [5.2, 2.2, 6.6]) as [number, number, number]));
   camera.lookAt(0, 1, 0);
+  finish();
+}
+
+/** Asset contract section 10, wrecks: written from its text. */
+function checkWreck(w: Wreck, intactId: string, lods: THREE.Object3D[], intact: THREE.Object3D) {
+  const skinned = (o: THREE.Object3D) => { const a: THREE.SkinnedMesh[] = []; o.traverse((x) => { if ((x as THREE.SkinnedMesh).isSkinnedMesh) a.push(x as THREE.SkinnedMesh); }); return a; };
+  const car = lods[0], root = car.getObjectByName('root')!, names = new Set(w.loose.map((l) => l.bone));
+  intact.updateMatrixWorld(true);
+  lods.forEach((l) => l.updateMatrixWorld(true));
+  let off = 0, missing = 0;
+  for (const b of skinned(intact)[0].skeleton.bones) {
+    const other = car.getObjectByName(b.name);
+    if (!other) missing++;
+    else off = Math.max(off, other.getWorldPosition(new THREE.Vector3()).distanceTo(b.getWorldPosition(new THREE.Vector3())));
+  }
+  check('wreck: the intact vehicle\'s bones, in the same places', w.of === intactId && missing === 0 && off < 0.002, { of: w.of, missing, furthestOff: r3(off) });
+  check('wreck: one draw call per LOD', lods.every((l) => skinned(l).length === 1), lods.map((l) => skinned(l).length));
+
+  /** Bounds per loose part (and the rest) in world space, optionally in axes turned by yaw. */
+  const measure = (yaw: Record<string, number> = {}) => {
+    const out: Record<string, THREE.Box3> = {}, p = new THREE.Vector3();
+    for (const s of skinned(car)) {
+      s.skeleton.update();
+      const own = s.skeleton.bones.map((b) => { for (let x: THREE.Object3D | null = b; x; x = x.parent) if (names.has(x.name)) return x.name; return 'body'; });
+      for (let i = 0; i < s.geometry.attributes.position.count; i++) {
+        const n = own[s.geometry.attributes.skinIndex.getX(i)];
+        s.getVertexPosition(i, p).applyMatrix4(s.matrixWorld).applyAxisAngle(new THREE.Vector3(0, 1, 0), -rad(yaw[n] ?? 0));
+        (out[n] ??= new THREE.Box3()).expandByPoint(p);
+      }
+    }
+    return out;
+  };
+  const boxes = measure(Object.fromEntries(w.loose.map((l) => [l.bone, l.box.yawDeg])));
+  const wrong = w.loose.map((l) => {
+    const size = boxes[l.bone].getSize(new THREE.Vector3()), mid = boxes[l.bone].getCenter(new THREE.Vector3()).applyAxisAngle(new THREE.Vector3(0, 1, 0), rad(l.box.yawDeg));
+    const at = car.getObjectByName(l.bone)!.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(...(l.box.centre as [number, number, number])));
+    return Math.max(size.distanceTo(new THREE.Vector3(...(l.box.size as [number, number, number]))), mid.distanceTo(at));
+  });
+  check('wreck: every loose part fills its physics box', Math.max(...wrong) < 0.01, { parts: w.loose.length, largestError: r3(Math.max(...wrong)) });
+
+  const settle = (p: Pose) => { root.position.set(...(p.position as [number, number, number])); root.quaternion.set(...(p.quaternion as [number, number, number, number])); car.updateMatrixWorld(true); return measure(); };
+  const whole = Math.min(...Object.values(settle(w.settle.whole)).map((b) => b.min.y)), gone = settle(w.settle.partsGone).body.min.y;
+  check('wreck: both resting poses touch the ground', Math.abs(whole) < 0.01 && Math.abs(gone) < 0.01, { whole: r3(whole), partsGone: r3(gone) });
+
+  // final picture: the parts lie beside it
+  scene.add(car);
+  car.traverse((o) => { o.frustumCulled = false; });
+  root.updateMatrixWorld(true);
+  w.loose.forEach((l, i) => {
+    const b = car.getObjectByName(l.bone)!, to = new THREE.Vector3(i % 2 ? -2.4 : 2.4, l.bone.startsWith('wheel') ? 0.31 : 0.62, 2.6 - (i >> 1) * 1.7);
+    b.position.copy(b.parent!.worldToLocal(to));
+  });
+  camera.position.set(5.2, 3.2, 7.2);
+  camera.lookAt(0, 0.7, 0);
+}
+
+function finish() {
   renderer.setAnimationLoop(() => renderer.render(scene, camera));
-  const report = { package: ref, ok: checks.every((c) => c.ok), checks };
+  const report = { package: $('refs').textContent, ok: checks.every((c) => c.ok), checks };
   $('report').textContent = JSON.stringify(report, null, 1);
   console.log(`integration report ${JSON.stringify(report)}`);
   document.body.dataset.done = report.ok ? 'ok' : 'failed';
