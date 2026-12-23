@@ -33,6 +33,7 @@ const BUDGET = {
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   rock: { lodTris: { boulder: [3_000, 800, 100], cliff: [3_000, 800, 100], stone: [600, 100] } as Record<string, number[]>, hullPoints: 32, packageBytes: 1024 * 1024 },
+  plant: { lodTris: { bush: [600, 150, 8], ground: [200, 60] } as Record<string, number[]>, shadowTris: 100, tex: 2048, packageBytes: 4 * 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
@@ -53,7 +54,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -93,7 +94,7 @@ interface VehicleRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant';
   /** Effect flipbook (docs/environment-contract.md §5). */
   flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
@@ -109,7 +110,7 @@ interface Manifest {
   heightRangeMetres?: number;
   /** Tree (docs/environment-contract.md §3). */
   surface?: { ground: string };
-  variants?: { id: string; kind?: string; baseDepth?: number; lods?: { level: number; node: string; triangles: number; screenHeightMin?: number }[]; collision?: { shape: string; points?: number[][] }[]; bounds?: { min: number[]; max: number[] }; impostor?: { node: string; views: number; row?: number; width?: number; height?: number; depthRange?: number } }[];
+  variants?: { id: string; kind?: string; baseDepth?: number; lods?: { level: number; node: string; triangles: number; screenHeightMin?: number }[]; collision?: { shape: string; points?: number[][] }[]; bounds?: { min: number[]; max: number[] }; shadow?: { node: string; triangles: number }; impostor?: { node: string; views: number; row?: number; width?: number; height?: number; depthRange?: number } }[];
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   nodes?: string[];
@@ -224,7 +225,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -402,6 +403,35 @@ async function checkTree(m: Manifest, where: string, dir: string) {
 }
 
 /** Loose rocks (docs/environment-contract.md §3): textureless geometry that the game colours with a ground package. */
+async function checkPlant(m: Manifest, where: string, dir: string) {
+  if (!m.files.model || !existsSync(join(dir, m.files.model))) { report('error', where, `missing file '${m.files.model}' (files.model)`, 'Run npm run plant:export.'); return; }
+  const r = (await io.read(join(dir, m.files.model))).getRoot(), nodes = new Map(r.listNodes().map((n) => [n.getName(), n]));
+  if (!m.variants?.length) report('error', where, 'variants is empty', 'List every plant with its LODs.');
+  for (const v of m.variants ?? []) {
+    const limits = BUDGET.plant.lodTris[v.kind ?? ''];
+    if (!limits) { report('error', where, `variant '${v.id}' has unknown kind '${v.kind}'`, 'Use bush or ground.'); continue; }
+    if (v.bounds?.min?.length !== 3 || v.bounds.max?.length !== 3) report('error', where, `variant '${v.id}' has no bounds`, 'Export again.');
+    if (v.lods?.length !== limits.length) report('error', where, `variant '${v.id}' has ${v.lods?.length ?? 0} LODs`, `A ${v.kind} has ${limits.length}.`);
+    if (v.kind === 'bush' && !v.shadow) report('error', where, `variant '${v.id}' has no shadow shape`, 'Bushes cast their shadow from a simple closed shape.');
+    for (const lod of [...(v.lods ?? []), ...(v.shadow ? [{ ...v.shadow, level: -1 }] : [])]) {
+      const at = `${where} ${lod.node}`, node = nodes.get(lod.node), mesh = node?.getMesh();
+      if (!node || !mesh) { report('error', at, 'node is missing from the model', 'Build and export again.'); continue; }
+      if (node.getTranslation().some((x) => Math.abs(x) > 1e-6) || node.getScale().some((x) => Math.abs(x - 1) > 1e-6) || Math.abs(Math.abs(node.getRotation()[3]) - 1) > 1e-6) report('error', at, 'node has a transform', 'Instanced meshes use the geometry directly.');
+      let tris = 0;
+      for (const p of mesh.listPrimitives()) {
+        tris += (p.getIndices()?.getCount() ?? p.getAttribute('POSITION')!.getCount()) / 3;
+        // One vertex layout for all, so a game can put every plant in one batch.
+        if (p.listSemantics().slice().sort().join() !== 'COLOR_0,NORMAL,POSITION,TEXCOORD_0,_WIND') report('error', at, `vertex layout is ${p.listSemantics().join()}`, 'Every plant mesh has POSITION, NORMAL, TEXCOORD_0, COLOR_0 and _WIND.');
+        if (p.getMaterial()?.getAlphaMode() !== 'MASK') report('error', at, 'leaves do not use alpha mode MASK', 'Blending is too slow and needs sorting.');
+      }
+      if (tris !== lod.triangles) report('error', at, `manifest says ${lod.triangles} triangles, the mesh has ${tris}`, 'Export again.');
+      budget(at, 'triangles', tris, lod.level < 0 ? BUDGET.plant.shadowTris : limits[lod.level] ?? limits[limits.length - 1]);
+    }
+  }
+  budget(where, 'materials', r.listMaterials().length, 1);
+  for (const t of r.listTextures()) { const size = t.getImage() && ImageUtils.getSize(t.getImage()!, t.getMimeType()); if (size) budget(where, `${t.getName()} size`, Math.max(...size), BUDGET.plant.tex, 'px'); }
+}
+
 async function checkRock(m: Manifest, where: string, dir: string) {
   if (!m.files.model || !existsSync(join(dir, m.files.model))) { report('error', where, `missing file '${m.files.model}' (files.model)`, 'Run npm run rock:export.'); return; }
   const r = (await io.read(join(dir, m.files.model))).getRoot(), nodes = new Map(r.listNodes().map((n) => [n.getName(), n]));
@@ -529,6 +559,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
+  } else if (m.type === 'plant') {
+    await checkPlant(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.plant.packageBytes / 1024), ' KB');
   } else if (m.type === 'rock') {
     await checkRock(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.rock.packageBytes / 1024), ' KB');

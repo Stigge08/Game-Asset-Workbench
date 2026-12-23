@@ -11,7 +11,7 @@ Ground textures, trees, rocks and plants. The [asset contract](asset-contract.md
 | `ground` | `ground.meadow` | `art/ground/<name>/export/` | One seamless texture set |
 | `tree` | `tree.spruce` | `art/trees/<name>/export/` | Every variant and LOD of one species |
 | `rock` | `rock.valley` | `art/rocks/<name>/export/` | Every size and LOD of one rock family |
-| `plant` | `plant.fern` | `art/plants/<name>/export/` | Every variant and LOD of one plant |
+| `plant` | `plant.valley` | `art/plants/<name>/export/` | All bushes and ground plants of one landscape, with every LOD |
 
 ## 2. Ground textures
 
@@ -67,6 +67,16 @@ One GLB holds all variants and LODs of a package, so textures are downloaded and
 - **Cliff piece:** its front faces +Z. Put its back against or into a slope. Two pieces turned a little differently hide that they are the same.
 - **Placing:** turn freely about Y, scale 0.7 to 1.3. The pattern comes from the world position, so copies do not look alike.
 
+### Bushes and ground plants
+
+`plant.valley` holds every bush and ground plant in one GLB, so a game can draw them all together.
+
+- **One material, one vertex layout.** Every mesh has `POSITION`, `NORMAL`, `TEXCOORD_0`, `COLOR_0` and `_WIND`, and uses `<name>_leaves`, stems included. All plants fit one batch or one instanced draw per mesh. Use the leaf shader of the trees (`dress()` in [env.ts](../workbench/src/env.ts)); `_WIND` is already scaled down for small plants.
+- **`variants[].kind`:** `bush` has three levels and `ground` two. A bush's last level is two upright crossed cards that need no turning toward the camera. `COLOR_0` holds the shade inside the plant.
+- **`variants[].shadow`:** a closed shape of under 100 triangles that casts a bush's shadow. Draw it in the shadow pass only, and let no leaf mesh cast. Ground plants cast no shadow.
+- **`screenHeightMin`:** as for trees, at 62°. Juniper: near to about 15 m, middle to 45 m, far to 145 m. Fern: near to about 8 m, middle to 32 m. Fade out below the last value.
+- **Placing:** turn freely about Y, scale 0.8 to 1.2. Origins are at ground level, and stems reach `baseDepth` below it. No collision: players walk through.
+
 ### Wind data
 
 The vertex attribute `_WIND` holds four normalised 8-bit channels. three.js exposes it as `geometry.attributes._wind`. It is not `COLOR_0`, because three.js multiplies that into the base colour.
@@ -119,15 +129,15 @@ Small-scale contact shade is already multiplied into the base colour, so trees h
 
 ### Triangle limits
 
-Tree limits are Game03's request of 2026-12-23. All of them are estimates until Game03 has measured real packages on the MacBook Air M1. Its share for trees, rocks and bushes together is 2 ms of GPU time, 300,000 triangles including shadows and 60 draw calls, with about 100 MB of GPU memory for all environment textures. Overdraw costs more than triangles: keep cards tight.
+Tree limits are Game03's request of 2026-12-23. All of them are estimates until Game03 has measured real packages on the MacBook Air M1. All rocks and plants in view together, without trees, may use 1 ms of GPU time and 100,000 triangles including shadows. A limit of 15 draw calls for them is provisional. All environment textures share about 100 MB of GPU memory. Overdraw costs more than triangles: keep cards tight.
 
 | Asset | LOD0 | LOD1 | LOD2 | Impostor |
 |---|---|---|---|---|
 | Tree | 7,000 | 2,000 | 600 | 2 |
 | Boulder, cliff piece | 3,000 | 800 | 100 | — |
 | Stone | 600 | 100 | — | — |
-| Bush | 2,500 | 800 | 200 | — |
-| Ground plant | 500 | 120 | — | — |
+| Bush | 600 | 150 | 8 | — |
+| Ground plant | 200 | 60 | — | — |
 
 ## 4. Props a player can use (planned)
 

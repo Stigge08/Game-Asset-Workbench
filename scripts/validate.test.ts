@@ -108,6 +108,15 @@ async function main() {
     const rk = pkg(root, 'rocks', 'good', { manifestVersion: 1, id: 'rock.good', type: 'rock', version: '0.1.0', files: { model: 'r.glb' }, surface: { ground: 'ground.good' }, provenance: { sources: ['test'] },
       variants: [{ id: 'a', kind: 'stone', baseDepth: 0.1, bounds: box3, collision: [hull], lods: [{ level: 0, node: 'g_a_lod0', triangles: 1 }, { level: 1, node: 'g_a_lod1', triangles: 1 }] }] });
     await rockGlb(rk, ['g_a_lod0', 'g_a_lod1']);
+    const plantGlb = async (dir: string, names: string[], ok = true) => {
+      const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(new Float32Array(3 * n)).setBuffer(b), mat = d.createMaterial('p_leaves').setAlphaMode(ok ? 'MASK' : 'BLEND');
+      for (const n of names) { const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('NORMAL', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC3', 3)); if (ok) p.setAttribute('_WIND', acc('VEC4', 4)); scene.addChild(d.createNode(n).setTranslation([ok ? 0 : 1, 0, 0]).setMesh(d.createMesh().addPrimitive(p))); }
+      await new NodeIO().write(join(dir, 'p.glb'), d);
+    };
+    const lodsOf = (id: string, n: number, triangles = 1) => Array.from({ length: n }, (_, level) => ({ level, node: `${id}_lod${level}`, triangles }));
+    const pl = pkg(root, 'plants', 'good', { manifestVersion: 1, id: 'plant.good', type: 'plant', version: '0.1.0', files: { model: 'p.glb' }, provenance: { sources: ['test'] },
+      variants: [{ id: 'a', kind: 'bush', bounds: box3, lods: lodsOf('pa', 3), shadow: { node: 'pa_shadow', triangles: 1 } }, { id: 'b', kind: 'ground', bounds: box3, lods: lodsOf('pb', 2) }] });
+    await plantGlb(pl, ['pa_lod0', 'pa_lod1', 'pa_lod2', 'pa_shadow', 'pb_lod0', 'pb_lod1']);
 
     const run = () => spawnSync(process.execPath, ['--import', 'tsx', join(repo, 'scripts/validate.ts'), '--root', root], { encoding: 'utf8', cwd: repo });
     const good = run();
@@ -160,6 +169,9 @@ async function main() {
     const br = pkg(root, 'rocks', 'bad', { manifestVersion: 1, id: 'rock.bad', type: 'rock', version: '0.1.0', files: { model: 'r.glb' },
       variants: [{ id: 'a', kind: 'stone', collision: [{ shape: 'mesh' }], lods: [{ level: 0, node: 'b_a_lod0', triangles: 7 }] }, { id: 'b', kind: 'pebble' }] });
     await rockGlb(br, ['b_a_lod0'], 1, false);
+    const bp = pkg(root, 'plants', 'bad', { manifestVersion: 1, id: 'plant.bad', type: 'plant', version: '0.1.0', files: { model: 'p.glb' },
+      variants: [{ id: 'a', kind: 'bush', lods: lodsOf('qa', 2, 9) }, { id: 'b', kind: 'cactus' }] });
+    await plantGlb(bp, ['qa_lod0'], false);
     const bt = pkg(root, 'trees', 'bad', {
       manifestVersion: 1, id: 'tree.bad', type: 'tree', version: '0.1.0', files: { model: 'bad.glb' },
       variants: [{ id: 'a', impostor: { node: 'bad_a_impostor', views: 8 }, lods: [{ level: 0, node: 'bad_a_lod0', triangles: 5 }, { level: 1, node: 'bad_a_lod1', triangles: 1 }] }],
@@ -220,6 +232,15 @@ async function main() {
       ['rock transform', /b_a_lod0: node has a transform/],
       ['rock occlusion', /b_a_lod0: has no normals or no occlusion/],
       ['rock triangle count', /b_a_lod0: manifest says 7 triangles/],
+      ['plant kind', /plant\.bad: variant 'b' has unknown kind 'cactus'/],
+      ['plant bounds', /plant\.bad: variant 'a' has no bounds/],
+      ['plant LOD count', /plant\.bad: variant 'a' has 2 LODs/],
+      ['plant shadow', /plant\.bad: variant 'a' has no shadow shape/],
+      ['plant node missing', /qa_lod1: node is missing/],
+      ['plant transform', /qa_lod0: node has a transform/],
+      ['plant vertex layout', /qa_lod0: vertex layout is/],
+      ['plant alpha', /qa_lod0: leaves do not use alpha mode MASK/],
+      ['plant triangle count', /qa_lod0: manifest says 9 triangles/],
       ['tree LOD node missing', /tree\.bad bad_a_lod1: LOD node is missing/],
       ['tree node transform', /bad_a_lod0: node has a transform/],
       ['tree wind data', /bad_a_lod0: no four-channel _WIND/],
