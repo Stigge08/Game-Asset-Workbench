@@ -29,6 +29,7 @@ Output: source/09_lod_export.blend, source/export_raw/*.glb, export/*, renders/0
 renders/09_lod_export_report.json
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -456,7 +457,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08f reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08g reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -473,8 +474,8 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle"):   # 08c: turns, jump/fall/land, downed, hits;
-        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive
         mpath = C.RENDERS / f"{stage}_report.json"
         motion.update(json.loads(mpath.read_text())["clips"] if mpath.exists() else {})
     for name, d in motion.items():
@@ -487,7 +488,7 @@ def class_clips():
             c["turnDeg"] = meta["turnDeg"]
         if meta.get("holdLastFrame"):
             c["holdLastFrame"] = True
-        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle"):   # contract section 8
+        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle", "workPoint"):   # contract section 8
             if k in meta:
                 c[k] = meta[k]
         if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand
@@ -550,31 +551,57 @@ def manifest(rig, report):
     }
     (C.EXPORT / "manifest.json").write_text(json.dumps(m, indent=2) + "\n")
     if IS_REFERENCE:
-        a = {
-            "manifestVersion": 1,
-            "id": ANIM_ID,
-            "type": "animations",
-            "version": ANIM_VERSION,
-            "bodyClass": CLASS,
-            "template": C.TEMPLATE_REF,
-            "builtFrom": f"character.{NAME}@{VERSION}",
-            "files": {"animations": ANIM_FILE},
-            "skeleton": {"root": "root", "boneCount": len(bones)},
-            "clips": clips,
-            "provenance": {
-                "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08f) "
-                            f"on the {CLASS} skeleton"],
-                "license": "Original work of this project",
-                "authoredWith": f"Blender {bpy.app.version_string}",
-            },
-            "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.BODY["animations"]["changelog"]),
-        }
-        ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
-        (ANIM_EXPORT / "manifest.json").write_text(json.dumps(a, indent=2) + "\n")
+        animations_manifest(bones, clips)
     report["clips"] = len(clips)
     report["bone_count"] = len(bones)
     report["deform_bones"] = sum(1 for b in rig.data.bones if b.use_deform)
     report["sockets"] = sockets
+
+
+def animations_manifest(bones, clips):
+    a = {
+        "manifestVersion": 1,
+        "id": ANIM_ID,
+        "type": "animations",
+        "version": ANIM_VERSION,
+        "bodyClass": CLASS,
+        "template": C.TEMPLATE_REF,
+        "builtFrom": f"character.{NAME}@{VERSION}",
+        "files": {"animations": ANIM_FILE},
+        "skeleton": {"root": "root", "boneCount": len(bones)},
+        "clips": clips,
+        "provenance": {
+            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08g) "
+                        f"on the {CLASS} skeleton"],
+            "license": "Original work of this project",
+            "authoredWith": f"Blender {bpy.app.version_string}",
+        },
+        "notes": " ".join(f'{e["version"]}: {e["notes"]}' for e in C.BODY["animations"]["changelog"]),
+    }
+    ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
+    (ANIM_EXPORT / "manifest.json").write_text(json.dumps(a, indent=2) + "\n")
+
+
+def clips_only():
+    """CLIPS_ONLY=1 (reference character): export the class animation package and nothing else. The
+    character's meshes, textures and manifest stay as they are, so its other sources need not be here.
+    A clip that is played with a weapon also needs its name in the character's pairings: full export."""
+    if not IS_REFERENCE:
+        raise SystemExit("CLIPS_ONLY: only the class's reference character exports clips")
+    C.load_stage(C.animated_stage())
+    rig = bpy.data.objects["rig"]
+    strip_rig(rig)
+    RAW.mkdir(parents=True, exist_ok=True)
+    gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
+    clips, pairings = class_clips()
+    now = C.EXPORT / "manifest.json"
+    old = {p["with"]: set(p["clips"]) for p in json.loads(now.read_text())["pairings"]} if now.exists() else {}
+    for p in pairings:
+        if set(p["clips"]) != old.get(p["with"], set()):
+            C.log("WARN pairing", p["with"], "has other clips than the character's manifest: run the full export")
+    animations_manifest([b.name for b in rig.data.bones], clips)
+    node_run("scripts/optimize.ts", RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
+    C.log("clips only:", len(clips), "clips,", round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024), "KB")
 
 
 # ------------------------------------------------------------------ 7. review renders
@@ -644,6 +671,9 @@ def review_renders(report):
 
 # ------------------------------------------------------------------ main
 def main():
+    if os.environ.get("CLIPS_ONLY"):
+        clips_only()
+        return
     # The last animation stage: 08b adds the weapon clips to 08's locomotion, 08c and 08d the motion clips.
     C.load_stage(C.animated_stage())
     report = {"stage": "09_lod_export", "pass": PASS, "version": VERSION}

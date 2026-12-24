@@ -67,6 +67,7 @@ Markers are presentation cues in clip seconds (`clips[].markers` in the animatio
 | `takeoff` (jump_start) | start the ballistic part of the jump |
 | `hand_l_down` (vault_medium) | hand-on-obstacle sound and dust |
 | `downed_elbow` (downed_recover) | effort sound as the elbow takes the weight |
+| `knee_down`, `hands_on`, `hands_off` (revive_other_*) | knee and cloth sounds; start and end of the work on the casualty |
 
 ## 5. Hit reactions
 
