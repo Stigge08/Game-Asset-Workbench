@@ -1,7 +1,7 @@
 /**
  * House blocks in the renderer the game uses: one material for every solid surface, one for glass.
  *
- *   /houses.html?view=front|stone|plaster|wood|foot|inside&still=1&sun=0
+ *   /houses.html?view=front|stone|plaster|wood|door|barn|side|loft|hall|foot|inside&still=1&sun=0&open=0
  *
  * The material below is the reference for integrators. Each face carries a surface number (_SURFACE); the three
  * maps of all surfaces lie in three texture arrays; a small table per house turns the number into layer and tint.
@@ -29,14 +29,15 @@ Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, n
 const LAYERS = ['stone', 'plaster', 'boards', 'core'] as const;
 const [STONE, PLASTER, BOARDS, CORE] = [0, 1, 2, 3];
 type Tint = [number, number, number, number];                        // colour, layer
+const leaves = (Object.values(import.meta.glob('../../art/buildings/village/export/leaves.json', { eager: true, import: 'default' }))[0] as { leaves: Record<string, { block: string; hinge: number[]; opensDegrees: number; besideSideWallDegrees: number }> }).leaves;
 interface Look { outer: Tint; under?: Tint; paint: [number, number, number] }
 const LOOKS: Record<string, Look> = {
   stone: { outer: [1.75, 1.76, 1.80, STONE], paint: [.045, .105, .078] },
   plaster: { outer: [1.38, 1.30, 1.12, PLASTER], under: [1.75, 1.74, 1.74, STONE], paint: [.20, .042, .030] },
   boards: { outer: [1.45, 1.36, 1.24, BOARDS], paint: [.13, .145, .15] },
 };
-/** Surface numbers 0 to 8: outer, inner, wood, paint, core, cut stone, glass, iron, sill. */
-const table = (l: Look): Tint[] => [l.outer, [1.25, 1.24, 1.18, PLASTER], [.58, .47, .38, BOARDS], [1.4, 1.3, 1.2, BOARDS], [1.2, 1.17, 1.12, CORE], [1.75, 1.76, 1.78, STONE], [0, 0, 0, 0], [.045, .028, .020, -1], [.62, .64, .67, PLASTER]];
+/** Surface numbers 0 to 9: outer, inner, wood, paint, core, cut stone, glass, iron, sill, bare planks. */
+const table = (l: Look): Tint[] => [l.outer, [1.25, 1.24, 1.18, PLASTER], [.58, .47, .38, BOARDS], [1.4, 1.3, 1.2, BOARDS], [1.2, 1.17, 1.12, CORE], [1.75, 1.76, 1.78, STONE], [0, 0, 0, 0], [.026, .021, .019, -1], [.62, .64, .67, PLASTER], [1.12, 1.0, .86, BOARDS]];
 
 /** Joins single KTX2 textures of equal size and format into one array. */
 function stack(t: THREE.CompressedTexture[], srgb: boolean) {
@@ -52,7 +53,7 @@ function stack(t: THREE.CompressedTexture[], srgb: boolean) {
 
 const HEAD = /* glsl */`
   precision highp sampler2DArray;
-  uniform sampler2DArray tAlbedo, tNormal, tArh; uniform vec4 uTable[9], uUnder; uniform vec3 uPaint; uniform float uNeed;
+  uniform sampler2DArray tAlbedo, tNormal, tArh; uniform vec4 uTable[10], uUnder; uniform vec3 uPaint; uniform float uNeed;
   varying vec2 vTile; varying float vSurface; varying vec4 vPaint; varying vec3 vWorld;
   float hHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float hNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -66,8 +67,8 @@ const COLOUR = /* glsl */`
   vec3 alb = texture(tAlbedo, vec3(vTile, layer)).rgb, nor = texture(tNormal, vec3(vTile, layer)).xyz, arh = texture(tArh, vec3(vTile, layer)).rgb;
   alb *= row.rgb; if (row.a < 0.) { alb = row.rgb; nor = vec3(.5, .5, 1.); arh = vec3(1., .85, .5); }
   float room = vPaint.g, wear = vPaint.b, streak = 1. - vPaint.a, n = hSum(vWorld * 1.6), big = hSum(vWorld * .55);
-  // Paint flakes off along the grain.
-  if (id == 3) alb = mix(uPaint * (.8 + .4 * n), alb, smoothstep(.86, .92, arh.b * .55 + n * .9));
+  // Paint flakes off along the grain, from some boards more than from others (wear).
+  if (id == 3) alb = mix(uPaint * (.8 + .4 * n), alb, smoothstep(.835, .885, arh.b * .45 + hSum(vWorld * vec3(13., 1.3, 13.)) * .80 + n * .20 + (wear - .35) * .26 + .16 * (1. - smoothstep(.0, .55, vWorld.y))));
   // The outer coat has come off where the wear allows it: plaster over stone outside, plaster over rubble inside.
   vec4 under = id == 0 ? uUnder : vec4(1.2, 1.2, 1.2, 3.); float need = id == 0 ? uNeed : id == 1 ? 1.05 : 9.;
   if (need < 5.) { float k = wear * .75 + n + (big - .5) * .5 + (hSum(vWorld * 13.) - .5) * .22, f = smoothstep(need, need + .015, k); vec3 at = vec3(vTile, under.a);
@@ -99,7 +100,13 @@ function material(look: Look, maps: Record<string, THREE.Texture>) {
         #ifdef USE_INSTANCING
           hw = instanceMatrix * hw;
         #endif
-        vWorld = (modelMatrix * hw).xyz;`);
+        vWorld = (modelMatrix * hw).xyz;
+        if (_surface > 15.5) {                                             // a door leaf: its hinge stays put, so stains measured from there do not swim
+          vSurface = _surface - 16.; vec4 pivot = vec4(0., 0., 0., 1.);
+          #ifdef USE_INSTANCING
+            pivot = instanceMatrix * pivot;
+          #endif
+          vWorld = (modelMatrix * pivot).xyz + position; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <map_fragment>', COLOUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = houseRough;').replace('#include <normal_fragment_maps>', NORMAL)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= houseAo; reflectedLight.indirectSpecular *= houseAo; reflectedLight.directSpecular *= .5;');
@@ -136,16 +143,21 @@ async function main() {
     front.forEach((b, i) => { const c = x + 1.5 + 3 * i; put(look, b, c, 0); put(look, 'wall', c, -3, 180); for (const [z, t] of [[0, 0], [-3, 180]]) { put(look, 'band', c, z, t, 2.75); put(look, 'base', c, z, t); } put(look, 'floor', c, -1.5); });
     for (const z of [0, -3]) for (let i = 0; i < 3; i++) { put(look, 'corner', x + 3 * i, z, z ? (i === 0 ? -90 : 180) : i === 2 ? 90 : 0); put(look, 'base_corner', x + 3 * i, z); }
     for (const [cx, t] of [[x, -90], [x + 6, 90]]) { put(look, 'wall', cx, -1.5, t); put(look, 'band', cx, -1.5, t, 2.75); put(look, 'base', cx, -1.5, t); }
-    put(look, trim, x, 0, 0); put(look, trim, x + 6, 0, 90); put(look, trim, x + 6, -3, 180); put(look, trim, x, -3, -90);
+    put(look, 'base', x + 3, -1.5, 90); put(look, trim, x, 0, 0); put(look, trim, x + 6, 0, 90); put(look, trim, x + 6, -3, 180); put(look, trim, x, -3, -90);
   };
-  room('stone', -11, ['wall', 'window']); room('plaster', -3, ['window', 'wall']); room('boards', 5, ['wall', 'window']);
+  room('stone', -11, ['door', 'window']); room('plaster', -3, ['window', 'door']); room('boards', 5, ['door_wide', 'window']);
+  const doors: { m: THREE.Mesh; max: number }[] = [];
+  for (const [look, block, x] of [['stone', 'door', -9.5], ['plaster', 'door', 1.5], ['boards', 'door_wide', 6.5]] as const) for (const [n, l] of Object.entries(leaves)) if (l.block === block) {
+    const m = new THREE.Mesh(parts.get(`${n}_whole`)![0].g, solid[look]); m.position.set(x + l.hinge[0], l.hinge[1], l.hinge[2]); m.castShadow = m.receiveShadow = true; scene.add(m); doors.push({ m, max: (l.hinge[0] < 0 && look !== 'plaster' ? l.besideSideWallDegrees : l.opensDegrees) * Math.PI / 180 });
+  }
   for (const b of batch.values()) for (const p of parts.get(b.name)!) { const m = new THREE.InstancedMesh(p.g, p.glass ? glass : solid[b.look], b.at.length); b.at.forEach((t, i) => m.setMatrixAt(i, t)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x77705f, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.12; floor.receiveShadow = true; scene.add(floor);
 
-  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
-  const sel = document.getElementById('view') as HTMLSelectElement, turn = document.getElementById('sun') as HTMLInputElement; for (const v of Object.keys(views)) sel.add(new Option(v, v)); let frames = 0;
+  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], door: [[1.9, 1.55, 3.3], [1.5, 1.2, 0], 52], barn: [[7.4, 1.6, 4.4], [6.5, 1.3, 0], 48], side: [[-7.7, 1.65, -2.7], [-9.6, 1.1, -.1], 62], loft: [[8.7, 1.65, -2.75], [6.9, 1.15, 0], 62], hall: [[2.5, 1.65, -2.75], [1.3, 1.15, 0], 62], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
+  const sel = document.getElementById('view') as HTMLSelectElement, turn = document.getElementById('sun') as HTMLInputElement, open = document.getElementById('open') as HTMLInputElement; for (const v of Object.keys(views)) sel.add(new Option(v, v)); let frames = 0;
   const light = () => { sun.position.set(-.55, .85, .75).multiplyScalar(50).applyAxisAngle(new THREE.Vector3(0, 1, 0), Number(turn.value) * Math.PI / 180); frames = 0; };
   const show = (v: string) => { const [p, t, f] = views[v] ?? views.front; camera.position.set(p[0], p[1], p[2]); controls.target.set(t[0], t[1], t[2]); camera.fov = f; camera.updateProjectionMatrix(); controls.update(); sel.value = v; frames = 0; };
+  const swing = () => { for (const d of doors) d.m.rotation.y = d.max * Number(open.value) / 100; frames = 0; }; open.oninput = swing; open.value = q.get('open') ?? '0'; swing();
   sel.onchange = () => show(sel.value); turn.oninput = light; turn.value = q.get('sun') ?? '0'; light(); show(q.get('view') ?? 'front');
   const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); frames = 0; }; size(); addEventListener('resize', size); controls.addEventListener('change', () => { frames = 0; });
   renderer.setAnimationLoop(() => {

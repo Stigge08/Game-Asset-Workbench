@@ -15,14 +15,14 @@ from mathutils.bvhtree import BVHTree
 import blocks as K
 
 HERE = Path(__file__).resolve().parents[1]
-OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB = range(9)
+OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB, PLANK = range(10)
 TILE, H2, T2 = 3.0, K.LEN / 2, K.POST / 2
 PIECES = {n: json.loads((HERE / f"surfaces/{n}/pieces.json").read_text())["pieces"] for n in ("stone", "boards")}
 
 
 class Mesh:
     def __init__(self, seed):
-        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None
+        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None; self.peel = random.Random(seed + 500)
 
     def vert(self, p, wear=0.0):
         self.v.append(Vector(p)); self.wear[len(self.v) - 1] = wear
@@ -43,11 +43,12 @@ class Mesh:
         """A beam, bar, board or stone. Wood shows one board of the texture with the grain along it; stone shows one stone."""
         r = self.r; lo, hi = Vector(lo), Vector(hi); m = m or Matrix(); d = hi - lo
         wide = min(d[a] for a in range(3) if a != along) if whole else sorted(d)[1]; fit = PIECES["boards"]; fit = [p for p in fit if p[2] >= wide] or [max(fit, key=lambda p: p[2])]
+        worn = self.peel.random() if surf == PAINT and not whole else .3                                            # how far the paint of this board has gone
         q = r.choice(PIECES["stone"] if surf == STONE else fit); off = r.random()
         c = [Vector((lo.x if i & 1 == 0 else hi.x, lo.y if i & 2 == 0 else hi.y, lo.z if i & 4 == 0 else hi.z)) + Vector(r.uniform(-jitter, jitter) for _ in range(3)) for i in range(8)]
         quads = [((0, 1, 5, 4), 1, -1), ((3, 2, 6, 7), 1, 1), ((2, 0, 4, 6), 0, -1), ((1, 3, 7, 5), 0, 1), ((2, 3, 1, 0), 2, -1), ((4, 5, 7, 6), 2, 1)]
         for k in sides:
-            ids, ax, _ = quads[k]; ids = [self.vert(m @ c[i], .3) for i in ids]; pts = [c[i] for i in quads[k][0]]; u, v = [a for a in range(3) if a != ax]; uv = []
+            ids, ax, _ = quads[k]; ids = [self.vert(m @ c[i], worn) for i in ids]; pts = [c[i] for i in quads[k][0]]; u, v = [a for a in range(3) if a != ax]; uv = []
             if v != along and u == along:
                 u, v = v, u
             for p in pts:
@@ -299,17 +300,93 @@ def trim(M, hurt=False):
         M.piece((-T2 - .036, -T2 - .036, lo), (-T2 + .20, -T2 + .002, hi), WOOD, 2, None, .003); M.piece((-T2 - .036, -T2 + .002, lo), (-T2 + .002, -T2 + .17, hi - (.09 if hurt else 0)), WOOD, 2, None, .003)
 
 
+HANG = .085                                                # how far the hinge lies outside the opening
+
+
+def door(M, w, top):
+    """Wall with a door frame. The frame stands outside the promised opening, w x top; the leaf is a block of its own."""
+    h, a, t, e = w / 2, w / 2 + .06, top + .07, .065; loop = [(-a, 0), (a, 0), (a, t), (-a, t)]; inn = [(-a - e, 0), (a + e, 0), (a + e, t + .03), (-a - e, t + .03)]
+    M.run = lambda p: .85 * max(0, (p.z - 1.9) / .85)                                                              # noqa: E731
+    sheet(M, -T2, loop, OUTER, 6, 6, lambda x, z, d: max(damp(x, z), .30 * (1 - d / .35)), bulge=.018); sheet(M, T2, inn, INNER, 5, 5, damp, bulge=0); border(M)
+    at = lambda q, y: [(x, y, z) for x, z in q]                                                                    # noqa: E731
+    rim(M, [at(loop, -T2), at(loop, .05), at(inn, T2)], (OUTER, INNER), .1)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * h, s * a)); M.piece((x0, .02, 0), (x1, .095, t), WOOD, 2, None, .002, sides=(0, 1, 3) if s < 0 else (0, 1, 2))
+    M.piece((-h, .02, top), (h, .095, t), WOOD, 0, None, .002, sides=(0, 1, 4)); g = min(a + .20, H2 - .01)
+    M.piece((-g, -T2 - .022, t - .005), (g, -T2 + .08, t + .225), WOOD, 0, Matrix.Translation((0, 0, t)) @ Matrix.Rotation(-.006, 4, "Y") @ Matrix.Translation((0, 0, -t)), .020, sides=(0, 2, 3, 4, 5)); M.piece((-g, T2 - .06, t + .03), (g, T2 + .015, t + .20), WOOD, 0, None, .006, sides=(1, 2, 3, 4, 5))
+    step, r = [], M.r                                      # the doorstone, trodden down in the middle and chipped along its edge
+    for i in range(8):
+        x = (a + .02) * (i / 3.5 - 1); z = .022 - .018 * max(0, 1 - (x / (.8 * h)) ** 2); c = r.uniform(.012, .034)
+        step.append([M.vert(q) for q in ((x, T2 - .002, z), (x, -T2 - .060 + c, z + r.uniform(-.003, 0)), (x, -T2 - .060 + r.uniform(-.004, .004), z - c), (x, -T2 - .056, -.09))])
+    for p, q in zip(step, step[1:]):
+        for i in range(3):
+            M.flat([p[i], p[i + 1], q[i + 1], q[i]], SLAB)
+    M.flat(step[0][::-1], SLAB); M.flat(step[-1], SLAB)
+    for s in (-1, 1) if w > 2 else (-1,):                  # hinge pins, driven into the reveal
+        for z in (.31, top - .29):
+            M.piece((s * (h + HANG) - .018, .100, z - .055), (s * (h + HANG) + .018, .158, z + .055), IRON, 2, None, .001)
+
+
+def leaf(M, w, top, barn=False):
+    """Plank door. Hinge at the origin, leaf towards +x, its inner face at y = 0. It opens into the room, turning counterclockwise from above."""
+    r = M.r; n = max(4, round(w / .165)); k = [r.uniform(.85, 1.15) for _ in range(n)]; x, u, zt = 0.0, sum(k), top + .02
+    for q in k:
+        b = x + w * q / u; d = r.uniform(-.005, .005); lo = .024 + r.uniform(0, .010); gl, gr = .0045 * (x > 0), .0045 * (b < w - .01)
+        M.piece((x + gl, -.050 + d, lo), (b - gr, -.026, zt), PAINT, 2, None, .0015, sides=(0, 2, 3, 4)); M.piece((x + gl, -.026, lo), (b - gr, -.018, zt), PLANK, 2, None, .0015, sides=(1, 4)); x = b
+    for y, q in ((-.030, 1), (-.024, -1)):                 # dark in the joints, and no light through them
+        M.flat([M.vert(p) for p in ((.005, y, .026), (w - .005, y, .026), (w - .005, y, zt), (.005, y, zt))][::q], IRON)
+    z0, z1 = .24, top - .36; span = Vector((w - .16, 0, z1 - z0 - .14)); m = Matrix.Translation((.08, 0, z0 + .13)) @ Matrix.Rotation(-math.atan2(span.z, span.x), 4, "Y")
+    for z in (z0, z1):
+        M.piece((.04, -.018, z), (w - .04, -.002, z + .14), WOOD, 0, None, .003, sides=(1, 2, 3, 4, 5)); M.piece((-.01, -.003, z + .05), (w * .72, .004, z + .09), IRON, 0, None, .001, sides=(1, 3, 4, 5))
+    M.piece((.02, -.018, -.06), (span.length - .02, -.004, .06), WOOD, 0, m, .003, sides=(1, 4, 5))
+    if barn:                                               # battens outside as well
+        for z in (.10, 1.06, top - .24):
+            M.piece((.01, -.074, z), (w - .01, -.050, z + .15), PAINT, 0, None, .004, sides=(0, 2, 3, 4, 5))
+    else:
+        M.piece((.0, -.078, .035), (w, -.048, .175), PAINT, 0, None, .004, sides=(0, 2, 3, 4, 5))
+    c = w - (.10 if barn else .10 + HANG); M.piece((c - .040, -.060, .84), (c + .040, -.045, 1.20), IRON, 2, None, .001, sides=(0, 2, 3, 4, 5)); M.piece((c - .014, -.122, .92), (c + .014, -.100, 1.14), IRON, 2, None, .001)
+    for z in (.925, 1.110):
+        M.piece((c - .012, -.105, z), (c + .012, -.058, z + .024), IRON, 1, None, 0, sides=(2, 3, 4, 5))
+    M.piece((c - .10, -.018, .93), (c + .07, .026, 1.11), IRON, 0, None, .002, sides=(1, 2, 3, 4, 5)); M.piece((c - .06, .026, 1.05), (c - .035, .062, 1.075), IRON, 1, None, .001, sides=(1, 2, 3, 4, 5)); M.piece((c - .17, .050, 1.045), (c - .035, .066, 1.080), IRON, 0, None, .002)     # lock case and latch
+
+
+def turned(M, w):
+    k = len(M.v); leaf(M, w, K.WIDE[2], True)
+    for v in M.v[k:]:
+        v.x = -v.x
+
+
+# where a leaf hangs: block, hinge (x, y), largest angle, and the largest angle when a side wall stands next to it.
+# The hinge lies .085 outside the opening, so an open leaf with its handle and foot rail leaves all of it free.
+LEAVES = {"door_leaf": ("door", (-K.DOOR[0] / 2 - HANG, .145), 170, 105), "door_wide_leaf_l": ("door_wide", (-K.WIDE[0] / 2 - HANG, .145), 170, 95), "door_wide_leaf_r": ("door_wide", (K.WIDE[0] / 2 + HANG, .145), -170, -95)}
+
+
+def swing_check(meshes):
+    """Every leaf, open at both angles: free of the opening, of the wall behind it and of a side wall."""
+    for n, (block, (hx, hy), wide, side) in LEAVES.items():
+        w, _, top = K.DOOR if block == "door" else K.WIDE
+        for deg in (wide, side):
+            m = Matrix.Translation((hx, hy, 0)) @ Matrix.Rotation(math.radians(deg), 4, "Z"); p = [m @ v.co for v in meshes[f"{n}_whole"].vertices]
+            free = min(abs(q.x) for q in p) - w / 2; wall = min((q.y for q in p if abs(q.x) > w / 2 + .125), default=9) - T2; beside = H2 - max(abs(q.x) for q in p)
+            print("SWING", n, deg, "opening free by %.3f, wall behind %.3f" % (free, wall), "side wall %.3f" % beside if deg == side else "", "ok" if free >= 0 and wall >= -.004 and (deg != side or beside >= 0) else "BAD")
+
+
 def build():
     out = {}
     def add(name, seed, fn, *a):
         M = Mesh(seed); fn(M, *a); out[name] = M.build(name)
     add("wall_whole", 1, wall_whole); add("wall_damaged", 2, broken_wall, 20, (-1, 1.05, .40), (-.30, .26), (-.42, .27)); add("window_whole", 3, window_whole); add("window_damaged", 4, window_damaged, 31)
     add("corner_whole", 5, corner, ()); add("corner_damaged", 6, corner, BITES); add("quoin_whole", 7, quoin); add("quoin_damaged", 7, quoin, BITES); add("trim_whole", 8, trim); add("trim_damaged", 8, trim, True)
-    limit = dict(wall=300, window=600, corner=300, quoin=300, trim=300)
+    add("door_whole", 9, door, K.DOOR[0], K.DOOR[2]); add("door_wide_whole", 10, door, K.WIDE[0], K.WIDE[2]); add("door_leaf_whole", 11, leaf, K.DOOR[0] + 2 * HANG, K.DOOR[2])
+    add("door_wide_leaf_l_whole", 12, leaf, K.WIDE[0] / 2 + HANG - .001, K.WIDE[2], True); add("door_wide_leaf_r_whole", 13, lambda M: mirrored(M, turned, K.WIDE[0] / 2 + HANG - .001))
+    limit = dict(door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
     for n, me in out.items():
         t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
         if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening
             w, z0, z1 = K.HOLE; bad = [v.co for v in me.vertices if abs(v.co.x) < w / 2 - .003 and z0 + .003 < v.co.z < z1 - .003]; print("CLEAR", n, "ok" if not bad else [[round(c, 3) for c in p] for p in bad[:6]])
+        if n in ("door_whole", "door_wide_whole"):                # the doorstone may stand up 2.2 cm at its ends
+            w, _, t = K.DOOR if n == "door_whole" else K.WIDE; bad = [v.co[:] for v in me.vertices if abs(v.co.x) < w / 2 - .004 and .024 < v.co.z < t - .004]; print("CLEAR", n, "ok" if not bad else bad[:6])
+    swing_check(out)
     return out
 
 

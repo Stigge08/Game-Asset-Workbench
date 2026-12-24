@@ -31,13 +31,15 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 
 ## Finished blocks (0.3.0, in progress)
 
-`export/village_blocks.glb` holds the first finished blocks: `wall`, `window`, `corner`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
+`export/village_blocks.glb` holds the first finished blocks: `wall`, `window`, `door`, `door_wide`, `corner`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
 
 - **Materials:** `solid` and `glass`. No textures inside the file.
-- **`_SURFACE`:** 0 outer, 1 inner, 2 wood, 3 paint, 4 core of a wall, 5 cut stone, 6 glass, 7 iron, 8 sill. A house swaps 0 for stone, plaster or boards on the same mesh.
+- **`_SURFACE`:** 0 outer, 1 inner, 2 wood, 3 paint, 4 core of a wall, 5 cut stone, 6 glass, 7 iron, 8 sill, 9 bare planks. A house swaps 0 for stone, plaster or boards on the same mesh.
 - **`COLOR_0`:** R shade in nooks, G faces a room, B wear (plaster comes off), A clean (1) to streaked (0). Do not multiply it into the colour.
 - **Surfaces:** `surfaces/<name>/export/`, 3 x 3 m each, the same three maps as the grounds. Load them as three texture arrays.
 - **Reference material:** `workbench/src/houses.ts`; look at it in `/houses.html`.
+
+**Doors:** `door` and `door_wide` are the wall with its frame; the leaves are blocks of their own (`door_leaf`, `door_wide_leaf_l`, `door_wide_leaf_r`), origin at the hinge on the floor. `export/leaves.json` says where each hangs, how far it opens into the room, and how far when a side wall stands next to it. Open at either angle, it leaves the whole opening free (`finished.py` checks this). The collision of the door block does not include the leaf. On leaves `_SURFACE` is 16 higher: subtract it, and measure the weathering from the hinge, so the stains turn with the leaf.
 
 Rebuild:
 

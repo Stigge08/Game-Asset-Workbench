@@ -98,7 +98,7 @@ LOOKS = {"stone": dict(outer=("stone", (1.75, 1.76, 1.80)), paint=(.045, .105, .
 def dress(me, look):
     q = LOOKS[look]; me = me.copy(); wood = look == "boards"
     slots = [material(f"outer_{look}", *q["outer"]), material("inner", "plaster", (1.25, 1.24, 1.18), ("core", (.9, .9, .9)), .98), material("wood", "boards", (.58, .47, .38)), material(f"paint_{look}", "boards", (1.4, 1.3, 1.2), paint=q["paint"]),
-             material("splinter" if wood else "core", "boards" if wood else "core", (1.3, 1.1, .85) if wood else (.8, .77, .72)), material("cut_stone", "stone", (1.75, 1.76, 1.78)), glass(), plain("iron", (.030, .017, .011), .85), material("slab", "plaster", (.62, .64, .67))]
+             material("splinter" if wood else "core", "boards" if wood else "core", (1.3, 1.1, .85) if wood else (.8, .77, .72)), material("cut_stone", "stone", (1.75, 1.76, 1.78)), glass(), plain("iron", (.026, .021, .019), .7), material("slab", "plaster", (.62, .64, .67)), material("plank", "boards", (1.12, 1.0, .86))]
     s = [int(v.value) for v in me.attributes["_SURFACE"].data]
     for m in slots:
         me.materials.append(m)
