@@ -8,5 +8,6 @@ Format and rules: `docs/sound-contract.md`. How sounds are made and the licence:
   masters, `export/` the game files.
 - Direction: raw, dry and close, little bass. `rifle_shot_loud`,
   `rifle_shot_heavy` and `blast_medium_heavy` are other takes for the owner to
-  compare in the game. Remove the losers once chosen.
+  compare in the game. Chosen on 2026-12-24: raw is today's rifle; the other takes
+  are kept for other weapons.
 - Build with `pack.py`: `gen`, then `pack`, then `check`.

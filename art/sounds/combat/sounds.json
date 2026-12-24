@@ -1,6 +1,6 @@
 {
   "id": "sounds.combat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "sounds": {
     "rifle_shot": {
       "use": "Rifle fired close by, up to 12 a second. Raw take: hard dry crack, little bass",
@@ -335,19 +335,25 @@
       "spread": 0.15
     },
     "run_gear": {
-      "use": "Straps, metal and cloth while running",
+      "use": "Soft cloth and webbing while running, now and then a light buckle",
       "length": 0.3,
-      "count": 6,
+      "count": 8,
       "seconds": 2,
-      "seed": 5700,
+      "seed": 9000,
+      "candidates": 32,
+      "fade": 0.6,
+      "rise": 0.15,
+      "high_hz": 5000,
+      "gain": 0.5,
+      "rate": 0.06,
+      "spread": 0.25,
+      "varied": true,
       "prompts": [
-        "Soldier gear rattle, single short movement, webbing, buckles and cloth, close, dry",
-        "Metal canteen and leather straps clinking, one short shake, close, dry"
-      ],
-      "fade": 0.5,
-      "rise": 0.1,
-      "spread": 0.2,
-      "candidates": 21
+        "Soft cloth rustle, canvas jacket moving, one short movement, quiet, close, dry",
+        "Nylon webbing strap rubbing on cloth, one short soft movement, quiet, close, dry",
+        "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+        "Canvas rustle with one tiny light buckle tick, soft, quiet, close, dry"
+      ]
     }
   }
 }

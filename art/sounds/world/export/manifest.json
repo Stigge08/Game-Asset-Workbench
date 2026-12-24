@@ -1,0 +1,264 @@
+{
+  "manifestVersion": 1,
+  "id": "sounds.world",
+  "type": "sounds",
+  "version": "0.1.0",
+  "files": {},
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "sampleRate": 48000,
+  "channels": 1,
+  "sounds": {
+    "fire_loop": {
+      "files": [
+        "fire_loop_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 5,
+      "use": "Fire burning",
+      "source": [
+        {
+          "prompt": "Large fire burning, steady low roar and crackle, close, outdoors, seamless loop",
+          "seed": 8404
+        }
+      ],
+      "loop": true,
+      "samples": [
+        240204
+      ]
+    },
+    "fire_crackle": {
+      "files": [
+        "fire_crackle_1",
+        "fire_crackle_2",
+        "fire_crackle_3",
+        "fire_crackle_4",
+        "fire_crackle_5",
+        "fire_crackle_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.15,
+      "use": "Single crackle, laid over fire_loop",
+      "source": [
+        {
+          "prompt": "Single loud pop from burning wood, fire crackle, close, dry",
+          "seed": 8520
+        },
+        {
+          "prompt": "Single loud pop from burning wood, fire crackle, close, dry",
+          "seed": 8517
+        },
+        {
+          "prompt": "Single loud pop from burning wood, fire crackle, close, dry",
+          "seed": 8509
+        },
+        {
+          "prompt": "Single loud pop from burning wood, fire crackle, close, dry",
+          "seed": 8501
+        },
+        {
+          "prompt": "Single loud pop from burning wood, fire crackle, close, dry",
+          "seed": 8518
+        },
+        {
+          "prompt": "Single loud pop from burning wood, fire crackle, close, dry",
+          "seed": 8516
+        }
+      ]
+    },
+    "hit_taken": {
+      "files": [
+        "hit_taken_1",
+        "hit_taken_2",
+        "hit_taken_3",
+        "hit_taken_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "The player is hit: thud, no voice",
+      "source": [
+        {
+          "prompt": "Punch into padded vest, single heavy dull body thud, close, dry, no voice",
+          "seed": 8600
+        },
+        {
+          "prompt": "Punch into padded vest, single heavy dull body thud, close, dry, no voice",
+          "seed": 8604
+        },
+        {
+          "prompt": "Punch into padded vest, single heavy dull body thud, close, dry, no voice",
+          "seed": 8612
+        },
+        {
+          "prompt": "Punch into padded vest, single heavy dull body thud, close, dry, no voice",
+          "seed": 8610
+        }
+      ]
+    },
+    "body_fall": {
+      "files": [
+        "body_fall_1",
+        "body_fall_2",
+        "body_fall_3",
+        "body_fall_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.5,
+      "use": "Soldier falls to the ground",
+      "source": [
+        {
+          "prompt": "Heavy man with gear falls on the ground, single body thud and equipment rattle, close, dry, no voice",
+          "seed": 8703
+        },
+        {
+          "prompt": "Heavy man with gear falls on the ground, single body thud and equipment rattle, close, dry, no voice",
+          "seed": 8707
+        },
+        {
+          "prompt": "Heavy man with gear falls on the ground, single body thud and equipment rattle, close, dry, no voice",
+          "seed": 8715
+        },
+        {
+          "prompt": "Heavy man with gear falls on the ground, single body thud and equipment rattle, close, dry, no voice",
+          "seed": 8700
+        }
+      ]
+    },
+    "land_jump": {
+      "files": [
+        "land_jump_1",
+        "land_jump_2",
+        "land_jump_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Landing after a jump",
+      "source": [
+        {
+          "prompt": "Boots landing on dirt after a jump, single heavy thump with gear, close, dry",
+          "seed": 8810
+        },
+        {
+          "prompt": "Boots landing on dirt after a jump, single heavy thump with gear, close, dry",
+          "seed": 8801
+        },
+        {
+          "prompt": "Boots landing on dirt after a jump, single heavy thump with gear, close, dry",
+          "seed": 8807
+        }
+      ]
+    },
+    "hit_marker": {
+      "files": [
+        "hit_marker_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.1,
+      "use": "You hit someone",
+      "source": [
+        {
+          "prompt": "Tiny dry tick, single short click, user interface",
+          "seed": 8903
+        }
+      ]
+    },
+    "head_marker": {
+      "files": [
+        "head_marker_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.15,
+      "use": "You hit someone in the head",
+      "source": [
+        {
+          "prompt": "Single short bright metallic tick, user interface",
+          "seed": 9002
+        }
+      ]
+    },
+    "kill_marker": {
+      "files": [
+        "kill_marker_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "You killed someone",
+      "source": [
+        {
+          "prompt": "Single short low dull knock with a small click, user interface",
+          "seed": 9107
+        }
+      ]
+    },
+    "flag_taken": {
+      "files": [
+        "flag_taken_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.8,
+      "use": "Your side takes a flag",
+      "source": [
+        {
+          "prompt": "Short rising two note military horn signal, muted, confident",
+          "seed": 9208
+        }
+      ]
+    },
+    "flag_lost": {
+      "files": [
+        "flag_lost_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.8,
+      "use": "Your side loses a flag",
+      "source": [
+        {
+          "prompt": "Short falling two note military horn signal, muted, sombre",
+          "seed": 9306
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "AI-generated in this repo with Audio Studio MCP 1.3.1, model stabilityai/stable-audio-3-small-sfx (art/sounds)"
+    ],
+    "license": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+    "licenseUrl": "https://stability.ai/community-license-agreement",
+    "credit": "Powered by Stability AI",
+    "aiGenerated": true,
+    "date": "2026-12-24"
+  }
+}

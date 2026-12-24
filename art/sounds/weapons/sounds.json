@@ -1,0 +1,63 @@
+{
+  "id": "sounds.weapons",
+  "version": "0.1.0",
+  "sounds": {
+    "pistol_shot": {
+      "use": "Pistol fired close by. Raw, like rifle_shot",
+      "length": 0.4,
+      "count": 4,
+      "seconds": 2,
+      "seed": 8000,
+      "candidates": 20,
+      "prompts": [
+        "Single 9mm pistol shot, close, very dry, hard sharp snap, slide clatter, raw field recording, outdoors, no reverb"
+      ],
+      "fade": 0.7,
+      "rise": 0.08,
+      "low_hz": 80
+    },
+    "pistol_far": {
+      "use": "Pistol about 200 m away",
+      "length": 1,
+      "count": 3,
+      "seconds": 4,
+      "seed": 8100,
+      "candidates": 12,
+      "prompts": [
+        "Single distant pistol shot, far away in open field, small dull pop, rolling off"
+      ],
+      "fade": 0.6,
+      "rise": 0.08,
+      "high_hz": 1100,
+      "even": 0.4
+    },
+    "launcher_fire": {
+      "use": "Rocket launcher fired",
+      "length": 1.2,
+      "count": 3,
+      "seconds": 3,
+      "seed": 8200,
+      "candidates": 12,
+      "prompts": [
+        "Shoulder rocket launcher fired, close, violent bang and rushing backblast whoosh, dry, raw field recording, outdoors"
+      ],
+      "fade": 0.6,
+      "rise": 0.08,
+      "drive_db": 1
+    },
+    "rocket_fly": {
+      "use": "Rocket in flight",
+      "length": 2,
+      "count": 1,
+      "seconds": 10,
+      "seed": 8300,
+      "candidates": 12,
+      "prompts": [
+        "Rocket motor burning, steady roaring hiss, constant, close, seamless loop"
+      ],
+      "fade": 0.5,
+      "rise": 0.08,
+      "loop": true
+    }
+  }
+}

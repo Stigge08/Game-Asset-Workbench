@@ -82,11 +82,13 @@ def respeed(folder, s, out):
     return path
 
 
-def load(path):
+def load(path, stereo=False):
     import torch
     from torchaudio.functional import resample
 
     a, sr = sf.read(path, dtype="float32", always_2d=True)
+    if stereo:
+        return resample(torch.from_numpy(np.ascontiguousarray(a.T)), sr, SR).numpy()
     mono = a.mean(1)
     if np.sqrt((mono ** 2).mean()) < 0.5 * np.sqrt((a[:, 0] ** 2).mean()):
         mono = a[:, 0]  # the two sides cancel out: keep one
@@ -120,12 +122,13 @@ def tone(x):
 def loudness(x):
     """Loudest 60 ms, with the deep bass that small speakers lose left out."""
     n = int(0.06 * SR)
+    x = x.mean(0) if x.ndim == 2 else x
     y = band(x, 90, None) ** 2
     c = np.concatenate([[0], np.cumsum(y)])
     return float(np.sqrt(max((c[n:] - c[:-n]).max(), 1e-12) / n)) if len(y) > n else float(np.sqrt(y.mean()))
 
 
-def cut(x, s):
+def cut(x, s, full=False, start=None):
     """Trim to the event: from just before it starts, for the wanted length. Returns (clip, faults)."""
     x = band(x, s.get("low_hz", 30), s.get("high_hz"))
     env, n = envelope(x, 2)
@@ -142,7 +145,8 @@ def cut(x, s):
                 break
             if env[i] > quiet:
                 first = i
-    start = max(0, first * n - int(START_S * SR))
+    if start is None:
+        start = max(0, first * n - int(START_S * SR))
     want = int(s["length"] * SR)
     clip = x[start: start + want].astype(np.float64)
     clip = np.pad(clip, (0, want - len(clip)))
@@ -162,20 +166,20 @@ def cut(x, s):
     fade = int(want * s.get("fade", 0.5))
     clip[: int(0.001 * SR)] *= np.linspace(0, 1, int(0.001 * SR))
     clip[-fade:] *= np.cos(np.linspace(0, np.pi / 2, fade)) ** 2
-    return clip, faults
+    return (clip, faults, start) if full else (clip, faults)
 
 
 def steady(x, seconds=0.35):
-    """Ride the gain so slow swells go, at most 9 dB either way."""
+    """The gain that takes slow swells away, at most 9 dB either way."""
     n = int(seconds * SR)
     w = np.hanning(n)
     size = len(x) + n
     power = np.fft.irfft(np.fft.rfft(x ** 2, size) * np.fft.rfft(w / w.sum(), size), size)[n // 2: n // 2 + len(x)]
     loud = np.sqrt(np.maximum(power, 1e-10))
-    return x * np.clip(np.median(loud) / loud, 0.355, 2.8)
+    return np.clip(np.median(loud) / loud, 0.355, 2.8)
 
 
-def loop(x, s):
+def loop(x, s, full=False, plan=None):
     """Steadiest stretch of a take, its end folded into its start. Returns (clip, faults).
 
     The length is moved by up to 40 ms so the two ends line up in phase, and the
@@ -191,8 +195,9 @@ def loop(x, s):
         raise SystemExit("a loop take must be longer than the loop plus its fold")
     starts = range(0, len(rms) - k)
     wobble = [np.std(20 * np.log10(rms[i: i + k])) for i in starts]
-    at = int(np.argmin(wobble))
-    x = steady(x)
+    at = plan[0] if plan else int(np.argmin(wobble))
+    ride = plan[1] if plan else steady(x)
+    x = x * ride
     seg = x[at * hop: at * hop + need]
     head = seg[:fold]
     best, r = 0, -1.0
@@ -201,10 +206,36 @@ def loop(x, s):
         q = float((head * tail).sum() / np.sqrt((head ** 2).sum() * (tail ** 2).sum()))
         if q > r:
             best, r = d - slack // 2, q
+    if plan:
+        best = plan[2]
+        tail = seg[want + best: want + best + fold]
+        r = float((head * tail).sum() / np.sqrt((head ** 2).sum() * (tail ** 2).sum()))
     n = want + best
     a = np.linspace(0, 1, fold)
     blend = (head * a + seg[n: n + fold] * (1 - a)) / np.sqrt(a ** 2 + (1 - a) ** 2 + 2 * r * a * (1 - a))
-    return np.concatenate([blend, seg[fold: n]]), {"wobble": 3 * max(0.0, wobble[at] - 0.5), "swell": 0.0}
+    out = np.concatenate([blend, seg[fold: n]]), {"wobble": 3 * max(0.0, wobble[at] - 0.5)}
+    return (*out, (at, ride, best)) if full else out
+
+
+def even(x, amount):
+    """Bring the quiet parts closer to the loud ones: 0 changes nothing, 0.5 halves the difference in dB."""
+    n = int(0.03 * SR)
+    w = np.hanning(n)
+    mono = np.atleast_2d(x).mean(0)
+    size = len(mono) + n
+    power = np.fft.irfft(np.fft.rfft(mono ** 2, size) * np.fft.rfft(w / w.sum(), size), size)[n // 2: n // 2 + len(mono)]
+    env = np.sqrt(np.maximum(power, 0))
+    return x * np.maximum(env / env.max(), 0.01) ** -amount
+
+
+def both(sides, s):
+    """Stereo clip: every decision is made on the mono sum, then applied to each side alike."""
+    mono = sides.mean(0)
+    if s.get("loop"):
+        _, faults, plan = loop(mono, s, True)
+        return np.stack([loop(x, s, True, plan)[0] for x in sides]), faults
+    _, faults, start = cut(mono, s, True)
+    return np.stack([cut(x, s, True, start)[0] for x in sides]), faults
 
 
 def ring(s, seed):
@@ -243,8 +274,10 @@ def heard(path):
 def write_m4a(path, x, title, note):
     with av.open(str(path), "w", format="ipod") as f:
         f.metadata.update({"title": title, "comment": note, "copyright": LICENCE})
-        st = f.add_stream("aac", rate=SR, layout="mono", bit_rate=192000)
-        frame = av.AudioFrame.from_ndarray(x.astype(np.float32)[None], format="fltp", layout="mono")
+        x = np.atleast_2d(x)
+        layout = "stereo" if len(x) == 2 else "mono"
+        st = f.add_stream("aac", rate=SR, layout=layout, bit_rate=192000)
+        frame = av.AudioFrame.from_ndarray(np.ascontiguousarray(x.astype(np.float32)), format="fltp", layout=layout)
         frame.sample_rate = SR
         frame.pts = 0
         for p in st.encode(frame):
@@ -254,19 +287,31 @@ def write_m4a(path, x, title, note):
 
 
 def tagged(path, x, title, note, **kind):
-    with sf.SoundFile(path, "w", SR, 1, **kind) as f:
+    x = np.atleast_2d(x).T
+    with sf.SoundFile(path, "w", SR, x.shape[1], **kind) as f:
         f.title, f.software, f.license, f.comment = title, TOOL, LICENCE, note
         for i in range(0, len(x), 16384):
             f.write(x[i: i + 16384])
 
 
-def pack(folder, spec):
+def pack(folder, spec, only=None):
     masters, exp = folder / "audio", folder / "export"
-    for d in (masters, exp):
-        shutil.rmtree(d, ignore_errors=True)
-        d.mkdir()
-    sounds, tones = {}, {}
+    old = {}
+    if only:  # leave every other sound as it is, byte for byte
+        old = json.loads((exp / "manifest.json").read_text(encoding="utf-8"))["sounds"]
+        for id in only:
+            for name in old.get(id, {}).get("files", []):
+                for f in (masters / f"{name}.wav", exp / f"{name}.ogg", exp / f"{name}.m4a"):
+                    f.unlink(missing_ok=True)
+    else:
+        for d in (masters, exp):
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir()
+    sounds, tones, stereo = {}, {}, spec.get("channels", 1) == 2
     for id, s in spec["sounds"].items():
+        if only and id not in only:
+            sounds[id] = old[id]
+            continue
         pool = []
         if s.get("synth") == "ring":
             pool = [{"p": 0, "seed": s["seed"] + i, "clip": ring(s, s["seed"] + i), "faults": {}} for i in range(s["count"])]
@@ -275,11 +320,13 @@ def pack(folder, spec):
         for p, seed in [] if s.get("synth") else candidates(s):
             if f"{p}_{seed}" in s.get("skip", []):
                 continue
-            x = load(folder / "source" / id / f"{p}_{seed}.wav")
+            x = load(folder / "source" / id / f"{p}_{seed}.wav", stereo)
             if not np.isfinite(x).all() or np.abs(x).max() < 1e-3:
                 continue
-            clip, faults = loop(x, s) if s.get("loop") else cut(x, s)
-            pool.append({"p": p, "seed": seed, "clip": clip, "faults": faults, "tone": tone(clip)})
+            if "even" in s:
+                x = even(band(x, s.get("low_hz", 30), s.get("high_hz")) if x.ndim == 1 else np.stack([band(c, s.get("low_hz", 30), s.get("high_hz")) for c in x]), s["even"])
+            clip, faults = both(x, s) if stereo else loop(x, s) if s.get("loop") else cut(x, s)
+            pool.append({"p": p, "seed": seed, "clip": clip, "faults": faults, "tone": tone(clip.mean(0) if stereo else clip)})
         middle = tones[s["like"]] if "like" in s else np.median([c["tone"] for c in pool], axis=0)
         for c in pool:
             c["faults"]["tone"] = 0.0 if s.get("varied") else float(np.abs(c["tone"] - middle).mean()) / 5
@@ -314,13 +361,13 @@ def pack(folder, spec):
         sounds[id] = {"files": names, "gain": s.get("gain", 1), "offset": 0, "rate": s.get("rate", 0.04), "spread": s.get("spread", 0.1),
                       "seconds": s["length"], "use": s["use"], "source": source, **({"alternativeTo": s["alternativeTo"]} if "alternativeTo" in s else {})}
         if s.get("loop"):
-            sounds[id].update(loop=True, samples=[len(x) for x in clips])
+            sounds[id].update(loop=True, samples=[x.shape[-1] for x in clips])
             if "revs" in s:
                 sounds[id]["revs"] = s["revs"]
         print(f"{id:18} faults of picks {' '.join('%.1f' % c['score'] for c in best)} | next {pool[s['count']]['score']:.1f}" if len(pool) > s["count"] else id)
     manifest = {
         "manifestVersion": 1, "id": spec["id"], "type": "sounds", "version": spec["version"],
-        "files": {}, "formats": ["ogg", "m4a"], "sampleRate": SR, "channels": 1, "sounds": sounds,
+        "files": {}, "formats": ["ogg", "m4a"], "sampleRate": SR, "channels": 2 if stereo else 1, "sounds": sounds,
         "provenance": {"sources": [f"AI-generated in this repo with {TOOL}, model {MODEL} (art/sounds)"], "license": LICENCE, "licenseUrl": LICENCE_URL,
                        "credit": "Powered by Stability AI", "aiGenerated": True, "date": datetime.date.today().isoformat()},
     }
@@ -335,6 +382,11 @@ def check(folder):
         loud = []
         for name in s["files"]:
             ogg, sr = sf.read(exp / f"{name}.ogg")
+            wide = ogg.ndim == 2
+            if wide and np.corrcoef(ogg.T)[0, 1] < -0.2:
+                bad.append(f"{name}: the sides cancel each other out in mono")
+            channels = ogg.shape[1] if wide else 1
+            ogg = ogg[:, 0] if wide else ogg
             with av.open(str(exp / f"{name}.m4a")) as f:
                 m4a = np.concatenate([fr.to_ndarray()[0] for fr in f.decode(audio=0)])
             total += len(ogg) / sr
@@ -348,8 +400,8 @@ def check(folder):
                     bad.append(f"{name}.{kind}: starts after {first * 1000:.0f} ms")
                 if abs(len(x) / SR - s["seconds"]) > 0.06:
                     bad.append(f"{name}.{kind}: {len(x) / SR:.2f} s instead of {s['seconds']}")
-            if sr != SR or ogg.ndim != 1:
-                bad.append(f"{name}: not 48 kHz mono")
+            if sr != SR or channels != m["channels"]:
+                bad.append(f"{name}: not 48 kHz with {m['channels']} channel(s)")
             if s.get("loop"):
                 if len(ogg) != s["samples"][s["files"].index(name)]:
                     bad.append(f"{name}: the ogg is not exactly as long as the loop")
@@ -380,6 +432,6 @@ if __name__ == "__main__":
     if a.step == "gen":
         gen(root, data, a.only)
     elif a.step == "pack":
-        pack(root, data)
+        pack(root, data, a.only)
     else:
         sys.exit(check(root))

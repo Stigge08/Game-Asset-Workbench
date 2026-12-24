@@ -11,7 +11,7 @@ manifest can be given as it is to the game's sample player, which reads
 |---|---|
 | `id`, `type`, `version` | `sounds.<name>`, `sounds`, semver. Sound ids stay stable within a compatible version |
 | `formats` | `["ogg", "m4a"]`, in the order the player tries them |
-| `sampleRate`, `channels` | 48000; 1 for sounds placed in the world, 2 for ambience and interface |
+| `sampleRate`, `channels` | 48000; 1 for sounds placed in the world, 2 for ambience |
 | `sounds.<id>.files` | file names without extension; the player picks one at random |
 | `sounds.<id>.gain`, `rate`, `spread` | linear gain, random pitch spread, random loudness spread |
 | `sounds.<id>.offset` | seconds skipped at the start |
@@ -19,7 +19,7 @@ manifest can be given as it is to the game's sample player, which reads
 | `sounds.<id>.loop` | `true` on loops: play round and round without a gap |
 | `sounds.<id>.revs` | engine loops: speed relative to `engine_mid`. At engine speed `v`, play each loop at rate `v / revs` and blend the nearest two |
 | `sounds.<id>.seconds`, `use` | length of each file, and what the sound is for |
-| `sounds.<id>.alternativeTo` | another take on the named sound, for comparing in the game; not final |
+| `sounds.<id>.alternativeTo` | another take on the named sound, kept so other weapons or blasts can use it |
 | `sounds.<id>.source` | prompt and seed of each file, in the order of `files` |
 | `provenance` | tool, model, licence, date and the credit line the game must show |
 

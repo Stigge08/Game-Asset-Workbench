@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "sounds.combat",
   "type": "sounds",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "files": {},
   "formats": [
     "ogg",
@@ -909,38 +909,48 @@
         "run_gear_3",
         "run_gear_4",
         "run_gear_5",
-        "run_gear_6"
+        "run_gear_6",
+        "run_gear_7",
+        "run_gear_8"
       ],
-      "gain": 1,
+      "gain": 0.5,
       "offset": 0,
-      "rate": 0.04,
-      "spread": 0.2,
+      "rate": 0.06,
+      "spread": 0.25,
       "seconds": 0.3,
-      "use": "Straps, metal and cloth while running",
+      "use": "Soft cloth and webbing while running, now and then a light buckle",
       "source": [
         {
-          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
-          "seed": 5705
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9006
         },
         {
-          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
-          "seed": 5701
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9002
         },
         {
-          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
-          "seed": 5715
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9018
         },
         {
-          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
-          "seed": 5717
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9022
         },
         {
-          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
-          "seed": 5711
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9010
         },
         {
-          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
-          "seed": 5707
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9014
+        },
+        {
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9026
+        },
+        {
+          "prompt": "Backpack fabric shifting on a running soldier, one soft thump of cloth, quiet, close, dry",
+          "seed": 9030
         }
       ]
     }
