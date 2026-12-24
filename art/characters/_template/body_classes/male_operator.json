@@ -3,8 +3,12 @@
   "description": "Adult male, athletic military build. Every character of this class shares the skeleton and clips built from this body; height and mass apply at scale 1.",
   "reference_character": "rugged_operator",
   "animations": {
-    "version": "1.4.0",
+    "version": "1.5.0",
     "changelog": [
+      {
+        "version": "1.5.0",
+        "notes": "downed_get_up is new: a fallen soldier who was helped gets up, from downed_wave's pose to idle's. All other clips are unchanged."
+      },
       {
         "version": "1.4.0",
         "notes": "Prone with the carbine: prone_idle, aim_prone_medium, prone_crawl (0.5 m/s), crouch_to_prone, prone_to_crouch and reload_prone_medium (the times of reload_medium) are new. All other clips are unchanged."
