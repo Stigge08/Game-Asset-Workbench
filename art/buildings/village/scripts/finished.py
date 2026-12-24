@@ -1,0 +1,317 @@
+"""Finished blocks of the village kit, near level: wall, window, corner and quoin, whole and damaged.
+
+    blender -b --factory-startup --python art/buildings/village/scripts/finished.py [-- --review <folder>]
+
+Same names, origins, sizes and openings as the grey blocks (blocks.py). Every face carries a surface number, so one
+material draws them all; `outer` becomes stone, plaster or boards per house. Vertex colour: R shade in nooks,
+G faces a room, B wear (how readily the plaster has come off there), A clean (1) or streaked by rain (0).
+"""
+import json, math, random, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import bpy
+from mathutils import Matrix, Vector, geometry, noise
+from mathutils.bvhtree import BVHTree
+import blocks as K
+
+HERE = Path(__file__).resolve().parents[1]
+OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB = range(9)
+TILE, H2, T2 = 3.0, K.LEN / 2, K.POST / 2
+PIECES = {n: json.loads((HERE / f"surfaces/{n}/pieces.json").read_text())["pieces"] for n in ("stone", "boards")}
+
+
+class Mesh:
+    def __init__(self, seed):
+        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None
+
+    def vert(self, p, wear=0.0):
+        self.v.append(Vector(p)); self.wear[len(self.v) - 1] = wear
+        return len(self.v) - 1
+
+    def face(self, ids, uv, surf):
+        self.f.append(ids); self.uv.append(uv); self.s.append(surf)
+
+    def flat(self, ids, surf, shift=0.0):
+        """Projected straight on, in metres, so the pattern runs on into the next block."""
+        a, b, c = (self.v[i] for i in ids[:3]); n = (b - a).cross(c - a); k = max(range(3), key=lambda i: abs(n[i])); q = []
+        for i in ids:
+            p = self.v[i]
+            q.append(((p.x if n.y < 0 else -p.x) / TILE + shift, p.z / TILE) if k == 1 else ((p.y if n.x > 0 else -p.y) / TILE + shift, p.z / TILE) if k == 0 else (p.x / TILE + shift, p.y / TILE + .21))
+        self.face(ids, q, surf)
+
+    def piece(self, lo, hi, surf, along=2, m=None, jitter=.004, chamfer=0.0, sides=(0, 1, 2, 3, 4, 5), whole=False):
+        """A beam, bar, board or stone. Wood shows one board of the texture with the grain along it; stone shows one stone."""
+        r = self.r; lo, hi = Vector(lo), Vector(hi); m = m or Matrix(); d = hi - lo
+        wide = min(d[a] for a in range(3) if a != along) if whole else sorted(d)[1]; fit = PIECES["boards"]; fit = [p for p in fit if p[2] >= wide] or [max(fit, key=lambda p: p[2])]
+        q = r.choice(PIECES["stone"] if surf == STONE else fit); off = r.random()
+        c = [Vector((lo.x if i & 1 == 0 else hi.x, lo.y if i & 2 == 0 else hi.y, lo.z if i & 4 == 0 else hi.z)) + Vector(r.uniform(-jitter, jitter) for _ in range(3)) for i in range(8)]
+        quads = [((0, 1, 5, 4), 1, -1), ((3, 2, 6, 7), 1, 1), ((2, 0, 4, 6), 0, -1), ((1, 3, 7, 5), 0, 1), ((2, 3, 1, 0), 2, -1), ((4, 5, 7, 6), 2, 1)]
+        for k in sides:
+            ids, ax, _ = quads[k]; ids = [self.vert(m @ c[i], .3) for i in ids]; pts = [c[i] for i in quads[k][0]]; u, v = [a for a in range(3) if a != ax]; uv = []
+            if v != along and u == along:
+                u, v = v, u
+            for p in pts:
+                a, b = (p[u] - lo[u]) / max(d[u], 1e-6), p[v] - lo[v]
+                if surf == STONE:
+                    ku, kv = min(1, d[u] / (q[2] * .84)), min(1, d[v] / (q[3] * .80)); uv.append(((q[0] + q[2] * (.5 + .84 * ku * (a - .5))) / TILE, (q[1] + q[3] * (.5 + .80 * kv * (b / max(d[v], 1e-6) - .5))) / TILE))
+                elif whole or surf in (SLAB, IRON):                              # a leaf of several boards, at true size
+                    uv.append((off + (p[u] - lo[u]) / TILE, off + b / TILE))
+                else:
+                    w = min(1, d[u] / q[2]); uv.append(((q[0] + q[2] * (.07 + .86 * (a * w + (1 - w) * .5))) / TILE, off + b / TILE))
+            self.face(ids, uv, surf)
+
+    def build(self, name):
+        me = bpy.data.meshes.new(name); me.from_pydata(self.v, [], self.f); layer = me.uv_layers.new(name="UVMap"); uv = [c for q in self.uv for c in q]
+        layer.data.foreach_set("uv", [x for c in uv for x in c]); sa = me.attributes.new("_SURFACE", "FLOAT", "FACE"); sa.data.foreach_set("value", [float(s) for s in self.s])
+        me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(32))
+        # shade in nooks: rays against the block itself and the floor it stands on
+        tris = [t for f in self.f for t in ([f] if len(f) == 3 else [(f[0], f[1], f[2]), (f[0], f[2], f[3])])]; bvh = BVHTree.FromPolygons(self.v, tris); r = random.Random(1); dirs = []
+        while len(dirs) < 48:
+            d = Vector(r.gauss(0, 1) for _ in range(3)).normalized(); dirs.append(d)
+        col = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER"); val = []
+        for p, s in zip(me.polygons, self.s):
+            for i in p.vertices:
+                o = self.v[i] + p.normal * .004; o = o.lerp(p.center, .02); hit = n = 0
+                for d in dirs:
+                    w = d.dot(p.normal)
+                    if w <= .05:
+                        continue
+                    n += w; h = bvh.ray_cast(o, d, .5)
+                    if h[0] is not None:
+                        hit += w * (1 - h[3] / .5) ** .5
+                    elif d.z < 0 and o.z / -d.z < .5:
+                        hit += w * (1 - (o.z / -d.z) / .5) * .5
+                val.append((max(.80 if s == INNER else .30, 1 - .95 * hit / n), 1.0 if s == INNER or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
+        col.data.foreach_set("color", [x for c in val for x in c]); me.validate(clean_customdata=False)
+        return me
+
+
+def outline(seed, big, top, low, calm=0):
+    """A ragged hole that only grows outwards from the promised opening, as offsets per course. `big` = (side, height, reach) of the
+    largest bite, `top` and `low` = (x, reach) of the bites into the lintel zone and the sill; `calm` keeps one side nearly straight."""
+    r = random.Random(seed); w, z0, z1 = K.HOLE; h = w / 2; side = []
+    for s in (1, -1):
+        n = 6; z = [z0 + (z1 - z0) * (i + (r.uniform(-.25, .25) if 0 < i < n else 0)) / n for i in range(n + 1)]; q = []
+        for i in range(n):
+            m = (z[i] + z[i + 1]) / 2; x = r.uniform(.03, .05 if s == calm else .13)
+            if s == big[0]:
+                x += big[2] * max(0, 1 - ((m - big[1]) / .75) ** 2)
+            x = min(x, .62); q += [(s * (h + x + r.uniform(-.01, .02)), z[i] + .015), (s * (h + x + r.uniform(-.02, .05)), z[i + 1] - r.uniform(.015, .05))]
+        side.append(q)
+    def ridge(base, peak, reach, sign, xs):
+        q = []
+        for i, x in enumerate(xs):                         # snapped at uneven lengths
+            q.append((x, base + sign * (.02 + reach * max(0, 1 - abs(x - peak) / .75) + (r.uniform(.04, .09) if i % 2 else 0))))
+        return q
+    f = [.52, .40, .24, .10, -.08, -.22, -.38, -.52]; j = lambda: [x + r.uniform(-.03, .03) for x in f]              # noqa: E731
+    return side[0] + ridge(z1, *top, 1, j()) + side[1][::-1] + ridge(z0, *low, -1, j()[::-1])
+
+
+def inside(p, loop):
+    x, y, c = p[0], p[1], False
+    for (a, b), (d, e) in zip(loop, loop[1:] + loop[:1]):
+        if (b > y) != (e > y) and x < (d - a) * (y - b) / (e - b) + a:
+            c = not c
+    return c
+
+
+def sheet(M, y, hole, surf, cols, rows, wear, keep=.09, bulge=.012, halo=0):
+    """One face of a panel at depth y, with an optional hole. The border stays exact, so it meets the corners."""
+    pts, edge = [], []
+    for i in range(cols):
+        pts.append((-H2 + K.LEN * i / cols, 0))
+    for i in range(rows):
+        pts.append((H2, K.CLEAR * i / rows))
+    for i in range(cols):
+        pts.append((H2 - K.LEN * i / cols, K.CLEAR))
+    for i in range(rows):
+        pts.append((-H2, K.CLEAR * (1 - i / rows)))
+    n = len(pts); edge = [(i, (i + 1) % n) for i in range(n)]
+    if hole:
+        k = len(pts); pts += hole; edge += [(k + i, k + (i + 1) % len(hole)) for i in range(len(hole))]
+    for i in range(1, cols):
+        for j in range(1, rows):
+            p = (-H2 + K.LEN * i / cols + M.r.uniform(-.05, .05), K.CLEAR * j / rows + M.r.uniform(-.05, .05))
+            if not hole or (not inside(p, hole) and min(math.dist(p, q) for q in hole) > keep):
+                pts.append(p)
+    if halo:                                               # a loose ring around the hole, so the wear can end close to it
+        for hx, hz in hole[1::3] if len(hole) > 4 else [q for a, b in zip(hole, hole[1:] + hole[:1]) for q in (a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))]:
+            e = Vector((hx, (hz - 1.4) * .8)).normalized() * halo; p = (hx + e.x, hz + e.y)
+            if abs(p[0]) < H2 - .08 and .08 < p[1] < K.CLEAR - .08 and not inside(p, hole) and min(math.dist(p, q) for q in pts) > .10:
+                pts.append(p)
+    co, _, tri, *_ = geometry.delaunay_2d_cdt([Vector(p) for p in pts], edge, [], 1, 1e-6); s = -1 if y < 0 else 1; ids = []
+    for c in co:
+        b = min(H2 - abs(c.x), c.y, K.CLEAR - c.y); near = min((math.dist(c, q) for q in hole), default=9) if hole else 9
+        d = bulge * min(1, b / .3) * min(1, near / .2) * noise.noise(Vector((c.x * 1.3, c.y * 1.3, 7.7 * s + M.r.seed_ if hasattr(M.r, "seed_") else 7.7 * s)))
+        ids.append(M.vert((c.x, y + d, c.y), wear(c.x, c.y, near)))
+    for t in tri:
+        c = sum((co[i] for i in t), Vector((0, 0))) / 3
+        if hole and inside(c, hole):
+            continue
+        a, b, d = (co[i] for i in t); ccw = (b - a).cross(d - a) > 0; t = list(t) if ccw == (y < 0) else list(t)[::-1]
+        M.flat([ids[i] for i in t], surf, .5)                                    # half a tile on, as the posts beside it stand 1.5 m away
+
+
+def rim(M, rings, surfs, wear=1.0):
+    """The thickness of the wall around a hole; rings run from outside to inside with equal point counts."""
+    k = [[M.vert(p, wear) for p in q] for q in rings]; n = len(k[0])
+    for a, b, s in zip(k, k[1:], surfs):
+        for i in range(n):
+            j = (i + 1) % n; M.flat([a[i], a[j], b[j], b[i]], s, .13 * (i % 7))
+
+
+def border(M):
+    for ids in (((-H2, -T2, 0), (-H2, T2, 0), (H2, T2, 0), (H2, -T2, 0)), ((-H2, -T2, K.CLEAR), (H2, -T2, K.CLEAR), (H2, T2, K.CLEAR), (-H2, T2, K.CLEAR)),
+                ((-H2, T2, 0), (-H2, -T2, 0), (-H2, -T2, K.CLEAR), (-H2, T2, K.CLEAR)), ((H2, -T2, 0), (H2, T2, 0), (H2, T2, K.CLEAR), (H2, -T2, K.CLEAR))):
+        M.flat([M.vert(p, 1) for p in ids], CORE)
+
+
+def damp(x, z, d=9):
+    """Losses low on the wall and at its edges. Depends on the height alone at the edge, so it runs on into the corner."""
+    k = min(1, max(0, (H2 - abs(x)) / .4)); n = k * noise.noise(Vector((x * 1.1, z * 1.1, 3))) + (1 - k) * .12
+    return max(0, .62 * (1 - z / .95) * (1 + .9 * n), .13 + .26 * n)
+
+
+def torn(x, z, d):
+    """Around a break: a narrow rim everywhere and a few long tongues, so most of the plaster stays."""
+    n = noise.noise(Vector((x * 1.5 + 4, z * 1.5, 9))); return max(damp(x, z), min(1, 1.15 - d / (.13 + .42 * max(0, n + .12))))
+
+
+def broken_wall(M, seed, big, top, low, calm=0, stones=5):
+    f = outline(seed, big, top, low, calm); r = M.r; n = len(f); cx, cz = 0, 1.4
+    def out(p, k):                                         # moved away from the middle of the opening
+        d = Vector((p[0] - cx, (p[1] - cz) * .8)).normalized(); return min(H2 - .04, max(-H2 + .04, p[0] + d.x * k)), min(K.CLEAR - .04, max(.06, p[1] + d.y * k))
+    b = [out(p, r.uniform(.0, .07)) for p in f]; m = [out(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), r.uniform(-.004, .03)) for p, q in zip(f, b)]
+    sheet(M, -T2, f, OUTER, 4, 4, torn, halo=.21); sheet(M, T2, b, INNER, 3, 3, torn); border(M)
+    at = lambda q, y: [(x, y + r.uniform(-.03, .03) * (abs(y) < .1), z) for x, z in q]                                 # noqa: E731
+    rim(M, [at(f, -T2), at(m, -.01), at(b, T2)], (CORE, CORE)); k = [i for i in range(12) if i % 2 == 0] + [i for i in range(20, 32) if i % 2 == 0]
+    for i in r.sample(k, stones):                          # single stones left sticking out, seated in the break
+        (x, z), (x2, z2) = m[i], m[(i + 1) % n]; s = 1 if x > 0 else -1; e = min(abs(x), abs(x2)); y = r.uniform(-.11, 0); l, h = r.uniform(.09, .15), r.uniform(.07, .11); lo, hi = max(h_open, e - r.uniform(.05, .10)), e + .09
+        zz = (z + z2) / 2 - h / 2; M.piece((min(s * lo, s * hi), y, zz), (max(s * lo, s * hi), y + l, zz + h), CORE, 0, Matrix.Translation((0, 0, zz)) @ Matrix.Rotation(r.uniform(-.10, .10), 4, "X") @ Matrix.Translation((0, 0, -zz)), .016)
+    return f
+
+
+h_open = K.HOLE[0] / 2 + .02
+
+
+def wall_whole(M):
+    M.run = lambda p: .85 * max(0, (p.z - 1.9) / .85)                                                              # noqa: E731
+    sheet(M, -T2, None, OUTER, 6, 6, damp, bulge=.022); sheet(M, T2, None, INNER, 4, 4, damp, bulge=0); border(M)
+
+
+def shutter(M, m, w, h):
+    """Board leaf with two ledges; the hinge side is at x = 0, the leaf runs to x = w, its face towards -y."""
+    M.piece((0, -.028, 0), (w, 0, h), PAINT, 2, m, .003, whole=True)
+    for z in (.16, h - .26):
+        M.piece((.03, -.052, z), (w - .03, -.028, z + .10), PAINT, 0, m, .003, sides=(0, 2, 3, 4, 5))
+    for z in (.19, h - .23):                               # iron strap, and the pin in the wall it hangs on
+        M.piece((-.02, -.058, z), (w * .66, -.052, z + .030), IRON, 0, m, .001, sides=(0, 3, 4, 5)); M.piece((-.030, -.066, z - .025), (.000, .03, z + .055), IRON, 2, m, .001, sides=(0, 2, 3, 4, 5))
+
+
+def mirrored(M, fn, *a):
+    k = len(M.f); fn(M, *a)
+    for i in range(k, len(M.f)):
+        M.f[i], M.uv[i] = M.f[i][::-1], M.uv[i][::-1]
+
+
+def window_whole(M):
+    M.run = lambda p: max(0, 1 - (abs(p.x) / 1.1) ** 2) * max(0, 1 - (.95 - p.z) / .75) if p.z < 1.02 else .85 * max(0, (p.z - 1.9) / .85)       # noqa: E731
+    w, z0, z1 = K.WINDOW; h, e = w / 2, .05; loop = [(-h, z0), (h, z0), (h, z1), (-h, z1)]; inn = [(-h - e, z0), (h + e, z0), (h + e, z1 + .03), (-h - e, z1 + .03)]
+    sheet(M, -T2, loop, OUTER, 6, 6, lambda x, z, d: max(damp(x, z), .30 * (1 - d / .35)), bulge=.018); sheet(M, T2, inn, INNER, 5, 5, damp, bulge=0, halo=.16); border(M)
+    at = lambda q, y: [(x, y, z) for x, z in q]                                                                    # noqa: E731
+    rim(M, [at(loop, -T2), at(loop, .03), at(inn, T2)], (OUTER, INNER), .1)
+    a, b, t = -.02, .04, .065                              # frame, middle post, bars
+    for lo, hi, al in (((-h, a, z0), (-h + t, b, z1), 2), ((h - t, a, z0), (h, b, z1), 2), ((-h + t, a, z0), (h - t, b, z0 + t), 0), ((-h + t, a, z1 - t), (h - t, b, z1), 0), ((-.045, a - .012, z0 + t), (.045, b, z1 - t), 2)):
+        M.piece(lo, hi, WOOD, al, None, .002, sides=(0, 1, 2, 3, 4, 5) if al == 2 and lo[0] == -.045 else (0, 1, 3) if lo[0] == -h else (0, 1, 2) if al == 2 else (0, 1, 5) if lo[2] == z0 else (0, 1, 4))
+    for s in (-1, 1):
+        x0, x1 = sorted((s * .045, s * (h - t))); M.piece((x0, -.006, z0 + .80), (x1, .026, z0 + .83), WOOD, 0, None, .001, sides=(0, 1, 4, 5))
+        q = [M.vert(p) for p in ((x0, .01, z0 + t), (x1, .01, z0 + t), (x1, .01, z1 - t), (x0, .01, z1 - t))]; M.flat(q, GLASS)
+    M.piece((-h - .19, -T2 - .022, z1 - .005), (h + .23, -T2 + .08, z1 + .215), WOOD, 0, Matrix.Translation((0, 0, z1)) @ Matrix.Rotation(.010, 4, "Y") @ Matrix.Translation((0, 0, -z1)), .024, sides=(0, 2, 3, 4, 5)); M.piece((-h - .18, T2 - .06, z1 + .03), (h + .15, T2 + .015, z1 + .19), WOOD, 0, None, .006, sides=(1, 2, 3, 4, 5))
+    M.piece((-h - .09, -T2 - .055, z0 - .085), (h + .08, .0, z0 + .004), SLAB, 0, None, .009, sides=(0, 2, 3, 4, 5))
+    for s, deg in ((-1, 5), (1, 11)):
+        m = Matrix.Translation((s * (h + .035), -T2 - .012, z0 + .03)) @ (Matrix.Rotation(math.radians(-deg), 4, "Z") if s > 0 else Matrix.Diagonal((-1, 1, 1, 1)) @ Matrix.Rotation(math.radians(-deg), 4, "Z"))
+        (shutter if s > 0 else lambda *q: mirrored(q[0], shutter, *q[1:]))(M, m, .57, z1 - z0 - .06)
+
+
+def window_damaged(M, seed):
+    """The bite took the right side: on the left hang a shutter, half the frame, and the ends of the sill and the lintel."""
+    broken_wall(M, seed, (1, 1.55, .46), (.30, .22), (.35, .20), calm=-1, stones=4); w, z0, z1 = K.WINDOW; h, o = w / 2, K.HOLE[0] / 2
+    tilt = lambda x, z, deg: Matrix.Translation((x, 0, z)) @ Matrix.Rotation(math.radians(deg), 4, "Y") @ Matrix.Translation((-x, 0, -z))        # noqa: E731
+    M.piece((-h - .19, -T2 - .022, z1 - .005), (-o - .025, -T2 + .16, z1 + .215), WOOD, 0, None, .02); M.piece((o + .10, -T2 - .03, z1 + .03), (o + .42, -T2 + .06, z1 + .24), WOOD, 0, tilt(o + .3, z1, 7), .02)
+    M.piece((-h - .09, -T2 - .055, z0 - .085), (-o - .022, .0, z0 + .004), SLAB, 0, None, .016)
+    M.piece((-o - .092, -.03, z0), (-o - .025, .04, z0 + .86), WOOD, 2, tilt(-o - .04, z0, -1.5), .008); M.piece((-o - .088, -.028, z0 + .84), (-o - .050, .035, z0 + 1.02), WOOD, 2, tilt(-o - .04, z0, -1.5), .010)       # the jamb, split at the top
+    m = tilt(-h - .04, z0 + .2, -9) @ Matrix.Translation((-h - .05, -T2 - .012, z0 + .03)) @ Matrix.Diagonal((-1, 1, 1, 1)) @ Matrix.Rotation(math.radians(-7), 4, "Z"); mirrored(M, shutter, m, .54, z1 - z0 - .06)
+
+
+BITES = ((.62, -1, -1, .62), (1.78, -1, -1, .80), (2.62, 1, -1, .45))
+
+
+def corner(M, bites):
+    """A pier. Bites are (height, side x, side y, size): pieces shot off its edges. The house's outside corner is -x, -y;
+    between two panels the block is turned like them, so its +y side faces the room and is plastered."""
+    M.run = lambda p: .85 * max(0, (p.z - 1.9) / .85)                                                              # noqa: E731
+    lev = [0] + [K.HEIGHT * i / 9 for i in range(1, 9)] + [K.HEIGHT]; ring = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)]; row = []
+    if bites:
+        lev = sorted({0, K.HEIGHT, *(round(z + s * d, 3) for z, _, _, d in bites for s in (-.58, -.36, 0, .30, .52))})
+    for z in lev:
+        q = []; g = [M.r.uniform(.75, 1.1) for _ in ring]
+        for (x, y), rnd in zip(ring, g):
+            p = Vector((x * T2, y * T2, z)); hurt = 0
+            for bz, sx, sy, d in bites:
+                f = min(1, 2.6 * max(0, 1 - abs(z - bz) / (d * .57))) * rnd
+                if f > .05 and 0 < z < K.HEIGHT and x in (sx, 0) and y in (sy, 0):
+                    big = x == sx and y == sy; k = (.17 if big else .055) * f; p.x -= sx * k * (x != 0); p.y -= sy * k * (y != 0); hurt = 1
+            q.append((p, hurt))
+        row.append(q)
+    for a, b in zip(row, row[1:]):
+        for i in range(8):
+            j = (i + 1) % 8; q = (a[i], a[j], b[j], b[i]); n = sum(c[1] for c in q)
+            M.flat([M.vert(p, max(damp(H2, p.z), .9 if h else 0)) for p, h in q], CORE if n >= 2 else INNER if i in (4, 5) else OUTER)
+    for q, s in ((row[0], -1), (row[-1], 1)):
+        ids = [M.vert(p) for p, _ in q]
+        for i in range(1, 7):
+            t = [ids[0], ids[i], ids[i + 1]]; M.flat(t if s > 0 else t[::-1], CORE)
+
+
+def quoin(M, bites=()):
+    """Dressed stones on an outside corner of the house (-x, -y): long and short by turns, each a little rounded and uneven."""
+    z, i, r = 0.0, 0, M.r
+    while z < K.HEIGHT - .12:
+        h = min(r.choice((.22, .27, .32, .38, .43)) + r.uniform(-.02, .02), K.HEIGHT - z)
+        if K.HEIGHT - z - h < .18:
+            h = K.HEIGHT - z
+        l, k = r.uniform(.33, .42), r.uniform(.19, .27); a, b = (l, k) if i % 2 else (k, l); p = r.uniform(.008, .019); mid = z + h / 2; c = .034
+        near = min((abs(mid - bz) / bd for bz, sx, sy, bd in bites if (sx, sy) == (-1, -1)), default=9); qs = r.sample(PIECES["stone"], 2); lv = []
+        if near > .52:
+            for zz, dep in ((z + .003, -.004), (z + c, p), (z + h - c, p), (z + h - .003, -.004)):
+                u = lambda: r.uniform(-.009, .007)                                                                   # noqa: E731
+                e = 0 if dep > 0 else -.006; t = -T2 - dep; lv.append([(-T2 + .004, -T2 + b + e, zz), (t + u(), -T2 + b - c + e, zz + u()), (t + u() + .006, t + u() + .006, zz + u()), (-T2 + a - c + e, t + u(), zz + u()), (-T2 + a + e, -T2 + .004, zz)])
+            run = [b, b - .03, 0, a - .03, a]                      # each leg shows its own stone, at one scale both ways
+            for lo, hi in zip(lv, lv[1:]):
+                for j in range(4):
+                    q, l = (qs[0], b) if j < 2 else (qs[1], a); ku = kv = min(1, q[2] / l, q[3] / h); f = [(lo, j), (lo, j + 1), (hi, j + 1), (hi, j)]; M.face([M.vert(e[n], .3) for e, n in f], [((q[0] + run[n] * ku) / TILE, (q[1] + (e[n][2] - z) * kv) / TILE) for e, n in f], STONE)
+        z += h; i += 1
+
+
+def trim(M, hurt=False):
+    """Boards over the outside corner of a boarded house, in place of the stones."""
+    for lo, hi in (((0, 1.35), (1.42, 1.52), (2.2, K.HEIGHT)) if hurt else ((0, K.HEIGHT),)):
+        M.piece((-T2 - .036, -T2 - .036, lo), (-T2 + .20, -T2 + .002, hi), WOOD, 2, None, .003); M.piece((-T2 - .036, -T2 + .002, lo), (-T2 + .002, -T2 + .17, hi - (.09 if hurt else 0)), WOOD, 2, None, .003)
+
+
+def build():
+    out = {}
+    def add(name, seed, fn, *a):
+        M = Mesh(seed); fn(M, *a); out[name] = M.build(name)
+    add("wall_whole", 1, wall_whole); add("wall_damaged", 2, broken_wall, 20, (-1, 1.05, .40), (-.30, .26), (-.42, .27)); add("window_whole", 3, window_whole); add("window_damaged", 4, window_damaged, 31)
+    add("corner_whole", 5, corner, ()); add("corner_damaged", 6, corner, BITES); add("quoin_whole", 7, quoin); add("quoin_damaged", 7, quoin, BITES); add("trim_whole", 8, trim); add("trim_damaged", 8, trim, True)
+    limit = dict(wall=300, window=600, corner=300, quoin=300, trim=300)
+    for n, me in out.items():
+        t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
+        if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening
+            w, z0, z1 = K.HOLE; bad = [v.co for v in me.vertices if abs(v.co.x) < w / 2 - .003 and z0 + .003 < v.co.z < z1 - .003]; print("CLEAR", n, "ok" if not bad else [[round(c, 3) for c in p] for p in bad[:6]])
+    return out
+
+
+if __name__ == "__main__":
+    build()

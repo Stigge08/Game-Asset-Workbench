@@ -1,0 +1,158 @@
+/**
+ * House blocks in the renderer the game uses: one material for every solid surface, one for glass.
+ *
+ *   /houses.html?view=front|stone|plaster|wood|foot|inside&still=1&sun=0
+ *
+ * The material below is the reference for integrators. Each face carries a surface number (_SURFACE); the three
+ * maps of all surfaces lie in three texture arrays; a small table per house turns the number into layer and tint.
+ * Blocks without a finished version yet (floor, band, base) borrow a surface from here.
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+
+const kit = import.meta.glob(['../../art/buildings/village/export/*.glb', '../../art/buildings/village/greybox/*.glb', '../../art/buildings/village/surfaces/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const url = (end: string) => { const k = Object.keys(kit).find((p) => p.endsWith(end)); if (!k) throw new Error(`${end} is missing: export the blocks and bake the surfaces first`); return kit[k]; };
+const q = new URLSearchParams(location.search), still = q.has('still'), info = document.getElementById('info')!;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: still });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.25;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c0d6); scene.fog = new THREE.Fog(0xa9c0d6, 60, 420);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 900), controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdfe6f0, 0x8b877c, 3.0));
+const sun = new THREE.DirectionalLight(0xfff6ea, 4.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 120 }); scene.add(sun, sun.target);
+
+const LAYERS = ['stone', 'plaster', 'boards', 'core'] as const;
+const [STONE, PLASTER, BOARDS, CORE] = [0, 1, 2, 3];
+type Tint = [number, number, number, number];                        // colour, layer
+interface Look { outer: Tint; under?: Tint; paint: [number, number, number] }
+const LOOKS: Record<string, Look> = {
+  stone: { outer: [1.75, 1.76, 1.80, STONE], paint: [.045, .105, .078] },
+  plaster: { outer: [1.38, 1.30, 1.12, PLASTER], under: [1.75, 1.74, 1.74, STONE], paint: [.20, .042, .030] },
+  boards: { outer: [1.45, 1.36, 1.24, BOARDS], paint: [.13, .145, .15] },
+};
+/** Surface numbers 0 to 8: outer, inner, wood, paint, core, cut stone, glass, iron, sill. */
+const table = (l: Look): Tint[] => [l.outer, [1.25, 1.24, 1.18, PLASTER], [.58, .47, .38, BOARDS], [1.4, 1.3, 1.2, BOARDS], [1.2, 1.17, 1.12, CORE], [1.75, 1.76, 1.78, STONE], [0, 0, 0, 0], [.045, .028, .020, -1], [.62, .64, .67, PLASTER]];
+
+/** Joins single KTX2 textures of equal size and format into one array. */
+function stack(t: THREE.CompressedTexture[], srgb: boolean) {
+  const mips = t[0].mipmaps!.map((m, i) => {
+    const part = t.map((x) => x.mipmaps![i].data as Uint8Array), data = new Uint8Array(part.reduce((s, p) => s + p.length, 0)); let o = 0;
+    for (const p of part) { data.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), o); o += p.length; }
+    return { data, width: m.width, height: m.height };
+  });
+  const a = new THREE.CompressedArrayTexture(mips as unknown as ImageData[], t[0].image.width, t[0].image.height, t.length, t[0].format as THREE.CompressedPixelFormat, t[0].type);
+  a.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.anisotropy = 8; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.needsUpdate = true;
+  return { a, bytes: mips.reduce((s, m) => s + m.data.length, 0) };
+}
+
+const HEAD = /* glsl */`
+  precision highp sampler2DArray;
+  uniform sampler2DArray tAlbedo, tNormal, tArh; uniform vec4 uTable[9], uUnder; uniform vec3 uPaint; uniform float uNeed;
+  varying vec2 vTile; varying float vSurface; varying vec4 vPaint; varying vec3 vWorld;
+  float hHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float hNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(mix(hHash(i), hHash(i + vec3(1, 0, 0)), f.x), mix(hHash(i + vec3(0, 1, 0)), hHash(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(hHash(i + vec3(0, 0, 1)), hHash(i + vec3(1, 0, 1)), f.x), mix(hHash(i + vec3(0, 1, 1)), hHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float hSum(vec3 p) { return hNoise(p) * .52 + hNoise(p * 2.03 + 7.) * .27 + hNoise(p * 4.1 + 3.) * .14 + hNoise(p * 8.3) * .07; }
+  vec3 houseNormal; float houseRough, houseAo;`;
+
+const COLOUR = /* glsl */`
+  int id = int(vSurface + .5); vec4 row = uTable[id]; float layer = max(row.a, 0.);
+  vec3 alb = texture(tAlbedo, vec3(vTile, layer)).rgb, nor = texture(tNormal, vec3(vTile, layer)).xyz, arh = texture(tArh, vec3(vTile, layer)).rgb;
+  alb *= row.rgb; if (row.a < 0.) { alb = row.rgb; nor = vec3(.5, .5, 1.); arh = vec3(1., .85, .5); }
+  float room = vPaint.g, wear = vPaint.b, streak = 1. - vPaint.a, n = hSum(vWorld * 1.6), big = hSum(vWorld * .55);
+  // Paint flakes off along the grain.
+  if (id == 3) alb = mix(uPaint * (.8 + .4 * n), alb, smoothstep(.86, .92, arh.b * .55 + n * .9));
+  // The outer coat has come off where the wear allows it: plaster over stone outside, plaster over rubble inside.
+  vec4 under = id == 0 ? uUnder : vec4(1.2, 1.2, 1.2, 3.); float need = id == 0 ? uNeed : id == 1 ? 1.05 : 9.;
+  if (need < 5.) { float k = wear * .75 + n + (big - .5) * .5 + (hSum(vWorld * 13.) - .5) * .22, f = smoothstep(need, need + .015, k); vec3 at = vec3(vTile, under.a);
+    alb *= 1. + .22 * smoothstep(need - .03, need - .005, k);          // the broken edge is clean and catches the light
+    alb = mix(alb, texture(tAlbedo, at).rgb * under.rgb * mix(.45, 1., smoothstep(need, need + .07, k)), f); nor = mix(nor, texture(tNormal, at).xyz, f); arh = mix(arh, texture(tArh, at).rgb, f); }
+  // Weather, in world space, so nothing repeats with the 3 m tile. Height is measured from the foot of the house.
+  if (row.a >= 0.) { float outside = 1. - room; bool plank = layer == 2.; vec3 fine = vWorld * (plank ? vec3(9., .8, 9.) : vec3(5.));
+    float speck = hSum(fine), h = vWorld.y - (n - .5) * 1.1 - (big - .5) * .8 - (plank ? (speck - .5) * .8 : 0.);
+    alb *= mix(vec3(1.), mix(vec3(.80, .79, .77), vec3(1.10, 1.08, 1.05), smoothstep(.32, .68, big)), .4 + .6 * outside);
+    float run = smoothstep(0., .22, hSum(vWorld * vec3(12., .30, 12.)) - .86 + .50 * streak) * outside; alb *= mix(vec3(1.), vec3(.62, .59, .52), run);      // rain runs, below sills and eaves
+    alb *= mix(vec3(1.), vec3(.56, .53, .46), (1. - smoothstep(.0, .75, h)) * (.3 + .7 * outside));
+    alb = mix(alb, vec3(.075, .088, .036), (plank ? .22 : .5) * outside * (1. - smoothstep(.10, .60, h)) * smoothstep(.30, .42, speck - arh.r * .22));
+    alb = mix(alb, vec3(.105, .092, .068), .6 * outside * (1. - smoothstep(-.20, .25, h))); }
+  houseAo = arh.r * vPaint.r; houseRough = arh.g; houseNormal = nor * 2. - 1.;
+  diffuseColor.rgb = alb * mix(1., vPaint.r, .5);`;
+
+const NORMAL = /* glsl */`
+  { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec2 du = dFdx(vTile), dv = dFdy(vTile);
+    vec3 p1 = cross(dy, normal), p2 = cross(normal, dx), T = p1 * du.x + p2 * dv.x, B = -(p1 * du.y + p2 * dv.y);  // image up is -v
+    float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)) * faceDirection; normal = normalize(T * s * houseNormal.x + B * s * houseNormal.y + normal * max(houseNormal.z, .2)); }`;
+
+function material(look: Look, maps: Record<string, THREE.Texture>) {
+  const m = new THREE.MeshStandardMaterial({ metalness: 0, shadowSide: THREE.FrontSide })          // back faces as casters leak light at the joints;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { tAlbedo: { value: maps.albedo }, tNormal: { value: maps.normal }, tArh: { value: maps.arh }, uTable: { value: table(look).map((r) => new THREE.Vector4(...r)) }, uUnder: { value: new THREE.Vector4(...(look.under ?? look.outer)) }, uPaint: { value: new THREE.Vector3(...look.paint) }, uNeed: { value: look.under ? .75 : 9 } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _surface; attribute vec4 color; varying vec2 vTile; varying float vSurface; varying vec4 vPaint; varying vec3 vWorld;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vTile = uv; vSurface = _surface; vPaint = color; vec4 hw = vec4(position, 1.);
+        #ifdef USE_INSTANCING
+          hw = instanceMatrix * hw;
+        #endif
+        vWorld = (modelMatrix * hw).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <map_fragment>', COLOUR)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = houseRough;').replace('#include <normal_fragment_maps>', NORMAL)
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= houseAo; reflectedLight.indirectSpecular *= houseAo; reflectedLight.directSpecular *= .5;');
+  };
+  m.customProgramCacheKey = () => 'house-solid';
+  return m;
+}
+
+/** Grey blocks get flat projected coordinates and one surface, until their finished versions exist. */
+function borrow(g: THREE.BufferGeometry, surface: number, along = false) {
+  g = g.index ? g.toNonIndexed() : g.clone(); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], [a, b, c] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
+    const w = c >= a && c >= b ? [x, y] : a >= b ? [z, y] : [x, z]; if (along) w.reverse(); uv[2 * i] = w[0] / 3; uv[2 * i + 1] = -w[1] / 3;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('_surface', new THREE.BufferAttribute(new Float32Array(p.count).fill(surface), 1));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 4).map((_, i) => (i % 4 === 1 || i % 4 === 2 ? 0 : 1)), 4)); return g;
+}
+
+async function main() {
+  const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer), gltf = new GLTFLoader(); let bytes = 0; const maps: Record<string, THREE.Texture> = {};
+  await Promise.all((['albedo', 'normal', 'arh'] as const).map(async (map) => { const s = stack(await Promise.all(LAYERS.map((l) => ktx2.loadAsync(url(`/${l}_${map}.ktx2`)))), map === 'albedo'); maps[map] = s.a; bytes += s.bytes; }));
+  const [fine, grey] = await Promise.all([gltf.loadAsync(url('village_blocks.glb')), gltf.loadAsync(url('village_greybox.glb'))]);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x0b1011, roughness: .08, envMapIntensity: 1 }), solid = Object.fromEntries(Object.entries(LOOKS).map(([k, l]) => [k, material(l, maps)]));
+  const parts = new Map<string, { g: THREE.BufferGeometry; glass: boolean }[]>(), tris: Record<string, number> = {};
+  for (const n of fine.scene.children) { const list: { g: THREE.BufferGeometry; glass: boolean }[] = []; n.traverse((o) => { if (o instanceof THREE.Mesh) list.push({ g: o.geometry, glass: (o.material as THREE.Material).name === 'glass' }); }); parts.set(n.name, list); tris[n.name] = list.reduce((s, l) => s + l.g.index!.count / 3, 0); }
+  for (const [name, surface, along] of [['band', 2, true], ['base', 5, false], ['base_corner', 5, false], ['floor', 2, false]] as const) { const o = grey.scene.getObjectByName(`${name}_whole`) as THREE.Mesh; const g = o.geometry.clone().applyMatrix4(o.matrix); parts.set(`${name}_whole`, [{ g: borrow(g, surface, along), glass: false }]); }
+
+  const batch = new Map<string, { look: string; name: string; at: THREE.Matrix4[] }>();
+  const put = (look: string, name: string, x: number, z: number, turn = 0, y = 0) => { const k = `${look}:${name}`, b = batch.get(k) ?? { look, name: `${name}_whole`, at: [] }; b.at.push(new THREE.Matrix4().makeRotationY(turn * Math.PI / 180).setPosition(x, y, z)); batch.set(k, b); };
+  /** A room of 2 x 1 squares, open at the top. Turns are counterclockwise from above; the front looks to +z. */
+  const room = (look: string, x: number, front: string[]) => {
+    const trim = look === 'boards' ? 'trim' : 'quoin';
+    front.forEach((b, i) => { const c = x + 1.5 + 3 * i; put(look, b, c, 0); put(look, 'wall', c, -3, 180); for (const [z, t] of [[0, 0], [-3, 180]]) { put(look, 'band', c, z, t, 2.75); put(look, 'base', c, z, t); } put(look, 'floor', c, -1.5); });
+    for (const z of [0, -3]) for (let i = 0; i < 3; i++) { put(look, 'corner', x + 3 * i, z, z ? (i === 0 ? -90 : 180) : i === 2 ? 90 : 0); put(look, 'base_corner', x + 3 * i, z); }
+    for (const [cx, t] of [[x, -90], [x + 6, 90]]) { put(look, 'wall', cx, -1.5, t); put(look, 'band', cx, -1.5, t, 2.75); put(look, 'base', cx, -1.5, t); }
+    put(look, trim, x, 0, 0); put(look, trim, x + 6, 0, 90); put(look, trim, x + 6, -3, 180); put(look, trim, x, -3, -90);
+  };
+  room('stone', -11, ['wall', 'window']); room('plaster', -3, ['window', 'wall']); room('boards', 5, ['wall', 'window']);
+  for (const b of batch.values()) for (const p of parts.get(b.name)!) { const m = new THREE.InstancedMesh(p.g, p.glass ? glass : solid[b.look], b.at.length); b.at.forEach((t, i) => m.setMatrixAt(i, t)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x77705f, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.12; floor.receiveShadow = true; scene.add(floor);
+
+  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
+  const sel = document.getElementById('view') as HTMLSelectElement, turn = document.getElementById('sun') as HTMLInputElement; for (const v of Object.keys(views)) sel.add(new Option(v, v)); let frames = 0;
+  const light = () => { sun.position.set(-.55, .85, .75).multiplyScalar(50).applyAxisAngle(new THREE.Vector3(0, 1, 0), Number(turn.value) * Math.PI / 180); frames = 0; };
+  const show = (v: string) => { const [p, t, f] = views[v] ?? views.front; camera.position.set(p[0], p[1], p[2]); controls.target.set(t[0], t[1], t[2]); camera.fov = f; camera.updateProjectionMatrix(); controls.update(); sel.value = v; frames = 0; };
+  sel.onchange = () => show(sel.value); turn.oninput = light; turn.value = q.get('sun') ?? '0'; light(); show(q.get('view') ?? 'front');
+  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); frames = 0; }; size(); addEventListener('resize', size); controls.addEventListener('change', () => { frames = 0; });
+  renderer.setAnimationLoop(() => {
+    if (still && frames > 40) return;
+    controls.update(); renderer.render(scene, camera);
+    if (++frames % 20 === 5) info.textContent = `Triangles per block: ${Object.entries(tris).filter(([k]) => k.endsWith('_whole')).map(([k, v]) => `${k.replace('_whole', '')} ${v}`).join(' · ')}\n${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles (with shadows) · surfaces ${(bytes / 1048576).toFixed(1)} MB on the graphics card\nFloor, beam and foot of the wall are not finished blocks yet`;
+    if (frames === 12) document.body.dataset.done = '1';
+  });
+}
+main().catch((e) => { info.textContent = String(e); console.error(e); });

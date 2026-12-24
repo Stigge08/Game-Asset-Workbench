@@ -1,6 +1,6 @@
 {
  "id": "buildings.village",
- "version": "0.1.0",
+ "version": "0.2.0",
  "status": "greybox",
  "model": "village_greybox.glb",
  "units": "m",
@@ -1085,6 +1085,155 @@
     }
    }
   },
+  "gate": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner left",
+    "corner right",
+    "band above",
+    "base or band below"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "base",
+    "band"
+   ],
+   "note": "opening for vehicles, 2.70 x 2.70 m; the two corners and the band above are its posts and lintel, so the band must hold by its corners",
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "gate_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.35,
+       2.7,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gate",
+       "width": 2.7,
+       "bottom": 0.0,
+       "top": 2.7,
+       "use": "drive"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        2.7,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "gate_damaged",
+     "triangles": 24,
+     "bounds": {
+      "min": [
+       -1.35,
+       2.7,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gate",
+       "width": 2.7,
+       "bottom": 0.0,
+       "top": 2.75,
+       "use": "drive"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        2.7,
+        -0.15
+       ],
+       "max": [
+        -0.55,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.8,
+        2.7,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [
+      {
+       "kind": "gate",
+       "width": 2.7,
+       "bottom": 0.0,
+       "top": 2.75,
+       "use": "drive"
+      }
+     ],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
   "corner": {
    "takes": "one grid vertex, one storey",
    "joins": [
@@ -1224,6 +1373,7 @@
     "window",
     "door",
     "door_wide",
+    "gate",
     "floor",
     "floor_stairs",
     "gable_l",

@@ -16,6 +16,7 @@ LEN, CLEAR = GRID - POST, HEIGHT - BAND                    # wall panel 2.70 x 2
 RISE, GOING, STEPS = HEIGHT / 17, 0.26, 17                 # 17 risers, 16 treads: inside the range of the asset contract, section 8
 RUN, PITCH, ROOF = 1.5, 0.7, 0.24                          # roof block: 1.5 m in plan, 35 degrees, thickness measured upright
 DOOR, WINDOW, WIDE = (1.30, 0.0, 2.20), (1.20, 1.00, 2.25), (2.20, 0.0, 2.30)       # width, bottom, top
+GATE = (2.70, 0.0, 2.70)                                   # the whole panel between two corners, for vehicles
 HOLE = (1.20, 0.50, 2.30)                                  # climb-through hole: its lower edge fits vault_low
 STATES = ("whole", "damaged", "gone")
 
@@ -117,6 +118,16 @@ def joint():
     t = POST / 2
     a = lambda k: Part().box((-t * k, -t * k, 0), (t * k, t * k, BAND), "timber")          # noqa: E731
     return a(1), a(0.9), Part()
+
+
+def gate():
+    """Nothing but a lining under the band: the corners are its posts and the band its lintel."""
+    h, t = LEN / 2, POST / 2
+    a = Part().box((-h, -t, GATE[2]), (h, t, CLEAR), "timber")
+    b = Part()
+    for x0, x1 in ((-h, -0.55), (0.80, h)):                # a stretch of the lining is torn out
+        b.box((x0, -t, GATE[2]), (x1, t, CLEAR), "timber")
+    return a, b, Part()
 
 
 def beam(length=LEN, z0=0.0, z1=BAND, tag="timber", seed=3):
@@ -294,6 +305,7 @@ CATALOGUE = {                                              # name: (where it sit
     "base": ("edge", lambda: foundation(LEN / 2), "wall"), "base_corner": ("vertex", lambda: foundation(0.20), "corner"), "doorstep": ("edge", steps, None),
     "wall": ("edge", lambda: wall(), "band"), "window": ("edge", lambda: wall(WINDOW, seed=2), "band"),
     "door": ("edge", lambda: wall(DOOR, (1.80, 0.0, 2.38), 3), "band"), "door_wide": ("edge", lambda: wall(WIDE, (2.40, 0.0, 2.42), 4), "band"),
+    "gate": ("edge", gate, "band"),
     "corner": ("vertex", post, "corner"), "band": ("edge", beam, "floor"), "joint": ("vertex", joint, "band"),
     "inner_wall": ("edge", lambda: wall(None, HOLE, 5, 0.14, "inner"), None), "inner_door": ("edge", lambda: wall(DOOR, (1.80, 0.0, 2.38), 6, 0.14, "inner"), None),
     "floor": ("cell", floor, None), "floor_stairs": ("cells 1x2", lambda: floor(LEN, 2 * GRID - POST, (-0.05, 1.34, -1.90, 2.10)), None), "stairs": ("cells 1x2", stairs, None), "rail": ("floor_stairs", rail, None),
@@ -302,12 +314,12 @@ CATALOGUE = {                                              # name: (where it sit
     "verge_l": ("half edge", lambda: roof("verge_l"), None), "verge_r": ("half edge", lambda: roof("verge_r"), None), "ridge": ("edge", ridge, None), "chimney": ("on the roof", chimney, None),
     "rubble_low": ("free", lambda: heap((2.4, 1.2, 0.5), 61), None), "rubble_high": ("free", lambda: heap((2.6, 1.8, 1.15), 62), None),
 }
-OPENING = {"window": WINDOW, "door": DOOR, "door_wide": WIDE, "inner_door": DOOR}
+OPENING = {"window": WINDOW, "door": DOOR, "door_wide": WIDE, "gate": GATE, "inner_door": DOOR}
 
 
 def sockets(name, where):
     """Named points where neighbours meet, in block space (Blender axes)."""
-    if where == "edge" and name.startswith(("wall", "inner", "door", "window")):
+    if where == "edge" and name.startswith(("wall", "inner", "door", "window", "gate")):
         return {"socket_l": (-GRID / 2, 0, 0), "socket_r": (GRID / 2, 0, 0), "socket_top": (0, 0, CLEAR), "socket_bottom": (0, 0, 0)}
     if name in ("band", "base"):
         return {"socket_l": (-GRID / 2, 0, 0), "socket_r": (GRID / 2, 0, 0), "socket_top": (0, 0, BAND if name == "band" else 0)}
@@ -364,8 +376,9 @@ INFO = {
     "base_corner": info("one grid vertex", ["base, up to 4"], ["corner"], []),
     "doorstep": info("free ground outside a door, 1.24 m out", ["door above"], [], [], "origin on the wall line; stack 0.706 m lower and 1.04 m further out for more steps"),
     "wall": _wall(["band"]), "window": _wall(["band"]), "door": _wall(["band"]), "door_wide": _wall(["band"], "barn door or shop front"),
+    "gate": _wall([], "opening for vehicles, 2.70 x 2.70 m; the two corners and the band above are its posts and lintel, so the band must hold by its corners"),
     "corner": info("one grid vertex, one storey", ["walls and bands, up to 4"], ["corner", "band", "joint"], ["base_corner", "corner"], "stands on every vertex of the outer wall"),
-    "band": info("one grid edge, the top 0.25 m of a storey", ["corner or joint left", "corner or joint right"], ["wall", "window", "door", "door_wide", "floor", "floor_stairs", "gable_l", "gable_r", "gable_fill", "roof"], ["corner", "joint", "wall"], "holds if both ends hold, or the wall under it stands"),
+    "band": info("one grid edge, the top 0.25 m of a storey", ["corner or joint left", "corner or joint right"], ["wall", "window", "door", "door_wide", "gate", "floor", "floor_stairs", "gable_l", "gable_r", "gable_fill", "roof"], ["corner", "joint", "wall"], "holds if both ends hold, or the wall under it stands"),
     "joint": info("one grid vertex, the top 0.25 m of a storey", ["bands, up to 4"], [], ["band"], "inside the house where no corner stands"),
     "inner_wall": info(EDGE, ["corner or joint left", "corner or joint right"], [], ["floor", "base"], "0.14 m thick"), "inner_door": info(EDGE, ["corner or joint left", "corner or joint right"], [], ["floor", "base"], "0.14 m thick"),
     "floor": info("one cell; also the ceiling of the cell below", ["bands or bases on 4 sides"], ["inner_wall", "inner_door"], ["band", "base"], "holds while two opposite sides hold; the top is the storey's zero"),
@@ -392,6 +405,8 @@ def passages(name, state):
         return [{"kind": "gone", "width": LEN, "bottom": 0.33, "top": CLEAR, "use": "step over"}]
     if state == "damaged" and name in ("wall", "window", "inner_wall"):
         return [{"kind": "hole", "width": HOLE[0], "bottom": HOLE[1], "top": HOLE[2], "use": "vault_low"}]
+    if name == "gate":
+        return [{"kind": "gate", "width": GATE[0], "bottom": 0.0, "top": GATE[2] if state == "whole" else CLEAR, "use": "drive"}]
     if o:
         w, a, b = {"door": (1.80, 0.0, 2.38), "inner_door": (1.80, 0.0, 2.38), "door_wide": (2.40, 0.0, 2.42)}[name] if state == "damaged" else o
         return [{"kind": "window" if a else "door", "width": w, "bottom": a, "top": b, "use": "vault_medium" if a else "run"}]
@@ -492,7 +507,7 @@ def main():
         tri = next((t for k, t in TRIANGLES if name.startswith(k)), 300) * (1.5 if state == "damaged" else 1)
         if s["states"][state]["triangles"] > tri:
             raise SystemExit(f"{name}_{state}: too many triangles")
-    data = {"id": "buildings.village", "version": "0.1.0", "status": "greybox", "model": "village_greybox.glb", "units": "m",
+    data = {"id": "buildings.village", "version": "0.2.0", "status": "greybox", "model": "village_greybox.glb", "units": "m",
             "axes": "glTF: +Y up, +Z out of the house, +X to the right seen from outside",
             "origin": "same for all states of a block, y = 0 at the storey's finished floor (roof, band: at their underside). edge: middle of the grid edge. half edge: middle of its half. vertex: the vertex. cell: middle of the cell(s). half cell (roof): middle of its lower edge",
             "grid": {"bay": GRID, "storey": HEIGHT, "corner": POST, "band": BAND, "wallPanel": [LEN, CLEAR], "roofRun": RUN, "roofRise": round(RUN * PITCH, 3), "stairRise": RISE, "stairGoing": GOING}, "blocks": spec}

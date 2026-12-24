@@ -2,6 +2,7 @@
  * Encode a baked ground tile to runtime KTX2 textures and write its manifest.
  *
  *   npx tsx scripts/ground-encode.ts art/ground/<name>
+ *   npx tsx scripts/ground-encode.ts art/buildings/<kit>/surfaces/<name>
  *
  * Reads source/*.png and source/report.json from the bake; writes export/<name>_{albedo,normal,arh}.ktx2
  * and export/manifest.json (docs/environment-contract.md §2). The textures are encoded in parallel processes.
@@ -17,10 +18,11 @@ import sharp from 'sharp';
 
 const dir = resolve(process.argv[2] ?? '');
 const only = process.argv[3];
-const spec = JSON.parse(readFileSync(join(dir, 'ground.json'), 'utf8'));
+const wall = existsSync(join(dir, 'surface.json'));                 // a building surface: same maps and template as a ground
+const spec = JSON.parse(readFileSync(join(dir, wall ? 'surface.json' : 'ground.json'), 'utf8'));
 const src = (f: string) => join(dir, 'source', f);
 const out = (map: string) => join(dir, 'export', `${spec.name}_${map}.ktx2`);
-const template = JSON.parse(readFileSync(join(dir, '..', '_template', 'template.json'), 'utf8'));
+const template = JSON.parse(readFileSync(fileURLToPath(new URL('../art/ground/_template/template.json', import.meta.url)), 'utf8'));
 const templateVersion = `${template.id}@${template.version}`;
 const MAPS = ['albedo', 'normal', 'arh'] as const;
 
@@ -70,7 +72,7 @@ else {
   const rep = JSON.parse(readFileSync(src('report.json'), 'utf8'));
   if (rep.resolution !== spec.resolution) throw new Error(`source/ holds a ${rep.resolution}px preview bake; run the full bake first`);
   const manifest = {
-    manifestVersion: 1, id: `ground.${spec.name}`, type: 'ground', version: spec.version,
+    manifestVersion: 1, id: `${wall ? 'surface' : 'ground'}.${spec.name}`, type: wall ? 'surface' : 'ground', version: spec.version,
     files: { textures: Object.fromEntries(MAPS.map((m) => [m, `${spec.name}_${m}.ktx2`])) },
     template: templateVersion,
     tileMetres: spec.tileMetres, heightRangeMetres: rep.heightRangeMetres,
