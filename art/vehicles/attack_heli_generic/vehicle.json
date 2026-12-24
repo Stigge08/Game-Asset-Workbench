@@ -1,7 +1,7 @@
 {
   "name": "attack_heli_generic",
   "id": "vehicle.attack_heli_generic",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.1",
   "vehicleClass": "attack_helicopter",
   "comment": "Metres, kg, degrees. Points are (fwd, up, left) from the ground straight below the main rotor mast. Our own fictional design: every size is a design value.",
   "rotor": { "up": 4.12, "radius": 6.05, "blades": 4, "chord": 0.46, "root": 0.42, "rpm": 290, "droopDeg": 2.0, "coneDeg": 3.5, "tiltDeg": 6 },
@@ -10,7 +10,13 @@
   "sensor": { "at": [4.95, 1.50, 0], "radius": 0.24 },
   "gear": { "main": { "pivot": [2.20, 1.12, 0.52], "wheel": [1.55, 0.40, 1.05], "width": 0.22 }, "tail": { "pivot": [-5.75, 1.78, 0], "wheel": [-6.40, 0.23, 0], "width": 0.13 }, "bump": 0.16, "droop": 0.14 },
   "wing": { "up": 2.04, "span": 2.62, "pods": [1.48, 2.26], "podUp": 1.55, "podRadius": 0.20, "podFwd": [-0.95, 0.95] },
-  "seats": { "gunner": [2.98, 1.55, 0], "pilot": [1.62, 2.10, 0] },
+  "seats": { "gunner": [2.98, 1.55, 0], "pilot": [1.62, 2.24, 0] },
+  "seating": {
+    "comment": "Static check poses, not animation. Degrees: + leans forward. Hands: a palm point with finger and thumb-side directions.",
+    "gunner": { "pelvis": -17, "spine": [-13, -8, -4, 2, 2], "shoulders_fwd": 12, "legs": { "r": { "heel": [3.59, 1.22, -0.15], "toes_up": 28, "out": 0.1 }, "l": { "heel": [3.59, 1.22, 0.15], "toes_up": 28, "out": 0.1 } }, "hands": { "r": { "on": "stick", "palm": [3.325, 1.86, -0.035], "fingers": [1, 0, 0.25], "thumb": [-0.1, 1, 0], "curl": [60, 105, 130] }, "l": { "on": "console", "palm": [3.28, 1.65, 0.34], "fingers": [1, 0, 0], "thumb": [0, 0, -1], "curl": [4, 8, 10] } } },
+    "pilot": { "pelvis": -17, "spine": [-13, -8, -4, 2, 2], "shoulders_fwd": 12, "legs": { "r": { "heel": [2.23, 1.88, -0.15], "toes_up": 28, "out": 0.1 }, "l": { "heel": [2.23, 1.88, 0.15], "toes_up": 28, "out": 0.1 } }, "hands": { "r": { "on": "stick", "palm": [1.965, 2.55, -0.035], "fingers": [1, 0, 0.25], "thumb": [-0.1, 1, 0], "curl": [60, 105, 130] }, "l": { "on": "console", "palm": [1.92, 2.34, 0.34], "fingers": [1, 0, 0], "thumb": [0, 0, -1], "curl": [4, 8, 10] } } }
+  },
+  "seatCheck": { "touch": ["stick_", "console_", "seat_pan_"], "roof": { "gunner": ["roof_gunner_frame", "roof_gunner_glass"], "pilot": ["roof_pilot_frame", "roof_pilot_glass"] }, "open": ["roof_", "front_", "side_", "canopy_bulkhead", "dash_", "screen_"], "cut": ["side_", "body_", "grip_", "wing_", "engine_"] },
   "colours": {
     "paint": [0.075, 0.088, 0.050], "dark": [0.030, 0.032, 0.031], "rubber": [0.020, 0.020, 0.019], "steel": [0.15, 0.15, 0.15],
     "interior": [0.055, 0.058, 0.055], "fabric": [0.10, 0.10, 0.07], "lens": [0.02, 0.05, 0.07], "lamp": [0.8, 0.8, 0.75], "red": [0.5, 0.03, 0.02], "green": [0.02, 0.30, 0.08], "blur": [0.05, 0.05, 0.05]

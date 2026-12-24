@@ -1,5 +1,9 @@
 # Vehicle template changelog
 
+## 1.1.0
+- The seat check works for any vehicle: `seatCheck` in `vehicle.json` names the parts to touch, the roof and what to cut away. The truck's results are unchanged.
+- `preview.mjs` exports an early package.
+
 ## 1.0.0
 - First version, taken out of `vehicle.patrol_generic`: modelling and rig helpers, renders, UV layout and bake, export, shell scripts and the seat check. The truck keeps its own shape, painter and part lists.
 - New for the helicopter: `loft`, see-through rotor discs, poses per review view, and `motion_check.py`.

@@ -31,6 +31,7 @@ const BUDGET = {
   character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 7 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
+  attack_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 4, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
   wreck: { tris: [45_000, 15_000, 4_000], materials: 1, joints: 128, tex: [1024, 1024, 512], packageBytes: 3 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   rock: { lodTris: { boulder: [3_000, 800, 100], cliff: [3_000, 800, 100], stone: [600, 100] } as Record<string, number[]>, hullPoints: 32, packageBytes: 1024 * 1024 },
@@ -86,11 +87,13 @@ interface Clip {
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
   body?: string;
-  wheels?: { name: string; wheel: string; upright: string; armLower?: string; armUpper?: string; radius: number; centre: number[] }[];
+  wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; radius: number; centre: number[] }[];
   suspension?: { bump: number; droop: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
   links?: { bone: string; target: string }[];
   propshafts?: { bone: string }[];
   joints?: { bone: string; axis: number[]; minDeg: number; maxDeg: number }[];
+  /** Aircraft: takes the place of `suspension`. */
+  rotors?: { bone: string; axis: number[]; rpm: number; radius: number; blades: string[]; blur: string; tilt?: string }[];
   secondary?: { bones: string[]; weights?: number[]; hz: number; damping: number; leverM: number }[];
   seats?: { name: string; node: string; door?: string | null; entry?: string | null }[];
 }
@@ -111,6 +114,7 @@ interface Manifest {
   /** Character: the body class's animation package (contract 0.9). */
   animations?: { id: string; versions: string };
   bodyClass?: string;
+  vehicleClass?: string;
   template?: string;
   builtFrom?: string;
   slot?: string;
@@ -628,7 +632,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    const B = m.wreck ? BUDGET.wreck : BUDGET.vehicle, found: GlbStats[] = [];
+    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : BUDGET.vehicle, found: GlbStats[] = [];
     if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
     for (const lod of m.files.lods ?? []) {
       const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
@@ -688,7 +692,7 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   name(v.body ?? 'body', 'body');
   if (!v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
   for (const w of v.wheels ?? []) {
-    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper]) name(b, `wheels.${w.name}`);
+    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster]) name(b, `wheels.${w.name}`);
     if (!(w.radius > 0) || w.centre?.length !== 3) report('error', where, `wheel '${w.name}' needs a radius and a centre`, 'Metres, glTF axes.');
     else if (Math.abs(w.centre[1] - w.radius) > 0.005) report('error', where, `wheel '${w.name}' does not stand on the ground (centre ${w.centre[1]}, radius ${w.radius})`, 'At rest the wheel centre is one radius above the origin plane.');
   }
@@ -706,7 +710,13 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   }
   for (const x of v.seats ?? []) { name(x.node, 'seats'); name(x.door, 'seats'); name(x.entry, 'seats'); }
   if (!v.seats?.length) report('warn', where, 'vehicle has no seats', 'List the seats characters can use.');
-  if (!s) report('error', where, 'vehicle.suspension is missing', 'asset-contract §10.');
+  for (const r of v.rotors ?? []) {
+    for (const b of [r.bone, r.blur, r.tilt, ...(r.blades ?? [])]) name(b, 'rotors');
+    if (!r.blur || !r.blades?.length) report('error', where, `rotor '${r.bone}' needs blades and a blur bone`, 'asset-contract §10, Helicopters.');
+    if (!(r.rpm > 0 && r.radius > 0) || Math.abs(Math.hypot(...(r.axis ?? [])) - 1) > 1e-3) report('error', where, `rotor '${r.bone}' needs rpm and radius above 0 and a unit axis`, 'asset-contract §10, Helicopters.');
+  }
+  if (!s && v.rotors?.length) { /* aircraft: the landing gear are plain joints */ }
+  else if (!s) report('error', where, 'vehicle.suspension is missing', 'asset-contract §10.');
   else {
     name(s.steering?.rack, 'steering'); name(s.steering?.wheel, 'steering');
     const t = s.kinematics?.travel ?? [];

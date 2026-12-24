@@ -107,7 +107,7 @@ tub = shell("body_tub", [
     (-0.90, 0.90, .45, 1.09, .665, 2.10, .655, 2.30, .56), (-1.95, 0.99, .40, 1.20, .59, 2.15, .58, 2.40, .47), (-2.90, 1.30, .28, 1.46, .43, 2.18, .43, 2.42, .33),
     (-4.40, 1.52, .20, 1.63, .31, 2.18, .31, 2.36, .22), (-6.12, 1.78, .12, 1.86, .20, 2.18, .20, 2.30, .14)])
 cut = [v.hull([(f, u, l) for f, u in ((3.92, 1.20), (3.92, 1.95), (3.98, 2.2), (2.74, 2.2), (2.74, 1.20)) for l in (.44, -.44)]),
-       v.hull([(f, u, l) for f, u in ((2.48, 1.72), (2.48, 2.25), (1.16, 2.25), (1.16, 1.72)) for l in (.47, -.47)])]
+       v.hull([(f, u, l) for f, u in ((2.48, 1.86), (2.48, 2.25), (1.16, 2.25), (1.16, 1.86)) for l in (.47, -.47)])]
 v.part("body_tub", v.boolean(tub, cut))
 v.part("body_spine", shell("body_spine", [
     (1.085, 2.00, .45, 2.08, .545, 2.14, .541, 3.40, .372), (0.35, 2.00, .45, 2.10, .56, 2.30, .55, 3.56, .33), (-1.10, 2.00, .45, 2.10, .56, 2.40, .55, 3.50, .33),
@@ -161,17 +161,18 @@ v.part("pilot_bulkhead", v.hull([(f, u, s * (hw(u) - d)) for f in (1.06, 1.15) f
 
 # ---------------------------------------------------------------- cockpit: what shows through the glass
 for n, (f, u, _) in SPEC["seats"].items():
-    fl = 1.20 if n == "gunner" else 1.72
-    v.box(f"seat_pan_{n}", (f + 0.10, u - 0.13, 0), (0.46, 0.10, 0.46), colour="fabric", bevel=0.03)
-    v.box(f"seat_back_{n}", (f - 0.21, u + 0.30, 0), (0.10, 0.78, 0.46), colour="fabric", bevel=0.03, rot=(0, -10, 0))
-    v.box(f"seat_head_{n}", (f - 0.28, u + 0.76, 0), (0.09, 0.20, 0.26), colour="dark", bevel=0.03)
-    v.box(f"seat_base_{n}", (f + 0.02, (fl + u - 0.18) / 2, 0), (0.30, u - 0.18 - fl, 0.34), colour="dark")
+    fl = 1.20 if n == "gunner" else 1.86
+    v.box(f"seat_pan_{n}", (f + 0.10, u - 0.105, 0), (0.46, 0.10, 0.46), colour="fabric", bevel=0.03)
+    v.box(f"seat_back_{n}", (f - 0.235, u + 0.30, 0), (0.10, 0.78, 0.46), colour="fabric", bevel=0.03, rot=(0, -10, 0))
+    v.box(f"seat_back_{n}_pad", (f - 0.145, u + 0.13, 0), (0.05, 0.20, 0.34), colour="fabric", bevel=0.02, rot=(0, -10, 0))
+    v.box(f"seat_head_{n}", (f - 0.305, u + 0.76, 0), (0.09, 0.20, 0.26), colour="dark", bevel=0.03)
+    v.box(f"seat_base_{n}", (f + 0.02, (fl + u - 0.15) / 2, 0), (0.30, u - 0.15 - fl, 0.34), colour="dark")
     v.box(f"dash_{n}", (f + 0.80, u + 0.24, 0), (0.12, 0.34, 0.72), colour="interior", bevel=0.02, rot=(0, -18, 0))
     v.box(f"dash_hood_{n}", (f + 0.77, u + 0.43, 0), (0.26, 0.03, 0.76), colour="dark", bevel=0.01)
     for q in (1, -1):
         v.box(f"console_{n}{q}", (f + 0.15, u + 0.02, q * 0.36), (0.80, 0.10, 0.13), colour="interior", bevel=0.01)
         v.box(f"screen_{n}{q}", (f + 0.735, u + 0.26, q * 0.17), (0.02, 0.20, 0.24), colour="lens", rot=(0, -18, 0))
-    v.cyl(f"stick_{n}", (f + 0.36, fl, 0), (f + 0.30, u + 0.12, 0), 0.016, colour="dark")
+    v.cyl(f"stick_{n}", (f + 0.40, fl, 0), (f + 0.357, u + 0.40, 0), 0.016, colour="dark")
 
 # ---------------------------------------------------------------- tail: boom end, enclosed rotor, fin and stabiliser
 c, r = TR["centre"], TR["radius"]

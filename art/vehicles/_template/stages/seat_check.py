@@ -1,7 +1,8 @@
 """Vehicle stage 03: seat check. Puts a shipped character in each seat, reaching for the real contact
 points, and measures whether they fit: overlaps, clearances, joint angles, reach and what they can see.
+Poses are `seating` in vehicle.json. `seatCheck` names the parts to touch, the roof and what to cut away for the pictures.
 
-blender -b source/<name>.blend --python scripts/seat_check.py -- <asset dir> <character glb> <seat> [measure|render]
+blender -b source/<name>.blend --python _template/stages/seat_check.py -- <asset dir> <character glb> <seat> [measure|render]
 """
 import json
 import math
@@ -21,10 +22,10 @@ W = VL.W
 asset, char, seat, mode = (sys.argv[sys.argv.index("--") + 1:] + ["measure"])[:4]
 asset, char = Path(asset).resolve(), Path(char).resolve()
 spec = json.loads((asset / "vehicle.json").read_text())
+CHECK = spec.get("seatCheck", {})
 truck, rig = bpy.data.objects[spec["name"]], bpy.data.objects[f"{spec['name']}_rig"]
 PARTS = list(truck["parts"])
 node = {b.name: b.head_local.copy() for b in rig.data.bones}
-FLOOR = 0.62
 X = Vector((1, 0, 0))
 
 # ---------------------------------------------------------------- character
@@ -274,7 +275,7 @@ if mode == "measure":
         if a or b:
             print(f"  contact {n}: cm {a} {b}")
     soft = (f"seat_cushion_{seat}", f"seat_back_{seat}", "gunner_s")
-    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post")
+    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post", *CHECK.get("touch", ()))
     lim = lambda n: 0.045 if n.startswith(soft) else 0.018 if n.startswith(touch) else 0.004     # noqa: E731
     print(f"\n=== {seat}: hip {[round(v, 3) for v in (-hip.y, hip.z, hip.x)]} eye {[round(v, 3) for v in (-eye.y, eye.z, eye.x)]}")
     for k, s in stats.items():
@@ -288,8 +289,12 @@ if mode == "measure":
     free = sorted(((d, n, w) for (n, w), d in near.items() if not n.startswith(soft + touch)))
     print("  closest:", "; ".join(f"{w}-{n} {d * 100:.1f}" for d, n, w in free[:14]))
     print("  back behind hip, cm by height above hip:", " ".join(f"{k * 10:+d}:{-v * 100:.0f}" for k, v in sorted(back.items()) if -1 <= k <= 9))
-    roof = trees["body_shell"][0].ray_cast(W(0.1, 1.5, hip.x), Vector((0, 0, 1)))[0]
-    print(f"  top of helmet {top:.3f}, headroom {100 * (roof.z - top):.1f} cm" if seat != "gunner" else f"  top of helmet {top:.3f}")
+    if "roof" in CHECK:                                                          # straight up from the crown of the helmet
+        above = [h[0].z for n in CHECK["roof"][seat] for h in [trees[n][0].ray_cast(Vector((hip.x, eye.y, eye.z)), Vector((0, 0, 1)))] if h[0]]
+        roof = Vector((0, 0, min(above)))
+    else:
+        roof = trees["body_shell"][0].ray_cast(W(0.1, 1.5, hip.x), Vector((0, 0, 1)))[0]
+    print(f"  top of helmet {top:.3f}, headroom {100 * (roof.z - top):.1f} cm" if seat != "gunner" or "roof" in CHECK else f"  top of helmet {top:.3f}")
     helm = [(d, n) for (n, w), d in near.items() if w == "helmet"]
     print("  helmet:", ", ".join(f"{n} {d * 100:.1f} cm" for d, n in sorted(helm)[:4]) or "nothing within 6 cm")
     # What the eyes see: glass is seen through, everything else blocks.
@@ -319,6 +324,39 @@ if mode == "measure":
     for az, t in down.items():
         print(f"  view {az:4d}: {t}")
     print(f"  result: {'FITS' if not bad else f'{bad} overlaps to fix'}", flush=True)
+elif CHECK:                                                                      # pictures with the near side cut away
+    import bmesh
+    v = VL.Vehicle.__new__(VL.Vehicle)
+    v.renders = asset / "renders"
+    mid, whole_mesh = (-hip.y + 0.25, hip.z + 0.25, 0), me.copy()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    lay = bm.faces.layers.int["part"]
+    cut = {i for i, n in enumerate(PARTS) if n.startswith(tuple(CHECK["cut"]))}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] in cut and f.calc_center_median().x > 0.10], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    v.render_views(f"03_seat_{seat}", {"side": ("ortho", mid, (0, 0, 1), 3.0), "cut34": ("persp", mid, (0.55, 0.45, 1), 4.0)})
+    # From above, without roof and windscreen: both hands.
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    lay = bm.faces.layers.int["part"]
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if PARTS[f[lay]].startswith(tuple(CHECK["open"]))], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    v.render_views(f"03_seat_{seat}", {"hands": ("persp", (-hip.y + 0.32, hip.z + 0.08, 0), (0.75, 1.25, 0.25), 1.9)})
+    truck.data = whole_mesh                                                       # what the eyes see: the complete vehicle again
+    cam = bpy.context.scene.camera
+    cam.data.type, cam.data.lens_unit, cam.data.angle, cam.data.clip_start = "PERSP", "FOV", math.radians(90), 0.02
+    for n in ("helmet", "headset", "hair_helmet"):
+        meshes[n].hide_render = True
+    head = meshes["body"].modifiers.new("nohead", "MASK")
+    head.vertex_group, head.invert_vertex_group = "head", True
+    z = W(-1, 0.12, 0).normalized()
+    x = Vector((0, 0, 1)).cross(z).normalized()
+    cam.matrix_world = Matrix.Translation(eye + W(0.03, 0, 0)) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
+    bpy.context.scene.render.filepath = str(v.renders / f"03_seat_{seat}_eyes.png")
+    bpy.ops.render.render(write_still=True)
 else:
     hide = {"driver": ("cab_l", "door_fl", "door_rl", "mirror_arm_l", "mirror_arm2_l", "mirror_head_l"), "passenger": ("cab_r", "door_fr", "door_rr", "snorkel", "mirror_arm_r", "mirror_arm2_r", "mirror_head_r"),
             "rear_l": ("cab_l", "door_fl", "door_rl", "mirror_arm_l", "mirror_arm2_l", "mirror_head_l"),

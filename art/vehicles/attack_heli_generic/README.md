@@ -1,6 +1,6 @@
 # vehicle.attack_heli_generic
 
-Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: 01 moving blockout**, not exported yet.
+Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: shape and seat check done.** `export/` holds a preview package (`0.1.0-preview.1`): right shape, bones and sockets, flat colours, one detail level.
 
 - **Size:** body 12.9 m long, main rotor 12.1 m across, top of the hub 4.25 m.
 - **Origin:** on the ground straight below the main rotor mast. Front is +Z.
@@ -12,7 +12,11 @@ bash art/vehicles/_template/stages/build.sh art/vehicles/attack_heli_generic 01_
 "$BLENDER" -b art/vehicles/attack_heli_generic/source/attack_heli_generic.blend --python art/vehicles/_template/stages/motion_check.py -- art/vehicles/attack_heli_generic
 ```
 
-Fly it: `npm run dev`, then `/fly.html`.
+Seat check: `ASSET_DIR=art/vehicles/attack_heli_generic bash art/vehicles/_template/stages/seat_check.sh [render]`. Preview package: `node art/vehicles/_template/stages/preview.mjs art/vehicles/attack_heli_generic`.
+
+Fly it: `npm run dev`, then `/fly.html` (the package) or `/fly.html?build` (the latest build).
+
+**Seats:** both fit the operator with helmet and vest. The pilot sees 8° below level straight ahead, over the gunner's roof; the gunner sees 12°. Headroom is 21 and 28 cm.
 
 | Moving part | Bones | Range |
 |---|---|---|
@@ -27,4 +31,4 @@ Fly it: `npm run dev`, then `/fly.html`.
 
 **Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `light_*`. Each rocket pod has its own bone, so it can come loose in the wreck.
 
-**Not done:** surface detail, textures, detail levels, the contract and validator for helicopters, the seat check with a character, the wreck.
+**Not done:** surface detail, textures, detail levels, the wreck.

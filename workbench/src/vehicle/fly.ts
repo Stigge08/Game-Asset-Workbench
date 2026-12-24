@@ -78,7 +78,8 @@ function turn(n: string, deg: number, axis?: number[]) {
 }
 
 async function load() {
-  const p = packages.find((x) => x.manifest.type === 'vehicle' && 'rotors' in ((x.manifest as unknown as { vehicle: object }).vehicle ?? {}));
+  // ?build shows the latest unexported build instead of the package
+  const p = new URLSearchParams(location.search).has('build') && __REPO__ ? undefined : packages.find((x) => x.manifest.type === 'vehicle' && 'rotors' in ((x.manifest as unknown as { vehicle: object }).vehicle ?? {}));
   let url: string, m: { id: string; version: string; vehicle: HeliDef; triangles: number | number[] };
   if (p) { m = p.manifest as unknown as typeof m; url = p.url((p.manifest as unknown as { files: { lods: { file: string }[] } }).files.lods[0].file)!; }
   else if (__REPO__) {

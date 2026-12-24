@@ -16,9 +16,10 @@ Set `BLENDER` to the Blender binary. All files are in `_template/stages/`.
 |---|---|
 | `build.sh <vehicle dir> <tag> [view,view ...]` | builds the shape and renders views, one process per argument |
 | `motion_check.py` | turns every joint through its range and leans the rotors: does anything hit? |
-| `seat_check.sh` | puts a shipped character in each seat and measures the fit (so far the truck's seats only) |
+| `seat_check.sh` | puts a shipped character in each seat and measures the fit; poses are `seating` in `vehicle.json`, part names `seatCheck` |
 | `textures.sh [bake]` | UV layout and bakes, then the vehicle's painter |
 | `package.sh` | detail levels, paint schemes and manifest |
+| `preview.mjs <vehicle dir>` | early package without textures or detail levels, for a `-preview` version |
 
 `seat_check.sh`, `textures.sh` and `package.sh` take the vehicle folder in `ASSET_DIR`. `vehicle_lib.py`, `paint_lib.py`, `suspension.py` and `wreck_settle.py` are libraries.
 

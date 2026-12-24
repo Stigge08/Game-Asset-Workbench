@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.15 (draft) · Manifest version: 1**
+**Contract version: 0.16 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -16,6 +16,7 @@
 0.13: weapon close-up level for first person (`files.closeUp`) with its own budget; optional weapon nodes `eject`, `lens_front` and `lens_rear`; a weapon manifest records its `template`.
 0.14: wrecks: a burnt-out variant of a vehicle is its own `vehicle` package with a `wreck` record (section 10) and its own budget.
 0.15: clips `revive_other_enter`, `revive_other_loop`, `revive_other_exit` with the clip field `workPoint` and the markers `knee_down`, `hands_on`, `hands_off`; `downed_recover` and `downed_wave` lie on the ground.
+0.16: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes and preview packages.
 0.16: prone clips `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`, `prone_to_crouch`, `reload_prone_medium` with the markers `prone_down`, `elbow_l_down` and `elbow_r_down`; first download of a character raised to 7 MB.
 0.17: clip `downed_get_up` (a fallen soldier who was helped gets up), with the marker `foot_r_down`.
 
@@ -393,6 +394,21 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 **Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`. It is presentation only and can be skipped for far vehicles.
 
 **Interaction nodes.** `seat_<name>`, `entry_<door>`, `handle_<door>` (moves with the door), `grab_<door>`, `step_<door>`, `hand_wheel_l/r` (turn with the steering wheel), `foot_throttle`, `foot_brake`, `light_head_l/r`, `socket_turret_weapon`. They are the contact targets for the enter, seated and exit clips. `seat_gunner` is a child of the turret and turns with it. Seat, wheel and pedal positions are confirmed with a seated character (`seat_check.py`). **Draft:** the entry, handle, step and grab points until the enter and exit clips exist.
+
+**Helicopters.** `vehicleClass` is `attack_helicopter`. The origin is on the ground below the main rotor mast. There is no `suspension`; instead:
+
+| Field | Meaning |
+|---|---|
+| `rotors[]` | `bone` spins about `axis` (bone-local) at up to `rpm`; `radius` in metres. `blades` are the bones of the still blades and `blur` the bone of the blurred disc. The main rotor also has `tilt` (bone to lean the disc, at most `tiltDeg`), `droopDeg` (blade tips down at rest) and `coneDeg` (tips up under load) |
+| `joints[]` | Extra kinds: `turret` and `gun` (nose gun: turn, then pitch, + is down), `sensor`, `gear` (landing leg, + lets the body sink) and `caster` (free tail wheel) |
+| `wheels[]` | `wheel`, its leg `arm` and, on the tail, `caster` |
+| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none |
+
+**Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; fade its opacity and turn depth writing off.
+
+**Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
+
+**Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 
 **Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
 

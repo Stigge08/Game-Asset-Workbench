@@ -1,0 +1,366 @@
+{
+  "manifestVersion": 1,
+  "id": "vehicle.attack_heli_generic",
+  "type": "vehicle",
+  "skeleton": {
+    "root": "root",
+    "boneCount": 56
+  },
+  "nodes": [
+    "entry_gunner",
+    "entry_pilot",
+    "handle_gunner",
+    "handle_pilot",
+    "light_landing",
+    "light_nav_l",
+    "light_nav_r",
+    "light_nav_tail",
+    "seat_gunner",
+    "seat_pilot",
+    "socket_muzzle",
+    "socket_rocket_l1",
+    "socket_rocket_l2",
+    "socket_rocket_r1",
+    "socket_rocket_r2",
+    "socket_smoke_engine_l",
+    "socket_smoke_engine_r",
+    "socket_smoke_tail",
+    "step_gunner_1",
+    "step_gunner_2",
+    "step_pilot_1",
+    "step_pilot_2"
+  ],
+  "vehicle": {
+    "body": "body",
+    "bounds": {
+      "fwd": [
+        -7.95,
+        6.05
+      ],
+      "up": [
+        0,
+        4.27
+      ],
+      "left": [
+        -6.05,
+        6.05
+      ]
+    },
+    "wheels": [
+      {
+        "name": "l",
+        "wheel": "wheel_l",
+        "arm": "gear_l",
+        "centre": [
+          1.05,
+          0.4,
+          1.55
+        ],
+        "radius": 0.4,
+        "width": 0.22
+      },
+      {
+        "name": "r",
+        "wheel": "wheel_r",
+        "arm": "gear_r",
+        "centre": [
+          -1.05,
+          0.4,
+          1.55
+        ],
+        "radius": 0.4,
+        "width": 0.22
+      },
+      {
+        "name": "tail",
+        "wheel": "wheel_tail",
+        "arm": "gear_tail",
+        "caster": "caster_tail",
+        "centre": [
+          0,
+          0.23,
+          -6.4
+        ],
+        "radius": 0.23,
+        "width": 0.13
+      }
+    ],
+    "links": [
+      {
+        "bone": "strut_l",
+        "target": "piston_l"
+      },
+      {
+        "bone": "piston_l",
+        "target": "strut_l"
+      },
+      {
+        "bone": "strut_r",
+        "target": "piston_r"
+      },
+      {
+        "bone": "piston_r",
+        "target": "strut_r"
+      }
+    ],
+    "rotors": [
+      {
+        "bone": "main_rotor",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "rpm": 290,
+        "radius": 6.05,
+        "blades": [
+          "blade_1",
+          "blade_2",
+          "blade_3",
+          "blade_4"
+        ],
+        "blur": "main_rotor_blur",
+        "tilt": "rotor_tilt",
+        "tiltDeg": 6,
+        "droopDeg": 2,
+        "coneDeg": 3.5
+      },
+      {
+        "bone": "tail_rotor",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "rpm": 2600,
+        "radius": 0.7,
+        "blades": [
+          "tail_rotor_blades"
+        ],
+        "blur": "tail_rotor_blur"
+      }
+    ],
+    "joints": [
+      {
+        "bone": "gun_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -100,
+        "maxDeg": 100,
+        "kind": "turret"
+      },
+      {
+        "bone": "gun_pitch",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -12,
+        "maxDeg": 50,
+        "kind": "gun"
+      },
+      {
+        "bone": "sensor_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -65,
+        "maxDeg": 65,
+        "kind": "sensor"
+      },
+      {
+        "bone": "sensor_pitch",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 60,
+        "kind": "sensor"
+      },
+      {
+        "bone": "canopy_gunner",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "minDeg": 0,
+        "maxDeg": 78,
+        "kind": "door"
+      },
+      {
+        "bone": "canopy_pilot",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "minDeg": 0,
+        "maxDeg": 78,
+        "kind": "door"
+      },
+      {
+        "bone": "gear_l",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -12.3,
+        "maxDeg": 14.1,
+        "kind": "gear"
+      },
+      {
+        "bone": "gear_r",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -12.3,
+        "maxDeg": 14.1,
+        "kind": "gear"
+      },
+      {
+        "bone": "gear_tail",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -12.3,
+        "maxDeg": 14.1,
+        "kind": "gear"
+      },
+      {
+        "bone": "caster_tail",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -180,
+        "maxDeg": 180,
+        "kind": "caster"
+      }
+    ],
+    "seats": [
+      {
+        "name": "gunner",
+        "node": "seat_gunner",
+        "door": "canopy_gunner",
+        "entry": "entry_gunner"
+      },
+      {
+        "name": "pilot",
+        "node": "seat_pilot",
+        "door": "canopy_pilot",
+        "entry": "entry_pilot"
+      }
+    ],
+    "collision": [
+      {
+        "name": "cockpit",
+        "bone": "body",
+        "centre": [
+          0,
+          1.8,
+          3
+        ],
+        "size": [
+          1.15,
+          1.8,
+          3.8
+        ]
+      },
+      {
+        "name": "engines",
+        "bone": "body",
+        "centre": [
+          0,
+          2.2,
+          -0.75
+        ],
+        "size": [
+          2.1,
+          2.7,
+          3.7
+        ]
+      },
+      {
+        "name": "boom",
+        "bone": "body",
+        "centre": [
+          0,
+          1.95,
+          -4.35
+        ],
+        "size": [
+          0.75,
+          0.95,
+          3.5
+        ]
+      },
+      {
+        "name": "tail",
+        "bone": "body",
+        "centre": [
+          0,
+          2.65,
+          -6.95
+        ],
+        "size": [
+          0.42,
+          2.6,
+          1.95
+        ]
+      },
+      {
+        "name": "wings",
+        "bone": "body",
+        "centre": [
+          0,
+          1.75,
+          0
+        ],
+        "size": [
+          5.24,
+          0.8,
+          1.9
+        ]
+      }
+    ],
+    "tuning": {
+      "massKg": 7200,
+      "cogUp": 1.85
+    }
+  },
+  "version": "0.1.0-preview.1",
+  "vehicleClass": "attack_helicopter",
+  "template": "vehicle_base@1.1.0",
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "attack_heli_generic_lod0.glb"
+      }
+    ]
+  },
+  "triangles": [
+    22706
+  ],
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/vehicles/attack_heli_generic/scripts)"
+    ],
+    "license": "Project-owned"
+  }
+}

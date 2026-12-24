@@ -88,6 +88,13 @@ async function main() {
     });
     const carBones = ['root', 'body', 'wheel_fl', 'upright_fl', 'door_fl', 'antenna_01', 'seat_driver'];
     await glb(join(car, 'car.glb'), carBones);
+    const { suspension: _, ...noSuspension } = vehicle;
+    const rotor = { bone: 'main_rotor', axis: [0, 1, 0], rpm: 290, radius: 6, blades: ['blade_1'], blur: 'main_rotor_blur' };
+    const heliPkg = (n: string, r: object) => pkg(root, 'vehicles', n, {
+      manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_helicopter', files: { lods: [{ level: 0, file: 'h.glb' }] }, vehicle: { ...noSuspension, rotors: [r] }, provenance: { sources: ['test'] },
+    });
+    const heliBones = [...carBones, 'main_rotor', 'blade_1', 'main_rotor_blur'];
+    await glb(join(heliPkg('heli', rotor), 'h.glb'), heliBones);
     const loosePart = { bone: 'door_fl', massKg: 48, box: { centre: [0, 0, 0], size: [0.1, 1, 1], yawDeg: 0 } };
     const pose = { position: [0, -0.2, 0], quaternion: [0, 0, 0, 1] };
     const burntPkg = (id: string, wreck: object) => ({
@@ -136,6 +143,7 @@ async function main() {
       console.log('✗ valid fixtures should pass\n' + good.stdout);
     } else console.log('✓ valid fixtures pass');
 
+    await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
       vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', centre: [0.9, 0.7, 1.6] }],
@@ -228,6 +236,9 @@ async function main() {
       ['vehicle joint limits', /vehicle\.wreck: joint 'door_fl' has limits 10\.\.68/],
       ['vehicle joint axis', /vehicle\.wreck: joint 'door_fl' axis is not a unit vector/],
       ['vehicle secondary weights', /vehicle\.wreck: secondary 'antenna_01' has 2 weights for 1 bones/],
+      ['rotor blade missing', /vehicle\.bad_heli LOD0: rotors names missing node 'blade_9'/],
+      ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
+      ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],
       ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
       ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
