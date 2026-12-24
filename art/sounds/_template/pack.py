@@ -45,7 +45,7 @@ def gen(folder, spec, only):
 
     backend = None
     for id, s in spec["sounds"].items():
-        if only and id not in only:
+        if s.get("synth") or (only and id not in only):
             continue
         if s["seconds"] != int(s["seconds"]):
             sys.exit(f"{id}: seconds must be whole; the model returns noise for 1.5")
@@ -57,10 +57,29 @@ def gen(folder, spec, only):
                 continue
             backend = backend or SA3TorchBackend(model="sm-sfx")
             text, _ = prompts.prepare_prompt(prompt, "sfx", s["seconds"])
-            res = backend._generate(seeds, GenerationRequest(prompt=text, seconds=s["seconds"]))
+            req = GenerationRequest(prompt=text, seconds=s["seconds"])
+            if "from" in s:  # another take of the same thing, faster or slower
+                req.init_audio, req.init_strength = str(respeed(folder, s, out)), s["from"]["strength"]
+            res = backend._generate(seeds, req)
             for seed, audio in zip(seeds, res.audios):
                 sf.write(out / f"{p}_{seed}.wav", audio.T, backend.sample_rate, subtype="FLOAT")
         print(id, "ready", flush=True)
+
+
+def respeed(folder, s, out):
+    """The take this one starts from, played at another speed and repeated to fill the length."""
+    f = s["from"]
+    x, sr = sf.read(folder / "source" / f["take"], dtype="float32", always_2d=True)
+    x = x[sr: -sr]  # the model fades at the ends
+    at = np.arange(int(len(x) / f["speed"])) * f["speed"]
+    y = np.stack([np.interp(at, np.arange(len(x)), c) for c in x.T], 1)
+    k = sr // 2
+    a = np.linspace(0, 1, k)[:, None]
+    while len(y) < s["seconds"] * sr:
+        y = np.concatenate([y[:-k], y[-k:] * np.sqrt(1 - a) + y[:k] * np.sqrt(a), y[k:]])
+    path = out / "start.wav"
+    sf.write(path, y[: int(s["seconds"] * sr)], sr, subtype="FLOAT")
+    return path
 
 
 def load(path):
@@ -146,6 +165,58 @@ def cut(x, s):
     return clip, faults
 
 
+def steady(x, seconds=0.35):
+    """Ride the gain so slow swells go, at most 9 dB either way."""
+    n = int(seconds * SR)
+    w = np.hanning(n)
+    size = len(x) + n
+    power = np.fft.irfft(np.fft.rfft(x ** 2, size) * np.fft.rfft(w / w.sum(), size), size)[n // 2: n // 2 + len(x)]
+    loud = np.sqrt(np.maximum(power, 1e-10))
+    return x * np.clip(np.median(loud) / loud, 0.355, 2.8)
+
+
+def loop(x, s):
+    """Steadiest stretch of a take, its end folded into its start. Returns (clip, faults).
+
+    The length is moved by up to 40 ms so the two ends line up in phase, and the
+    fade follows how alike they are, so the level does not dip or swell there."""
+    x = band(x, s.get("low_hz", 30), s.get("high_hz")).astype(np.float64)
+    want, fold, slack = int(s["length"] * SR), int(s.get("fold", 0.4) * SR), int(0.04 * SR)
+    need = want + fold + slack
+    hop = SR // 20
+    c = np.concatenate([[0], np.cumsum(x ** 2)])
+    rms = np.sqrt((c[hop::hop] - c[:-hop:hop]) / hop) + 1e-9
+    k = need // hop
+    if len(rms) <= k:
+        raise SystemExit("a loop take must be longer than the loop plus its fold")
+    starts = range(0, len(rms) - k)
+    wobble = [np.std(20 * np.log10(rms[i: i + k])) for i in starts]
+    at = int(np.argmin(wobble))
+    x = steady(x)
+    seg = x[at * hop: at * hop + need]
+    head = seg[:fold]
+    best, r = 0, -1.0
+    for d in range(0, slack, 4):
+        tail = seg[want + d - slack // 2: want + d - slack // 2 + fold]
+        q = float((head * tail).sum() / np.sqrt((head ** 2).sum() * (tail ** 2).sum()))
+        if q > r:
+            best, r = d - slack // 2, q
+    n = want + best
+    a = np.linspace(0, 1, fold)
+    blend = (head * a + seg[n: n + fold] * (1 - a)) / np.sqrt(a ** 2 + (1 - a) ** 2 + 2 * r * a * (1 - a))
+    return np.concatenate([blend, seg[fold: n]]), {"wobble": 3 * max(0.0, wobble[at] - 0.5), "swell": 0.0}
+
+
+def ring(s, seed):
+    """Ringing ears: a few close high tones that beat against each other and fade."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(int(s["length"] * SR)) / SR
+    base = rng.uniform(4200, 5200)
+    x = sum(a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) for f, a in ((base, 1), (base * 1.0011, 0.5), (base * 1.37, 0.22)))
+    x *= np.minimum(t / 0.02, 1) * np.exp(-t / (s["length"] * 0.4)) * np.cos(np.pi / 2 * t / t[-1])
+    return x / np.abs(x).max()
+
+
 def level(clips):
     """Same loudness for the whole set, peaks at -1 dB at most (a soft limiter takes the rest)."""
     clips = [c / np.abs(c).max() for c in clips]
@@ -194,18 +265,22 @@ def pack(folder, spec):
     for d in (masters, exp):
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir()
-    sounds = {}
+    sounds, tones = {}, {}
     for id, s in spec["sounds"].items():
         pool = []
-        for p, seed in candidates(s):
+        if s.get("synth") == "ring":
+            pool = [{"p": 0, "seed": s["seed"] + i, "clip": ring(s, s["seed"] + i), "faults": {}} for i in range(s["count"])]
+            for c in pool:
+                c["tone"] = tone(c["clip"])
+        for p, seed in [] if s.get("synth") else candidates(s):
             if f"{p}_{seed}" in s.get("skip", []):
                 continue
             x = load(folder / "source" / id / f"{p}_{seed}.wav")
             if not np.isfinite(x).all() or np.abs(x).max() < 1e-3:
                 continue
-            clip, faults = cut(x, s)
+            clip, faults = loop(x, s) if s.get("loop") else cut(x, s)
             pool.append({"p": p, "seed": seed, "clip": clip, "faults": faults, "tone": tone(clip)})
-        middle = np.median([c["tone"] for c in pool], axis=0)
+        middle = tones[s["like"]] if "like" in s else np.median([c["tone"] for c in pool], axis=0)
         for c in pool:
             c["faults"]["tone"] = 0.0 if s.get("varied") else float(np.abs(c["tone"] - middle).mean()) / 5
             c["score"] = sum(c["faults"].values())
@@ -213,6 +288,7 @@ def pack(folder, spec):
         best = pool[: s["count"]]
         if len(best) < s["count"]:
             sys.exit(f"{id}: only {len(best)} usable candidates of {s['count']}")
+        tones[id] = best[0]["tone"]
         clips = [c["clip"] if s.get("drive_db") is None else drive(c["clip"][None], s["drive_db"])[0] for c in best]
         names, source = [], []
         clips = level(clips)
@@ -229,7 +305,7 @@ def pack(folder, spec):
             (exp / f).unlink()
         for n, (c, x) in enumerate(zip(best, clips), 1):
             name, prompt = f"{id}_{n}", s["prompts"][c["p"]]
-            note = f"AI-generated. {MODEL}; seed {c['seed']}; {prompt}"
+            note = prompt if s.get("synth") else f"AI-generated. {MODEL}; seed {c['seed']}; {prompt}"
             tagged(masters / f"{name}.wav", x, name, note, subtype="PCM_24", format="WAV")
             tagged(exp / f"{name}.ogg", x, name, note, subtype="VORBIS", format="OGG", compression_level=0.5)
             write_m4a(exp / f"{name}.m4a", x, name, note)
@@ -237,6 +313,10 @@ def pack(folder, spec):
             source.append({"prompt": prompt, "seed": c["seed"]})
         sounds[id] = {"files": names, "gain": s.get("gain", 1), "offset": 0, "rate": s.get("rate", 0.04), "spread": s.get("spread", 0.1),
                       "seconds": s["length"], "use": s["use"], "source": source, **({"alternativeTo": s["alternativeTo"]} if "alternativeTo" in s else {})}
+        if s.get("loop"):
+            sounds[id].update(loop=True, samples=[len(x) for x in clips])
+            if "revs" in s:
+                sounds[id]["revs"] = s["revs"]
         print(f"{id:18} faults of picks {' '.join('%.1f' % c['score'] for c in best)} | next {pool[s['count']]['score']:.1f}" if len(pool) > s["count"] else id)
     manifest = {
         "manifestVersion": 1, "id": spec["id"], "type": "sounds", "version": spec["version"],
@@ -264,13 +344,22 @@ def check(folder):
                 first = np.argmax(np.abs(x) > 0.02 * peak) / SR
                 if peak >= 1:
                     bad.append(f"{name}.{kind}: clips ({peak:.2f})")
-                if kind == "ogg" and first > 0.005:
+                if kind == "ogg" and first > 0.005 and not s.get("loop"):
                     bad.append(f"{name}.{kind}: starts after {first * 1000:.0f} ms")
                 if abs(len(x) / SR - s["seconds"]) > 0.06:
                     bad.append(f"{name}.{kind}: {len(x) / SR:.2f} s instead of {s['seconds']}")
             if sr != SR or ogg.ndim != 1:
                 bad.append(f"{name}: not 48 kHz mono")
-            if np.abs(ogg[-96:]).max() > 0.01:
+            if s.get("loop"):
+                if len(ogg) != s["samples"][s["files"].index(name)]:
+                    bad.append(f"{name}: the ogg is not exactly as long as the loop")
+                step, inside = abs(ogg[0] - ogg[-1]), np.quantile(np.abs(np.diff(ogg)), 0.999)
+                if step > 1.5 * inside:
+                    bad.append(f"{name}: step at the loop point")
+                parts = [np.sqrt((q ** 2).mean()) for q in np.array_split(np.roll(ogg, len(ogg) // 8), 8)]
+                if db(max(parts)) - db(min(parts)) > 3:
+                    bad.append(f"{name}: loudness moves {db(max(parts)) - db(min(parts)):.1f} dB around the loop")
+            elif np.abs(ogg[-96:]).max() > 0.01:
                 bad.append(f"{name}: does not end in silence")
         if max(loud) - min(loud) > 2:
             bad.append(f"{id}: loudness differs {max(loud) - min(loud):.1f} dB within the set")

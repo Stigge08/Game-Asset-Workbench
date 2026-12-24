@@ -1,0 +1,149 @@
+{
+  "id": "sounds.handling",
+  "version": "0.1.0",
+  "sounds": {
+    "reload_out": {
+      "use": "Magazine comes out of the rifle",
+      "length": 0.3,
+      "count": 3,
+      "seconds": 2,
+      "seed": 6000,
+      "candidates": 12,
+      "prompts": [
+        "Rifle magazine release, metal magazine pulled out, single click and slide, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.08
+    },
+    "reload_in": {
+      "use": "Magazine goes into the rifle",
+      "length": 0.3,
+      "count": 3,
+      "seconds": 2,
+      "seed": 6100,
+      "candidates": 12,
+      "prompts": [
+        "Rifle magazine pushed in and locked, single hard metallic clack, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.08
+    },
+    "bolt": {
+      "use": "Bolt pulled back and let go",
+      "length": 0.3,
+      "count": 3,
+      "seconds": 2,
+      "seed": 6200,
+      "candidates": 12,
+      "prompts": [
+        "Rifle bolt pulled back and released, sharp metal clack, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.2
+    },
+    "dry_fire": {
+      "use": "Trigger pulled on an empty rifle",
+      "length": 0.1,
+      "count": 2,
+      "seconds": 2,
+      "seed": 6300,
+      "candidates": 12,
+      "prompts": [
+        "Rifle trigger dry fire, single small metallic click, close, dry"
+      ],
+      "fade": 0.6,
+      "rise": 0.03
+    },
+    "draw": {
+      "use": "Weapon drawn: cloth and metal",
+      "length": 0.4,
+      "count": 3,
+      "seconds": 2,
+      "seed": 6400,
+      "candidates": 12,
+      "prompts": [
+        "Soldier draws weapon, quick cloth rustle and metal rattle, single movement, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.2
+    },
+    "casing_earth": {
+      "use": "Empty case lands on earth",
+      "length": 0.3,
+      "count": 4,
+      "seconds": 2,
+      "seed": 6500,
+      "candidates": 16,
+      "prompts": [
+        "Brass bullet casing dropping on dirt and grass, single soft clink, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.08
+    },
+    "casing_rock": {
+      "use": "Empty case lands on rock",
+      "length": 0.3,
+      "count": 4,
+      "seconds": 2,
+      "seed": 6600,
+      "candidates": 16,
+      "prompts": [
+        "Brass bullet casing dropping on stone, single bright clink with small bounce, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.08
+    },
+    "grenade_pin": {
+      "use": "Pin pulled and lever released",
+      "length": 0.4,
+      "count": 2,
+      "seconds": 2,
+      "seed": 6700,
+      "candidates": 12,
+      "prompts": [
+        "Hand grenade pin pulled out, small metal ring and spring ping, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.25
+    },
+    "grenade_bounce_earth": {
+      "use": "Grenade hits earth",
+      "length": 0.2,
+      "count": 3,
+      "seconds": 2,
+      "seed": 6800,
+      "candidates": 12,
+      "prompts": [
+        "Heavy metal object lands on dirt, single dull thud, close, dry"
+      ],
+      "fade": 0.6,
+      "rise": 0.08
+    },
+    "grenade_bounce_rock": {
+      "use": "Grenade hits rock",
+      "length": 0.2,
+      "count": 3,
+      "seconds": 2,
+      "seed": 6900,
+      "candidates": 12,
+      "prompts": [
+        "Heavy small iron ball hits rock, single hard metallic knock, close, dry"
+      ],
+      "fade": 0.6,
+      "rise": 0.08
+    },
+    "ears_ring": {
+      "use": "Thin ringing after a close blast; the game muffles everything else",
+      "length": 3.5,
+      "count": 2,
+      "synth": "ring",
+      "seed": 6900,
+      "prompts": [
+        "Synthesised by art/sounds/_template/pack.py: thin high ringing tone that fades"
+      ],
+      "gain": 0.4,
+      "rate": 0,
+      "spread": 0
+    }
+  }
+}
