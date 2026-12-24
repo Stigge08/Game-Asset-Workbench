@@ -132,8 +132,8 @@ def elbow_dir(rig, s, T, b):
     return c, down * math.cos(math.radians(phi)) + out * math.sin(math.radians(phi)), phi
 
 
-def pose(rig, b, W=None, left=None):
-    """Body, then the right hand on the weapon at W and the left hand on `left` (hand control matrix)."""
+def pose(rig, b, W=None, left=None, right=None):
+    """Body, then the right hand on the weapon at W (or on `right`) and the left hand on `left` (hand control matrices)."""
     R.reset_pose(rig)
     P = rig.pose.bones
     for s, _ in SIDES:
@@ -161,6 +161,8 @@ def pose(rig, b, W=None, left=None):
     T = {}
     if W is not None:
         T["r"] = WA.grip_target(rig, W)
+    elif right is not None:
+        T["r"] = right
     if left is not None:
         T["l"] = left
     for s, Mt in T.items():

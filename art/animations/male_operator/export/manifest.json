@@ -2,9 +2,9 @@
   "manifestVersion": 1,
   "id": "animations.male_operator",
   "type": "animations",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.7.0",
+  "template": "humanoid_base@1.8.0",
   "builtFrom": "character.rugged_operator@0.8.1",
   "files": {
     "animations": "male_operator_anims.glb"
@@ -1569,14 +1569,36 @@
           "time": 2.05
         }
       ]
+    },
+    {
+      "name": "downed_get_up",
+      "loop": false,
+      "markers": [
+        {
+          "name": "hand_l_down",
+          "time": 0.36
+        },
+        {
+          "name": "knee_down",
+          "time": 1.2
+        },
+        {
+          "name": "foot_l_down",
+          "time": 1.98
+        },
+        {
+          "name": "foot_r_down",
+          "time": 2.14
+        }
+      ]
     }
   ],
   "provenance": {
     "sources": [
-      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08h) on the male_operator skeleton"
+      "Keyframed and solved in this repo by script (humanoid template stages 08 to 08i) on the male_operator skeleton"
     ],
     "license": "Original work of this project",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "1.4.0: Prone with the carbine: prone_idle, aim_prone_medium, prone_crawl (0.5 m/s), crouch_to_prone, prone_to_crouch and reload_prone_medium (the times of reload_medium) are new. All other clips are unchanged. 1.3.0: Revive: revive_other_enter, revive_other_loop and revive_other_exit are new (a helper kneels by a fallen soldier, works on them and stands up). downed_recover and downed_wave lie on the ground: they hovered about 0.2 m above it on the stowed weapons. Their names, lengths and markers are unchanged, and so are all other clips. 1.2.0: Motion pass: every clip re-keyed or re-weighted for heavier, more physical movement and weapon handling. Clip names, lengths and reference speeds are unchanged. draw_heavy and stow_heavy are new: the right hand takes the tube behind the right hip, the left hand joins under it and the right moves to the grip (new marker attach_hand_r, new times for attach_hand_l, attach_hand and attach_stow; needs contract 0.12). One-shots start and end in the pose of the clip they join (asset contract, Clip joins). 1.1.0: Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready). The 37 clips of 1.0.0 are unchanged. 1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
+  "notes": "1.5.0: downed_get_up is new: a fallen soldier who was helped gets up, from downed_wave's pose to idle's. All other clips are unchanged. 1.4.0: Prone with the carbine: prone_idle, aim_prone_medium, prone_crawl (0.5 m/s), crouch_to_prone, prone_to_crouch and reload_prone_medium (the times of reload_medium) are new. All other clips are unchanged. 1.3.0: Revive: revive_other_enter, revive_other_loop and revive_other_exit are new (a helper kneels by a fallen soldier, works on them and stands up). downed_recover and downed_wave lie on the ground: they hovered about 0.2 m above it on the stowed weapons. Their names, lengths and markers are unchanged, and so are all other clips. 1.2.0: Motion pass: every clip re-keyed or re-weighted for heavier, more physical movement and weapon handling. Clip names, lengths and reference speeds are unchanged. draw_heavy and stow_heavy are new: the right hand takes the tube behind the right hip, the left hand joins under it and the right moves to the grip (new marker attach_hand_r, new times for attach_hand_l, attach_hand and attach_stow; needs contract 0.12). One-shots start and end in the pose of the clip they join (asset contract, Clip joins). 1.1.0: Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready). The 37 clips of 1.0.0 are unchanged. 1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
 }

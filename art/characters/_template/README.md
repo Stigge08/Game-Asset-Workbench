@@ -70,6 +70,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08f_vehicle` | getting into, sitting in and getting out of a vehicle, on the contact points in the body class's `vehicles`; `TUNE=1` solves the key poses again (`08f_fit.json`) |
 | `08g_revive` | kneeling by a fallen soldier, working on them, standing up |
 | `08h_prone` | lying on the front with the carbine: ready, aim, crawl, reload, and down to it and up from the crouch; `PROBE=1` shows the key poses, `AIMSCAN=1` prints the aim's trade-offs |
+| `08i_getup` | the fallen soldier gets up from `downed_wave` into `idle`; `PROBE=1` shows the key poses, `FR=0,5,...` any frames |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -127,6 +128,7 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.8.0** (2026-12-24): new stage `08i_getup`: `downed_get_up`. 08h's `pose` takes a free right hand.
 - **1.7.0** (2026-12-24): new stage `08h_prone`: `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`,
   `prone_to_crouch` and `reload_prone_medium`. `09` with `CLIPS_ONLY=1` also brings the pairings' clip lists in the
   character's manifest up to date (it needs a new character version for that). `animations.male_operator` 1.4.0.
