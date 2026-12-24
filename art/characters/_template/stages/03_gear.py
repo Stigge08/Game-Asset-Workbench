@@ -35,6 +35,7 @@ import common as C  # noqa: E402
 import cloth_detail as CD  # noqa: E402
 import hair_detail as HD  # noqa: E402
 import gear_detail as D  # noqa: E402
+import rebel_gear as RG  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("clothing02", HERE / "02_clothing.py")
 G = importlib.util.module_from_spec(_spec)
@@ -1416,7 +1417,7 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     M_HOL, M_STRAP, M_WEBBING = mats
     rep = report.setdefault("holster", {})
     right = lambda c: c.x < -0.012  # noqa: E731
-    pockets = [bpy.data.objects["pocket_thigh_r_low"]]
+    pockets = [o for o in [bpy.data.objects.get("pocket_thigh_r_low")] if o]
     a = L.h["thigh_r"]
     d = (L.t["thigh_r"] - a).normalized()
     # Review 08h: the right cargo pocket is a flat panel that stood up to 4 cm off the round thigh,
@@ -1615,8 +1616,9 @@ def main():
     high += [boot_high, *sole_high]
     # Trouser hem blouses over the boot top: keep the fabric outside the boot.
     boot_tree = multi_bvh([boot_low])
-    report["pants_verts_cleared_over_boot"] = clear_out_of(pants_low, boot_tree, L.boot_top_z + 0.03, 0.003)
-    clear_out_of(pants_high, multi_bvh([boot_high]), L.boot_top_z + 0.03, 0.003)
+    over, gap = (0.10, 0.007) if C.REBEL else (0.03, 0.003)      # trousers and boots differ in colour there
+    report["pants_verts_cleared_over_boot"] = clear_out_of(pants_low, boot_tree, L.boot_top_z + over, gap)
+    clear_out_of(pants_high, multi_bvh([boot_high]), L.boot_top_z + over, gap)
 
     # --- gloves
     glove_shell = build_gloves(L, baked, bones, co)
@@ -1650,7 +1652,7 @@ def main():
 
     # --- knee pads (cap + upper and lower strap)
     domes = {}
-    for side in "lr":
+    for side in C.OUTFIT.get("knee_pads", "lr"):
         sx = 1 if side == "l" else -1
         ptree = multi_bvh([pants_low], keep=lambda c, sx=sx: c.x * sx > 0)
         knee = L.h[f"calf_{side}"]
@@ -1707,6 +1709,8 @@ def main():
     pouches = [("pouch_front_l", 52, 0.095, 0.120, 0.036), ("pouch_front_r", -52, 0.095, 0.120, 0.036),
                ("pouch_rear_l", 110, 0.100, 0.115, 0.036), ("pouch_rear_r", -110, 0.100, 0.115, 0.036),
                ("pouch_ifak", 180, 0.170, 0.100, 0.030)]
+    if C.REBEL:                               # the outfit brings its own pouches
+        pouches = []
     up = Vector((0, 0, 1))
     for name, ang, w, h, depth in pouches:
         n = Vector((math.sin(math.radians(ang)), -math.cos(math.radians(ang)), 0))
@@ -1756,35 +1760,57 @@ def main():
         report.setdefault("pouch_tilt_deg", {})[name] = round(math.degrees(tilt), 1)
         report.setdefault("pouch_back_offset_m", {})[name] = round(back, 3)
 
-    # --- plate carrier (pass 03b)
-    M_MAG = material("M_magazine", (0.09, 0.085, 0.075), 0.6)
-    M_PATCH = material("M_patch", (0.33, 0.27, 0.19), 0.95)
-    plates = build_carrier(L, shirt_low, pants_low, belts["low"], (M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH), low, high, report)
+    # --- the upper body and the head: the operator outfit, or the rebel outfit after the holster
+    if not C.REBEL:
+        # --- plate carrier (pass 03b)
+        M_MAG = material("M_magazine", (0.09, 0.085, 0.075), 0.6)
+        M_PATCH = material("M_patch", (0.33, 0.27, 0.19), 0.95)
+        plates = build_carrier(L, shirt_low, pants_low, belts["low"], (M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH), low, high, report)
 
-    # --- helmet and headset (pass 03c): a separate, removable asset; hair_helmet replaces the hair
-    M_CUP = material("M_headset", (0.22, 0.21, 0.16), 0.6)
-    # Review 03c-1: the helmet cover reads a little darker than the carrier.
-    M_HELMET = bpy.data.materials["M_carrier"].copy()
-    M_HELMET.name = "M_helmet"
-    next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Value"].default_value = 0.62
-    next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Saturation"].default_value = 0.9   # review 03c-2: warmer
-    hair = build_hair(baked, bones, co, report)
-    # (messy locks are added after build_helmet has taken its pressed copy of the plain shell)
-    shell = build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
-                 low, high, report)
-    ear_y = report["helmet"]["ear_centre_l"][1] if "helmet" in report else -0.072
-    HD.add_locks(hair, lambda p: p.z - hairline_z(math.degrees(math.atan2(p.x, -(p.y - ear_y)))), report,
-                 C.CHARACTER["look"])
-    HD.build_brows(bpy.data.objects["eyebrows"], baked, C.CHARACTER["face"], report)
+        # --- helmet and headset (pass 03c): a separate, removable asset; hair_helmet replaces the hair
+        M_CUP = material("M_headset", (0.22, 0.21, 0.16), 0.6)
+        # Review 03c-1: the helmet cover reads a little darker than the carrier.
+        M_HELMET = bpy.data.materials["M_carrier"].copy()
+        M_HELMET.name = "M_helmet"
+        next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Value"].default_value = 0.62
+        next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Saturation"].default_value = 0.9   # review 03c-2: warmer
+        hair = build_hair(baked, bones, co, report)
+        # (messy locks are added after build_helmet has taken its pressed copy of the plain shell)
+        shell = build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
+                     low, high, report)
+        ear_y = report["helmet"]["ear_centre_l"][1] if "helmet" in report else -0.072
+        HD.add_locks(hair, lambda p: p.z - hairline_z(math.degrees(math.atan2(p.x, -(p.y - ear_y)))), report,
+                     C.CHARACTER["look"])
+        HD.build_brows(bpy.data.objects["eyebrows"], baked, C.CHARACTER["face"], report)
 
     # --- drop-leg holster with pistol (pass 03d)
     M_HOL = material("M_holster", (0.040, 0.040, 0.038), 0.7)   # near-black worn polymer (sheet-2)
     build_holster(L, pants_low, belts["low"], (M_HOL, M_HARD, M_WEB), low, high, report)
 
     # --- finished shapes on the blockout (template 1.5): same objects and names, more form
-    D.build({"mats": {"web": M_WEB, "hard": M_HARD, "patch": M_PATCH, "carrier": bpy.data.materials["M_carrier"]},
-             "plates": plates, "band": band, "tree_of": multi_bvh, "domes": domes, "shell": shell,
-             "rim_theta": rim_theta, "hips_y": hips_y, "sole_bottom": SOLE_BOTTOM, "sole_top": SOLE_TOP})
+    detail = {"mats": {"web": M_WEB, "hard": M_HARD}, "band": band, "tree_of": multi_bvh, "domes": domes,
+              "hips_y": hips_y, "sole_bottom": SOLE_BOTTOM, "sole_top": SOLE_TOP}
+    if C.REBEL:
+        col = C.OUTFIT["colors"]
+        rough = {"accent": 0.9, "leather": 0.7, "helmet": 0.85}
+        mats = {k: material(f"M_rebel_{k}", v, rough.get(k, 0.88)) for k, v in col.items()}
+        mats["canvas"] = material("M_rebel_canvas", [x * 1.28 for x in col["gear"]], 0.9)
+        mats["metal"] = material("M_rebel_metal", (0.30, 0.28, 0.24), 0.5)
+        mats["glass"] = material("M_rebel_glass", (0.06, 0.07, 0.08), 0.15)
+        for o in low + high:                      # the shared gear in the rebels' own colours
+            m = o.data.materials[0]
+            if m in (M_BOOT, M_GLOVE, M_GUARD):
+                o.data.materials[0] = mats["leather"]
+            elif m == M_WEB:
+                o.data.materials[0] = mats["gear"]
+        RG.build({"L": L, "G": G, "low": low, "high": high, "report": report, "mats": mats, "hips_y": hips_y, "belt": belts["low"],
+                  "assign": assign, "from_bmesh": from_bmesh, "multi_bvh": multi_bvh, "band": band, "box": box, "lathe": lathe,
+                  "tube": tube, "decimate": decimate})
+        HD.build_brows(bpy.data.objects["eyebrows"], baked, C.CHARACTER["face"], report)
+        D.build_shared(detail)
+    else:
+        detail["mats"].update(patch=M_PATCH, carrier=bpy.data.materials["M_carrier"])
+        D.build({**detail, "plates": plates, "shell": shell, "rim_theta": rim_theta})
 
     # --- game body: remove skin inside gloves and boots
     gbones = G.dominant_bones(body_game)
@@ -1792,6 +1818,9 @@ def main():
 
     def hidden(i):
         b = gbones[i]
+        if C.REBEL and b in ("head", "neck_01"):       # scarf, cap and hood cover all but the eyes
+            p = gco[i] - L.h["head"]
+            return not (p.y < -0.02 and -0.02 < p.z < 0.105)
         if b.startswith("hand_") or b.startswith(FINGERS) or b in G.FOOT_BONES:
             return True
         if b.startswith("lowerarm_"):
@@ -1848,6 +1877,7 @@ def main():
         o.hide_render = True
     for o in bpy.data.collections["game_low"].objects:
         o.hide_render = False
+    hair = bpy.data.objects["hair"]
     hair.hide_render = True                   # helmet on: the pressed hair variant is shown
     paths = C.render_views(f"{PASS}_gear", res=(960, 1080))
     C.contact_sheet(paths, f"{PASS}_gear_turnaround")
@@ -1859,7 +1889,7 @@ def main():
     C.contact_sheet(paths, f"{PASS}_holster_turnaround")
     for o in list(bpy.data.collections["game_low"].objects) + low:
         o.hide_render = True
-    for o in list(bpy.data.collections["bake_high"].objects) + high + [body_game, bpy.data.objects["hair_helmet"]]:
+    for o in list(bpy.data.collections["bake_high"].objects) + high + [body_game] + [o for o in [bpy.data.objects.get("hair_helmet")] if o]:
         o.hide_render = False
     hair.hide_render = True
     paths = C.render_views(f"{PASS}_gear_high", views=("front", "three_quarter", "back"), res=(960, 1080))

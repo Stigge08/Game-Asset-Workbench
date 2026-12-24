@@ -566,7 +566,7 @@ def detail_boots(ob, M, tree_of, sole_bottom, sole_top):
 
 def detail_knees(ob, M, dome_info):
     """Knee caps: a stepped shell with a raised centre plate, side ribs and strap slots."""
-    for side in "lr":
+    for side in dome_info:
         hi = ob(f"kneepad_{side}_high")
         c, u, s, n, w, h = dome_info[side]
         bm = bmesh.new()
@@ -735,6 +735,8 @@ def detail_holster(ob, M):
             Q.o = at(s, u, 0.0045)
             add(hp, slab(Q, 0, 0, 0.007, 0.007, -0.002, 0.0022, r=0.0034, seg=5), M["hard"])
     for n in ("holster_buckle_0", "holster_buckle_1", "holster_hanger_buckle", "belt_buckle"):
+        if f"{n}_low" not in bpy.data.objects:         # a sash covers the belt buckle
+            continue
         F = Frame(ob(f"{n}_low"))
         for tag in ("low", "high"):
             replace(ob(f"{n}_{tag}"), padded(F, tag, r=0.006, edge=0.0035, bulge=0.0008), 35)
@@ -789,6 +791,17 @@ def build(ctx):
     detail_boots(ob, M, ctx["tree_of"], ctx["sole_bottom"], ctx["sole_top"])
     detail_knees(ob, M, ctx["domes"])
     detail_helmet(ob, M, ctx["shell"], ctx["rim_theta"])
+    detail_holster(ob, M)
+    detail_belt(ob, M, ctx["tree_of"], ctx["hips_y"])
+    detail_gloves(ob, M)
+
+
+def build_shared(ctx):
+    """The parts every outfit has: boots, knee pads (as many as there are), holster, belt, gloves."""
+    ob = lambda n: bpy.data.objects[n]             # noqa: E731
+    M = ctx["mats"]
+    detail_boots(ob, M, ctx["tree_of"], ctx["sole_bottom"], ctx["sole_top"])
+    detail_knees(ob, M, ctx["domes"])
     detail_holster(ob, M)
     detail_belt(ob, M, ctx["tree_of"], ctx["hips_y"])
     detail_gloves(ob, M)

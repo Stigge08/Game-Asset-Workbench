@@ -87,6 +87,13 @@ BODY = _load_json(TEMPLATE_DIR / "body_classes" / f"{CHARACTER['body_class']}.js
 _check(BODY, ("height_m", "mass_kg", "macros", "sided_targets", "targets", "upper_arm_weight", "girth_targets"),
        f"body class {CHARACTER['body_class']}")
 _check(BODY, ("reference_character", "animations.version", "animations.changelog"), f"body class {CHARACTER['body_class']}")
+# What the character wears. "operator" (the default) is the plate carrier outfit; "rebel" is built by
+# rebel_gear.py from the settings in character.json (fields: _template/README.md).
+OUTFIT = CHARACTER.get("outfit") or {"style": "operator"}
+REBEL = OUTFIT["style"] == "rebel"
+if OUTFIT["style"] not in ("operator", "rebel"):
+    raise SystemExit(f"{NAME}/character.json: unknown outfit style {OUTFIT['style']!r}")
+LONG_SLEEVES = OUTFIT.get("sleeves") == "long"
 SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
 # The body class's reference character builds the class clips (stages 08 to 08e) and its animation
 # package; every other character of the class skips those stages and uses the package.
