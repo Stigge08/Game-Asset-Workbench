@@ -38,6 +38,8 @@ const BUDGET = {
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
+  /** All sound packages together (docs/sound-contract.md). */
+  sounds: { oggBytes: 5 * 1024 * 1024, seconds: 250 },
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
 };
@@ -55,7 +57,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -102,7 +104,7 @@ interface WreckRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds';
   /** Effect flipbook (docs/environment-contract.md §5). */
   flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
@@ -126,6 +128,8 @@ interface Manifest {
   hitRegions?: Record<string, string[]>;
   pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
   vehicle?: VehicleRecord;
+  formats?: string[];
+  sounds?: Record<string, { files?: string[]; gain?: number; seconds?: number; samples?: number[]; alternativeTo?: string; source?: { prompt?: string; seed?: number }[] }>;
   wreck?: WreckRecord;
   provenance?: { sources?: string[]; license?: string };
   meshNodes?: string[];
@@ -234,7 +238,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -363,6 +367,37 @@ function checkEffect(m: Manifest, where: string, dir: string) {
     if (w !== f.columns * f.framePixels || h !== f.rows * f.framePixels) report('error', where, `'${file}' is ${w}x${h}`, 'The sheet does not match its grid.');
     if (levels < 2) report('error', where, `'${file}' has no mip levels`, 'Encode with mipmaps.');
   }
+}
+
+/** Sound packages (docs/sound-contract.md): every listed file in every format, and how each was made. */
+const soundTotal = { oggBytes: 0, seconds: 0 };
+function checkSounds(m: Manifest, where: string, dir: string) {
+  const magic: Record<string, (b: Buffer) => boolean> = { ogg: (b) => b.toString('latin1', 0, 4) === 'OggS', m4a: (b) => b.toString('latin1', 4, 8) === 'ftyp' };
+  if (!m.formats?.length || m.formats.some((f) => !magic[f])) report('error', where, 'formats must list ogg and/or m4a', 'docs/sound-contract.md.');
+  const entries = Object.entries(m.sounds ?? {});
+  if (!entries.length) report('error', where, 'sounds is empty', 'Run art/sounds/_template/pack.py.');
+  const listed = new Set<string>();
+  for (const [id, s] of entries) {
+    const at = `${where} ${id}`;
+    if (!/^[a-z0-9_]+$/.test(id)) report('error', at, 'sound id is not snake_case', 'Use lower case letters, digits and _.');
+    if (!s.files?.length) { report('error', at, 'has no files', 'Remove the sound or build it.'); continue; }
+    if (!((s.seconds ?? 0) > 0)) report('error', at, 'seconds is not set', 'Length of each file.');
+    if (s.source?.length !== s.files.length || s.source.some((x) => !x.prompt || !Number.isInteger(x.seed))) report('error', at, 'source needs a prompt and seed for each file', 'Every generated file must be traceable.');
+    if (s.samples && s.samples.length !== s.files.length) report('error', at, 'samples needs one length per file', 'Loops only.');
+    if (s.alternativeTo && !m.sounds![s.alternativeTo]) report('error', at, `alternativeTo names unknown sound '${s.alternativeTo}'`, 'Name a sound of this package.');
+    soundTotal.seconds += (s.seconds ?? 0) * s.files.length;
+    for (const name of s.files) for (const f of m.formats ?? []) {
+      const path = join(dir, `${name}.${f}`);
+      listed.add(`${name}.${f}`);
+      if (!existsSync(path)) { report('error', at, `missing file '${name}.${f}'`, 'Run pack.py again.'); continue; }
+      const b = readFileSync(path);
+      if (!magic[f]?.(b)) report('error', at, `'${name}.${f}' is not an ${f} file`, 'Run pack.py again.');
+      if (f === 'ogg') soundTotal.oggBytes += b.length;
+    }
+  }
+  for (const f of readdirSync(dir)) if (f !== 'manifest.json' && !listed.has(f)) report('error', where, `'${f}' is not listed in the manifest`, 'Remove it or list it.');
+  budget(where, 'ogg of all sound packages', Math.round(soundTotal.oggBytes / 1024), BUDGET.sounds.oggBytes / 1024, ' KB');
+  budget(where, 'length of all sound packages', Math.round(soundTotal.seconds), BUDGET.sounds.seconds, ' s');
 }
 
 /** Trees (docs/environment-contract.md §3): nodes, counts, identity transforms, wind data and material setup. */
@@ -584,6 +619,8 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   } else if (m.type === 'rock') {
     await checkRock(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.rock.packageBytes / 1024), ' KB');
+  } else if (m.type === 'sounds') {
+    checkSounds(m, where, dir);
   } else if (m.type === 'effect') {
     checkEffect(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.effect.packageBytes / 1024), ' KB');

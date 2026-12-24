@@ -70,6 +70,7 @@ const glbs = import.meta.glob('../../art/*/*/export/*.{glb,ktx2}', { eager: true
 const sideJson = import.meta.glob('../../art/*/*/export/*_ragdoll.json', { eager: true, import: 'default' }) as Record<string, unknown>;
 
 export const packages: Package[] = Object.entries(manifests)
+  .filter(([, manifest]) => (manifest.type as string) !== 'sounds') // nothing to show in a 3D view
   .map(([path, manifest]) => {
     const dir = path.slice(0, path.lastIndexOf('/') + 1);
     return {
