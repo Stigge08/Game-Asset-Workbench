@@ -4,11 +4,21 @@
   "type": "vehicle",
   "skeleton": {
     "root": "root",
-    "boneCount": 56
+    "boneCount": 69
   },
   "nodes": [
     "entry_gunner",
     "entry_pilot",
+    "eye_gunner",
+    "eye_pilot",
+    "foot_gunner_l",
+    "foot_gunner_r",
+    "foot_pilot_l",
+    "foot_pilot_r",
+    "hand_left_gunner",
+    "hand_left_pilot",
+    "hand_stick_gunner",
+    "hand_stick_pilot",
     "handle_gunner",
     "handle_pilot",
     "light_landing",
@@ -17,11 +27,14 @@
     "light_nav_tail",
     "seat_gunner",
     "seat_pilot",
+    "socket_flare_l",
+    "socket_flare_r",
     "socket_muzzle",
     "socket_rocket_l1",
     "socket_rocket_l2",
     "socket_rocket_r1",
     "socket_rocket_r2",
+    "socket_sight",
     "socket_smoke_engine_l",
     "socket_smoke_engine_r",
     "socket_smoke_tail",
@@ -34,12 +47,12 @@
     "body": "body",
     "bounds": {
       "fwd": [
-        -7.95,
+        -7.986,
         6.05
       ],
       "up": [
         0,
-        4.27
+        4.451
       ],
       "left": [
         -6.05,
@@ -103,6 +116,10 @@
         "target": "strut_r"
       }
     ],
+    "gear": {
+      "bump": 0.16,
+      "droop": 0.14
+    },
     "rotors": [
       {
         "bone": "main_rotor",
@@ -170,8 +187,8 @@
           1,
           0
         ],
-        "minDeg": -65,
-        "maxDeg": 65,
+        "minDeg": -100,
+        "maxDeg": 100,
         "kind": "sensor"
       },
       {
@@ -257,13 +274,127 @@
         "name": "gunner",
         "node": "seat_gunner",
         "door": "canopy_gunner",
-        "entry": "entry_gunner"
+        "entry": "entry_gunner",
+        "eye": "eye_gunner",
+        "controls": false,
+        "pose": {
+          "pelvisDeg": -17,
+          "spineDeg": [
+            -13,
+            -8,
+            -4,
+            2,
+            2
+          ],
+          "shouldersFwdDeg": 12,
+          "handR": {
+            "node": "hand_stick_gunner",
+            "fingers": [
+              0.25,
+              0,
+              1
+            ],
+            "thumb": [
+              0,
+              1,
+              -0.1
+            ],
+            "curlDeg": [
+              60,
+              105,
+              130
+            ]
+          },
+          "handL": {
+            "node": "hand_left_gunner",
+            "fingers": [
+              0,
+              0,
+              1
+            ],
+            "thumb": [
+              -1,
+              0,
+              0
+            ],
+            "curlDeg": [
+              4,
+              8,
+              10
+            ]
+          },
+          "footR": {
+            "node": "foot_gunner_r",
+            "toesUpDeg": 28
+          },
+          "footL": {
+            "node": "foot_gunner_l",
+            "toesUpDeg": 28
+          }
+        }
       },
       {
         "name": "pilot",
         "node": "seat_pilot",
         "door": "canopy_pilot",
-        "entry": "entry_pilot"
+        "entry": "entry_pilot",
+        "eye": "eye_pilot",
+        "controls": true,
+        "pose": {
+          "pelvisDeg": -17,
+          "spineDeg": [
+            -13,
+            -8,
+            -4,
+            2,
+            2
+          ],
+          "shouldersFwdDeg": 12,
+          "handR": {
+            "node": "hand_stick_pilot",
+            "fingers": [
+              0.25,
+              0,
+              1
+            ],
+            "thumb": [
+              0,
+              1,
+              -0.1
+            ],
+            "curlDeg": [
+              60,
+              105,
+              130
+            ]
+          },
+          "handL": {
+            "node": "hand_left_pilot",
+            "fingers": [
+              0,
+              0,
+              1
+            ],
+            "thumb": [
+              -1,
+              0,
+              0
+            ],
+            "curlDeg": [
+              4,
+              8,
+              10
+            ]
+          },
+          "footR": {
+            "node": "foot_pilot_r",
+            "toesUpDeg": 28
+          },
+          "footL": {
+            "node": "foot_pilot_l",
+            "toesUpDeg": 28
+          }
+        }
       }
     ],
     "collision": [
@@ -272,14 +403,44 @@
         "bone": "body",
         "centre": [
           0,
-          1.8,
+          1.46,
           3
         ],
         "size": [
           1.15,
-          1.8,
+          1.12,
           3.8
         ]
+      },
+      {
+        "name": "cockpit_glass",
+        "bone": "body",
+        "centre": [
+          0,
+          2.37,
+          2.5
+        ],
+        "size": [
+          1.1,
+          0.7,
+          2.8
+        ],
+        "glass": true
+      },
+      {
+        "name": "canopy",
+        "bone": "body",
+        "centre": [
+          0,
+          3.05,
+          1.85
+        ],
+        "size": [
+          0.95,
+          0.66,
+          1.4
+        ],
+        "glass": true
       },
       {
         "name": "engines",
@@ -343,9 +504,9 @@
       "cogUp": 1.85
     }
   },
-  "version": "0.1.0-preview.1",
+  "version": "0.1.0-preview.2",
   "vehicleClass": "attack_helicopter",
-  "template": "vehicle_base@1.1.0",
+  "template": "vehicle_base@1.2.0",
   "files": {
     "lods": [
       {
@@ -355,7 +516,7 @@
     ]
   },
   "triangles": [
-    22706
+    72638
   ],
   "provenance": {
     "sources": [

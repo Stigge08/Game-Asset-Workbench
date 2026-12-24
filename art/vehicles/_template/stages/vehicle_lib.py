@@ -89,6 +89,16 @@ class Vehicle:
         return name
 
     # ------------------------------------------------------------ part assembly
+    def _park(self, o):
+        """Take a finished part out of the scene until assembly: every operator updates all objects in it."""
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+
+    def _focus(self, o):
+        if not o.users_collection:
+            bpy.context.scene.collection.objects.link(o)
+        bpy.context.view_layer.objects.active = o
+
     def _add(self, name, bm, bone, colour, bevel=0.0, smooth=35, segments=2, recalc=True):
         assert bone in self.bones, f"{name}: unknown bone {bone}"
         me = bpy.data.meshes.new(name)
@@ -113,7 +123,7 @@ class Vehicle:
             mod.width, mod.segments, mod.limit_method = bevel, segments, "ANGLE"
             mod.angle_limit = math.radians(35)
             mod.use_clamp_overlap = True
-            bpy.context.view_layer.objects.active = o
+            self._focus(o)
             bpy.ops.object.modifier_apply(modifier=mod.name)
         me = o.data
         c = (0, 0, 0) if glass else self.spec["colours"][colour]
@@ -124,6 +134,8 @@ class Vehicle:
         o.vertex_groups.new(name=bone).add(range(len(me.vertices)), 1.0, "REPLACE")
         part = me.attributes.new("part", "INT", "FACE")          # lets the checks name what they hit
         part.data.foreach_set("value", [len(self.parts)] * len(me.polygons))
+        if self.parts:
+            self._park(self.parts[-1])
         self.parts.append(o)
         return self.weighted(o) if small else o
 
@@ -272,6 +284,9 @@ class Vehicle:
             if b["parent"]:
                 e.parent = ad.edit_bones[b["parent"]]
         bpy.ops.object.mode_set(mode="OBJECT")
+        for o in self.parts:
+            self._park(o)
+            bpy.context.scene.collection.objects.link(o)
         names = [o.name for o in self.parts]
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.parts:
@@ -425,7 +440,7 @@ class Vehicle:
         for c in others if isinstance(others, (list, tuple)) else [others]:
             m = o.modifiers.new("b", "BOOLEAN")
             m.object, m.operation, m.solver = c, op, "EXACT"
-            bpy.context.view_layer.objects.active = o
+            self._focus(o)
             bpy.ops.object.modifier_apply(modifier=m.name)
             if not keep:
                 bpy.data.objects.remove(c)
@@ -467,7 +482,7 @@ class Vehicle:
         """Flat panels stay flat and only the rounded edges turn."""
         m = o.modifiers.new("wn", "WEIGHTED_NORMAL")
         m.keep_sharp, m.weight = True, 90
-        bpy.context.view_layer.objects.active = o
+        self._focus(o)
         bpy.ops.object.modifier_apply(modifier=m.name)
         return o
 

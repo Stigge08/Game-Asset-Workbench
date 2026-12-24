@@ -95,7 +95,8 @@ interface VehicleRecord {
   /** Aircraft: takes the place of `suspension`. */
   rotors?: { bone: string; axis: number[]; rpm: number; radius: number; blades: string[]; blur: string; tilt?: string }[];
   secondary?: { bones: string[]; weights?: number[]; hz: number; damping: number; leverM: number }[];
-  seats?: { name: string; node: string; door?: string | null; entry?: string | null }[];
+  seats?: { name: string; node: string; door?: string | null; entry?: string | null; eye?: string; controls?: boolean }[];
+  collision?: { name: string; bone: string; centre: number[]; size: number[] }[];
 }
 /** Burnt-out variant of a vehicle (asset-contract §10): how it settles and what comes loose. */
 interface WreckRecord {
@@ -708,7 +709,12 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
     if (x.weights && x.weights.length !== x.bones.length) report('error', where, `secondary '${x.bones[0]}' has ${x.weights.length} weights for ${x.bones.length} bones`, 'One weight per bone.');
     if (!(x.hz > 0 && x.damping > 0 && x.leverM > 0)) report('error', where, `secondary '${x.bones[0]}' needs hz, damping and leverM above 0`, 'asset-contract §10.');
   }
-  for (const x of v.seats ?? []) { name(x.node, 'seats'); name(x.door, 'seats'); name(x.entry, 'seats'); }
+  for (const x of v.seats ?? []) { name(x.node, 'seats'); name(x.door, 'seats'); name(x.entry, 'seats'); name(x.eye, 'seats'); }
+  if (v.rotors?.length && v.seats?.filter((x) => x.controls).length !== 1) report('error', where, 'exactly one seat must have controls: true', 'Mark the seat that flies.');
+  for (const c of v.collision ?? []) {
+    name(c.bone, 'collision');
+    if (c.centre?.length !== 3 || c.size?.length !== 3 || !c.size.every((x) => x > 0)) report('error', where, `collision box '${c.name}' needs a centre and a size above 0`, 'Metres, glTF axes.');
+  }
   if (!v.seats?.length) report('warn', where, 'vehicle has no seats', 'List the seats characters can use.');
   for (const r of v.rotors ?? []) {
     for (const b of [r.bone, r.blur, r.tilt, ...(r.blades ?? [])]) name(b, 'rotors');

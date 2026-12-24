@@ -14,7 +14,7 @@ interface Joint { bone: string; axis: number[]; minDeg: number; maxDeg: number; 
 interface HeliDef {
   rotors: Rotor[]; joints: Joint[]; links: { bone: string; target: string }[];
   wheels: { name: string; wheel: string; arm: string; caster?: string; radius: number }[];
-  collision?: { name: string; bone: string; centre: number[]; size: number[] }[];
+  collision?: { name: string; bone: string; centre: number[]; size: number[]; glass?: boolean }[];
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -102,7 +102,7 @@ async function load() {
   });
   bodyHeight = bone('body').position.y;
   scene.add(model);
-  for (const n of bones.keys()) if (/^(seat|entry|socket|step|light)_/.test(n)) {
+  for (const n of bones.keys()) if (/^(seat|entry|eye|socket|step|light)_/.test(n)) {
     const div = document.createElement('div');
     div.className = 'label3d'; div.textContent = n.replace(/^socket_/, '');
     const a = new THREE.AxesHelper(0.25), l = new CSS2DObject(div);
@@ -110,7 +110,7 @@ async function load() {
   }
   scene.add(helpers);
   for (const c of def.collision ?? []) {
-    const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...(c.size as [number, number, number]))), new THREE.LineBasicMaterial({ color: 0xffb020 }));
+    const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...(c.size as [number, number, number]))), new THREE.LineBasicMaterial({ color: c.glass ? 0x40c8ff : 0xffb020 }));
     model.updateWorldMatrix(true, true);
     b.position.fromArray(c.centre);
     bone(c.bone).attach(b); b.visible = false; boxes.push(b);

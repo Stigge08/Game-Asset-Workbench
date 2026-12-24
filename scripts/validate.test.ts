@@ -90,8 +90,9 @@ async function main() {
     await glb(join(car, 'car.glb'), carBones);
     const { suspension: _, ...noSuspension } = vehicle;
     const rotor = { bone: 'main_rotor', axis: [0, 1, 0], rpm: 290, radius: 6, blades: ['blade_1'], blur: 'main_rotor_blur' };
-    const heliPkg = (n: string, r: object) => pkg(root, 'vehicles', n, {
-      manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_helicopter', files: { lods: [{ level: 0, file: 'h.glb' }] }, vehicle: { ...noSuspension, rotors: [r] }, provenance: { sources: ['test'] },
+    const pilot = [{ name: 'driver', node: 'seat_driver', door: 'door_fl', entry: null, controls: true }];
+    const heliPkg = (n: string, r: object, more: object = { seats: pilot }) => pkg(root, 'vehicles', n, {
+      manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_helicopter', files: { lods: [{ level: 0, file: 'h.glb' }] }, vehicle: { ...noSuspension, rotors: [r], ...more }, provenance: { sources: ['test'] },
     });
     const heliBones = [...carBones, 'main_rotor', 'blade_1', 'main_rotor_blur'];
     await glb(join(heliPkg('heli', rotor), 'h.glb'), heliBones);
@@ -144,6 +145,7 @@ async function main() {
     } else console.log('✓ valid fixtures pass');
 
     await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
+    await glb(join(heliPkg('no_pilot', rotor, { collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
       vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', centre: [0.9, 0.7, 1.6] }],
@@ -239,6 +241,8 @@ async function main() {
       ['rotor blade missing', /vehicle\.bad_heli LOD0: rotors names missing node 'blade_9'/],
       ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
       ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],
+      ['seat that flies', /vehicle\.no_pilot: exactly one seat must have controls: true/],
+      ['collision box size', /vehicle\.no_pilot: collision box 'a' needs a centre and a size above 0/],
       ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
       ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],

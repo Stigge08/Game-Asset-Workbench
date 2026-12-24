@@ -16,7 +16,7 @@
 0.13: weapon close-up level for first person (`files.closeUp`) with its own budget; optional weapon nodes `eject`, `lens_front` and `lens_rear`; a weapon manifest records its `template`.
 0.14: wrecks: a burnt-out variant of a vehicle is its own `vehicle` package with a `wreck` record (section 10) and its own budget.
 0.15: clips `revive_other_enter`, `revive_other_loop`, `revive_other_exit` with the clip field `workPoint` and the markers `knee_down`, `hands_on`, `hands_off`; `downed_recover` and `downed_wave` lie on the ground.
-0.16: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes and preview packages.
+0.16: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages.
 0.16: prone clips `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`, `prone_to_crouch`, `reload_prone_medium` with the markers `prone_down`, `elbow_l_down` and `elbow_r_down`; first download of a character raised to 7 MB.
 0.17: clip `downed_get_up` (a fallen soldier who was helped gets up), with the marker `foot_r_down`.
 
@@ -402,11 +402,15 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `rotors[]` | `bone` spins about `axis` (bone-local) at up to `rpm`; `radius` in metres. `blades` are the bones of the still blades and `blur` the bone of the blurred disc. The main rotor also has `tilt` (bone to lean the disc, at most `tiltDeg`), `droopDeg` (blade tips down at rest) and `coneDeg` (tips up under load) |
 | `joints[]` | Extra kinds: `turret` and `gun` (nose gun: turn, then pitch, + is down), `sensor`, `gear` (landing leg, + lets the body sink) and `caster` (free tail wheel) |
 | `wheels[]` | `wheel`, its leg `arm` and, on the tail, `caster` |
-| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none |
+| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
+| `gear` | `bump` and `droop`: metres of wheel travel up and down from rest, the same range as the `gear` joints |
+| `seats[]` | Also `eye` (the crew member's eye point), `controls` (true on the one seat that flies; list order means nothing) and `pose`: the checked sitting pose in degrees, + leaning forward, with a node for each hand and foot. `fingers` and `thumb` are directions in root axes; a foot node is the heel |
+
+**Helicopter materials.** `M_<name>_body` (everything opaque, one-sided, all parts closed), `M_<name>_glass`, `M_<name>_glass_in` and `M_<name>_blur` (the only two-sided one). A helicopter has no `_ext` and `_int`: these four names count.
 
 **Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; fade its opacity and turn depth writing off.
 
-**Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
+**Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
 
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 

@@ -1,5 +1,8 @@
 # Vehicle template changelog
 
+## 1.2.0
+- Builds are 6 times faster: finished parts stay out of the scene until assembly. The helicopter comes out byte-identical. The truck has the same vertices and parts; only the face order of its cargo pad differs, as it already did from run to run. Nothing needs a rebuild.
+
 ## 1.1.0
 - The seat check works for any vehicle: `seatCheck` in `vehicle.json` names the parts to touch, the roof and what to cut away. The truck's results are unchanged.
 - `preview.mjs` exports an early package.

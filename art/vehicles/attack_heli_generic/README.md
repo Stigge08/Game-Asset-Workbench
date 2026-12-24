@@ -1,6 +1,6 @@
 # vehicle.attack_heli_generic
 
-Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: shape and seat check done.** `export/` holds a preview package (`0.1.0-preview.1`): right shape, bones and sockets, flat colours, one detail level.
+Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: shape, seat check and detailed exterior done.** `export/` holds a preview package (`0.1.0-preview.2`): right shape, bones and sockets, flat colours, one detail level.
 
 - **Size:** body 12.9 m long, main rotor 12.1 m across, top of the hub 4.25 m.
 - **Origin:** on the ground straight below the main rotor mast. Front is +Z.
@@ -23,12 +23,14 @@ Fly it: `npm run dev`, then `/fly.html` (the package) or `/fly.html?build` (the 
 | Main rotor | `rotor_tilt` > `main_rotor` > `blade_1`..`4`; `main_rotor_blur` | spins about +Y; the disc leans up to 6°, the blades droop 2° at rest |
 | Tail rotor | `tail_rotor` > `tail_rotor_blades`; `tail_rotor_blur` | spins about +X |
 | Gun | `gun_yaw` > `gun_pitch` > `gun_barrel` | 100° to each side, 12° up, 50° down. On the ground the muzzle reaches the ground at about 21° down |
-| Sensor | `sensor_yaw` > `sensor_pitch` | 65° to each side, 25° up, 60° down |
+| Sensor | `sensor_yaw` > `sensor_pitch` | 100° to each side like the gun, 25° up, 60° down |
 | Canopies | `canopy_gunner`, `canopy_pilot` | open upwards 78° |
 | Wheels | `gear_l`, `gear_r`, `gear_tail` > `caster_tail` | about 14 cm down, 16 cm up; they do not fold away |
 
 **Rotors, still and blurred:** both are in the one mesh. Show the blades by giving the blur bone a scale of 0, or the blur by giving the blade bones a scale of 0.
 
-**Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `light_*`. Each rocket pod has its own bone, so it can come loose in the wreck.
+**Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `socket_flare_l/r`, `socket_sight` (turns with the sensor), `eye_*`, `hand_*`, `foot_*`, `light_*`. Each rocket pod has its own bone, so it can come loose in the wreck.
 
-**Not done:** surface detail, textures, detail levels, the wreck.
+**Scripts:** `build_vehicle.py` makes the rig and the shapes, `exterior.py` the surface detail. Panel lines and small rivets come with the textures.
+
+**Not done:** cockpit detail, textures, detail levels, the wreck.
