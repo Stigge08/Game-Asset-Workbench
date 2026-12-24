@@ -69,6 +69,8 @@ def make(batch, spec, only):
     for s in spec["sounds"]:
         if only and s["name"] not in only:
             continue
+        if s["seconds"] != int(s["seconds"]):
+            sys.exit(f"{s['name']}: seconds must be whole; the model returns noise for 1.5")
         prompt, _ = prompts.prepare_prompt(s["prompt"], "sfx", s["seconds"])
         req = GenerationRequest(prompt=prompt, seconds=s["seconds"], steps=s.get("steps", 8), cfg=s.get("cfg", 1.0),
                                 negative_prompt=s.get("negative_prompt", ""))

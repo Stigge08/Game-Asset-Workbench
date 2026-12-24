@@ -103,6 +103,10 @@ async function main() {
     for (const f of Object.values(textures)) ktx2(join(g, f), 1024, 1024, 11);
     const sheets = { light: 'x_light.ktx2', heat: 'x_heat.ktx2' };
     const flipbook = { columns: 8, rows: 8, frames: 64, framePixels: 192, fps: 30, loop: false, sizeMetres: 5, origin: [0.5, 0.9], heatEndFrame: 20, bounds: Array(64).fill([0.1, 0.1, 0.9, 0.9]) };
+    const snd = pkg(root, 'sounds', 'good', { manifestVersion: 1, id: 'sounds.good', type: 'sounds', version: '0.1.0', files: {}, formats: ['ogg', 'm4a'],
+      sounds: { shot: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', seed: 1 }] } }, provenance: { sources: ['test'] } });
+    writeFileSync(join(snd, 'shot_1.ogg'), 'OggS....');
+    writeFileSync(join(snd, 'shot_1.m4a'), '\0\0\0\x20ftypM4A ');
     const fx = pkg(root, 'effects', 'good', { manifestVersion: 1, id: 'effect.good', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook, provenance: { sources: ['test'] } });
     for (const f of Object.values(sheets)) ktx2(join(fx, f), 1536, 1536, 11);
 
@@ -170,6 +174,10 @@ async function main() {
     pkg(root, 'characters', 'badver', {
       manifestVersion: 1, id: 'character.badver', type: 'character', version: '0.1', files: { lods: [] },
     });
+    const bs = pkg(root, 'sounds', 'bad', { manifestVersion: 1, id: 'sounds.bad', type: 'sounds', version: '0.1.0', files: {}, formats: ['ogg', 'm4a'],
+      sounds: { shot: { files: ['shot_1', 'shot_2'], seconds: 0.5, alternativeTo: 'nope', source: [{ prompt: 'a', seed: 1 }] } } });
+    writeFileSync(join(bs, 'shot_1.ogg'), 'RIFF');
+    writeFileSync(join(bs, 'stray.ogg'), 'OggS');
     const badFx = pkg(root, 'effects', 'bad', { manifestVersion: 1, id: 'effect.bad', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook: { ...flipbook, framePixels: 128, bounds: [[0, 0, 2, 1]] } });
     ktx2(join(badFx, sheets.light), 1536, 1536, 1);
     const bg = pkg(root, 'ground', 'bad', { manifestVersion: 1, id: 'ground.bad', type: 'ground', version: '0.1.0', files: { textures } });
@@ -229,6 +237,11 @@ async function main() {
       ['wreck pose missing', /wreck\.settle\.partsGone needs a position/],
       ['wreck part without mass', /loose part 'door_fl' needs massKg/],
       ['wreck part without bone', /wreck\.loose names missing node 'hood'/],
+      ['sound file missing', /sounds\.bad shot: missing file 'shot_1\.m4a'/],
+      ['sound file format', /'shot_1\.ogg' is not an ogg file/],
+      ['sound without a source', /sounds\.bad shot: source needs a prompt and seed/],
+      ['sound alternative', /alternativeTo names unknown sound 'nope'/],
+      ['stray sound file', /'stray\.ogg' is not listed/],
       ['effect grid', /effect\.bad: flipbook is 8x8 frames of 128 px/],
       ['effect frame bounds', /effect\.bad: flipbook\.bounds needs one box/],
       ['effect texture missing', /effect\.bad: missing texture 'heat'/],
