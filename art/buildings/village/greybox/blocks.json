@@ -1,0 +1,3925 @@
+{
+ "id": "buildings.village",
+ "version": "0.1.0",
+ "status": "greybox",
+ "model": "village_greybox.glb",
+ "units": "m",
+ "axes": "glTF: +Y up, +Z out of the house, +X to the right seen from outside",
+ "origin": "same for all states of a block, y = 0 at the storey's finished floor (roof, band: at their underside). edge: middle of the grid edge. half edge: middle of its half. vertex: the vertex. cell: middle of the cell(s). half cell (roof): middle of its lower edge",
+ "grid": {
+  "bay": 3.0,
+  "storey": 3.0,
+  "corner": 0.3,
+  "band": 0.25,
+  "wallPanel": [
+   2.7,
+   2.75
+  ],
+  "roofRun": 1.5,
+  "roofRise": 1.05,
+  "stairRise": 0.17647058823529413,
+  "stairGoing": 0.26
+ },
+ "blocks": {
+  "base": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "base_corner left",
+    "base_corner right"
+   ],
+   "carries": [
+    "wall",
+    "window",
+    "door",
+    "door_wide",
+    "floor"
+   ],
+   "carriedBy": [],
+   "note": "1.50 m deep; stack another one 1.50 m lower on a slope",
+   "sits": "edge",
+   "breaks": false,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "base_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.35,
+       -1.5,
+       -0.2
+      ],
+      "max": [
+       1.35,
+       0.0,
+       0.2
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -1.5,
+        -0.2
+       ],
+       "max": [
+        1.35,
+        0,
+        0.2
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "base_corner": {
+   "takes": "one grid vertex",
+   "joins": [
+    "base, up to 4"
+   ],
+   "carries": [
+    "corner"
+   ],
+   "carriedBy": [],
+   "sits": "vertex",
+   "breaks": false,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "base_corner_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.2,
+       -1.5,
+       -0.2
+      ],
+      "max": [
+       0.2,
+       0.0,
+       0.2
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.2,
+        -1.5,
+        -0.2
+       ],
+       "max": [
+        0.2,
+        0,
+        0.2
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "doorstep": {
+   "takes": "free ground outside a door, 1.24 m out",
+   "joins": [
+    "door above"
+   ],
+   "carries": [],
+   "carriedBy": [],
+   "note": "origin on the wall line; stack 0.706 m lower and 1.04 m further out for more steps",
+   "sits": "edge",
+   "breaks": false,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "doorstep_whole",
+     "triangles": 48,
+     "bounds": {
+      "min": [
+       -0.75,
+       -1.5,
+       0.2
+      ],
+      "max": [
+       0.75,
+       -0.176,
+       1.24
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        -1.5,
+        0.2
+       ],
+       "max": [
+        0.75,
+        -0.176,
+        0.46
+       ]
+      },
+      {
+       "min": [
+        -0.75,
+        -1.5,
+        0.46
+       ],
+       "max": [
+        0.75,
+        -0.353,
+        0.72
+       ]
+      },
+      {
+       "min": [
+        -0.75,
+        -1.5,
+        0.72
+       ],
+       "max": [
+        0.75,
+        -0.529,
+        0.98
+       ]
+      },
+      {
+       "min": [
+        -0.75,
+        -1.5,
+        0.98
+       ],
+       "max": [
+        0.75,
+        -0.706,
+        1.24
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "wall": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner left",
+    "corner right",
+    "band above",
+    "base or band below"
+   ],
+   "carries": [
+    "band"
+   ],
+   "carriedBy": [
+    "base",
+    "band"
+   ],
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "wall_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "wall_damaged",
+     "triangles": 168,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "hole",
+       "width": 1.2,
+       "bottom": 0.5,
+       "top": 2.3,
+       "use": "vault_low"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.6,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.6,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.6,
+        0.5,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        2.3,
+        -0.15
+       ],
+       "max": [
+        0.6,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "wall_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.323,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gone",
+       "width": 2.7,
+       "bottom": 0.33,
+       "top": 2.75,
+       "use": "step over"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "window": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner left",
+    "corner right",
+    "band above",
+    "base or band below"
+   ],
+   "carries": [
+    "band"
+   ],
+   "carriedBy": [
+    "base",
+    "band"
+   ],
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "window_whole",
+     "triangles": 32,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "window",
+       "width": 1.2,
+       "bottom": 1.0,
+       "top": 2.25,
+       "use": "vault_medium"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.6,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.6,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.6,
+        1.0,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        2.25,
+        -0.15
+       ],
+       "max": [
+        0.6,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "window_damaged",
+     "triangles": 168,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "hole",
+       "width": 1.2,
+       "bottom": 0.5,
+       "top": 2.3,
+       "use": "vault_low"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.6,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.6,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.6,
+        0.5,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        2.3,
+        -0.15
+       ],
+       "max": [
+        0.6,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "window_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.329,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gone",
+       "width": 2.7,
+       "bottom": 0.33,
+       "top": 2.75,
+       "use": "step over"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "door": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner left",
+    "corner right",
+    "band above",
+    "base or band below"
+   ],
+   "carries": [
+    "band"
+   ],
+   "carriedBy": [
+    "base",
+    "band"
+   ],
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "door_whole",
+     "triangles": 28,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "door",
+       "width": 1.3,
+       "bottom": 0.0,
+       "top": 2.2,
+       "use": "run"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.65,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.65,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.65,
+        2.2,
+        -0.15
+       ],
+       "max": [
+        0.65,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "door_damaged",
+     "triangles": 180,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "door",
+       "width": 1.8,
+       "bottom": 0.0,
+       "top": 2.38,
+       "use": "run"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.9,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.9,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.9,
+        2.38,
+        -0.15
+       ],
+       "max": [
+        0.9,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "door_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.329,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gone",
+       "width": 2.7,
+       "bottom": 0.33,
+       "top": 2.75,
+       "use": "step over"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "door_wide": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner left",
+    "corner right",
+    "band above",
+    "base or band below"
+   ],
+   "carries": [
+    "band"
+   ],
+   "carriedBy": [
+    "base",
+    "band"
+   ],
+   "note": "barn door or shop front",
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "door_wide_whole",
+     "triangles": 28,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "door",
+       "width": 2.2,
+       "bottom": 0.0,
+       "top": 2.3,
+       "use": "run"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -1.1,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        1.1,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -1.1,
+        2.3,
+        -0.15
+       ],
+       "max": [
+        1.1,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "door_wide_damaged",
+     "triangles": 196,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "door",
+       "width": 2.4,
+       "bottom": 0.0,
+       "top": 2.42,
+       "use": "run"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        -1.2,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        1.2,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -1.2,
+        2.42,
+        -0.15
+       ],
+       "max": [
+        1.2,
+        2.75,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "door_wide_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.321,
+       0.15
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gone",
+       "width": 2.7,
+       "bottom": 0.33,
+       "top": 2.75,
+       "use": "step over"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "corner": {
+   "takes": "one grid vertex, one storey",
+   "joins": [
+    "walls and bands, up to 4"
+   ],
+   "carries": [
+    "corner",
+    "band",
+    "joint"
+   ],
+   "carriedBy": [
+    "base_corner",
+    "corner"
+   ],
+   "note": "stands on every vertex of the outer wall",
+   "sits": "vertex",
+   "breaks": true,
+   "sockets": {
+    "socket_top": [
+     0,
+     3.0,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "corner_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.15,
+       0.0,
+       -0.15
+      ],
+      "max": [
+       0.15,
+       3.0,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.15,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.15,
+        3.0,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "corner_damaged",
+     "triangles": 124,
+     "bounds": {
+      "min": [
+       -0.15,
+       -0.0,
+       -0.141
+      ],
+      "max": [
+       0.15,
+       3.0,
+       0.141
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.15,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.15,
+        3.0,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "corner_gone",
+     "triangles": 20,
+     "bounds": {
+      "min": [
+       -0.15,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.15,
+       0.33,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.15,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.15,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "band": {
+   "takes": "one grid edge, the top 0.25 m of a storey",
+   "joins": [
+    "corner or joint left",
+    "corner or joint right"
+   ],
+   "carries": [
+    "wall",
+    "window",
+    "door",
+    "door_wide",
+    "floor",
+    "floor_stairs",
+    "gable_l",
+    "gable_r",
+    "gable_fill",
+    "roof"
+   ],
+   "carriedBy": [
+    "corner",
+    "joint",
+    "wall"
+   ],
+   "note": "holds if both ends hold, or the wall under it stands",
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     0.25,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "band_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.35,
+       0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.25,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0.0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "band_damaged",
+     "triangles": 116,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.25,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0.0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "band_gone",
+     "triangles": 32,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       1.35,
+       0.25,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0.0,
+        -0.15
+       ],
+       "max": [
+        -1.0,
+        0.25,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        1.0,
+        0.0,
+        -0.15
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "joint": {
+   "takes": "one grid vertex, the top 0.25 m of a storey",
+   "joins": [
+    "bands, up to 4"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "band"
+   ],
+   "note": "inside the house where no corner stands",
+   "sits": "vertex",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "joint_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.15,
+       0.0,
+       -0.15
+      ],
+      "max": [
+       0.15,
+       0.25,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.15,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.15,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "joint_damaged",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.135,
+       0.0,
+       -0.135
+      ],
+      "max": [
+       0.135,
+       0.25,
+       0.135
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.135,
+        0,
+        -0.135
+       ],
+       "max": [
+        0.135,
+        0.25,
+        0.135
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "inner_wall": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner or joint left",
+    "corner or joint right"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "floor",
+    "base"
+   ],
+   "note": "0.14 m thick",
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "inner_wall_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.07
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.07
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.07
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.07
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "inner_wall_damaged",
+     "triangles": 168,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.07
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.07
+      ]
+     },
+     "passages": [
+      {
+       "kind": "hole",
+       "width": 1.2,
+       "bottom": 0.5,
+       "top": 2.3,
+       "use": "vault_low"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.07
+       ],
+       "max": [
+        -0.6,
+        2.75,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        0.6,
+        0,
+        -0.07
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        0,
+        -0.07
+       ],
+       "max": [
+        0.6,
+        0.5,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        -0.6,
+        2.3,
+        -0.07
+       ],
+       "max": [
+        0.6,
+        2.75,
+        0.07
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "inner_wall_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.07
+      ],
+      "max": [
+       1.35,
+       0.322,
+       0.07
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gone",
+       "width": 2.7,
+       "bottom": 0.33,
+       "top": 2.75,
+       "use": "step over"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.07
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.07
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "inner_door": {
+   "takes": "one grid edge between two vertices",
+   "joins": [
+    "corner or joint left",
+    "corner or joint right"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "floor",
+    "base"
+   ],
+   "note": "0.14 m thick",
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {
+    "socket_l": [
+     -1.5,
+     0,
+     0.0
+    ],
+    "socket_r": [
+     1.5,
+     0,
+     0.0
+    ],
+    "socket_top": [
+     0,
+     2.75,
+     0.0
+    ],
+    "socket_bottom": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "inner_door_whole",
+     "triangles": 28,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.07
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.07
+      ]
+     },
+     "passages": [
+      {
+       "kind": "door",
+       "width": 1.3,
+       "bottom": 0.0,
+       "top": 2.2,
+       "use": "run"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.07
+       ],
+       "max": [
+        -0.65,
+        2.75,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        0.65,
+        0,
+        -0.07
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        -0.65,
+        2.2,
+        -0.07
+       ],
+       "max": [
+        0.65,
+        2.75,
+        0.07
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "inner_door_damaged",
+     "triangles": 180,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.07
+      ],
+      "max": [
+       1.35,
+       2.75,
+       0.07
+      ]
+     },
+     "passages": [
+      {
+       "kind": "door",
+       "width": 1.8,
+       "bottom": 0.0,
+       "top": 2.38,
+       "use": "run"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.07
+       ],
+       "max": [
+        -0.9,
+        2.75,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        0.9,
+        0,
+        -0.07
+       ],
+       "max": [
+        1.35,
+        2.75,
+        0.07
+       ]
+      },
+      {
+       "min": [
+        -0.9,
+        2.38,
+        -0.07
+       ],
+       "max": [
+        0.9,
+        2.75,
+        0.07
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "inner_door_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.0,
+       -0.07
+      ],
+      "max": [
+       1.35,
+       0.328,
+       0.07
+      ]
+     },
+     "passages": [
+      {
+       "kind": "gone",
+       "width": 2.7,
+       "bottom": 0.33,
+       "top": 2.75,
+       "use": "step over"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        0,
+        -0.07
+       ],
+       "max": [
+        1.35,
+        0.25,
+        0.07
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "floor": {
+   "takes": "one cell; also the ceiling of the cell below",
+   "joins": [
+    "bands or bases on 4 sides"
+   ],
+   "carries": [
+    "inner_wall",
+    "inner_door"
+   ],
+   "carriedBy": [
+    "band",
+    "base"
+   ],
+   "note": "holds while two opposite sides hold; the top is the storey's zero",
+   "sits": "cell",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "floor_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.25,
+       -1.35
+      ],
+      "max": [
+       1.35,
+       0.0,
+       1.35
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -1.35
+       ],
+       "max": [
+        1.35,
+        0,
+        1.35
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "floor_damaged",
+     "triangles": 112,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.25,
+       -1.35
+      ],
+      "max": [
+       1.35,
+       0.0,
+       1.35
+      ]
+     },
+     "passages": [
+      {
+       "kind": "drop",
+       "width": 1.2,
+       "use": "fall through"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        0.6
+       ],
+       "max": [
+        1.35,
+        0,
+        1.35
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -1.35
+       ],
+       "max": [
+        1.35,
+        0,
+        -0.6
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -0.6
+       ],
+       "max": [
+        -0.6,
+        0,
+        0.6
+       ]
+      },
+      {
+       "min": [
+        0.6,
+        -0.25,
+        -0.6
+       ],
+       "max": [
+        1.35,
+        0,
+        0.6
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "floor_gone",
+     "triangles": 112,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.25,
+       -1.35
+      ],
+      "max": [
+       1.35,
+       0.0,
+       1.35
+      ]
+     },
+     "passages": [
+      {
+       "kind": "drop",
+       "width": 1.8,
+       "use": "fall through"
+      }
+     ],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        0.9
+       ],
+       "max": [
+        1.35,
+        0,
+        1.35
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -1.35
+       ],
+       "max": [
+        1.35,
+        0,
+        -0.9
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -0.9
+       ],
+       "max": [
+        -0.9,
+        0,
+        0.9
+       ]
+      },
+      {
+       "min": [
+        0.9,
+        -0.25,
+        -0.9
+       ],
+       "max": [
+        1.35,
+        0,
+        0.9
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "floor_stairs": {
+   "takes": "two cells in a row",
+   "joins": [
+    "bands on 6 sides"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "band"
+   ],
+   "note": "goes above stairs, same position and turn, one storey up",
+   "sits": "cells 1x2",
+   "breaks": true,
+   "sockets": {
+    "rail_1": [
+     -0.09,
+     0,
+     1.233
+    ],
+    "rail_2": [
+     -0.09,
+     0,
+     -0.099
+    ],
+    "rail_3": [
+     -0.09,
+     0,
+     -1.433
+    ],
+    "rail_4": [
+     0.645,
+     0,
+     1.94
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "floor_stairs_whole",
+     "triangles": 32,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.25,
+       -2.85
+      ],
+      "max": [
+       1.35,
+       0.0,
+       2.85
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        1.9
+       ],
+       "max": [
+        1.35,
+        0,
+        2.85
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -2.85
+       ],
+       "max": [
+        1.35,
+        0,
+        -2.1
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -2.1
+       ],
+       "max": [
+        -0.05,
+        0,
+        1.9
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "floor_stairs_damaged",
+     "triangles": 144,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.25,
+       -2.85
+      ],
+      "max": [
+       1.35,
+       0.0,
+       2.85
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        2.7
+       ],
+       "max": [
+        1.35,
+        0,
+        2.85
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -2.85
+       ],
+       "max": [
+        1.35,
+        0,
+        -2.1
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -2.1
+       ],
+       "max": [
+        -0.05,
+        0,
+        2.7
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "floor_stairs_gone",
+     "triangles": 104,
+     "bounds": {
+      "min": [
+       -1.35,
+       -0.25,
+       -2.85
+      ],
+      "max": [
+       1.35,
+       0.0,
+       2.85
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        2.4
+       ],
+       "max": [
+        1.35,
+        0,
+        2.85
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -2.85
+       ],
+       "max": [
+        1.35,
+        0,
+        -2.4
+       ]
+      },
+      {
+       "min": [
+        -1.35,
+        -0.25,
+        -2.4
+       ],
+       "max": [
+        -0.9,
+        0,
+        2.4
+       ]
+      },
+      {
+       "min": [
+        0.9,
+        -0.25,
+        -2.4
+       ],
+       "max": [
+        1.35,
+        0,
+        2.4
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "stairs": {
+   "takes": "two cells in a row, one storey",
+   "joins": [
+    "floor_stairs above"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "floor",
+    "base"
+   ],
+   "note": "starts 0.77 m inside the first cell; keep the cells before the foot and after the top open",
+   "sits": "cells 1x2",
+   "breaks": true,
+   "sockets": {
+    "stair_bottom": [
+     0.7,
+     0,
+     2.08
+    ],
+    "stair_top": [
+     0.7,
+     3.0,
+     -2.08
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "stairs_whole",
+     "triangles": 384,
+     "bounds": {
+      "min": [
+       0.05,
+       0.0,
+       -2.1
+      ],
+      "max": [
+       1.35,
+       2.824,
+       2.08
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": [
+      {
+       "from": [
+        0.7,
+        0.0,
+        2.34
+       ],
+       "to": [
+        0.7,
+        2.824,
+        -1.82
+       ],
+       "width": 1.3,
+       "thickness": 0.25
+      }
+     ]
+    },
+    "damaged": {
+     "node": "stairs_damaged",
+     "triangles": 312,
+     "bounds": {
+      "min": [
+       0.05,
+       0.0,
+       -2.1
+      ],
+      "max": [
+       1.35,
+       2.824,
+       2.08
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": [
+      {
+       "from": [
+        0.7,
+        0.0,
+        2.34
+       ],
+       "to": [
+        0.7,
+        1.059,
+        0.78
+       ],
+       "width": 1.3,
+       "thickness": 0.25
+      },
+      {
+       "from": [
+        0.7,
+        1.765,
+        -0.26
+       ],
+       "to": [
+        0.7,
+        2.824,
+        -1.82
+       ],
+       "width": 1.3,
+       "thickness": 0.25
+      }
+     ]
+    },
+    "gone": {
+     "node": "stairs_gone",
+     "triangles": 72,
+     "bounds": {
+      "min": [
+       0.05,
+       0.0,
+       1.28
+      ],
+      "max": [
+       1.35,
+       0.529,
+       2.08
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": [
+      {
+       "from": [
+        0.7,
+        0.0,
+        2.34
+       ],
+       "to": [
+        0.7,
+        0.529,
+        1.56
+       ],
+       "width": 1.3,
+       "thickness": 0.25
+      }
+     ]
+    }
+   }
+  },
+  "rail": {
+   "takes": "1.33 m on the floor",
+   "joins": [
+    "rail_1 to rail_4 of floor_stairs"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "floor_stairs"
+   ],
+   "note": "rail_1 to rail_3 are turned 90 degrees, rail_4 is not",
+   "sits": "floor_stairs",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "rail_whole",
+     "triangles": 60,
+     "bounds": {
+      "min": [
+       -0.665,
+       0.0,
+       -0.04
+      ],
+      "max": [
+       0.665,
+       1.0,
+       0.04
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.665,
+        0,
+        -0.04
+       ],
+       "max": [
+        0.665,
+        1.0,
+        0.04
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "rail_damaged",
+     "triangles": 48,
+     "bounds": {
+      "min": [
+       -0.665,
+       0.0,
+       -0.04
+      ],
+      "max": [
+       0.1,
+       1.0,
+       0.04
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.665,
+        0,
+        -0.04
+       ],
+       "max": [
+        0.1,
+        1.0,
+        0.04
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "gable_l": {
+   "takes": "half a grid edge, 1.05 m high",
+   "joins": [
+    "roof above",
+    "gable_fill or band below"
+   ],
+   "carries": [
+    "roof"
+   ],
+   "carriedBy": [
+    "band",
+    "gable_fill"
+   ],
+   "note": "rises to its +X; seen from outside",
+   "sits": "half edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "gable_l_whole",
+     "triangles": 8,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       1.05,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.25,
+        0.175,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.25,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.25,
+        0.525,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.25,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        0.875,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "gable_l_damaged",
+     "triangles": 24,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       1.05,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.1,
+        0.3,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "gable_l_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       0.195,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        0.12,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "gable_r": {
+   "takes": "half a grid edge, 1.05 m high",
+   "joins": [
+    "roof above",
+    "gable_fill or band below"
+   ],
+   "carries": [
+    "roof"
+   ],
+   "carriedBy": [
+    "band",
+    "gable_fill"
+   ],
+   "note": "rises to its -X; seen from outside",
+   "sits": "half edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "gable_r_whole",
+     "triangles": 8,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       1.05,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        0.25,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        0.175,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.25,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.25,
+        0.525,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.25,
+        0.875,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "gable_r_damaged",
+     "triangles": 24,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       1.05,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        0.1,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        0.3,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "gable_r_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       0.195,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        0.12,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "gable_fill": {
+   "takes": "half a grid edge, 1.05 m high",
+   "joins": [
+    "gable blocks around it"
+   ],
+   "carries": [
+    "gable_l",
+    "gable_r",
+    "gable_fill"
+   ],
+   "carriedBy": [
+    "band",
+    "gable_fill"
+   ],
+   "sits": "half edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "gable_fill_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       1.05,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        1.05,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "gable_fill_damaged",
+     "triangles": 88,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       1.05,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        -0.4,
+        1.05,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        0.4,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        1.05,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.4,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.4,
+        0.2,
+        0.15
+       ]
+      },
+      {
+       "min": [
+        -0.4,
+        0.85,
+        -0.15
+       ],
+       "max": [
+        0.4,
+        1.05,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "gable_fill_gone",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -0.75,
+       -0.0,
+       -0.15
+      ],
+      "max": [
+       0.75,
+       0.195,
+       0.15
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.75,
+        0,
+        -0.15
+       ],
+       "max": [
+        0.75,
+        0.12,
+        0.15
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "roof": {
+   "takes": "half a cell: 3.0 m along the ridge, 1.5 m in plan, rises 1.05 m",
+   "joins": [
+    "roof left, right, above, below"
+   ],
+   "carries": [
+    "ridge",
+    "chimney"
+   ],
+   "carriedBy": [
+    "band",
+    "roof"
+   ],
+   "note": "the lowest row lies on the band, each further row on the one below; it falls when that falls. Draw the bare rafters of gone only while the row below stands",
+   "sits": "half cell",
+   "breaks": true,
+   "sockets": {
+    "socket_low": [
+     0,
+     0,
+     0.0
+    ],
+    "socket_high": [
+     0,
+     1.05,
+     -1.5
+    ]
+   },
+   "states": {
+    "whole": {
+     "node": "roof_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.5,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       1.5,
+       1.29,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.5,
+        0.0,
+        -0.5
+       ],
+       "max": [
+        1.5,
+        0.59,
+        0.0
+       ]
+      },
+      {
+       "min": [
+        -1.5,
+        0.35,
+        -1.0
+       ],
+       "max": [
+        1.5,
+        0.94,
+        -0.5
+       ]
+      },
+      {
+       "min": [
+        -1.5,
+        0.7,
+        -1.5
+       ],
+       "max": [
+        1.5,
+        1.29,
+        -1.0
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "roof_damaged",
+     "triangles": 112,
+     "bounds": {
+      "min": [
+       -1.5,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       1.5,
+       1.29,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.5,
+        0.0,
+        -0.75
+       ],
+       "max": [
+        -0.7,
+        0.765,
+        0.0
+       ]
+      },
+      {
+       "min": [
+        -1.5,
+        0.525,
+        -1.5
+       ],
+       "max": [
+        -0.7,
+        1.29,
+        -0.75
+       ]
+      },
+      {
+       "min": [
+        0.7,
+        0.0,
+        -0.75
+       ],
+       "max": [
+        1.5,
+        0.765,
+        0.0
+       ]
+      },
+      {
+       "min": [
+        0.7,
+        0.525,
+        -1.5
+       ],
+       "max": [
+        1.5,
+        1.29,
+        -0.75
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "roof_gone",
+     "triangles": 48,
+     "bounds": {
+      "min": [
+       -1.45,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       1.45,
+       1.21,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "eaves": {
+   "takes": "0.60 m outside a wall line",
+   "joins": [
+    "lowest roof"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "eaves_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -1.5,
+       -0.42,
+       0.0
+      ],
+      "max": [
+       1.5,
+       0.24,
+       0.6
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.5,
+        -0.42,
+        0.4
+       ],
+       "max": [
+        1.5,
+        -0.04,
+        0.6
+       ]
+      },
+      {
+       "min": [
+        -1.5,
+        -0.28,
+        0.2
+       ],
+       "max": [
+        1.5,
+        0.1,
+        0.4
+       ]
+      },
+      {
+       "min": [
+        -1.5,
+        -0.14,
+        0.0
+       ],
+       "max": [
+        1.5,
+        0.24,
+        0.2
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "eaves_damaged",
+     "triangles": 56,
+     "bounds": {
+      "min": [
+       -1.5,
+       -0.42,
+       0.0
+      ],
+      "max": [
+       1.5,
+       0.24,
+       0.6
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "eaves_l": {
+   "takes": "0.45 x 0.60 m outside a house corner",
+   "joins": [
+    "eaves at its +X",
+    "verge_l above"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "note": "origin on the corner of the grid",
+   "sits": "vertex",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "eaves_l_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.45,
+       -0.42,
+       0.0
+      ],
+      "max": [
+       0.0,
+       0.24,
+       0.6
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.45,
+        -0.42,
+        0.4
+       ],
+       "max": [
+        0,
+        -0.04,
+        0.6
+       ]
+      },
+      {
+       "min": [
+        -0.45,
+        -0.28,
+        0.2
+       ],
+       "max": [
+        0,
+        0.1,
+        0.4
+       ]
+      },
+      {
+       "min": [
+        -0.45,
+        -0.14,
+        0.0
+       ],
+       "max": [
+        0,
+        0.24,
+        0.2
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "eaves_l_damaged",
+     "triangles": 16,
+     "bounds": {
+      "min": [
+       -0.45,
+       -0.42,
+       0.0
+      ],
+      "max": [
+       0.0,
+       0.24,
+       0.6
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "eaves_r": {
+   "takes": "0.45 x 0.60 m outside a house corner",
+   "joins": [
+    "eaves at its -X",
+    "verge_r above"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "note": "origin on the corner of the grid",
+   "sits": "vertex",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "eaves_r_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       0.0,
+       -0.42,
+       0.0
+      ],
+      "max": [
+       0.45,
+       0.24,
+       0.6
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        0,
+        -0.42,
+        0.4
+       ],
+       "max": [
+        0.45,
+        -0.04,
+        0.6
+       ]
+      },
+      {
+       "min": [
+        0,
+        -0.28,
+        0.2
+       ],
+       "max": [
+        0.45,
+        0.1,
+        0.4
+       ]
+      },
+      {
+       "min": [
+        0,
+        -0.14,
+        0.0
+       ],
+       "max": [
+        0.45,
+        0.24,
+        0.2
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "eaves_r_damaged",
+     "triangles": 16,
+     "bounds": {
+      "min": [
+       0.0,
+       -0.42,
+       0.0
+      ],
+      "max": [
+       0.45,
+       0.24,
+       0.6
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "verge_l": {
+   "takes": "0.45 m outside a gable, 1.5 m in plan",
+   "joins": [
+    "roof at its +X"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "sits": "half edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "verge_l_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       -0.45,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       0.0,
+       1.29,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.45,
+        0.0,
+        -0.5
+       ],
+       "max": [
+        0.0,
+        0.59,
+        0.0
+       ]
+      },
+      {
+       "min": [
+        -0.45,
+        0.35,
+        -1.0
+       ],
+       "max": [
+        0.0,
+        0.94,
+        -0.5
+       ]
+      },
+      {
+       "min": [
+        -0.45,
+        0.7,
+        -1.5
+       ],
+       "max": [
+        0.0,
+        1.29,
+        -1.0
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "verge_l_damaged",
+     "triangles": 32,
+     "bounds": {
+      "min": [
+       -0.45,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       0.0,
+       1.29,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "verge_r": {
+   "takes": "0.45 m outside a gable, 1.5 m in plan",
+   "joins": [
+    "roof at its -X"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "sits": "half edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "verge_r_whole",
+     "triangles": 12,
+     "bounds": {
+      "min": [
+       0.0,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       0.45,
+       1.29,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        0.0,
+        0.0,
+        -0.5
+       ],
+       "max": [
+        0.45,
+        0.59,
+        0.0
+       ]
+      },
+      {
+       "min": [
+        0.0,
+        0.35,
+        -1.0
+       ],
+       "max": [
+        0.45,
+        0.94,
+        -0.5
+       ]
+      },
+      {
+       "min": [
+        0.0,
+        0.7,
+        -1.5
+       ],
+       "max": [
+        0.45,
+        1.29,
+        -1.0
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "verge_r_damaged",
+     "triangles": 32,
+     "bounds": {
+      "min": [
+       0.0,
+       0.0,
+       -1.5
+      ],
+      "max": [
+       0.45,
+       1.29,
+       0.0
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "ridge": {
+   "takes": "3.0 m along the ridge",
+   "joins": [
+    "highest roof on both sides"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "note": "holds if one side holds",
+   "sits": "edge",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "ridge_whole",
+     "triangles": 16,
+     "bounds": {
+      "min": [
+       -1.5,
+       0.072,
+       -0.24
+      ],
+      "max": [
+       1.5,
+       0.33,
+       0.24
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.5,
+        0.07,
+        -0.24
+       ],
+       "max": [
+        1.5,
+        0.33,
+        0.24
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "ridge_damaged",
+     "triangles": 32,
+     "bounds": {
+      "min": [
+       -1.5,
+       0.072,
+       -0.24
+      ],
+      "max": [
+       1.5,
+       0.33,
+       0.24
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.5,
+        0.07,
+        -0.24
+       ],
+       "max": [
+        -0.35,
+        0.33,
+        0.24
+       ]
+      },
+      {
+       "min": [
+        0.55,
+        0.07,
+        -0.24
+       ],
+       "max": [
+        1.5,
+        0.33,
+        0.24
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": null,
+     "triangles": 0,
+     "bounds": null,
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "chimney": {
+   "takes": "0.60 x 0.60 m through the roof",
+   "joins": [
+    "roof"
+   ],
+   "carries": [],
+   "carriedBy": [
+    "roof"
+   ],
+   "note": "sink it until it passes the roof",
+   "sits": "on the roof",
+   "breaks": true,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "chimney_whole",
+     "triangles": 24,
+     "bounds": {
+      "min": [
+       -0.36,
+       0.0,
+       -0.36
+      ],
+      "max": [
+       0.36,
+       1.3,
+       0.36
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.3,
+        0,
+        -0.3
+       ],
+       "max": [
+        0.3,
+        1.2,
+        0.3
+       ]
+      },
+      {
+       "min": [
+        -0.36,
+        1.2,
+        -0.36
+       ],
+       "max": [
+        0.36,
+        1.3,
+        0.36
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "damaged": {
+     "node": "chimney_damaged",
+     "triangles": 20,
+     "bounds": {
+      "min": [
+       -0.3,
+       -0.0,
+       -0.3
+      ],
+      "max": [
+       0.3,
+       0.95,
+       0.3
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -0.3,
+        0,
+        -0.3
+       ],
+       "max": [
+        0.3,
+        0.6,
+        0.3
+       ]
+      }
+     ],
+     "ramps": []
+    },
+    "gone": {
+     "node": "chimney_gone",
+     "triangles": 16,
+     "bounds": {
+      "min": [
+       -0.3,
+       -0.0,
+       -0.3
+      ],
+      "max": [
+       0.3,
+       0.2,
+       0.3
+      ]
+     },
+     "passages": [],
+     "collision": [],
+     "ramps": []
+    }
+   }
+  },
+  "rubble_low": {
+   "takes": "2.4 x 1.2 m",
+   "joins": [],
+   "carries": [],
+   "carriedBy": [],
+   "note": "vault_low clears it",
+   "sits": "free",
+   "breaks": false,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "rubble_low_whole",
+     "triangles": 224,
+     "bounds": {
+      "min": [
+       -1.238,
+       0.0,
+       -0.637
+      ],
+      "max": [
+       1.236,
+       0.5,
+       0.628
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.008,
+        0,
+        -0.36
+       ],
+       "max": [
+        1.008,
+        0.5,
+        0.36
+       ]
+      },
+      {
+       "min": [
+        -1.2,
+        0,
+        -0.54
+       ],
+       "max": [
+        1.2,
+        0.25,
+        0.54
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  },
+  "rubble_high": {
+   "takes": "2.6 x 1.8 m",
+   "joins": [],
+   "carries": [],
+   "carriedBy": [],
+   "note": "cover for a crouched soldier",
+   "sits": "free",
+   "breaks": false,
+   "sockets": {},
+   "states": {
+    "whole": {
+     "node": "rubble_high_whole",
+     "triangles": 224,
+     "bounds": {
+      "min": [
+       -1.337,
+       0.0,
+       -0.931
+      ],
+      "max": [
+       1.34,
+       1.15,
+       0.926
+      ]
+     },
+     "passages": [],
+     "collision": [
+      {
+       "min": [
+        -1.092,
+        0,
+        -0.54
+       ],
+       "max": [
+        1.092,
+        1.15,
+        0.54
+       ]
+      },
+      {
+       "min": [
+        -1.3,
+        0,
+        -0.81
+       ],
+       "max": [
+        1.3,
+        0.575,
+        0.81
+       ]
+      }
+     ],
+     "ramps": []
+    }
+   }
+  }
+ }
+}

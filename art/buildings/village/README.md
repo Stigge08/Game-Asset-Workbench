@@ -1,0 +1,29 @@
+# Village building kit
+
+Blocks for destructible houses in a European mountain village. **Status: grey blocks 0.1.0**, for trying the game's generator. No textures, no detail levels, not a release package. Names, origins and measures are meant to last, so finished blocks can replace the grey ones one at a time.
+
+| File | Content |
+|---|---|
+| `greybox/village_greybox.glb` | one node per block and state, `<block>_<state>`, one grey material |
+| `greybox/blocks.json` | per block: what it takes up, joins, carries and is carried by, sockets; per state: node, bounds, openings, collision |
+| `scripts/blocks.py` | makes both files; `house()` in it is a small generator that shows how the blocks go together |
+| `scripts/fit_check.py` | moves the soldier through door, window, hole and stairs |
+
+## Conventions
+
+- glTF axes: +Y up, **+Z out of the house**, +X to the right seen from outside. Metres. No node is moved, turned or scaled.
+- Grid 3.0 m, storey 3.0 m from floor to floor. Height 0 is the top of the storey's floor.
+- Walls are 0.30 m thick and centred on the grid lines. A `corner` stands on every grid point of the outer wall; a panel is 2.70 m long and lies between two of them. A broken panel therefore never cuts into its neighbour.
+- A panel is 2.75 m high. The `band` fills the last 0.25 m, at the same height as the next floor. `joint` does that at grid points inside the house where no corner stands.
+- States: `whole`, `damaged` (can be shot and climbed through) and `gone` (a stub of at most 0.33 m; use it or draw nothing). All share origin and outer size. `base`, `base_corner`, `doorstep` and the rubble do not break.
+- Collision is boxes, at most 6 (8 when damaged). Stairs have a ramp instead: the middle of its top edge runs `from` to `to`.
+- Roof: 35 degrees. A `roof` block covers 3.0 m along the ridge and 1.5 m in plan, so a house 2 cells deep has 2 rows on each side and one 3 cells deep has 3.
+
+## Measured with the soldier, all weapons on
+
+| Measure | Result |
+|---|---|
+| Door 1.30 x 2.20 m | clear; 13 cm free on each side when running, 35 cm above when sprinting |
+| Hole 1.20 m wide, 0.50 to 2.30 m up | `vault_low` fits (9 mm sole contact); in `vault_low_run` the right arm brushes the side |
+| Window 1.20 m wide, 1.00 to 2.25 m up | the height suits `vault_medium` (top 2.16 m), the width does not: the legs swing out to 1.07 m on the right. Needs a climbing clip of its own |
+| Stairs, 17 risers of 17.6 cm, 16 treads of 26 cm, 1.30 m wide | the sole sinks at most 2.6 cm going up (24 cm treads: 6.7 cm; 28 cm: 0.3 cm). Head and launcher stay clear. 0.77 m free at each end |
