@@ -1,0 +1,194 @@
+{
+  "id": "sounds.car",
+  "version": "0.1.0",
+  "sounds": {
+    "engine_mid": {
+      "use": "Engine at medium revs, steady",
+      "length": 3.5,
+      "count": 1,
+      "seconds": 14,
+      "seed": 301,
+      "candidates": 4,
+      "prompts": [
+        "Military truck diesel engine, steady medium revs, seamless loop"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "revs": 1,
+      "skip": [
+        "0_301",
+        "0_302",
+        "0_304"
+      ]
+    },
+    "engine_idle": {
+      "use": "Engine idling, made from engine_mid at 0.55 of its revs",
+      "length": 3.5,
+      "count": 1,
+      "seconds": 12,
+      "seed": 7150,
+      "candidates": 8,
+      "prompts": [
+        "Military truck diesel engine, idling slowly, steady low revs, seamless loop"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "revs": 0.55,
+      "from": {
+        "take": "engine_mid/0_303.wav",
+        "speed": 0.55,
+        "strength": 0.45
+      }
+    },
+    "engine_high": {
+      "use": "Engine at high revs, made from engine_mid at 1.5 times its revs",
+      "length": 3.5,
+      "count": 1,
+      "seconds": 12,
+      "seed": 7250,
+      "candidates": 8,
+      "prompts": [
+        "Military truck diesel engine, steady high revs, loud, seamless loop"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "revs": 1.5,
+      "from": {
+        "take": "engine_mid/0_303.wav",
+        "speed": 1.5,
+        "strength": 0.45
+      }
+    },
+    "engine_start": {
+      "use": "Engine starts",
+      "length": 1.2,
+      "count": 1,
+      "seconds": 4,
+      "seed": 7300,
+      "candidates": 12,
+      "prompts": [
+        "Military truck diesel engine starting, starter motor cranks briefly and engine fires up, close, dry"
+      ],
+      "fade": 0.25,
+      "rise": 0.15,
+      "texture": true
+    },
+    "engine_stop": {
+      "use": "Engine shuts off",
+      "length": 1,
+      "count": 1,
+      "seconds": 4,
+      "seed": 7400,
+      "candidates": 12,
+      "prompts": [
+        "Diesel truck engine shutting off, shudders and stops, close, dry"
+      ],
+      "fade": 0.6,
+      "rise": 0.15,
+      "texture": true
+    },
+    "tyres_roll": {
+      "use": "Tyres rolling on earth and gravel",
+      "length": 3,
+      "count": 1,
+      "seconds": 14,
+      "seed": 7550,
+      "candidates": 12,
+      "prompts": [
+        "Heavy truck tyres rolling on gravel road, crunching, constant speed, no engine, seamless loop"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "low_hz": 60
+    },
+    "skid_earth": {
+      "use": "Tyres sliding on earth",
+      "length": 2,
+      "count": 1,
+      "seconds": 10,
+      "seed": 7650,
+      "candidates": 12,
+      "prompts": [
+        "Sliding across gravel and dirt, continuous scraping, constant, seamless loop"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "low_hz": 60
+    },
+    "skid_rock": {
+      "use": "Tyres sliding on rock",
+      "length": 2,
+      "count": 1,
+      "seconds": 10,
+      "seed": 7750,
+      "candidates": 12,
+      "prompts": [
+        "Car tyres screeching, long continuous skid on hard ground, constant, seamless loop"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "low_hz": 60
+    },
+    "door": {
+      "use": "Car door shut",
+      "length": 0.4,
+      "count": 2,
+      "seconds": 2,
+      "seed": 7800,
+      "candidates": 12,
+      "prompts": [
+        "Heavy military vehicle steel door shut, single solid clunk, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.15
+    },
+    "crash": {
+      "use": "Vehicle hits something; from light to hard",
+      "length": 0.8,
+      "count": 4,
+      "seconds": 3,
+      "seed": 7900,
+      "candidates": 16,
+      "prompts": [
+        "Truck crash impact, single heavy metal crunch, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.15
+    },
+    "metal_part_lands": {
+      "use": "Part torn off the vehicle lands",
+      "length": 0.6,
+      "count": 4,
+      "seconds": 3,
+      "seed": 8000,
+      "candidates": 16,
+      "prompts": [
+        "Heavy sheet metal part falls on the ground, single clang and short rattle, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.15
+    },
+    "horn": {
+      "use": "Horn held down",
+      "length": 1,
+      "count": 1,
+      "seconds": 4,
+      "seed": 8100,
+      "candidates": 12,
+      "prompts": [
+        "Military truck horn, single continuous low tone held, constant, close, dry"
+      ],
+      "fade": 0.4,
+      "rise": 0.15,
+      "loop": true,
+      "fold": 0.2,
+      "low_hz": 80
+    }
+  }
+}

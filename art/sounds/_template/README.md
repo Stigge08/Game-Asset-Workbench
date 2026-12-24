@@ -21,7 +21,9 @@ Set `HF_HOME=D:/AudioStudio/hf` first. Add `--only <name>` for chosen sounds or
 `pack.py <package> gen|pack|check` builds a package for the game
 (`docs/sound-contract.md`): it makes about three candidates per file, keeps the
 cleanest, trims, levels and exports ogg and m4a. Lengths asked of the model must
-be whole seconds: 1.5 returns loud noise.
+be whole seconds: 1.5 returns loud noise. `pack --only <id>` leaves every other
+sound in the package untouched. `"channels": 2` in `sounds.json` makes a stereo
+package, and `"even": 0.4` on a sound lifts its quiet parts towards its loud ones.
 
 ## Install
 

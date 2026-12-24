@@ -1,0 +1,93 @@
+{
+  "id": "sounds.ambience",
+  "version": "0.1.0",
+  "channels": 2,
+  "sounds": {
+    "wind_low": {
+      "use": "Light wind in open land",
+      "length": 10,
+      "count": 1,
+      "seconds": 24,
+      "seed": 9400,
+      "candidates": 12,
+      "prompts": [
+        "Light wind over open field, soft, steady, no birds, field recording, seamless loop"
+      ],
+      "fade": 0.5,
+      "rise": 0.08,
+      "loop": true,
+      "fold": 1.5,
+      "low_hz": 50
+    },
+    "wind_high": {
+      "use": "Strong wind",
+      "length": 10,
+      "count": 1,
+      "seconds": 24,
+      "seed": 9500,
+      "candidates": 12,
+      "prompts": [
+        "Strong wind gusting over open land, howling softly, steady, field recording, seamless loop"
+      ],
+      "fade": 0.5,
+      "rise": 0.08,
+      "loop": true,
+      "fold": 1.5,
+      "low_hz": 50
+    },
+    "rain": {
+      "use": "Rain on the ground",
+      "length": 10,
+      "count": 1,
+      "seconds": 24,
+      "seed": 9600,
+      "candidates": 12,
+      "prompts": [
+        "Steady rain falling on grass and earth, field recording, no thunder, seamless loop"
+      ],
+      "fade": 0.5,
+      "rise": 0.08,
+      "loop": true,
+      "fold": 1,
+      "low_hz": 80
+    },
+    "thunder_near": {
+      "use": "Thunder close by",
+      "length": 4,
+      "count": 3,
+      "seconds": 7,
+      "seed": 9700,
+      "candidates": 12,
+      "prompts": [
+        "Loud thunder crack close by, sharp tearing crack and heavy rumble, field recording"
+      ],
+      "fade": 0.5,
+      "rise": 0.8
+    },
+    "thunder_far": {
+      "use": "Thunder far away",
+      "length": 6,
+      "count": 3,
+      "seconds": 10,
+      "seed": 9850,
+      "candidates": 15,
+      "prompts": [
+        "Continuous deep thunder rumble rolling across the sky far away, smooth, no cracks, field recording",
+        "Distant storm, long low rolling thunder, soft and unbroken, wide open land",
+        "Low rumbling thunder far off, slowly fading away"
+      ],
+      "fade": 0.5,
+      "rise": 0.08,
+      "texture": true,
+      "high_hz": 700,
+      "even": 0.4,
+      "skip": [
+        "0_9850",
+        "0_9853",
+        "0_9856",
+        "0_9859",
+        "0_9862"
+      ]
+    }
+  }
+}

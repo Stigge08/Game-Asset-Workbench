@@ -1,0 +1,142 @@
+{
+  "manifestVersion": 1,
+  "id": "sounds.ambience",
+  "type": "sounds",
+  "version": "0.1.0",
+  "files": {},
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "sampleRate": 48000,
+  "channels": 2,
+  "sounds": {
+    "wind_low": {
+      "files": [
+        "wind_low_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 10,
+      "use": "Light wind in open land",
+      "source": [
+        {
+          "prompt": "Light wind over open field, soft, steady, no birds, field recording, seamless loop",
+          "seed": 9404
+        }
+      ],
+      "loop": true,
+      "samples": [
+        479612
+      ]
+    },
+    "wind_high": {
+      "files": [
+        "wind_high_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 10,
+      "use": "Strong wind",
+      "source": [
+        {
+          "prompt": "Strong wind gusting over open land, howling softly, steady, field recording, seamless loop",
+          "seed": 9505
+        }
+      ],
+      "loop": true,
+      "samples": [
+        480200
+      ]
+    },
+    "rain": {
+      "files": [
+        "rain_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 10,
+      "use": "Rain on the ground",
+      "source": [
+        {
+          "prompt": "Steady rain falling on grass and earth, field recording, no thunder, seamless loop",
+          "seed": 9600
+        }
+      ],
+      "loop": true,
+      "samples": [
+        479260
+      ]
+    },
+    "thunder_near": {
+      "files": [
+        "thunder_near_1",
+        "thunder_near_2",
+        "thunder_near_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 4,
+      "use": "Thunder close by",
+      "source": [
+        {
+          "prompt": "Loud thunder crack close by, sharp tearing crack and heavy rumble, field recording",
+          "seed": 9704
+        },
+        {
+          "prompt": "Loud thunder crack close by, sharp tearing crack and heavy rumble, field recording",
+          "seed": 9706
+        },
+        {
+          "prompt": "Loud thunder crack close by, sharp tearing crack and heavy rumble, field recording",
+          "seed": 9707
+        }
+      ]
+    },
+    "thunder_far": {
+      "files": [
+        "thunder_far_1",
+        "thunder_far_2",
+        "thunder_far_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 6,
+      "use": "Thunder far away",
+      "source": [
+        {
+          "prompt": "Distant storm, long low rolling thunder, soft and unbroken, wide open land",
+          "seed": 9860
+        },
+        {
+          "prompt": "Low rumbling thunder far off, slowly fading away",
+          "seed": 9864
+        },
+        {
+          "prompt": "Low rumbling thunder far off, slowly fading away",
+          "seed": 9861
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "AI-generated in this repo with Audio Studio MCP 1.3.1, model stabilityai/stable-audio-3-small-sfx (art/sounds)"
+    ],
+    "license": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+    "licenseUrl": "https://stability.ai/community-license-agreement",
+    "credit": "Powered by Stability AI",
+    "aiGenerated": true,
+    "date": "2026-12-24"
+  }
+}

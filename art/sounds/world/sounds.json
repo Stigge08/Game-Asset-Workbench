@@ -1,0 +1,145 @@
+{
+  "id": "sounds.world",
+  "version": "0.1.0",
+  "sounds": {
+    "fire_loop": {
+      "use": "Fire burning",
+      "length": 5,
+      "count": 1,
+      "seconds": 14,
+      "seed": 8400,
+      "candidates": 12,
+      "prompts": [
+        "Large fire burning, steady low roar and crackle, close, outdoors, seamless loop"
+      ],
+      "fade": 0.5,
+      "rise": 0.08,
+      "loop": true
+    },
+    "fire_crackle": {
+      "use": "Single crackle, laid over fire_loop",
+      "length": 0.15,
+      "count": 6,
+      "seconds": 2,
+      "seed": 8500,
+      "candidates": 24,
+      "prompts": [
+        "Single loud pop from burning wood, fire crackle, close, dry"
+      ],
+      "fade": 0.6,
+      "rise": 0.03,
+      "varied": true
+    },
+    "hit_taken": {
+      "use": "The player is hit: thud, no voice",
+      "length": 0.3,
+      "count": 4,
+      "seconds": 2,
+      "seed": 8600,
+      "candidates": 16,
+      "prompts": [
+        "Punch into padded vest, single heavy dull body thud, close, dry, no voice"
+      ],
+      "fade": 0.6,
+      "rise": 0.08
+    },
+    "body_fall": {
+      "use": "Soldier falls to the ground",
+      "length": 0.5,
+      "count": 4,
+      "seconds": 2,
+      "seed": 8700,
+      "candidates": 16,
+      "prompts": [
+        "Heavy man with gear falls on the ground, single body thud and equipment rattle, close, dry, no voice"
+      ],
+      "fade": 0.5,
+      "rise": 0.2
+    },
+    "land_jump": {
+      "use": "Landing after a jump",
+      "length": 0.3,
+      "count": 3,
+      "seconds": 2,
+      "seed": 8800,
+      "candidates": 12,
+      "prompts": [
+        "Boots landing on dirt after a jump, single heavy thump with gear, close, dry"
+      ],
+      "fade": 0.5,
+      "rise": 0.08
+    },
+    "hit_marker": {
+      "use": "You hit someone",
+      "length": 0.1,
+      "count": 1,
+      "seconds": 1,
+      "seed": 8900,
+      "candidates": 12,
+      "prompts": [
+        "Tiny dry tick, single short click, user interface"
+      ],
+      "fade": 0.6,
+      "rise": 0.03
+    },
+    "head_marker": {
+      "use": "You hit someone in the head",
+      "length": 0.15,
+      "count": 1,
+      "seconds": 1,
+      "seed": 9000,
+      "candidates": 12,
+      "prompts": [
+        "Single short bright metallic tick, user interface"
+      ],
+      "fade": 0.6,
+      "rise": 0.03
+    },
+    "kill_marker": {
+      "use": "You killed someone",
+      "length": 0.3,
+      "count": 1,
+      "seconds": 1,
+      "seed": 9100,
+      "candidates": 12,
+      "prompts": [
+        "Single short low dull knock with a small click, user interface"
+      ],
+      "fade": 0.6,
+      "rise": 0.05
+    },
+    "flag_taken": {
+      "use": "Your side takes a flag",
+      "length": 0.8,
+      "count": 1,
+      "seconds": 2,
+      "seed": 9200,
+      "candidates": 12,
+      "prompts": [
+        "Short rising two note military horn signal, muted, confident"
+      ],
+      "fade": 0.4,
+      "rise": 0.08,
+      "texture": true
+    },
+    "flag_lost": {
+      "use": "Your side loses a flag",
+      "length": 0.8,
+      "count": 1,
+      "seconds": 2,
+      "seed": 9300,
+      "candidates": 12,
+      "prompts": [
+        "Short falling two note military horn signal, muted, sombre"
+      ],
+      "fade": 0.4,
+      "rise": 0.08,
+      "texture": true,
+      "skip": [
+        "0_9300",
+        "0_9301",
+        "0_9302"
+      ]
+    }
+  }
+}
