@@ -1,0 +1,353 @@
+{
+  "id": "sounds.combat",
+  "version": "0.1.0",
+  "sounds": {
+    "rifle_shot": {
+      "use": "Rifle fired close by, up to 12 a second. Raw take: hard dry crack, little bass",
+      "length": 0.6,
+      "count": 6,
+      "seconds": 2,
+      "seed": 5000,
+      "candidates": 24,
+      "low_hz": 70,
+      "fade": 0.7,
+      "prompts": [
+        "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb"
+      ]
+    },
+    "rifle_shot_loud": {
+      "use": "The loud take on rifle_shot, to compare in the game",
+      "length": 0.6,
+      "count": 6,
+      "seconds": 2,
+      "seed": 1000,
+      "prompts": [
+        "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+        "Loud gunshot, assault rifle, close, one shot, dry, punchy, powerful"
+      ],
+      "fade": 0.7,
+      "drive_db": 1,
+      "alternativeTo": "rifle_shot"
+    },
+    "rifle_shot_heavy": {
+      "use": "The heavy take on rifle_shot, to compare in the game",
+      "alternativeTo": "rifle_shot",
+      "length": 0.6,
+      "count": 6,
+      "seconds": 3,
+      "seed": 4000,
+      "prompts": [
+        "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail"
+      ],
+      "fade": 0.7,
+      "drive_db": 2
+    },
+    "rifle_far": {
+      "use": "Rifle about 200 m away",
+      "length": 1.5,
+      "count": 4,
+      "seconds": 4,
+      "seed": 1100,
+      "prompts": [
+        "Single distant rifle shot, far away in open field, dull thump, rolling off"
+      ],
+      "high_hz": 900,
+      "fade": 0.6,
+      "rise": 0.08
+    },
+    "bullet_pass": {
+      "use": "Bullet passes close by",
+      "length": 0.3,
+      "count": 10,
+      "seconds": 2,
+      "seed": 5100,
+      "candidates": 36,
+      "fade": 0.6,
+      "low_hz": 150,
+      "rise": 0.08,
+      "rate": 0.06,
+      "spread": 0.2,
+      "prompts": [
+        "Bullet whiz by, single near miss, sound effect",
+        "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+        "Bullet zip past, single fast buzz, very close, dry, outdoors"
+      ],
+      "varied": true
+    },
+    "ricochet": {
+      "use": "Bullet glances off rock or metal",
+      "length": 0.5,
+      "count": 6,
+      "seconds": 2,
+      "seed": 5200,
+      "prompts": [
+        "Bullet ricochet, single, whining ping flying away, close, dry",
+        "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 24,
+      "varied": true
+    },
+    "blast_small": {
+      "use": "Hand grenade",
+      "length": 2,
+      "count": 3,
+      "seconds": 3,
+      "seed": 5300,
+      "candidates": 12,
+      "fade": 0.6,
+      "rise": 0.06,
+      "drive_db": 1,
+      "prompts": [
+        "Hand grenade explosion, close, short violent slap, sharp dry bang, dirt thrown up, raw field recording, no reverb"
+      ]
+    },
+    "blast_medium": {
+      "use": "Rocket or light shell. Raw take: short violent slap and a push, little rumble",
+      "length": 2.5,
+      "count": 4,
+      "seconds": 4,
+      "seed": 5800,
+      "candidates": 16,
+      "fade": 0.6,
+      "rise": 0.08,
+      "drive_db": 1,
+      "prompts": [
+        "One single mortar shell blast, close, hard dry concussion, chest thump, short, raw field recording, no reverb",
+        "Mortar shell explosion, very close, short violent slap, hard dry concussion, earth thrown up, raw field recording, no reverb"
+      ]
+    },
+    "blast_medium_heavy": {
+      "use": "The heavy take on blast_medium, to compare in the game",
+      "length": 2.5,
+      "count": 4,
+      "seconds": 5,
+      "seed": 1300,
+      "prompts": [
+        "Rocket explosion, close, powerful blast, deep bass impact, outdoors",
+        "Huge powerful bomb explosion, close, earth shaking sub bass, cinematic"
+      ],
+      "fade": 0.6,
+      "drive_db": 2,
+      "rise": 0.15,
+      "alternativeTo": "blast_medium"
+    },
+    "blast_large": {
+      "use": "Heavy shell or exploding car",
+      "length": 3.5,
+      "count": 3,
+      "seconds": 5,
+      "seed": 5500,
+      "candidates": 12,
+      "fade": 0.6,
+      "rise": 0.1,
+      "drive_db": 1.5,
+      "prompts": [
+        "Heavy artillery shell explosion, very close, violent concussion, hard slap and chest thump, earth and stones thrown up, raw field recording, outdoors"
+      ],
+      "skip": [
+        "0_5506"
+      ]
+    },
+    "blast_far": {
+      "use": "Explosion about 400 m away: only the low roll",
+      "length": 4,
+      "count": 4,
+      "seconds": 7,
+      "seed": 1500,
+      "prompts": [
+        "Distant explosion, far away, low rumble rolling across the land",
+        "Distant artillery impact, deep muffled boom, long low roll"
+      ],
+      "high_hz": 320,
+      "fade": 0.6,
+      "rise": 0.5
+    },
+    "debris": {
+      "use": "Earth and stones raining down after a blast",
+      "length": 3,
+      "count": 4,
+      "seconds": 5,
+      "seed": 5600,
+      "prompts": [
+        "Dirt and small stones raining down on the ground after an explosion, debris falling, no explosion",
+        "Gravel and soil falling on dry ground, scattered debris"
+      ],
+      "texture": true,
+      "low_hz": 80,
+      "fade": 0.5,
+      "candidates": 16
+    },
+    "impact_earth": {
+      "use": "Bullet hits earth",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 2,
+      "seed": 1700,
+      "prompts": [
+        "Bullet impact in dirt, single hit, dull thud, spray of soil, close, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 18
+    },
+    "impact_rock": {
+      "use": "Bullet hits rock",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 2,
+      "seed": 1800,
+      "prompts": [
+        "Bullet impact on rock, single hit, hard crack, stone chips, close, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 18
+    },
+    "impact_wood": {
+      "use": "Bullet hits wood",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 2,
+      "seed": 1900,
+      "prompts": [
+        "Bullet impact in wood, single hit, splintering knock, close, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 18
+    },
+    "impact_metal": {
+      "use": "Bullet hits metal",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 2,
+      "seed": 2000,
+      "prompts": [
+        "Bullet impact on metal plate, single hit, sharp clang, close, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 18
+    },
+    "impact_water": {
+      "use": "Bullet hits water",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 2,
+      "seed": 2100,
+      "prompts": [
+        "Bullet impact in water, single hit, short sharp splash, close, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 18
+    },
+    "impact_body": {
+      "use": "Bullet hits body",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 2,
+      "seed": 2200,
+      "prompts": [
+        "Bullet impact on body armor and flesh, single hit, dull wet thud, close, dry"
+      ],
+      "fade": 0.6,
+      "candidates": 18
+    },
+    "step_grass": {
+      "use": "Footstep on grass; the game sets loudness by speed",
+      "length": 0.3,
+      "count": 6,
+      "seconds": 1,
+      "seed": 2400,
+      "prompts": [
+        "One boot step on grass and dirt, close, dry"
+      ],
+      "fade": 0.5,
+      "candidates": 21,
+      "rise": 0.06,
+      "spread": 0.15
+    },
+    "step_rock": {
+      "use": "Footstep on rock; the game sets loudness by speed",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 1,
+      "seed": 2500,
+      "prompts": [
+        "One boot step on solid rock, hard sole, single footstep, close, dry"
+      ],
+      "fade": 0.5,
+      "candidates": 18,
+      "rise": 0.06,
+      "spread": 0.15
+    },
+    "step_snow": {
+      "use": "Footstep on snow; the game sets loudness by speed",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 1,
+      "seed": 2600,
+      "prompts": [
+        "One boot step in snow, single footstep, crunch, close, dry"
+      ],
+      "fade": 0.5,
+      "candidates": 18,
+      "rise": 0.12,
+      "spread": 0.15
+    },
+    "step_mud": {
+      "use": "Footstep on mud; the game sets loudness by speed",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 1,
+      "seed": 2700,
+      "prompts": [
+        "One boot step in wet mud, single footstep, squelch, close, dry"
+      ],
+      "fade": 0.5,
+      "candidates": 18,
+      "rise": 0.12,
+      "spread": 0.15
+    },
+    "step_sand": {
+      "use": "Footstep on sand; the game sets loudness by speed",
+      "length": 0.3,
+      "count": 4,
+      "seconds": 1,
+      "seed": 2800,
+      "prompts": [
+        "One boot step on sand, single footstep, soft, close, dry"
+      ],
+      "fade": 0.5,
+      "candidates": 15,
+      "rise": 0.12,
+      "spread": 0.15
+    },
+    "step_water": {
+      "use": "Footstep on water; the game sets loudness by speed",
+      "length": 0.3,
+      "count": 5,
+      "seconds": 1,
+      "seed": 2900,
+      "prompts": [
+        "One boot step in shallow water, single footstep, splash, close, dry"
+      ],
+      "fade": 0.5,
+      "candidates": 18,
+      "rise": 0.12,
+      "spread": 0.15
+    },
+    "run_gear": {
+      "use": "Straps, metal and cloth while running",
+      "length": 0.3,
+      "count": 6,
+      "seconds": 2,
+      "seed": 5700,
+      "prompts": [
+        "Soldier gear rattle, single short movement, webbing, buckles and cloth, close, dry",
+        "Metal canteen and leather straps clinking, one short shake, close, dry"
+      ],
+      "fade": 0.5,
+      "rise": 0.1,
+      "spread": 0.2,
+      "candidates": 21
+    }
+  }
+}

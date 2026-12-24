@@ -1,0 +1,958 @@
+{
+  "manifestVersion": 1,
+  "id": "sounds.combat",
+  "type": "sounds",
+  "version": "0.1.0",
+  "files": {},
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "sampleRate": 48000,
+  "channels": 1,
+  "sounds": {
+    "rifle_shot": {
+      "files": [
+        "rifle_shot_1",
+        "rifle_shot_2",
+        "rifle_shot_3",
+        "rifle_shot_4",
+        "rifle_shot_5",
+        "rifle_shot_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.6,
+      "use": "Rifle fired close by, up to 12 a second. Raw take: hard dry crack, little bass",
+      "source": [
+        {
+          "prompt": "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb",
+          "seed": 5001
+        },
+        {
+          "prompt": "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb",
+          "seed": 5013
+        },
+        {
+          "prompt": "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb",
+          "seed": 5007
+        },
+        {
+          "prompt": "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb",
+          "seed": 5023
+        },
+        {
+          "prompt": "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb",
+          "seed": 5004
+        },
+        {
+          "prompt": "Single rifle shot, close, very dry, hard sharp crack, mechanical bolt clatter, raw field recording, outdoors, no reverb",
+          "seed": 5020
+        }
+      ]
+    },
+    "rifle_shot_loud": {
+      "files": [
+        "rifle_shot_loud_1",
+        "rifle_shot_loud_2",
+        "rifle_shot_loud_3",
+        "rifle_shot_loud_4",
+        "rifle_shot_loud_5",
+        "rifle_shot_loud_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.6,
+      "use": "The loud take on rifle_shot, to compare in the game",
+      "source": [
+        {
+          "prompt": "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+          "seed": 1016
+        },
+        {
+          "prompt": "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+          "seed": 1002
+        },
+        {
+          "prompt": "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+          "seed": 1010
+        },
+        {
+          "prompt": "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+          "seed": 1004
+        },
+        {
+          "prompt": "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+          "seed": 1008
+        },
+        {
+          "prompt": "Loud gunshot, 7.62 rifle, close, one shot, booming, powerful",
+          "seed": 1000
+        }
+      ],
+      "alternativeTo": "rifle_shot"
+    },
+    "rifle_shot_heavy": {
+      "files": [
+        "rifle_shot_heavy_1",
+        "rifle_shot_heavy_2",
+        "rifle_shot_heavy_3",
+        "rifle_shot_heavy_4",
+        "rifle_shot_heavy_5",
+        "rifle_shot_heavy_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.6,
+      "use": "The heavy take on rifle_shot, to compare in the game",
+      "source": [
+        {
+          "prompt": "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail",
+          "seed": 4005
+        },
+        {
+          "prompt": "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail",
+          "seed": 4010
+        },
+        {
+          "prompt": "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail",
+          "seed": 4013
+        },
+        {
+          "prompt": "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail",
+          "seed": 4001
+        },
+        {
+          "prompt": "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail",
+          "seed": 4007
+        },
+        {
+          "prompt": "Single heavy caliber rifle gunshot, massive bang, deep bass punch, cinematic, long outdoor tail",
+          "seed": 4015
+        }
+      ],
+      "alternativeTo": "rifle_shot"
+    },
+    "rifle_far": {
+      "files": [
+        "rifle_far_1",
+        "rifle_far_2",
+        "rifle_far_3",
+        "rifle_far_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 1.5,
+      "use": "Rifle about 200 m away",
+      "source": [
+        {
+          "prompt": "Single distant rifle shot, far away in open field, dull thump, rolling off",
+          "seed": 1107
+        },
+        {
+          "prompt": "Single distant rifle shot, far away in open field, dull thump, rolling off",
+          "seed": 1101
+        },
+        {
+          "prompt": "Single distant rifle shot, far away in open field, dull thump, rolling off",
+          "seed": 1110
+        },
+        {
+          "prompt": "Single distant rifle shot, far away in open field, dull thump, rolling off",
+          "seed": 1111
+        }
+      ]
+    },
+    "bullet_pass": {
+      "files": [
+        "bullet_pass_1",
+        "bullet_pass_2",
+        "bullet_pass_3",
+        "bullet_pass_4",
+        "bullet_pass_5",
+        "bullet_pass_6",
+        "bullet_pass_7",
+        "bullet_pass_8",
+        "bullet_pass_9",
+        "bullet_pass_10"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.06,
+      "spread": 0.2,
+      "seconds": 0.3,
+      "use": "Bullet passes close by",
+      "source": [
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5119
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5116
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5131
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5101
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5134
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5113
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5104
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5110
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5125
+        },
+        {
+          "prompt": "Supersonic bullet snap passing the ear, single sharp crack, very close, dry",
+          "seed": 5122
+        }
+      ]
+    },
+    "ricochet": {
+      "files": [
+        "ricochet_1",
+        "ricochet_2",
+        "ricochet_3",
+        "ricochet_4",
+        "ricochet_5",
+        "ricochet_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.5,
+      "use": "Bullet glances off rock or metal",
+      "source": [
+        {
+          "prompt": "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry",
+          "seed": 5223
+        },
+        {
+          "prompt": "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry",
+          "seed": 5201
+        },
+        {
+          "prompt": "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry",
+          "seed": 5203
+        },
+        {
+          "prompt": "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry",
+          "seed": 5205
+        },
+        {
+          "prompt": "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry",
+          "seed": 5213
+        },
+        {
+          "prompt": "Bullet ricochet off rock, single, falling whine, tumbling, outdoors, dry",
+          "seed": 5209
+        }
+      ]
+    },
+    "blast_small": {
+      "files": [
+        "blast_small_1",
+        "blast_small_2",
+        "blast_small_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 2,
+      "use": "Hand grenade",
+      "source": [
+        {
+          "prompt": "Hand grenade explosion, close, short violent slap, sharp dry bang, dirt thrown up, raw field recording, no reverb",
+          "seed": 5303
+        },
+        {
+          "prompt": "Hand grenade explosion, close, short violent slap, sharp dry bang, dirt thrown up, raw field recording, no reverb",
+          "seed": 5311
+        },
+        {
+          "prompt": "Hand grenade explosion, close, short violent slap, sharp dry bang, dirt thrown up, raw field recording, no reverb",
+          "seed": 5302
+        }
+      ]
+    },
+    "blast_medium": {
+      "files": [
+        "blast_medium_1",
+        "blast_medium_2",
+        "blast_medium_3",
+        "blast_medium_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 2.5,
+      "use": "Rocket or light shell. Raw take: short violent slap and a push, little rumble",
+      "source": [
+        {
+          "prompt": "One single mortar shell blast, close, hard dry concussion, chest thump, short, raw field recording, no reverb",
+          "seed": 5812
+        },
+        {
+          "prompt": "Mortar shell explosion, very close, short violent slap, hard dry concussion, earth thrown up, raw field recording, no reverb",
+          "seed": 5815
+        },
+        {
+          "prompt": "One single mortar shell blast, close, hard dry concussion, chest thump, short, raw field recording, no reverb",
+          "seed": 5804
+        },
+        {
+          "prompt": "One single mortar shell blast, close, hard dry concussion, chest thump, short, raw field recording, no reverb",
+          "seed": 5806
+        }
+      ]
+    },
+    "blast_medium_heavy": {
+      "files": [
+        "blast_medium_heavy_1",
+        "blast_medium_heavy_2",
+        "blast_medium_heavy_3",
+        "blast_medium_heavy_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 2.5,
+      "use": "The heavy take on blast_medium, to compare in the game",
+      "source": [
+        {
+          "prompt": "Huge powerful bomb explosion, close, earth shaking sub bass, cinematic",
+          "seed": 1305
+        },
+        {
+          "prompt": "Rocket explosion, close, powerful blast, deep bass impact, outdoors",
+          "seed": 1302
+        },
+        {
+          "prompt": "Rocket explosion, close, powerful blast, deep bass impact, outdoors",
+          "seed": 1300
+        },
+        {
+          "prompt": "Rocket explosion, close, powerful blast, deep bass impact, outdoors",
+          "seed": 1308
+        }
+      ],
+      "alternativeTo": "blast_medium"
+    },
+    "blast_large": {
+      "files": [
+        "blast_large_1",
+        "blast_large_2",
+        "blast_large_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 3.5,
+      "use": "Heavy shell or exploding car",
+      "source": [
+        {
+          "prompt": "Heavy artillery shell explosion, very close, violent concussion, hard slap and chest thump, earth and stones thrown up, raw field recording, outdoors",
+          "seed": 5500
+        },
+        {
+          "prompt": "Heavy artillery shell explosion, very close, violent concussion, hard slap and chest thump, earth and stones thrown up, raw field recording, outdoors",
+          "seed": 5510
+        },
+        {
+          "prompt": "Heavy artillery shell explosion, very close, violent concussion, hard slap and chest thump, earth and stones thrown up, raw field recording, outdoors",
+          "seed": 5507
+        }
+      ]
+    },
+    "blast_far": {
+      "files": [
+        "blast_far_1",
+        "blast_far_2",
+        "blast_far_3",
+        "blast_far_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 4,
+      "use": "Explosion about 400 m away: only the low roll",
+      "source": [
+        {
+          "prompt": "Distant artillery impact, deep muffled boom, long low roll",
+          "seed": 1511
+        },
+        {
+          "prompt": "Distant artillery impact, deep muffled boom, long low roll",
+          "seed": 1509
+        },
+        {
+          "prompt": "Distant artillery impact, deep muffled boom, long low roll",
+          "seed": 1505
+        },
+        {
+          "prompt": "Distant artillery impact, deep muffled boom, long low roll",
+          "seed": 1507
+        }
+      ]
+    },
+    "debris": {
+      "files": [
+        "debris_1",
+        "debris_2",
+        "debris_3",
+        "debris_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 3,
+      "use": "Earth and stones raining down after a blast",
+      "source": [
+        {
+          "prompt": "Gravel and soil falling on dry ground, scattered debris",
+          "seed": 5603
+        },
+        {
+          "prompt": "Gravel and soil falling on dry ground, scattered debris",
+          "seed": 5613
+        },
+        {
+          "prompt": "Gravel and soil falling on dry ground, scattered debris",
+          "seed": 5607
+        },
+        {
+          "prompt": "Gravel and soil falling on dry ground, scattered debris",
+          "seed": 5609
+        }
+      ]
+    },
+    "impact_earth": {
+      "files": [
+        "impact_earth_1",
+        "impact_earth_2",
+        "impact_earth_3",
+        "impact_earth_4",
+        "impact_earth_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bullet hits earth",
+      "source": [
+        {
+          "prompt": "Bullet impact in dirt, single hit, dull thud, spray of soil, close, dry",
+          "seed": 1712
+        },
+        {
+          "prompt": "Bullet impact in dirt, single hit, dull thud, spray of soil, close, dry",
+          "seed": 1704
+        },
+        {
+          "prompt": "Bullet impact in dirt, single hit, dull thud, spray of soil, close, dry",
+          "seed": 1705
+        },
+        {
+          "prompt": "Bullet impact in dirt, single hit, dull thud, spray of soil, close, dry",
+          "seed": 1713
+        },
+        {
+          "prompt": "Bullet impact in dirt, single hit, dull thud, spray of soil, close, dry",
+          "seed": 1715
+        }
+      ]
+    },
+    "impact_rock": {
+      "files": [
+        "impact_rock_1",
+        "impact_rock_2",
+        "impact_rock_3",
+        "impact_rock_4",
+        "impact_rock_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bullet hits rock",
+      "source": [
+        {
+          "prompt": "Bullet impact on rock, single hit, hard crack, stone chips, close, dry",
+          "seed": 1802
+        },
+        {
+          "prompt": "Bullet impact on rock, single hit, hard crack, stone chips, close, dry",
+          "seed": 1808
+        },
+        {
+          "prompt": "Bullet impact on rock, single hit, hard crack, stone chips, close, dry",
+          "seed": 1807
+        },
+        {
+          "prompt": "Bullet impact on rock, single hit, hard crack, stone chips, close, dry",
+          "seed": 1800
+        },
+        {
+          "prompt": "Bullet impact on rock, single hit, hard crack, stone chips, close, dry",
+          "seed": 1813
+        }
+      ]
+    },
+    "impact_wood": {
+      "files": [
+        "impact_wood_1",
+        "impact_wood_2",
+        "impact_wood_3",
+        "impact_wood_4",
+        "impact_wood_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bullet hits wood",
+      "source": [
+        {
+          "prompt": "Bullet impact in wood, single hit, splintering knock, close, dry",
+          "seed": 1911
+        },
+        {
+          "prompt": "Bullet impact in wood, single hit, splintering knock, close, dry",
+          "seed": 1903
+        },
+        {
+          "prompt": "Bullet impact in wood, single hit, splintering knock, close, dry",
+          "seed": 1906
+        },
+        {
+          "prompt": "Bullet impact in wood, single hit, splintering knock, close, dry",
+          "seed": 1915
+        },
+        {
+          "prompt": "Bullet impact in wood, single hit, splintering knock, close, dry",
+          "seed": 1904
+        }
+      ]
+    },
+    "impact_metal": {
+      "files": [
+        "impact_metal_1",
+        "impact_metal_2",
+        "impact_metal_3",
+        "impact_metal_4",
+        "impact_metal_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bullet hits metal",
+      "source": [
+        {
+          "prompt": "Bullet impact on metal plate, single hit, sharp clang, close, dry",
+          "seed": 2011
+        },
+        {
+          "prompt": "Bullet impact on metal plate, single hit, sharp clang, close, dry",
+          "seed": 2010
+        },
+        {
+          "prompt": "Bullet impact on metal plate, single hit, sharp clang, close, dry",
+          "seed": 2007
+        },
+        {
+          "prompt": "Bullet impact on metal plate, single hit, sharp clang, close, dry",
+          "seed": 2012
+        },
+        {
+          "prompt": "Bullet impact on metal plate, single hit, sharp clang, close, dry",
+          "seed": 2001
+        }
+      ]
+    },
+    "impact_water": {
+      "files": [
+        "impact_water_1",
+        "impact_water_2",
+        "impact_water_3",
+        "impact_water_4",
+        "impact_water_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bullet hits water",
+      "source": [
+        {
+          "prompt": "Bullet impact in water, single hit, short sharp splash, close, dry",
+          "seed": 2117
+        },
+        {
+          "prompt": "Bullet impact in water, single hit, short sharp splash, close, dry",
+          "seed": 2114
+        },
+        {
+          "prompt": "Bullet impact in water, single hit, short sharp splash, close, dry",
+          "seed": 2116
+        },
+        {
+          "prompt": "Bullet impact in water, single hit, short sharp splash, close, dry",
+          "seed": 2115
+        },
+        {
+          "prompt": "Bullet impact in water, single hit, short sharp splash, close, dry",
+          "seed": 2110
+        }
+      ]
+    },
+    "impact_body": {
+      "files": [
+        "impact_body_1",
+        "impact_body_2",
+        "impact_body_3",
+        "impact_body_4",
+        "impact_body_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bullet hits body",
+      "source": [
+        {
+          "prompt": "Bullet impact on body armor and flesh, single hit, dull wet thud, close, dry",
+          "seed": 2203
+        },
+        {
+          "prompt": "Bullet impact on body armor and flesh, single hit, dull wet thud, close, dry",
+          "seed": 2212
+        },
+        {
+          "prompt": "Bullet impact on body armor and flesh, single hit, dull wet thud, close, dry",
+          "seed": 2209
+        },
+        {
+          "prompt": "Bullet impact on body armor and flesh, single hit, dull wet thud, close, dry",
+          "seed": 2207
+        },
+        {
+          "prompt": "Bullet impact on body armor and flesh, single hit, dull wet thud, close, dry",
+          "seed": 2201
+        }
+      ]
+    },
+    "step_grass": {
+      "files": [
+        "step_grass_1",
+        "step_grass_2",
+        "step_grass_3",
+        "step_grass_4",
+        "step_grass_5",
+        "step_grass_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.15,
+      "seconds": 0.3,
+      "use": "Footstep on grass; the game sets loudness by speed",
+      "source": [
+        {
+          "prompt": "One boot step on grass and dirt, close, dry",
+          "seed": 2413
+        },
+        {
+          "prompt": "One boot step on grass and dirt, close, dry",
+          "seed": 2403
+        },
+        {
+          "prompt": "One boot step on grass and dirt, close, dry",
+          "seed": 2411
+        },
+        {
+          "prompt": "One boot step on grass and dirt, close, dry",
+          "seed": 2419
+        },
+        {
+          "prompt": "One boot step on grass and dirt, close, dry",
+          "seed": 2418
+        },
+        {
+          "prompt": "One boot step on grass and dirt, close, dry",
+          "seed": 2417
+        }
+      ]
+    },
+    "step_rock": {
+      "files": [
+        "step_rock_1",
+        "step_rock_2",
+        "step_rock_3",
+        "step_rock_4",
+        "step_rock_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.15,
+      "seconds": 0.3,
+      "use": "Footstep on rock; the game sets loudness by speed",
+      "source": [
+        {
+          "prompt": "One boot step on solid rock, hard sole, single footstep, close, dry",
+          "seed": 2505
+        },
+        {
+          "prompt": "One boot step on solid rock, hard sole, single footstep, close, dry",
+          "seed": 2507
+        },
+        {
+          "prompt": "One boot step on solid rock, hard sole, single footstep, close, dry",
+          "seed": 2512
+        },
+        {
+          "prompt": "One boot step on solid rock, hard sole, single footstep, close, dry",
+          "seed": 2500
+        },
+        {
+          "prompt": "One boot step on solid rock, hard sole, single footstep, close, dry",
+          "seed": 2516
+        }
+      ]
+    },
+    "step_snow": {
+      "files": [
+        "step_snow_1",
+        "step_snow_2",
+        "step_snow_3",
+        "step_snow_4",
+        "step_snow_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.15,
+      "seconds": 0.3,
+      "use": "Footstep on snow; the game sets loudness by speed",
+      "source": [
+        {
+          "prompt": "One boot step in snow, single footstep, crunch, close, dry",
+          "seed": 2604
+        },
+        {
+          "prompt": "One boot step in snow, single footstep, crunch, close, dry",
+          "seed": 2609
+        },
+        {
+          "prompt": "One boot step in snow, single footstep, crunch, close, dry",
+          "seed": 2603
+        },
+        {
+          "prompt": "One boot step in snow, single footstep, crunch, close, dry",
+          "seed": 2615
+        },
+        {
+          "prompt": "One boot step in snow, single footstep, crunch, close, dry",
+          "seed": 2611
+        }
+      ]
+    },
+    "step_mud": {
+      "files": [
+        "step_mud_1",
+        "step_mud_2",
+        "step_mud_3",
+        "step_mud_4",
+        "step_mud_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.15,
+      "seconds": 0.3,
+      "use": "Footstep on mud; the game sets loudness by speed",
+      "source": [
+        {
+          "prompt": "One boot step in wet mud, single footstep, squelch, close, dry",
+          "seed": 2701
+        },
+        {
+          "prompt": "One boot step in wet mud, single footstep, squelch, close, dry",
+          "seed": 2713
+        },
+        {
+          "prompt": "One boot step in wet mud, single footstep, squelch, close, dry",
+          "seed": 2710
+        },
+        {
+          "prompt": "One boot step in wet mud, single footstep, squelch, close, dry",
+          "seed": 2712
+        },
+        {
+          "prompt": "One boot step in wet mud, single footstep, squelch, close, dry",
+          "seed": 2706
+        }
+      ]
+    },
+    "step_sand": {
+      "files": [
+        "step_sand_1",
+        "step_sand_2",
+        "step_sand_3",
+        "step_sand_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.15,
+      "seconds": 0.3,
+      "use": "Footstep on sand; the game sets loudness by speed",
+      "source": [
+        {
+          "prompt": "One boot step on sand, single footstep, soft, close, dry",
+          "seed": 2800
+        },
+        {
+          "prompt": "One boot step on sand, single footstep, soft, close, dry",
+          "seed": 2811
+        },
+        {
+          "prompt": "One boot step on sand, single footstep, soft, close, dry",
+          "seed": 2804
+        },
+        {
+          "prompt": "One boot step on sand, single footstep, soft, close, dry",
+          "seed": 2803
+        }
+      ]
+    },
+    "step_water": {
+      "files": [
+        "step_water_1",
+        "step_water_2",
+        "step_water_3",
+        "step_water_4",
+        "step_water_5"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.15,
+      "seconds": 0.3,
+      "use": "Footstep on water; the game sets loudness by speed",
+      "source": [
+        {
+          "prompt": "One boot step in shallow water, single footstep, splash, close, dry",
+          "seed": 2902
+        },
+        {
+          "prompt": "One boot step in shallow water, single footstep, splash, close, dry",
+          "seed": 2917
+        },
+        {
+          "prompt": "One boot step in shallow water, single footstep, splash, close, dry",
+          "seed": 2914
+        },
+        {
+          "prompt": "One boot step in shallow water, single footstep, splash, close, dry",
+          "seed": 2901
+        },
+        {
+          "prompt": "One boot step in shallow water, single footstep, splash, close, dry",
+          "seed": 2910
+        }
+      ]
+    },
+    "run_gear": {
+      "files": [
+        "run_gear_1",
+        "run_gear_2",
+        "run_gear_3",
+        "run_gear_4",
+        "run_gear_5",
+        "run_gear_6"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.2,
+      "seconds": 0.3,
+      "use": "Straps, metal and cloth while running",
+      "source": [
+        {
+          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
+          "seed": 5705
+        },
+        {
+          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
+          "seed": 5701
+        },
+        {
+          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
+          "seed": 5715
+        },
+        {
+          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
+          "seed": 5717
+        },
+        {
+          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
+          "seed": 5711
+        },
+        {
+          "prompt": "Metal canteen and leather straps clinking, one short shake, close, dry",
+          "seed": 5707
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "AI-generated in this repo with Audio Studio MCP 1.3.1, model stabilityai/stable-audio-3-small-sfx (art/sounds)"
+    ],
+    "license": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+    "licenseUrl": "https://stability.ai/community-license-agreement",
+    "credit": "Powered by Stability AI",
+    "aiGenerated": true,
+    "date": "2026-12-24"
+  }
+}
