@@ -67,6 +67,7 @@ Markers are presentation cues in clip seconds (`clips[].markers` in the animatio
 | `takeoff` (jump_start) | start the ballistic part of the jump |
 | `hand_l_down` (vault_medium) | hand-on-obstacle sound and dust |
 | `downed_elbow` (downed_recover) | effort sound as the elbow takes the weight |
+| `hand_l_down`, `prone_down` (crouch_to_prone), `hand_l_down`, `foot_l_down` (prone_to_crouch), `elbow_r_down`, `elbow_l_down` (prone_crawl) | hand, body, step and cloth sounds, dust |
 | `knee_down`, `hands_on`, `hands_off` (revive_other_*) | knee and cloth sounds; start and end of the work on the casualty |
 
 ## 5. Hit reactions
@@ -89,6 +90,7 @@ The reaction peaks at about 0.07 s and is back to zero by 0.55 s. It reads over 
 - `holdLastFrame` (`downed`): clamp the action at its last frame.
 - `stairs` (`stairs_up`, `stairs_down`): move the entity along the stair pitch line at `referenceSpeed` and start the loop `stairs.entryDistance` before the first riser (up) or nosing (down). From a walk, switch at phase 0.8 of both cycles (start the stair loop at 0.8 of its duration, 0.2 × `stepsPerCycle` × `going` further back), leave it at the same phase after the last step, and blend the root height over the crossfade. The workbench testbed's `stairs` scenario does exactly this. The clips fit the contract's stair standard (rise 0.175, going 0.28); other stairs need foot IK in the game. See asset-contract section 6.
 - Crouch: play `stand_to_crouch`, then loop `crouch_idle` or `crouch_walk` (move at its `referenceSpeed`), and `crouch_to_stand` to get up. The helmet stays under 1.30 m, so a 1.35 m clearance fits.
+- Prone (carbine in hand): from `crouch_idle` with `ready_medium` on the upper body, play `crouch_to_prone`, then loop `prone_idle`; cross-fade 0.15-0.2 s to `aim_prone_medium`, `prone_crawl` or `reload_prone_medium` and back; `prone_to_crouch` gets up. These are full-body clips: do not layer them over other legs. Move `prone_crawl` at its `referenceSpeed` (0.5 m/s), or play it backwards to crawl back. On a slope, tilt the whole body to the ground about the origin.
 - Downed after a ragdoll: when the character is killed, switch to your ragdoll. About 3 s later, cross-fade from the settled ragdoll pose to the first frame of `downed_recover` over its `blendIn` (0.4 s), play it once, then loop `downed_wave` until the game revives or finishes the character. `startPose: "supine"` means the clip expects the pelvis facing up.
 - `referenceSpeed` (locomotion): the speed the clip was authored for, in m/s. Scale playback by `actualSpeed / referenceSpeed` within reason, or blend between walk and run.
 

@@ -31,6 +31,7 @@ const JOINS: [string, string, Kind][] = [
   ['vault_medium', 'run', 'cut'], ['run', 'vault_medium', 'fade'],
   ['downed_recover', 'downed_wave', 'cut'],
   ['idle', 'revive_other_enter', 'fade'], ['revive_other_enter', 'revive_other_loop', 'cut'], ['revive_other_loop', 'revive_other_exit', 'fade'], ['revive_other_exit', 'idle', 'cut'],
+  ['crouch_to_prone', 'prone_idle', 'cut'], ['prone_idle', 'prone_to_crouch', 'fade'], ['reload_prone_medium', 'prone_idle', 'cut'], ['prone_idle', 'reload_prone_medium', 'fade'], ['prone_idle', 'aim_prone_medium', 'fade'],
   ['draw_medium', 'ready_medium', 'cut'], ['ready_medium', 'stow_medium', 'fade'], ['reload_medium', 'ready_medium', 'cut'],
   ['ready_medium', 'reload_medium', 'fade'], ['draw_light', 'aim_light', 'cut'], ['aim_light', 'stow_light', 'fade'],
   ['aim_light', 'reload_light', 'fade'], ['reload_light', 'aim_light', 'cut'],

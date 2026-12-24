@@ -457,7 +457,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08g reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08h reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -474,8 +474,8 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive"):   # 08c: turns, jump/fall/land, downed, hits;
-        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone
         mpath = C.RENDERS / f"{stage}_report.json"
         motion.update(json.loads(mpath.read_text())["clips"] if mpath.exists() else {})
     for name, d in motion.items():
@@ -571,7 +571,7 @@ def animations_manifest(bones, clips):
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "clips": clips,
         "provenance": {
-            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08g) "
+            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08h) "
                         f"on the {CLASS} skeleton"],
             "license": "Original work of this project",
             "authoredWith": f"Blender {bpy.app.version_string}",
@@ -585,7 +585,8 @@ def animations_manifest(bones, clips):
 def clips_only():
     """CLIPS_ONLY=1 (reference character): export the class animation package and nothing else. The
     character's meshes, textures and manifest stay as they are, so its other sources need not be here.
-    A clip that is played with a weapon also needs its name in the character's pairings: full export."""
+    Only the pairings' clip lists follow in the character's manifest, with the version and changelog of
+    character.json, when a clip is played with a weapon: give the character a new version there first."""
     if not IS_REFERENCE:
         raise SystemExit("CLIPS_ONLY: only the class's reference character exports clips")
     C.load_stage(C.animated_stage())
@@ -595,10 +596,19 @@ def clips_only():
     gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
     clips, pairings = class_clips()
     now = C.EXPORT / "manifest.json"
-    old = {p["with"]: set(p["clips"]) for p in json.loads(now.read_text())["pairings"]} if now.exists() else {}
-    for p in pairings:
-        if set(p["clips"]) != old.get(p["with"], set()):
-            C.log("WARN pairing", p["with"], "has other clips than the character's manifest: run the full export")
+    m = json.loads(now.read_text())
+    new = {p["with"].split(".")[-1]: p["clips"] for p in pairings}
+    changed = [p for p in m["pairings"] if set(new[p["with"].split(".")[-1]]) != set(p["clips"])]
+    if changed:
+        if m["version"] == VERSION:
+            raise SystemExit(f"CLIPS_ONLY: the pairings of {[p['with'] for p in changed]} get other clips: raise the package version in character.json")
+        for p in changed:
+            p["clips"] = new[p["with"].split(".")[-1]]
+        m["version"] = VERSION
+        m["animations"]["versions"] = f"^{ANIM_VERSION}"
+        m["notes"] = " ".join(f'{e["version"]}: {e["notes"]}' for e in C.CHARACTER["package"]["changelog"])
+        now.write_text(json.dumps(m, indent=2) + "\n")
+        C.log("character manifest", VERSION, "pairings of", [p["with"] for p in changed])
     animations_manifest([b.name for b in rig.data.bones], clips)
     node_run("scripts/optimize.ts", RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
     C.log("clips only:", len(clips), "clips,", round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024), "KB")

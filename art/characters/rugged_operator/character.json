@@ -3,8 +3,12 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.8.0",
+    "version": "0.8.1",
     "changelog": [
+      {
+        "version": "0.8.1",
+        "notes": "the weapon.rifle_generic pairing adds the prone clips, so the character names animations.male_operator ^1.4.0; meshes and textures unchanged."
+      },
       {
         "version": "0.8.0",
         "notes": "visual pass: modelled pouches, magazines, webbing, boots, helmet fittings and a one-piece holster shell; looser trousers with folds; darker palette, plain leather boots; face re-sculpted and repainted to the reference sheet (brows, beard line, dirt and cuts), new glove and hair detail; names animations.male_operator ^1.2.0. Skeleton, sockets, mesh nodes and materials keep their names."

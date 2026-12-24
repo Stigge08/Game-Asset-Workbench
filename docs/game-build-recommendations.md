@@ -57,7 +57,7 @@ game/
 - Serve `release/packages/<id>/<version>/` with long-lived immutable caching. A version never changes, so its URL can be cached for good.
 - Parse each GLB once, then clone it per character with `SkeletonUtils.clone`. Clones share geometry, materials and textures.
 - Host the Basis transcoder and the meshopt decoder on the game's own origin, as the workbench does under `/basis/`.
-- Preload the packages a match needs while players are in the lobby. The character package is about 6.5 MB (the contract §7 budget).
+- Preload the packages a match needs while players are in the lobby. The character package is about 6.6 MB (contract §7 allows 7 MB).
 
 ### Character animation
 
