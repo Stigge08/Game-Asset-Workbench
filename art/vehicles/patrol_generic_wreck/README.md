@@ -18,12 +18,12 @@ The [asset contract, section 10](../../../docs/asset-contract.md#10-vehicles-dra
 
 ## Build
 
-There are no scripts here. `vehicle.json` extends the truck's and adds a `wreck` record, and the truck's scripts do the rest. Run from this folder with `BLENDER` set:
+There are no scripts here. `vehicle.json` extends the truck's and adds a `wreck` record, and the truck's scripts and the [vehicle template](../_template/README.md) do the rest. Run from this folder with `BLENDER` set:
 
 ```sh
 "$BLENDER" -b --factory-startup --python ../patrol_generic/scripts/build_vehicle.py -- .   # shape and resting poses
-ASSET_DIR="$PWD" bash ../patrol_generic/scripts/textures.sh bake    # leave out "bake" if only the paint changed
-ASSET_DIR="$PWD" bash ../patrol_generic/scripts/package.sh          # LOD0-2 and manifest -> export/
+ASSET_DIR="$PWD" bash ../_template/stages/textures.sh bake    # leave out "bake" if only the paint changed
+ASSET_DIR="$PWD" bash ../_template/stages/package.sh          # LOD0-2 and manifest -> export/
 cd .. && bash patrol_generic/scripts/wreck_views.sh patrol_generic_wreck 02 _final          # review renders
 ```
 

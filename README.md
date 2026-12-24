@@ -23,7 +23,7 @@ Blender → browser asset pipeline for realistic characters, weapons and vehicle
 |---|---|
 | `npm install` | Install dependencies. |
 | `npm run dev` | Start the workbench at http://localhost:5173. It loads every `art/*/*/export/manifest.json`. Press **Drop in ▸** (or open `/?play`) to play the loaded character: see [docs/playtest.md](docs/playtest.md). |
-| `npm run vehicle-check` | Drive the vehicle test course without a browser and check suspension, landings and steering. To drive it yourself, open `/drive.html` in the workbench. |
+| `npm run vehicle-check` | Drive the vehicle test course without a browser and check suspension, landings and steering. To drive it yourself, open `/drive.html` in the workbench. `/fly.html` flies the helicopter. |
 | `npm run build` | Type-check, then build the static workbench into `workbench/dist/`. |
 | `npm run typecheck` | Run TypeScript checks only. |
 | `npm run validate` | Check every package against the asset contract: files, IDs, nodes, clips, markers, pairings, budgets. |
@@ -57,6 +57,8 @@ art/
   characters/<name>/renders/   review renders + measurement reports (gitignored)
   animations/<class>/export/   shared clip package per body class (written by its reference character)
   weapons/
+  vehicles/_template/          shared vehicle scripts
+  vehicles/attack_heli_generic/  attack helicopter (in progress)
   vehicles/patrol_generic/     4x4 patrol truck: scripts, spec, export
   vehicles/patrol_generic_wreck/  its burnt-out version: spec, export (built with the truck's scripts)
 docs/        asset contract, realism reference, integration guide, release checks, traversal testbed, playtest, game-build recommendations, handover

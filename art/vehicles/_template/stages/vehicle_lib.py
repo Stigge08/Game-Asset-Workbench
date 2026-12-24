@@ -7,13 +7,14 @@ Every part is a mesh skinned 100 % to one bone, and all parts are joined into on
 vehicle draws in one call per material however many parts move. Bones carry the asset-root axes
 (contract section 4) unless a bone is given an axis (springs: local +Y runs along the coil).
 
-Nothing here names an asset: this file moves to art/vehicles/_template/ once the first vehicle ships.
+Nothing here names an asset. What makes a vehicle different is in its vehicle.json and its own scripts/ folder.
 """
 from __future__ import annotations
 
 import json
 import math
 import subprocess
+import sys
 from pathlib import Path
 
 import bmesh
@@ -37,7 +38,15 @@ def load_spec(asset_dir: Path) -> dict:
     """vehicle.json, on top of the one it names in `extends` (a variant states only what differs)."""
     spec = json.loads((asset_dir / "vehicle.json").read_text())
     base = spec.pop("extends", None)
-    return {**load_spec((asset_dir / base).resolve().parent), **spec} if base else spec
+    return {**load_spec((asset_dir / base).resolve().parent), **spec} if base else {"modelDir": str(asset_dir / "scripts"), **spec}
+
+
+def own(spec: dict, module: str):
+    """Import a module from the vehicle's own scripts folder (its shape, painter and part lists)."""
+    import importlib
+    if spec["modelDir"] not in sys.path:
+        sys.path.append(spec["modelDir"])
+    return importlib.import_module(module)
 
 
 class Vehicle:
@@ -90,8 +99,12 @@ class Vehicle:
         o = bpy.data.objects.new(name, me)
         self.meta[o.name] = (self.zone, colour)
         bpy.context.scene.collection.objects.link(o)
-        glass = colour == "glass"
-        me.materials.append(self.mats["glass" if glass else "body"])
+        glass = colour in ("glass", "blur")
+        if colour == "blur" and colour not in self.mats:                                 # spinning rotors: see-through from both sides
+            m = self.mats[colour] = self._material("glass_blur")
+            m.name, m.use_backface_culling = f"M_{self.name}_blur", False
+            m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+        me.materials.append(self.mats[colour if colour in ("glass", "blur") else "body"])
         small = bevel and bevel < 0.009                         # one flat facet, shaded as a rounded edge
         if small:
             segments, smooth = 1, max(smooth, 50)
@@ -297,10 +310,11 @@ class Vehicle:
                        cwd=REPO, check=True)
         return out
 
-    def render_views(self, tag, views, size=(1600, 1000), hood=True):
-        """views: name -> (kind, target, direction, distance or ortho width)."""
+    def render_views(self, tag, views, size=(1600, 1000), hood=True, pose=None):
+        """views: name -> (kind, target, direction, distance or ortho width[, turns]). pose(turns) sets the rig before each view."""
         sc = bpy.context.scene
         sc.render.engine = "BLENDER_EEVEE"
+        sc.eevee.taa_render_samples = 24                                                 # plenty for review views, and much faster than the default
         sc.render.resolution_x, sc.render.resolution_y = size
         sc.view_settings.view_transform = "AgX"
         w = bpy.data.worlds.new("w")
@@ -328,14 +342,16 @@ class Vehicle:
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         sc.collection.objects.link(cam)
         sc.camera = cam
-        for n, (kind, tgt, d, dist) in views.items():
+        for n, (kind, tgt, d, dist, *turns) in views.items():
+            if pose:
+                pose(turns[0] if turns else {})
             z = W(*d).normalized()
             hint = Vector((0, 0, 1)) if abs(z.z) < 0.95 else Vector((1, 0, 0))
             x = hint.cross(z).normalized()
             cam.matrix_world = Matrix((x, z.cross(x), z)).transposed().to_4x4()
             g.hide_render = z.z < -0.05
             rig = next(o for o in bpy.data.objects if o.type == "ARMATURE") if hood else None
-            if rig:                                                                    # opened for the engine view
+            if rig and "hood" in rig.pose.bones:                                                                    # opened for the engine view
                 pb = rig.pose.bones["hood"]
                 pb.rotation_mode = "XYZ"
                 pb.rotation_euler[0] = math.radians(-55 if kind == "hood" else 0)
@@ -380,6 +396,18 @@ class Vehicle:
         for i in range(n):
             j = (i + 1) % n
             bm.faces.new((a[i], b[i], b[j], a[j]))
+        return self._temp(bm)
+
+    def loft(self, rings):
+        """Solid through closed rings of equal length (vehicle space), capped at both ends."""
+        bm = bmesh.new()
+        rows = [[bm.verts.new(W(*p)) for p in ring] for ring in rings]
+        n = len(rows[0])
+        for a, b in zip(rows, rows[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.faces.new(rows[0])
+        bm.faces.new(list(reversed(rows[-1])))
         return self._temp(bm)
 
     def drum(self, c, r, u0, u1, segs=48):
@@ -483,6 +511,22 @@ def rounded(poly, r, n=4):
         for k in range(n + 1):
             t = turn * k / n
             out.append((c.x + v0.x * math.cos(t) - v0.y * math.sin(t), c.y + v0.x * math.sin(t) + v0.y * math.cos(t)))
+    return out
+
+
+def grow(poly, d):
+    """Offset a convex polygon outward by d (negative shrinks it)."""
+    V = Vector
+    pts = [V(p) for p in poly]
+    area = sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1]))
+    sg = 1 if area > 0 else -1
+    out = []
+    for i, p in enumerate(pts):
+        a, b = (p - pts[i - 1]).normalized(), (pts[(i + 1) % len(pts)] - p).normalized()
+        na, nb = V((a.y, -a.x)) * sg, V((b.y, -b.x)) * sg
+        m = (na + nb).normalized()
+        q = p + m * d / m.dot(na)
+        out.append((q.x, q.y))
     return out
 
 

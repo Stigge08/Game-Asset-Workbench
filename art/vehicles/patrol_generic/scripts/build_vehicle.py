@@ -1,4 +1,4 @@
-"""Vehicle build: rig, exterior (exterior.py), interior, running gear, export and manifest.
+"""Patrol truck build: rig, exterior (exterior.py), interior, running gear, export and manifest.
 
 Run: npm run blender -- art/vehicles/patrol_generic/scripts/build_vehicle.py -- <asset dir>
 Writes source/<name>.blend, source/kinematics.json and source/manifest_base.json (export.py writes the package).
@@ -11,12 +11,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "_template" / "stages")]
 import exterior  # noqa: E402
 import interior  # noqa: E402
 import running_gear  # noqa: E402
 import suspension as SU  # noqa: E402
 import vehicle_lib as VL  # noqa: E402
+from vehicle_lib import grow  # noqa: E402
 
 import bpy  # noqa: E402
 
@@ -120,23 +121,6 @@ fa, ra = HB, -HB
 WIN = {"f": [(-0.21, 1.82), (0.29, 1.82), (0.68, 1.43), (-0.21, 1.43)], "r": [(-1.06, 1.82), (-0.39, 1.82), (-0.39, 1.43), (-1.06, 1.43)]}
 OPEN = {"f": [(-0.27, 1.88), (0.33, 1.88), (0.87, 1.36), (0.87, 0.68), (-0.27, 0.68)],
         "r": [(-1.13, 1.88), (-0.32, 1.88), (-0.32, 0.68), (-0.94, 0.68), (-1.13, 0.99)]}
-
-
-def grow(poly, d):
-    """Offset a convex polygon outward by d (negative shrinks it)."""
-    import mathutils
-    V = mathutils.Vector
-    pts = [V(p) for p in poly]
-    area = sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1]))
-    sg = 1 if area > 0 else -1
-    out = []
-    for i, p in enumerate(pts):
-        a, b = (p - pts[i - 1]).normalized(), (pts[(i + 1) % len(pts)] - p).normalized()
-        na, nb = V((a.y, -a.x)) * sg, V((b.y, -b.x)) * sg
-        m = (na + nb).normalized()
-        q = p + m * d / m.dot(na)
-        out.append((q.x, q.y))
-    return out
 
 
 def WIPE(l, b, s):

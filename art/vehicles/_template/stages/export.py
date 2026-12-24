@@ -83,33 +83,7 @@ size = {}
 for p in range(len(parts)):
     vs = {v for f in np.flatnonzero(pid == p) for v in me.polygons[f].vertices}
     size[p] = float(np.linalg.norm(np.ptp(co[list(vs)], axis=0))) if vs else 0.0
-many = ("bolts", "nuts", "ring_bolts", "_ticks", "_needle", "board_rib", "mat_rib", "tell_", "switch_label")
-UNDER = ("drum_", "lower_", "upper_", "damper", "coil", "boot", "tie", "stub", "knuckle", "steer_arm", "caliper", "cross_", "sub_", "tank_strap", "muffler_band", "ujoint", "rack", "diff_cover", "gearbox", "transfer_out", "well_top")
-FAR_DROP = ("windscreen_seal", "hood_vent", "hood_latch", "cowl", "wiper", "grille_post", "can_x", "can_handle", "can_cap", "lamp_guard", "lamp_bezel", "lamp_bowl", "spot_rim", "roof_rail_post", "roof_rail_foot", "roof_rail_end",
-            "winch", "lug", "bumper_stud", "bull_bar_foot", "cargo_strap", "cargo_bag_zip", "cargo_bag_grip", "cargo_box_catch", "shield_", "mount", "snorkel_slot", "snorkel_clamp", "jamb", "hood_gutter", "skid", "antenna_mount", "antenna_plate",
-            "turret_ring_fixed", "bed_rail_foot", "bed_rail_mid", "board_arm", "hood_bulge", "mirror_arm", "mirror_mount", "shackle", "can_strap", "can_buckle", "can_tray", "cargo_box_rib", "cargo_box_lid", "spot_foot", "indicator_base", "marker",
-            "exhaust", "propshaft", "fuel", "muffler", "brake_disc", "shaft", "spare_back", "spare_bracket", "well_f", "lamp_box", "door_fl_frame", "windscreen_frame", "grille_frame", "bed_plate", "spot", "shield_sill", "roof_rail", "bed_rail", "board_rib", "rail_", "diff", "transfer", "cargo_pad_")
-
-
-def keep(p, lod):
-    n = parts[p]
-    if lod == 0:
-        return True
-    if WRECK:                                                                              # thin leftovers go first; far away only what makes the outline
-        thin = ("cord_", "seat_wire", "radiator_fin", "coil_", "engine_rib", "_arm", "_post", "_hub", "_hinge", "_handle", "roof_rail_", "bed_rail_foot", "steering_spoke", "manifold", "gearbox", "rack_", "seat_joint")
-        far = ("body_shell", "bed_shell", "hood_lid", "bumper_f", "bumper_r", "flare_", "well_", "cab_floor", "pillar_b", "dash", "seat_pan", "engine_block", "engine_head", "grille_frame", "grille_back", "bull_bar", "rail_", "turret_ring",
-               "jerrycan", "can_r", "cargo_box_m", "brake_disc", "spare_rim", "spare_dish", "board_l", "board_r", "bulkhead", "arm_ball", "lower_fr", "flap_", "bed_rail_l", "bed_rail_r")
-        if lod == 1:
-            return size[p] > 0.13 and not any(k in n for k in thin)
-        return n.startswith(far) or n.endswith(("_rim", "_dish")) or (n.startswith("shield_") and size[p] > 0.40) or (n.startswith("door_") and n[7:] in ("", "_plate"))
-    if any(k in n for k in many) or size[p] < (0.055 if lod == 1 else 0.16):
-        return False
-    if lod == 1:
-        small = {"engine": 0.60, "int": 0.13}.get(zones[p], 0)
-        return size[p] > small and not any(k in n for k in ("seam", "vent_fin", "lamp_bowl", "bezel", "winch_drum", "board_arm", "roof_rail_foot", "bed_rail_foot", "_valve", "radio_guard", "handset_cord", "seat_rail", "belt_over", "can_handle", "can_x"))
-    if zones[p] != "ext" or n.startswith(UNDER) or any(k in n for k in ("_seal", "_hinge", "_handle_post", "_handle_cup", "_valve", "_lugs", "_hub", "_cap", "_plate", "_dish_out", "_rim", "_frame")):
-        return False
-    return not (n.startswith(FAR_DROP) and not (n.startswith("shield_") and size[p] > 0.40))
+keep = VL.own(SPEC, "lods").keep
 
 
 def run(raw, out, *extra):
@@ -141,7 +115,7 @@ for lod in only:
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.faces.ensure_lookup_table()
-    ok = {p: keep(p, lod) for p in range(len(parts))}
+    ok = {p: keep(parts[p], zones[p], size[p], lod, WRECK) for p in range(len(parts))}
     pid_of = {f: pid[f.index] for f in bm.faces}
     if lod:
         inner = {i for i, m in enumerate(me.materials) if m.name.endswith("glass_in")} if lod == 2 else set()
@@ -220,7 +194,6 @@ if "manifest" in args:
                      "paintSchemes": [{"name": schemes[0], "default": True}] + [{"name": s, "baseColor": {f"M_{NAME}_{k}": f"{NAME}_{s}_{k}.ktx2" for k in mats}} for s in schemes[1:]]}
     base["triangles"] = [tri.get(i) for i in range(3)]
     if WRECK:
-        import wreck
-        wreck.manifest(base, SPEC, co, [bones[v.groups[0].group] for v in me.vertices], {b.name: b.head_local.copy() for b in arm.data.bones})
+        VL.own(SPEC, "wreck").manifest(base, SPEC, co, [bones[v.groups[0].group] for v in me.vertices], {b.name: b.head_local.copy() for b in arm.data.bones})
     (EXP / "manifest.json").write_text(json.dumps(base, indent=2) + "\n")
     print("[manifest]", base["version"], base["triangles"], flush=True)
