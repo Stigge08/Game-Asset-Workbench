@@ -1,0 +1,317 @@
+{
+  "manifestVersion": 1,
+  "id": "sounds.handling",
+  "type": "sounds",
+  "version": "0.1.0",
+  "files": {},
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "sampleRate": 48000,
+  "channels": 1,
+  "sounds": {
+    "reload_out": {
+      "files": [
+        "reload_out_1",
+        "reload_out_2",
+        "reload_out_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Magazine comes out of the rifle",
+      "source": [
+        {
+          "prompt": "Rifle magazine release, metal magazine pulled out, single click and slide, close, dry",
+          "seed": 6011
+        },
+        {
+          "prompt": "Rifle magazine release, metal magazine pulled out, single click and slide, close, dry",
+          "seed": 6007
+        },
+        {
+          "prompt": "Rifle magazine release, metal magazine pulled out, single click and slide, close, dry",
+          "seed": 6004
+        }
+      ]
+    },
+    "reload_in": {
+      "files": [
+        "reload_in_1",
+        "reload_in_2",
+        "reload_in_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Magazine goes into the rifle",
+      "source": [
+        {
+          "prompt": "Rifle magazine pushed in and locked, single hard metallic clack, close, dry",
+          "seed": 6105
+        },
+        {
+          "prompt": "Rifle magazine pushed in and locked, single hard metallic clack, close, dry",
+          "seed": 6101
+        },
+        {
+          "prompt": "Rifle magazine pushed in and locked, single hard metallic clack, close, dry",
+          "seed": 6102
+        }
+      ]
+    },
+    "bolt": {
+      "files": [
+        "bolt_1",
+        "bolt_2",
+        "bolt_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Bolt pulled back and let go",
+      "source": [
+        {
+          "prompt": "Rifle bolt pulled back and released, sharp metal clack, close, dry",
+          "seed": 6200
+        },
+        {
+          "prompt": "Rifle bolt pulled back and released, sharp metal clack, close, dry",
+          "seed": 6207
+        },
+        {
+          "prompt": "Rifle bolt pulled back and released, sharp metal clack, close, dry",
+          "seed": 6204
+        }
+      ]
+    },
+    "dry_fire": {
+      "files": [
+        "dry_fire_1",
+        "dry_fire_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.1,
+      "use": "Trigger pulled on an empty rifle",
+      "source": [
+        {
+          "prompt": "Rifle trigger dry fire, single small metallic click, close, dry",
+          "seed": 6300
+        },
+        {
+          "prompt": "Rifle trigger dry fire, single small metallic click, close, dry",
+          "seed": 6309
+        }
+      ]
+    },
+    "draw": {
+      "files": [
+        "draw_1",
+        "draw_2",
+        "draw_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.4,
+      "use": "Weapon drawn: cloth and metal",
+      "source": [
+        {
+          "prompt": "Soldier draws weapon, quick cloth rustle and metal rattle, single movement, close, dry",
+          "seed": 6410
+        },
+        {
+          "prompt": "Soldier draws weapon, quick cloth rustle and metal rattle, single movement, close, dry",
+          "seed": 6411
+        },
+        {
+          "prompt": "Soldier draws weapon, quick cloth rustle and metal rattle, single movement, close, dry",
+          "seed": 6408
+        }
+      ]
+    },
+    "casing_earth": {
+      "files": [
+        "casing_earth_1",
+        "casing_earth_2",
+        "casing_earth_3",
+        "casing_earth_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Empty case lands on earth",
+      "source": [
+        {
+          "prompt": "Brass bullet casing dropping on dirt and grass, single soft clink, close, dry",
+          "seed": 6510
+        },
+        {
+          "prompt": "Brass bullet casing dropping on dirt and grass, single soft clink, close, dry",
+          "seed": 6513
+        },
+        {
+          "prompt": "Brass bullet casing dropping on dirt and grass, single soft clink, close, dry",
+          "seed": 6501
+        },
+        {
+          "prompt": "Brass bullet casing dropping on dirt and grass, single soft clink, close, dry",
+          "seed": 6514
+        }
+      ]
+    },
+    "casing_rock": {
+      "files": [
+        "casing_rock_1",
+        "casing_rock_2",
+        "casing_rock_3",
+        "casing_rock_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.3,
+      "use": "Empty case lands on rock",
+      "source": [
+        {
+          "prompt": "Brass bullet casing dropping on stone, single bright clink with small bounce, close, dry",
+          "seed": 6603
+        },
+        {
+          "prompt": "Brass bullet casing dropping on stone, single bright clink with small bounce, close, dry",
+          "seed": 6607
+        },
+        {
+          "prompt": "Brass bullet casing dropping on stone, single bright clink with small bounce, close, dry",
+          "seed": 6611
+        },
+        {
+          "prompt": "Brass bullet casing dropping on stone, single bright clink with small bounce, close, dry",
+          "seed": 6609
+        }
+      ]
+    },
+    "grenade_pin": {
+      "files": [
+        "grenade_pin_1",
+        "grenade_pin_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.4,
+      "use": "Pin pulled and lever released",
+      "source": [
+        {
+          "prompt": "Hand grenade pin pulled out, small metal ring and spring ping, close, dry",
+          "seed": 6707
+        },
+        {
+          "prompt": "Hand grenade pin pulled out, small metal ring and spring ping, close, dry",
+          "seed": 6703
+        }
+      ]
+    },
+    "grenade_bounce_earth": {
+      "files": [
+        "grenade_bounce_earth_1",
+        "grenade_bounce_earth_2",
+        "grenade_bounce_earth_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.2,
+      "use": "Grenade hits earth",
+      "source": [
+        {
+          "prompt": "Heavy metal object lands on dirt, single dull thud, close, dry",
+          "seed": 6807
+        },
+        {
+          "prompt": "Heavy metal object lands on dirt, single dull thud, close, dry",
+          "seed": 6804
+        },
+        {
+          "prompt": "Heavy metal object lands on dirt, single dull thud, close, dry",
+          "seed": 6800
+        }
+      ]
+    },
+    "grenade_bounce_rock": {
+      "files": [
+        "grenade_bounce_rock_1",
+        "grenade_bounce_rock_2",
+        "grenade_bounce_rock_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.2,
+      "use": "Grenade hits rock",
+      "source": [
+        {
+          "prompt": "Heavy small iron ball hits rock, single hard metallic knock, close, dry",
+          "seed": 6908
+        },
+        {
+          "prompt": "Heavy small iron ball hits rock, single hard metallic knock, close, dry",
+          "seed": 6900
+        },
+        {
+          "prompt": "Heavy small iron ball hits rock, single hard metallic knock, close, dry",
+          "seed": 6903
+        }
+      ]
+    },
+    "ears_ring": {
+      "files": [
+        "ears_ring_1",
+        "ears_ring_2"
+      ],
+      "gain": 0.4,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.5,
+      "use": "Thin ringing after a close blast; the game muffles everything else",
+      "source": [
+        {
+          "prompt": "Synthesised by art/sounds/_template/pack.py: thin high ringing tone that fades",
+          "seed": 6900
+        },
+        {
+          "prompt": "Synthesised by art/sounds/_template/pack.py: thin high ringing tone that fades",
+          "seed": 6901
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "AI-generated in this repo with Audio Studio MCP 1.3.1, model stabilityai/stable-audio-3-small-sfx (art/sounds)"
+    ],
+    "license": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+    "licenseUrl": "https://stability.ai/community-license-agreement",
+    "credit": "Powered by Stability AI",
+    "aiGenerated": true,
+    "date": "2026-12-24"
+  }
+}

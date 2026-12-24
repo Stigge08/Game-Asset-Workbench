@@ -1,0 +1,132 @@
+{
+  "manifestVersion": 1,
+  "id": "sounds.weapons",
+  "type": "sounds",
+  "version": "0.1.0",
+  "files": {},
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "sampleRate": 48000,
+  "channels": 1,
+  "sounds": {
+    "pistol_shot": {
+      "files": [
+        "pistol_shot_1",
+        "pistol_shot_2",
+        "pistol_shot_3",
+        "pistol_shot_4"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 0.4,
+      "use": "Pistol fired close by. Raw, like rifle_shot",
+      "source": [
+        {
+          "prompt": "Single 9mm pistol shot, close, very dry, hard sharp snap, slide clatter, raw field recording, outdoors, no reverb",
+          "seed": 8005
+        },
+        {
+          "prompt": "Single 9mm pistol shot, close, very dry, hard sharp snap, slide clatter, raw field recording, outdoors, no reverb",
+          "seed": 8002
+        },
+        {
+          "prompt": "Single 9mm pistol shot, close, very dry, hard sharp snap, slide clatter, raw field recording, outdoors, no reverb",
+          "seed": 8011
+        },
+        {
+          "prompt": "Single 9mm pistol shot, close, very dry, hard sharp snap, slide clatter, raw field recording, outdoors, no reverb",
+          "seed": 8014
+        }
+      ]
+    },
+    "pistol_far": {
+      "files": [
+        "pistol_far_1",
+        "pistol_far_2",
+        "pistol_far_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 1,
+      "use": "Pistol about 200 m away",
+      "source": [
+        {
+          "prompt": "Single distant pistol shot, far away in open field, small dull pop, rolling off",
+          "seed": 8111
+        },
+        {
+          "prompt": "Single distant pistol shot, far away in open field, small dull pop, rolling off",
+          "seed": 8102
+        },
+        {
+          "prompt": "Single distant pistol shot, far away in open field, small dull pop, rolling off",
+          "seed": 8104
+        }
+      ]
+    },
+    "launcher_fire": {
+      "files": [
+        "launcher_fire_1",
+        "launcher_fire_2",
+        "launcher_fire_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 1.2,
+      "use": "Rocket launcher fired",
+      "source": [
+        {
+          "prompt": "Shoulder rocket launcher fired, close, violent bang and rushing backblast whoosh, dry, raw field recording, outdoors",
+          "seed": 8206
+        },
+        {
+          "prompt": "Shoulder rocket launcher fired, close, violent bang and rushing backblast whoosh, dry, raw field recording, outdoors",
+          "seed": 8200
+        },
+        {
+          "prompt": "Shoulder rocket launcher fired, close, violent bang and rushing backblast whoosh, dry, raw field recording, outdoors",
+          "seed": 8201
+        }
+      ]
+    },
+    "rocket_fly": {
+      "files": [
+        "rocket_fly_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0.04,
+      "spread": 0.1,
+      "seconds": 2,
+      "use": "Rocket in flight",
+      "source": [
+        {
+          "prompt": "Rocket motor burning, steady roaring hiss, constant, close, seamless loop",
+          "seed": 8311
+        }
+      ],
+      "loop": true,
+      "samples": [
+        96776
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "AI-generated in this repo with Audio Studio MCP 1.3.1, model stabilityai/stable-audio-3-small-sfx (art/sounds)"
+    ],
+    "license": "Stability AI Community License (July 5, 2024). Powered by Stability AI",
+    "licenseUrl": "https://stability.ai/community-license-agreement",
+    "credit": "Powered by Stability AI",
+    "aiGenerated": true,
+    "date": "2026-12-24"
+  }
+}
