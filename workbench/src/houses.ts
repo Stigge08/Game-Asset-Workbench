@@ -5,14 +5,13 @@
  *
  * The material below is the reference for integrators. Each face carries a surface number (_SURFACE); the three
  * maps of all surfaces lie in three texture arrays; a small table per house turns the number into layer and tint.
- * Blocks without a finished version yet (floor, band, base) borrow a surface from here.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 
-const kit = import.meta.glob(['../../art/buildings/village/export/*.glb', '../../art/buildings/village/greybox/*.glb', '../../art/buildings/village/surfaces/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const kit = import.meta.glob(['../../art/buildings/village/export/*.glb', '../../art/buildings/village/surfaces/*/export/*.ktx2'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const url = (end: string) => { const k = Object.keys(kit).find((p) => p.endsWith(end)); if (!k) throw new Error(`${end} is missing: export the blocks and bake the surfaces first`); return kit[k]; };
 const q = new URLSearchParams(location.search), still = q.has('still'), info = document.getElementById('info')!;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: still });
@@ -82,12 +81,13 @@ const COLOUR = /* glsl */`
   if (id == 10) { alb *= 1. + .55 * smoothstep(.88, 1., wear);          // the front edges of the steps, polished by boots
     float tread = smoothstep(.40, .62, big * .8 + n * .3 + (wear - .5) * .35); alb *= mix(vec3(.62, .58, .54), vec3(1.12, 1.10, 1.06), tread); arh.g = mix(arh.g, .62, tread * .5); alb = mix(alb, vec3(.20, .175, .14), .30 * smoothstep(.54, .72, hSum(vWorld * 2.6 + 11.) + (1. - arh.r) * .30 + (hSum(vWorld * 21.) - .5) * .25 - tread * .10)); }
   else if (row.a >= 0.) { float outside = 1. - room; bool plank = layer == 2.; vec3 fine = vWorld * (plank ? vec3(9., .8, 9.) : vec3(5.));
-    float speck = hSum(fine), h = vWorld.y - (n - .5) * 1.1 - (big - .5) * .8 - (plank ? (speck - .5) * .8 : 0.);
+    float speck = hSum(fine), h = max(vWorld.y, .16) - (n - .5) * 1.1 - (big - .5) * .8 - (plank ? (speck - .5) * .8 : 0.);
     alb *= mix(vec3(1.), mix(vec3(.80, .79, .77), vec3(1.10, 1.08, 1.05), smoothstep(.32, .68, big)), .4 + .6 * outside);
     float run = smoothstep(0., .22, hSum(vWorld * vec3(12., .30, 12.)) - .86 + .50 * streak) * outside; alb *= mix(vec3(1.), vec3(.62, .59, .52), run);      // rain runs, below sills and eaves
     alb *= mix(vec3(1.), vec3(.56, .53, .46), (1. - smoothstep(.0, .75, h)) * (.3 + .7 * outside));
     alb = mix(alb, vec3(.075, .088, .036), (plank ? .22 : .5) * outside * (1. - smoothstep(.10, .60, h)) * smoothstep(.30, .42, speck - arh.r * .22));
     alb = mix(alb, vec3(.105, .092, .068), .6 * outside * (1. - smoothstep(-.20, .25, h))); }
+  if (id == 5) { float clump = hSum(vWorld * 38.), soil = smoothstep(.62, .74, wear + (hSum(vWorld * 7.) - .5) * 1.5 + (clump - .5) * 1.1 + (.5 - arh.b) * .4); alb = mix(alb, mix(vec3(.060, .050, .034), vec3(.056, .061, .029), smoothstep(.45, .6, n)) * (.45 + 1.1 * clump), .85 * soil); }   // soil and moss on the ledge of the foot
   houseAo = arh.r * vPaint.r; houseRough = arh.g; houseNormal = nor * 2. - 1.;
   diffuseColor.rgb = alb * mix(1., vPaint.r, .5);`;
 
@@ -121,25 +121,13 @@ function material(look: Look, maps: Record<string, THREE.Texture>) {
   return m;
 }
 
-/** Grey blocks get flat projected coordinates and one surface, until their finished versions exist. */
-function borrow(g: THREE.BufferGeometry, surface: number, along = false) {
-  g = g.index ? g.toNonIndexed() : g.clone(); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], [a, b, c] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
-    const w = c >= a && c >= b ? [x, y] : a >= b ? [z, y] : [x, z]; if (along) w.reverse(); uv[2 * i] = w[0] / 3; uv[2 * i + 1] = -w[1] / 3;
-  }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('_surface', new THREE.BufferAttribute(new Float32Array(p.count).fill(surface), 1));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 4).map((_, i) => (i % 4 === 1 || i % 4 === 2 ? 0 : 1)), 4)); return g;
-}
-
 async function main() {
   const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer), gltf = new GLTFLoader(); let bytes = 0; const maps: Record<string, THREE.Texture> = {};
   await Promise.all((['albedo', 'normal', 'arh'] as const).map(async (map) => { const s = stack(await Promise.all(LAYERS.map((l) => ktx2.loadAsync(url(`/${l}_${map}.ktx2`)))), map === 'albedo'); maps[map] = s.a; bytes += s.bytes; }));
-  const [fine, grey] = await Promise.all([gltf.loadAsync(url('village_blocks.glb')), gltf.loadAsync(url('village_greybox.glb'))]);
+  const fine = await gltf.loadAsync(url('village_blocks.glb'));
   const glass = new THREE.MeshStandardMaterial({ color: 0x0b1011, roughness: .08, envMapIntensity: 1 }), solid = Object.fromEntries(Object.entries(LOOKS).map(([k, l]) => [k, material(l, maps)]));
   const parts = new Map<string, { g: THREE.BufferGeometry; glass: boolean }[]>(), tris: Record<string, number> = {};
   for (const n of fine.scene.children) { const list: { g: THREE.BufferGeometry; glass: boolean }[] = []; n.traverse((o) => { if (o instanceof THREE.Mesh) list.push({ g: o.geometry, glass: (o.material as THREE.Material).name === 'glass' }); }); parts.set(n.name, list); tris[n.name] = list.reduce((s, l) => s + l.g.index!.count / 3, 0); }
-  for (const [name, surface, along] of [['band', 2, true], ['base', 5, false], ['base_corner', 5, false], ['joint', 2, false]] as const) { const o = grey.scene.getObjectByName(`${name}_whole`) as THREE.Mesh; const g = o.geometry.clone().applyMatrix4(o.matrix); if (name.startsWith('base')) g.translate(0, -.006, 0); /* wider than the wall: keep it under the floor boards */ parts.set(`${name}_whole`, [{ g: borrow(g, surface, along), glass: false }]); }
 
   const batch = new Map<string, { look: string; name: string; at: THREE.Matrix4[] }>();
   const put = (look: string, name: string, x: number, z: number, turn = 0, y = 0) => { const k = `${look}:${name}`, b = batch.get(k) ?? { look, name: `${name}_whole`, at: [] }; b.at.push(new THREE.Matrix4().makeRotationY(turn * Math.PI / 180).setPosition(x, y, z)); batch.set(k, b); };
@@ -147,7 +135,7 @@ async function main() {
   const room = (look: string, x: number, front: string[]) => {
     const trim = look === 'boards' ? 'trim' : 'quoin';
     front.forEach((b, i) => { const c = x + 1.5 + 3 * i; put(look, b, c, 0); put(look, 'wall', c, -3, 180); for (const [z, t] of [[0, 0], [-3, 180]]) { put(look, 'band', c, z, t, 2.75); put(look, 'base', c, z, t); } put(look, 'floor', c, -1.5); });
-    for (const z of [0, -3]) for (let i = 0; i < 3; i++) { put(look, 'corner', x + 3 * i, z, z ? (i === 0 ? -90 : 180) : i === 2 ? 90 : 0); put(look, 'base_corner', x + 3 * i, z); }
+    for (const z of [0, -3]) for (let i = 0; i < 3; i++) { put(look, 'corner', x + 3 * i, z, z ? (i === 0 ? -90 : 180) : i === 2 ? 90 : 0); put(look, 'base_corner', x + 3 * i, z); if (i === 1) put(look, 'joint', x + 3, z, 0, 2.75); }
     for (const [cx, t] of [[x, -90], [x + 6, 90]]) { put(look, 'wall', cx, -1.5, t); put(look, 'band', cx, -1.5, t, 2.75); put(look, 'base', cx, -1.5, t); }
     put(look, 'base', x + 3, -1.5, 90); put(look, trim, x, 0, 0); put(look, trim, x + 6, 0, 90); put(look, trim, x + 6, -3, 180); put(look, trim, x, -3, -90);
   };
@@ -158,7 +146,7 @@ async function main() {
       for (const [cx, cz, t] of [[0, 0, 0], [6, 0, 90], [6, -6, 180], [0, -6, -90]]) { put(look, 'corner', x + cx, cz, t, y); put(look, 'quoin', x + cx, cz, t, y); }
       put(look, 'corner', x, -3, -90, y); put(look, 'corner', x + 6, -3, 90, y); put(look, 'corner', x + 3, -6, 180, y);
       for (const [cx, cz, t] of [[1.5, 0, 0], [4.5, 0, 0], [1.5, -6, 180], [4.5, -6, 180], [0, -1.5, -90], [0, -4.5, -90], [6, -1.5, 90], [6, -4.5, 90], [3, -1.5, 90], [3, -4.5, 90], [1.5, -3, 0], [4.5, -3, 0]]) { if (!y) put(look, 'base', cx + x, cz, t); if (y || cx !== 4.5 || cz !== -3) put(look, 'band', cx + x, cz, t, y + 2.75); }
-      put(look, 'joint', x + 3, -3, 0, y + 2.75); if (!y) put(look, 'base_corner', x + 3, -3);
+      for (const [cx, cz] of [[3, -3], [3, 0], [3, -6], [0, -3], [6, -3]]) put(look, 'joint', x + cx, cz, 0, y + 2.75); if (!y) put(look, 'base_corner', x + 3, -3);
       put(look, 'floor', x + 1.5, -1.5, 0, y); put(look, 'floor', x + 1.5, -4.5, 180, y); if (!y) { put(look, 'floor', x + 4.5, -1.5, 180); put(look, 'floor', x + 4.5, -4.5); }
     }
     put(look, 'corner', x + 3, 0, 0); put(look, 'stairs', x + 4.5, -3); put(look, 'floor_stairs', x + 4.5, -3, 0, 3);
@@ -168,22 +156,23 @@ async function main() {
   room('stone', -11, ['door', 'window']); room('plaster', -3, ['window', 'door']); room('boards', 5, ['door_wide', 'window']);
   const doors: { m: THREE.Mesh; max: number }[] = [];
   for (const [look, block, x] of [['stone', 'door', -9.5], ['plaster', 'door', 1.5], ['boards', 'door_wide', 6.5]] as const) for (const [n, l] of Object.entries(leaves)) if (l.block === block) {
-    const m = new THREE.Mesh(parts.get(`${n}_whole`)![0].g, solid[look]); m.position.set(x + l.hinge[0], l.hinge[1], l.hinge[2]); m.castShadow = m.receiveShadow = true; scene.add(m); doors.push({ m, max: (l.hinge[0] < 0 && look !== 'plaster' ? l.besideSideWallDegrees : l.opensDegrees) * Math.PI / 180 });
+    const m = new THREE.Mesh(parts.get(`${n}_whole`)![0].g, solid[look]); m.position.set(x + l.hinge[0], l.hinge[1], l.hinge[2]); m.castShadow = m.receiveShadow = true; scene.add(m); if (n === 'door_leaf') put(look, 'doorstep', x, 0); doors.push({ m, max: (l.hinge[0] < 0 && look !== 'plaster' ? l.besideSideWallDegrees : l.opensDegrees) * Math.PI / 180 });
   }
   for (const b of batch.values()) for (const p of parts.get(b.name)!) { const m = new THREE.InstancedMesh(p.g, p.glass ? glass : solid[b.look], b.at.length); b.at.forEach((t, i) => m.setMatrixAt(i, t)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x77705f, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.12; floor.receiveShadow = true; scene.add(floor);
 
-  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], door: [[1.9, 1.55, 3.3], [1.5, 1.2, 0], 52], barn: [[7.4, 1.6, 4.4], [6.5, 1.3, 0], 48], section: [[16, 3.2, 8.5], [16, 2.7, -3], 50], stairs: [[15.2, 1.65, -.6], [17.6, 1.5, -3.4], 62], under: [[14.6, 1.5, -5.2], [18, 1.2, -3.2], 66], underfoot: [[14.3, 1.65, -.5], [15, 0, -3], 58], ceiling: [[14, 1.5, -.6], [15.4, 2.9, -3.2], 66], landing: [[14.2, 4.7, -5.4], [17.3, 3.3, -2.2], 66], down: [[17.7, 4.65, -5.3], [17.7, 2.2, -2.6], 66], side: [[-7.7, 1.65, -2.7], [-9.6, 1.1, -.1], 62], loft: [[8.7, 1.65, -2.75], [6.9, 1.15, 0], 62], hall: [[2.5, 1.65, -2.75], [1.3, 1.15, 0], 62], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
+  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], door: [[1.9, 1.55, 3.3], [1.5, 1.2, 0], 52], barn: [[7.4, 1.6, 4.4], [6.5, 1.3, 0], 48], step: [[3.9, .5, 3.6], [1.3, -.25, .3], 50], slope: [[-3.2, .1, 6.5], [-7.5, .3, 0], 50], section: [[16, 3.2, 8.5], [16, 2.7, -3], 50], stairs: [[15.2, 1.65, -.6], [17.6, 1.5, -3.4], 62], under: [[14.6, 1.5, -5.2], [18, 1.2, -3.2], 66], underfoot: [[14.3, 1.65, -.5], [15, 0, -3], 58], ceiling: [[14, 1.5, -.6], [15.4, 2.9, -3.2], 66], landing: [[14.2, 4.7, -5.4], [17.3, 3.3, -2.2], 66], down: [[17.7, 4.65, -5.3], [17.7, 2.2, -2.6], 66], side: [[-7.7, 1.65, -2.7], [-9.6, 1.1, -.1], 62], loft: [[8.7, 1.65, -2.75], [6.9, 1.15, 0], 62], hall: [[2.5, 1.65, -2.75], [1.3, 1.15, 0], 62], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
   const sel = document.getElementById('view') as HTMLSelectElement, turn = document.getElementById('sun') as HTMLInputElement, open = document.getElementById('open') as HTMLInputElement; for (const v of Object.keys(views)) sel.add(new Option(v, v)); let frames = 0;
   const light = () => { sun.position.set(-.55, .85, .75).multiplyScalar(50).applyAxisAngle(new THREE.Vector3(0, 1, 0), Number(turn.value) * Math.PI / 180); frames = 0; };
   const show = (v: string) => { const [p, t, f] = views[v] ?? views.front; camera.position.set(p[0], p[1], p[2]); controls.target.set(t[0], t[1], t[2]); camera.fov = f; camera.updateProjectionMatrix(); controls.update(); sel.value = v; frames = 0; };
+  const ground = document.getElementById('ground') as HTMLInputElement, lower = () => { floor.position.y = -Number(ground.value) / 100; frames = 0; }; ground.oninput = lower; ground.value = q.get('ground') ?? '12'; lower();
   const swing = () => { for (const d of doors) d.m.rotation.y = d.max * Number(open.value) / 100; frames = 0; }; open.oninput = swing; open.value = q.get('open') ?? '0'; swing();
   sel.onchange = () => show(sel.value); turn.oninput = light; turn.value = q.get('sun') ?? '0'; light(); show(q.get('view') ?? 'front');
   const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); frames = 0; }; size(); addEventListener('resize', size); controls.addEventListener('change', () => { frames = 0; });
   renderer.setAnimationLoop(() => {
     if (still && frames > 40) return;
     controls.update(); renderer.render(scene, camera);
-    if (++frames % 20 === 5) info.textContent = `Triangles per block: ${Object.entries(tris).filter(([k]) => k.endsWith('_whole')).map(([k, v]) => `${k.replace('_whole', '')} ${v}`).join(' · ')}\n${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles (with shadows) · surfaces ${(bytes / 1048576).toFixed(1)} MB on the graphics card\nBeam and foot of the wall are not finished blocks yet`;
+    if (++frames % 20 === 5) info.textContent = `Triangles per block: ${Object.entries(tris).filter(([k]) => k.endsWith('_whole')).map(([k, v]) => `${k.replace('_whole', '')} ${v}`).join(' · ')}\n${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles (with shadows) · surfaces ${(bytes / 1048576).toFixed(1)} MB on the graphics card\nThe roof is not finished yet`;
     if (frames === 12) document.body.dataset.done = '1';
   });
 }

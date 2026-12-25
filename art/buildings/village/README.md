@@ -31,7 +31,7 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 
 ## Finished blocks (0.3.0, in progress)
 
-`export/village_blocks.glb` holds the first finished blocks: `wall`, `window`, `door`, `door_wide`, `floor`, `floor_stairs`, `stairs`, `rail`, `corner`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
+`export/village_blocks.glb` holds the first finished blocks: `wall`, `window`, `door`, `door_wide`, `floor`, `floor_stairs`, `stairs`, `rail`, `band`, `joint`, `base`, `base_corner`, `doorstep`, `corner`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
 
 - **Materials:** `solid` and `glass`. No textures inside the file.
 - **`_SURFACE`:** 0 outer, 1 inner, 2 wood, 3 paint, 4 core of a wall, 5 cut stone, 6 glass, 7 iron, 8 sill, 9 bare planks, 10 floor boards. A house swaps 0 for stone, plaster or boards on the same mesh.
@@ -42,6 +42,8 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 **Doors:** `door` and `door_wide` are the wall with its frame; the leaves are blocks of their own (`door_leaf`, `door_wide_leaf_l`, `door_wide_leaf_r`), origin at the hinge on the floor. `export/leaves.json` says where each hangs, how far it opens into the room, and how far when a side wall stands next to it. Open at either angle, it leaves the whole opening free (`finished.py` checks this). The collision of the door block does not include the leaf. On leaves `_SURFACE` is 16 higher: subtract it, and measure the weathering from the hinge, so the stains turn with the leaf.
 
 **Floors and stairs:** the floor is flat at the storey's zero; its joists fill the collision box below. The steps keep the grey block's heights at both ends and are up to 7 mm lower in the middle. The handrail and its post stand outside the 1.30 m walking width and have no collision.
+
+**Beam and foot:** `band` stands about 12 mm out of the wall on both sides. `joint` is flush with it and goes at every grid point where beams meet or run on along a wall, except at the outer corners of a house, where the quoins or trim run to the top. The tops of both are floor boards, level with the floor. `base` and `base_corner` are 5 cm wider than the wall; only that ledge slopes, so it stays under the floor boards indoors, and the rubble pattern runs on from block to block. On stone, `COLOR_0.b` above about 0.5 marks where soil and moss gather. `doorstep` has the heights of the grey block, trodden up to 9 mm in the middle.
 
 Rebuild:
 

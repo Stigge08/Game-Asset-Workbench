@@ -452,6 +452,95 @@ def rail(M):
         x = -w + .08 + (2 * w - .16) * i / 6; M.piece((x - .017, -.016, .15), (x + .017, .016, .945), WOOD, 2, None, .003, sides=(0, 1, 2, 3))
 
 
+def band(M):
+    """Hewn beam in the top 0.25 m of a storey. It stands about 12 mm out of the wall; its top, level with the floor, carries two floor boards."""
+    r = M.r; B, xs = K.BAND, [-H2, -.88, -.35, .22, .80, H2]; q = max(PIECES["boards"], key=lambda p: p[2]); off = r.random(); run = [0, .02, .115, .21, .24]
+    for s in (-1, 1):
+        row = []
+        for i, x in enumerate(xs):
+            e = 0 < i < 5; j = lambda a: r.uniform(-a, a) if e else 0                                                  # noqa: E731  (the ends stay exact and meet the joint)
+            row.append([(x, s * (T2 - .012), 0), (x, s * (T2 + .008 + j(.005)), .020 + j(.014)), (x, s * (T2 + .013 + j(.006)), .115 + j(.03)), (x, s * (T2 + .010 + j(.005)), B - .035 + j(.012)), (x, s * T2, B - .004)])
+        for (a, b), (x, y) in zip(zip(row, row[1:]), zip(xs, xs[1:])):
+            for i in range(4):
+                f = [(a, i, x), (b, i, y), (b, i + 1, y), (a, i + 1, x)]; f = f if s < 0 else f[::-1]
+                M.face([M.vert(e[n], .3) for e, n, _ in f], [((q[0] + q[2] * (.06 + .88 * run[n] / .24)) / TILE, off + (u + (s > 0) * 1.4) / TILE) for _, n, u in f], WOOD)
+        for x, z in ((-H2 + .10, .15), (H2 - .10, .09)):                                                             # the pegs that hold the beam to its joint
+            y0, y1 = sorted((s * T2, s * (T2 + .026))); M.piece((x - .016, y0, z - .016), (x + .016, y1, z + .016), WOOD, 0, None, .002, sides=(0 if s < 0 else 1, 2, 3, 4, 5))
+    M.piece((-H2, -T2 + .012, 0), (H2, T2 - .012, .05), WOOD, 0, None, 0, sides=(4,))
+    for y in (-T2, 0):
+        M.piece((-H2, y + .0015, B - .02), (H2, y + T2 - .0015, B), BOARD, 0, None, 0, sides=(5,))
+    M.flat([M.vert(p) for p in ((-H2, -T2, B - .004), (H2, -T2, B - .004), (H2, T2, B - .004), (-H2, T2, B - .004))], WOOD)
+
+
+def joint(M):
+    """Where beams meet, or run on along a wall: a block flush with them, with an iron cross bolted on below."""
+    t, B = T2 + .016, K.BAND
+    M.piece((-t, -t, -.006), (t, t, B - .006), WOOD, 0, None, 0, sides=(0, 1, 4)); M.piece((-t, -t, -.006), (t, t, B - .006), WOOD, 1, None, 0, sides=(2, 3))
+    M.piece((-T2, -T2, B - .02), (T2, T2, B), BOARD, 0, None, 0, sides=(5,)); M.flat([M.vert(p) for p in ((-t, -t, B - .006), (t, -t, B - .006), (t, t, B - .006), (-t, t, B - .006))], WOOD)
+    M.piece((-.145, -.034, -.014), (.145, .034, -.004), IRON, 0, None, .001, sides=(0, 1, 2, 3, 4)); M.piece((-.034, -.145, -.017), (.034, .145, -.004), IRON, 1, None, .001, sides=(0, 1, 2, 3, 4))
+    for x, y in ((0, 0), (.115, 0), (-.115, 0), (0, .115), (0, -.115)):
+        M.piece((x - .013, y - .013, -.027), (x + .013, y + .013, -.010), IRON, 0, None, .001, sides=(0, 1, 2, 3, 4))
+
+
+DEEP, FOOT, LEDGE = K.HEIGHT / 2, .20, -.030                # how far the foot goes down, half its thickness, and how far its ledge falls
+
+
+def rubble(M, a, b, c, d, u0, u1):
+    """A quad of the foot, seen from outside: bottom left, bottom right, top right, top left. The stones run on over the ledge and into the next block; wear 1 at the wall is where soil gathers on it."""
+    def v(p, below):
+        return (p[2] if below is None else below[2] + math.dist(p, below)) / TILE
+    over = c[2] > -.001; M.face([M.vert(p, 1 if p[2] > -.001 else .3) for p in (a, b, c, d)], [(u0(a), v(a, None)), (u1(b), v(b, None)), (u1(c), v(c, b if over else None)), (u0(d), v(d, a if over else None))], STONE)
+
+
+def base(M):
+    """Rubble foot of the wall, 5 cm wider than the wall on both sides. Only the ledge slopes, stone by stone; the middle is a sill board level with the floor."""
+    r = M.r; xs = [-H2, -1.06, -.70, -.38, -.02, .33, .68, 1.02, H2]; zs = [LEDGE, -.36, -.85, -DEEP]; n = len(xs) - 1
+    for s in (-1, 1):
+        g = []
+        for j, z in enumerate(zs):
+            q = []
+            for i, x in enumerate(xs):
+                e = 0 < i < n; m = 0 < j < 3
+                q.append((x + (r.uniform(-.06, .06) if e else 0), s * (FOOT - .006 + (r.uniform(-.034, .010) if 1 < i < n - 1 and not j else r.uniform(-.014, .012) if 1 < i < n - 1 and j < 3 else 0)), z + (r.uniform(-.055, .006) if e and not j else r.uniform(-.06, .06) if e and m else 0)))
+            g.append(q)
+        g = [[(p[0], s * T2, 0) for p in g[0]]] + g; u = lambda p: -s * p[0] / TILE + .5                              # noqa: E731
+        for a, b in zip(g, g[1:]):
+            for i in range(n):
+                k, l = (i, i + 1) if s < 0 else (i + 1, i); rubble(M, b[k], b[l], a[l], a[k], u, u)
+    for y in (-T2, 0):
+        M.piece((-H2, y + .0015, -.02), (H2, y + T2 - .0015, 0), BOARD, 0, None, 0, sides=(5,))
+
+
+def base_corner(M):
+    """The same under a grid point; square, so it needs no turning. Its faces are flush with the ends of the foot, with the same stones running through."""
+    f = FOOT - .0058; zs = [LEDGE, -.36, -.85, -DEEP]; ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    g = [[(x * T2, y * T2, 0) for x, y in ring]]
+    for z in zs:
+        g.append([(x * f, y * f, z) for x, y in ring])
+    along = [lambda p: p[0] / TILE, lambda p: p[1] / TILE, lambda p: -p[0] / TILE, lambda p: -p[1] / TILE]
+    for a, b in zip(g, g[1:]):
+        for i in range(4):
+            j = (i + 1) % 4; rubble(M, b[i], b[j], a[j], a[i], along[i], along[i])
+    M.piece((-T2, -T2, -.02), (T2, T2, 0), BOARD, 0, None, 0, sides=(5,))
+
+
+def doorstep(M):
+    """Four stone steps down from a door, on rubble. Same heights as the stairs; trodden up to 9 mm in the middle."""
+    r = M.r; w = .75
+    for i in range(4):
+        y1, y0, z = -FOOT - i * K.GOING, -FOOT - (i + 1) * K.GOING, -(i + 1) * K.RISE; h = r.uniform(.13, .16); row = []
+        for k in range(6):
+            x = w * (k / 2.5 - 1) + (r.uniform(-.03, .03) if 0 < k < 5 else 0); d = r.uniform(.006, .009) * max(0, 1 - (x / .6) ** 2); c = r.uniform(.010, .028)
+            row.append([M.vert(p, .3) for p in ((x, y1 + .03, z), (x, y0 - .012 + c, z - d), (x, y0 - .012 + r.uniform(-.004, .004), z - d - c), (x, y0 - .008, z - h))])
+        for a, b in zip(row, row[1:]):
+            for n in range(3):
+                M.flat([a[n], a[n + 1], b[n + 1], b[n]], SLAB, .17 * i)
+        M.flat(row[0][::-1], SLAB); M.flat(row[-1], SLAB)
+        for s in (-1, 1):
+            q = [M.vert(p, .3) for p in ((s * (w - .02), y0 + .01, -DEEP), (s * (w - .02), y1 + .01, -DEEP), (s * (w - .02), y1 + .01, z - .06), (s * (w - .02), y0 + .01, z - .06))]; M.flat(q if s > 0 else q[::-1], STONE)
+        low = -DEEP if i == 3 else z - K.RISE - .05; M.flat([M.vert(p, .3) for p in ((-w + .02, y0 + .01, low), (w - .02, y0 + .01, low), (w - .02, y0 + .01, z - h + .01), (-w + .02, y0 + .01, z - h + .01))], STONE)
+
+
 def build():
     out = {}
     def add(name, seed, fn, *a):
@@ -461,7 +550,8 @@ def build():
     add("door_whole", 9, door, K.DOOR[0], K.DOOR[2]); add("door_wide_whole", 10, door, K.WIDE[0], K.WIDE[2]); add("door_leaf_whole", 11, leaf, K.DOOR[0] + 2 * HANG, K.DOOR[2])
     add("door_wide_leaf_l_whole", 12, leaf, K.WIDE[0] / 2 + HANG - .001, K.WIDE[2], True); add("door_wide_leaf_r_whole", 13, lambda M: mirrored(M, turned, K.WIDE[0] / 2 + HANG - .001))
     add("floor_whole", 14, floor); add("floor_stairs_whole", 15, floor_stairs); add("stairs_whole", 16, stairs); add("rail_whole", 17, rail)
-    limit = dict(floor=150, stairs=500, rail=150, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
+    add("band_whole", 18, band); add("joint_whole", 19, joint); add("base_whole", 20, base); add("base_corner_whole", 21, base_corner); add("doorstep_whole", 22, doorstep)
+    limit = dict(band=150, joint=150, base=150, doorstep=300, floor=150, stairs=500, rail=150, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
     for n, me in out.items():
         t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (2 if n.startswith("floor_stairs") else 1) * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
         if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening
