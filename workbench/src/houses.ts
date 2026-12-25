@@ -23,8 +23,8 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c0d6); scene.fog = new THREE.Fog(0xa9c0d6, 60, 420);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 900), controls = new OrbitControls(camera, renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdfe6f0, 0x8b877c, 3.0));
-const sun = new THREE.DirectionalLight(0xfff6ea, 4.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
-Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 120 }); scene.add(sun, sun.target);
+const sun = new THREE.DirectionalLight(0xfff6ea, 4.4); sun.castShadow = true; sun.shadow.mapSize.set(8192, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 18, bottom: -18, near: 1, far: 120 }); scene.add(sun, sun.target);
 
 const LAYERS = ['stone', 'plaster', 'boards', 'core'] as const;
 const [STONE, PLASTER, BOARDS, CORE] = [0, 1, 2, 3];
@@ -36,8 +36,8 @@ const LOOKS: Record<string, Look> = {
   plaster: { outer: [1.38, 1.30, 1.12, PLASTER], under: [1.75, 1.74, 1.74, STONE], paint: [.20, .042, .030] },
   boards: { outer: [1.45, 1.36, 1.24, BOARDS], paint: [.13, .145, .15] },
 };
-/** Surface numbers 0 to 9: outer, inner, wood, paint, core, cut stone, glass, iron, sill, bare planks. */
-const table = (l: Look): Tint[] => [l.outer, [1.25, 1.24, 1.18, PLASTER], [.58, .47, .38, BOARDS], [1.4, 1.3, 1.2, BOARDS], [1.2, 1.17, 1.12, CORE], [1.75, 1.76, 1.78, STONE], [0, 0, 0, 0], [.026, .021, .019, -1], [.62, .64, .67, PLASTER], [1.12, 1.0, .86, BOARDS]];
+/** Surface numbers 0 to 10: outer, inner, wood, paint, core, cut stone, glass, iron, sill, bare planks, floor boards. */
+const table = (l: Look): Tint[] => [l.outer, [1.25, 1.24, 1.18, PLASTER], [.58, .47, .38, BOARDS], [1.4, 1.3, 1.2, BOARDS], [1.2, 1.17, 1.12, CORE], [1.75, 1.76, 1.78, STONE], [0, 0, 0, 0], [.026, .021, .019, -1], [.62, .64, .67, PLASTER], [1.12, 1.0, .86, BOARDS], [1.0, .92, .82, BOARDS]];
 
 /** Joins single KTX2 textures of equal size and format into one array. */
 function stack(t: THREE.CompressedTexture[], srgb: boolean) {
@@ -47,13 +47,13 @@ function stack(t: THREE.CompressedTexture[], srgb: boolean) {
     return { data, width: m.width, height: m.height };
   });
   const a = new THREE.CompressedArrayTexture(mips as unknown as ImageData[], t[0].image.width, t[0].image.height, t.length, t[0].format as THREE.CompressedPixelFormat, t[0].type);
-  a.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.anisotropy = 8; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.needsUpdate = true;
+  a.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.anisotropy = 16; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.needsUpdate = true;
   return { a, bytes: mips.reduce((s, m) => s + m.data.length, 0) };
 }
 
 const HEAD = /* glsl */`
   precision highp sampler2DArray;
-  uniform sampler2DArray tAlbedo, tNormal, tArh; uniform vec4 uTable[10], uUnder; uniform vec3 uPaint; uniform float uNeed;
+  uniform sampler2DArray tAlbedo, tNormal, tArh; uniform vec4 uTable[11], uUnder; uniform vec3 uPaint; uniform float uNeed;
   varying vec2 vTile; varying float vSurface; varying vec4 vPaint; varying vec3 vWorld;
   float hHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float hNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -67,6 +67,9 @@ const COLOUR = /* glsl */`
   vec3 alb = texture(tAlbedo, vec3(vTile, layer)).rgb, nor = texture(tNormal, vec3(vTile, layer)).xyz, arh = texture(tArh, vec3(vTile, layer)).rgb;
   alb *= row.rgb; if (row.a < 0.) { alb = row.rgb; nor = vec3(.5, .5, 1.); arh = vec3(1., .85, .5); }
   float room = vPaint.g, wear = vPaint.b, streak = 1. - vPaint.a, n = hSum(vWorld * 1.6), big = hSum(vWorld * .55);
+  // Fine grain up close, where 3 mm per pixel is too coarse for wood; it fades out before it can shimmer.
+  if (layer == 2. && row.a >= 0.) { vec2 g = vTile * 3.; float seen = 1. - smoothstep(.15, .55, max(length(vec2(dFdx(g.x), dFdy(g.x))) * 420., length(vec2(dFdx(g.y), dFdy(g.y))) * 14.));
+    if (seen > 0.) { float l = hNoise(vec3(g.x * 420., g.y * 9., 3.)) * .6 + hNoise(vec3(g.x * 170., g.y * 5., 9.)) * .4; alb *= mix(1., .62 + .76 * l, seen * .75) * (1. - .45 * seen * smoothstep(.70, .80, l)); } }
   // Paint flakes off along the grain, from some boards more than from others (wear).
   if (id == 3) alb = mix(uPaint * (.8 + .4 * n), alb, smoothstep(.835, .885, arh.b * .45 + hSum(vWorld * vec3(13., 1.3, 13.)) * .80 + n * .20 + (wear - .35) * .26 + .16 * (1. - smoothstep(.0, .55, vWorld.y))));
   // The outer coat has come off where the wear allows it: plaster over stone outside, plaster over rubble inside.
@@ -75,7 +78,10 @@ const COLOUR = /* glsl */`
     alb *= 1. + .22 * smoothstep(need - .03, need - .005, k);          // the broken edge is clean and catches the light
     alb = mix(alb, texture(tAlbedo, at).rgb * under.rgb * mix(.45, 1., smoothstep(need, need + .07, k)), f); nor = mix(nor, texture(tNormal, at).xyz, f); arh = mix(arh, texture(tArh, at).rgb, f); }
   // Weather, in world space, so nothing repeats with the 3 m tile. Height is measured from the foot of the house.
-  if (row.a >= 0.) { float outside = 1. - room; bool plank = layer == 2.; vec3 fine = vWorld * (plank ? vec3(9., .8, 9.) : vec3(5.));
+  // Floor boards: dark in the corners, worn pale where people walk, with dust.
+  if (id == 10) { alb *= 1. + .55 * smoothstep(.88, 1., wear);          // the front edges of the steps, polished by boots
+    float tread = smoothstep(.40, .62, big * .8 + n * .3 + (wear - .5) * .35); alb *= mix(vec3(.62, .58, .54), vec3(1.12, 1.10, 1.06), tread); arh.g = mix(arh.g, .62, tread * .5); alb = mix(alb, vec3(.20, .175, .14), .30 * smoothstep(.54, .72, hSum(vWorld * 2.6 + 11.) + (1. - arh.r) * .30 + (hSum(vWorld * 21.) - .5) * .25 - tread * .10)); }
+  else if (row.a >= 0.) { float outside = 1. - room; bool plank = layer == 2.; vec3 fine = vWorld * (plank ? vec3(9., .8, 9.) : vec3(5.));
     float speck = hSum(fine), h = vWorld.y - (n - .5) * 1.1 - (big - .5) * .8 - (plank ? (speck - .5) * .8 : 0.);
     alb *= mix(vec3(1.), mix(vec3(.80, .79, .77), vec3(1.10, 1.08, 1.05), smoothstep(.32, .68, big)), .4 + .6 * outside);
     float run = smoothstep(0., .22, hSum(vWorld * vec3(12., .30, 12.)) - .86 + .50 * streak) * outside; alb *= mix(vec3(1.), vec3(.62, .59, .52), run);      // rain runs, below sills and eaves
@@ -133,7 +139,7 @@ async function main() {
   const glass = new THREE.MeshStandardMaterial({ color: 0x0b1011, roughness: .08, envMapIntensity: 1 }), solid = Object.fromEntries(Object.entries(LOOKS).map(([k, l]) => [k, material(l, maps)]));
   const parts = new Map<string, { g: THREE.BufferGeometry; glass: boolean }[]>(), tris: Record<string, number> = {};
   for (const n of fine.scene.children) { const list: { g: THREE.BufferGeometry; glass: boolean }[] = []; n.traverse((o) => { if (o instanceof THREE.Mesh) list.push({ g: o.geometry, glass: (o.material as THREE.Material).name === 'glass' }); }); parts.set(n.name, list); tris[n.name] = list.reduce((s, l) => s + l.g.index!.count / 3, 0); }
-  for (const [name, surface, along] of [['band', 2, true], ['base', 5, false], ['base_corner', 5, false], ['floor', 2, false]] as const) { const o = grey.scene.getObjectByName(`${name}_whole`) as THREE.Mesh; const g = o.geometry.clone().applyMatrix4(o.matrix); parts.set(`${name}_whole`, [{ g: borrow(g, surface, along), glass: false }]); }
+  for (const [name, surface, along] of [['band', 2, true], ['base', 5, false], ['base_corner', 5, false], ['joint', 2, false]] as const) { const o = grey.scene.getObjectByName(`${name}_whole`) as THREE.Mesh; const g = o.geometry.clone().applyMatrix4(o.matrix); if (name.startsWith('base')) g.translate(0, -.006, 0); /* wider than the wall: keep it under the floor boards */ parts.set(`${name}_whole`, [{ g: borrow(g, surface, along), glass: false }]); }
 
   const batch = new Map<string, { look: string; name: string; at: THREE.Matrix4[] }>();
   const put = (look: string, name: string, x: number, z: number, turn = 0, y = 0) => { const k = `${look}:${name}`, b = batch.get(k) ?? { look, name: `${name}_whole`, at: [] }; b.at.push(new THREE.Matrix4().makeRotationY(turn * Math.PI / 180).setPosition(x, y, z)); batch.set(k, b); };
@@ -145,6 +151,20 @@ async function main() {
     for (const [cx, t] of [[x, -90], [x + 6, 90]]) { put(look, 'wall', cx, -1.5, t); put(look, 'band', cx, -1.5, t, 2.75); put(look, 'base', cx, -1.5, t); }
     put(look, 'base', x + 3, -1.5, 90); put(look, trim, x, 0, 0); put(look, trim, x + 6, 0, 90); put(look, trim, x + 6, -3, 180); put(look, trim, x, -3, -90);
   };
+  /** Two storeys, 2 x 2 squares, front left open to look inside; the stairs climb away from the front along the right wall. */
+  const tall = (look: string, x: number) => {
+    for (const y of [0, 3]) {
+      for (const [dz, i] of [[-1.5, 0], [-4.5, 1]]) { put(look, i && y ? 'window' : 'wall', x, dz, -90, y); put(look, 'wall', x + 6, dz, 90, y); put(look, y || i ? 'wall' : 'window', x + 1.5 + 3 * i, -6, 180, y); }
+      for (const [cx, cz, t] of [[0, 0, 0], [6, 0, 90], [6, -6, 180], [0, -6, -90]]) { put(look, 'corner', x + cx, cz, t, y); put(look, 'quoin', x + cx, cz, t, y); }
+      put(look, 'corner', x, -3, -90, y); put(look, 'corner', x + 6, -3, 90, y); put(look, 'corner', x + 3, -6, 180, y);
+      for (const [cx, cz, t] of [[1.5, 0, 0], [4.5, 0, 0], [1.5, -6, 180], [4.5, -6, 180], [0, -1.5, -90], [0, -4.5, -90], [6, -1.5, 90], [6, -4.5, 90], [3, -1.5, 90], [3, -4.5, 90], [1.5, -3, 0], [4.5, -3, 0]]) { if (!y) put(look, 'base', cx + x, cz, t); if (y || cx !== 4.5 || cz !== -3) put(look, 'band', cx + x, cz, t, y + 2.75); }
+      put(look, 'joint', x + 3, -3, 0, y + 2.75); if (!y) put(look, 'base_corner', x + 3, -3);
+      put(look, 'floor', x + 1.5, -1.5, 0, y); put(look, 'floor', x + 1.5, -4.5, 180, y); if (!y) { put(look, 'floor', x + 4.5, -1.5, 180); put(look, 'floor', x + 4.5, -4.5); }
+    }
+    put(look, 'corner', x + 3, 0, 0); put(look, 'stairs', x + 4.5, -3); put(look, 'floor_stairs', x + 4.5, -3, 0, 3);
+    for (const z of [1.233, -.099, -1.433]) put(look, 'rail', x + 4.41, z - 3, 90, 3); put(look, 'rail', x + 5.145, 1.94 - 3, 0, 3);
+  };
+  tall('plaster', 13);
   room('stone', -11, ['door', 'window']); room('plaster', -3, ['window', 'door']); room('boards', 5, ['door_wide', 'window']);
   const doors: { m: THREE.Mesh; max: number }[] = [];
   for (const [look, block, x] of [['stone', 'door', -9.5], ['plaster', 'door', 1.5], ['boards', 'door_wide', 6.5]] as const) for (const [n, l] of Object.entries(leaves)) if (l.block === block) {
@@ -153,7 +173,7 @@ async function main() {
   for (const b of batch.values()) for (const p of parts.get(b.name)!) { const m = new THREE.InstancedMesh(p.g, p.glass ? glass : solid[b.look], b.at.length); b.at.forEach((t, i) => m.setMatrixAt(i, t)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x77705f, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.12; floor.receiveShadow = true; scene.add(floor);
 
-  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], door: [[1.9, 1.55, 3.3], [1.5, 1.2, 0], 52], barn: [[7.4, 1.6, 4.4], [6.5, 1.3, 0], 48], side: [[-7.7, 1.65, -2.7], [-9.6, 1.1, -.1], 62], loft: [[8.7, 1.65, -2.75], [6.9, 1.15, 0], 62], hall: [[2.5, 1.65, -2.75], [1.3, 1.15, 0], 62], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
+  const views: Record<string, [number[], number[], number]> = { front: [[0, 2, 23], [0, 1.6, 0], 36], stone: [[-7, 1.6, 2.9], [-6, 1.5, 0], 52], plaster: [[-.4, 1.65, 2.8], [-1.6, 1.5, 0], 52], wood: [[8.6, 1.6, 3.6], [10, 1.4, 0], 50], door: [[1.9, 1.55, 3.3], [1.5, 1.2, 0], 52], barn: [[7.4, 1.6, 4.4], [6.5, 1.3, 0], 48], section: [[16, 3.2, 8.5], [16, 2.7, -3], 50], stairs: [[15.2, 1.65, -.6], [17.6, 1.5, -3.4], 62], under: [[14.6, 1.5, -5.2], [18, 1.2, -3.2], 66], underfoot: [[14.3, 1.65, -.5], [15, 0, -3], 58], ceiling: [[14, 1.5, -.6], [15.4, 2.9, -3.2], 66], landing: [[14.2, 4.7, -5.4], [17.3, 3.3, -2.2], 66], down: [[17.7, 4.65, -5.3], [17.7, 2.2, -2.6], 66], side: [[-7.7, 1.65, -2.7], [-9.6, 1.1, -.1], 62], loft: [[8.7, 1.65, -2.75], [6.9, 1.15, 0], 62], hall: [[2.5, 1.65, -2.75], [1.3, 1.15, 0], 62], foot: [[-1.4, 1.0, 2], [-2.4, .5, 0], 50], inside: [[-8.2, 1.65, -2.6], [-6.4, 1.4, 0], 62] };
   const sel = document.getElementById('view') as HTMLSelectElement, turn = document.getElementById('sun') as HTMLInputElement, open = document.getElementById('open') as HTMLInputElement; for (const v of Object.keys(views)) sel.add(new Option(v, v)); let frames = 0;
   const light = () => { sun.position.set(-.55, .85, .75).multiplyScalar(50).applyAxisAngle(new THREE.Vector3(0, 1, 0), Number(turn.value) * Math.PI / 180); frames = 0; };
   const show = (v: string) => { const [p, t, f] = views[v] ?? views.front; camera.position.set(p[0], p[1], p[2]); controls.target.set(t[0], t[1], t[2]); camera.fov = f; camera.updateProjectionMatrix(); controls.update(); sel.value = v; frames = 0; };
@@ -163,7 +183,7 @@ async function main() {
   renderer.setAnimationLoop(() => {
     if (still && frames > 40) return;
     controls.update(); renderer.render(scene, camera);
-    if (++frames % 20 === 5) info.textContent = `Triangles per block: ${Object.entries(tris).filter(([k]) => k.endsWith('_whole')).map(([k, v]) => `${k.replace('_whole', '')} ${v}`).join(' · ')}\n${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles (with shadows) · surfaces ${(bytes / 1048576).toFixed(1)} MB on the graphics card\nFloor, beam and foot of the wall are not finished blocks yet`;
+    if (++frames % 20 === 5) info.textContent = `Triangles per block: ${Object.entries(tris).filter(([k]) => k.endsWith('_whole')).map(([k, v]) => `${k.replace('_whole', '')} ${v}`).join(' · ')}\n${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles (with shadows) · surfaces ${(bytes / 1048576).toFixed(1)} MB on the graphics card\nBeam and foot of the wall are not finished blocks yet`;
     if (frames === 12) document.body.dataset.done = '1';
   });
 }

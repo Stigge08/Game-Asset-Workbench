@@ -15,14 +15,14 @@ from mathutils.bvhtree import BVHTree
 import blocks as K
 
 HERE = Path(__file__).resolve().parents[1]
-OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB, PLANK = range(10)
+OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB, PLANK, BOARD = range(11)
 TILE, H2, T2 = 3.0, K.LEN / 2, K.POST / 2
 PIECES = {n: json.loads((HERE / f"surfaces/{n}/pieces.json").read_text())["pieces"] for n in ("stone", "boards")}
 
 
 class Mesh:
     def __init__(self, seed):
-        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None; self.peel = random.Random(seed + 500)
+        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None; self.peel = random.Random(seed + 500); self.room = False
 
     def vert(self, p, wear=0.0):
         self.v.append(Vector(p)); self.wear[len(self.v) - 1] = wear
@@ -80,9 +80,9 @@ class Mesh:
                     n += w; h = bvh.ray_cast(o, d, .5)
                     if h[0] is not None:
                         hit += w * (1 - h[3] / .5) ** .5
-                    elif d.z < 0 and o.z / -d.z < .5:
+                    elif d.z < 0 <= o.z and o.z / -d.z < .5:
                         hit += w * (1 - (o.z / -d.z) / .5) * .5
-                val.append((max(.80 if s == INNER else .30, 1 - .95 * hit / n), 1.0 if s == INNER or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
+                val.append((max(.80 if s == INNER else .30, 1 - .95 * hit / n), 1.0 if self.room or s == INNER or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
         col.data.foreach_set("color", [x for c in val for x in c]); me.validate(clean_customdata=False)
         return me
 
@@ -371,6 +371,87 @@ def swing_check(meshes):
             print("SWING", n, deg, "opening free by %.3f, wall behind %.3f" % (free, wall), "side wall %.3f" % beside if deg == side else "", "ok" if free >= 0 and wall >= -.004 and (deg != side or beside >= 0) else "BAD")
 
 
+DECK, JOIST = .042, (.075, .205)                           # boards; joist width and the depth it reaches below the floor
+
+
+def deck(M, x0, x1, y0, y1, nx=2, ny=3, first=None, cap=(0, 0)):
+    """Boards on joists. The top is flat and at the storey's zero; from below the joists show, 54 cm apart, running along x."""
+    r = M.r; xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]; ys = [y0 + (y1 - y0) * i / ny for i in range(ny + 1)]
+    for a, b in zip(xs, xs[1:]):
+        for c, d in zip(ys, ys[1:]):
+            M.flat([M.vert(p, .5 + .8 * noise.noise(Vector((p[0] * .9, p[1] * .9, 5)))) for p in ((a, c, 0), (b, c, 0), (b, d, 0), (a, d, 0))], BOARD)
+    n = max(1, round((y1 - y0) / .54)); mid = [y0 + (y1 - y0) * (i + .5) / n for i in range(n)]; edge = [y0] + [v for m in mid for v in (m - JOIST[0] / 2, m + JOIST[0] / 2)] + [y1]
+    for a, b in zip(edge[::2], edge[1::2]):                # the boards seen from below, between the joists
+        M.flat([M.vert(p) for p in ((x0, b, -DECK), (x1, b, -DECK), (x1, a, -DECK), (x0, a, -DECK))], WOOD)
+    for m in mid:
+        M.piece((x0, m - JOIST[0] / 2, -JOIST[1] + r.uniform(-.008, .008)), (x1, m + JOIST[0] / 2, -DECK + .006), WOOD, 0, None, .003, sides=(0, 1, 4))
+
+
+def loose(M, boards):
+    """Boards that were replaced: exactly in the lane of a board of the texture, ending on a joist, 3 mm proud."""
+    lanes = sorted((p[0] - (TILE if p[0] > H2 else 0), p[2]) for p in PIECES["boards"]); lanes = [q for q in lanes if q[0] > -H2 and q[0] + q[1] < H2]
+    for k, y0, y1 in boards:
+        x, w = lanes[k % len(lanes)]; M.piece((x + .004, y0 + .003, -.01), (x + w - .004, y1 - .003, .003), BOARD, 1, None, .0006, sides=(0, 1, 2, 3, 5))
+
+
+def floor(M):
+    M.room = True; h = H2; deck(M, -h, h, -h, h, 3, 3); loose(M, ((2, -1.08, .54), (9, -.54, 1.08), (12, -1.08, 0)))
+
+
+def floor_stairs(M):
+    """Two cells with the stairwell: x -0.05 to 1.35, y -1.90 to 2.10."""
+    M.room = True; h, l, a, b, c = H2, 2.85, -.05, -1.90, 2.10; t = .055
+    deck(M, -h, a, -l, l, 1, 6); deck(M, a, h, -l, b, 1, 1); deck(M, a, h, c, l, 1, 1); loose(M, ((1, -2.0, -.29), (4, .29, 2.0)))
+    for lo, hi, al, sd in (((a - t, b - t, -.245), (a, c + t, -.004), 1, (2, 3, 4)), ((a, b - t, -.245), (h, b, -.004), 0, (0, 1, 4)), ((a, c, -.245), (h, c + t, -.004), 0, (0, 1, 4))):
+        M.piece(lo, hi, WOOD, al, None, .003, sides=sd)    # beams around the well
+
+
+def stairs(M):
+    """16 trodden steps; the top of each lies at its exact height along the sides and up to 7 mm lower in the middle."""
+    M.room = True; r = M.r; x0, x1, y0 = K.STAIR; n = K.STEPS - 1; e = .035; xs = (x0 + e, x0 + .42, x1 - .42, x1 - .01); slope = math.atan2(K.RISE, K.GOING)
+    q = [p for p in PIECES["boards"] if p[2] > .16]
+    for i in range(n):
+        y, z = y0 + i * K.GOING, (i + 1) * K.RISE; b = r.choice(q); off = r.random(); dip = r.uniform(.002, .007); nose = [r.uniform(0, .004), r.uniform(.008, .016), r.uniform(.008, .016), r.uniform(0, .004)]
+        low = [0, dip, dip * r.uniform(.6, 1), 0]; back = y + K.GOING + .02
+        u = lambda x: off + (x - x0) / TILE                                                                         # noqa: E731,B023
+        v = lambda t: (b[0] + b[2] * (.06 + .88 * t)) / TILE                                                       # noqa: E731,B023
+        for j in range(3):
+            f = [(xs[j], y + nose[j], z - low[j]), (xs[j + 1], y + nose[j + 1], z - low[j + 1])]; g = [(p[0], y + .004 + nose[j] * .3, z - .046) for p in f]; k = [(xs[j + 1], back, z), (xs[j], back, z)]
+            M.face([M.vert(p, e_) for p, e_ in zip(f + k, ((.92, 1, 1, .92)[j], (.92, 1, 1, .92)[j + 1], .35, .35))], [(v(0), u(f[0][0])), (v(0), u(f[1][0])), (v(1), u(k[0][0])), (v(1), u(k[1][0]))], BOARD)
+            M.face([M.vert(p, e_) for p, e_ in ((g[0], .3), (g[1], .3), (f[1], 1), (f[0], 1))], [(v(0), u(g[0][0])), (v(0), u(g[1][0])), (v(.25), u(f[1][0])), (v(.25), u(f[0][0]))], BOARD)
+        M.piece((x0 + e, y, z - .046), (x1 - .01, back, z - .02), WOOD, 0, None, .001, sides=(4,)); M.piece((x0 + e, y + .021, z - K.RISE - .050 * (i > 0)), (x1 - .01, y + .040, z - .040), WOOD, 0, None, .0005, sides=(0, 1, 4))     # reaches down behind the step below, so it is closed from behind
+    run = n * K.GOING; m = Matrix.Translation((0, y0, K.RISE)) @ Matrix.Rotation(slope, 4, "X"); long = run / math.cos(slope)
+    for a, b, sd in ((x0, x0 + .040, (2, 3, 4, 5)), (x1 - .022, x1 - .001, (2, 4, 5))):                               # side boards; cut off at the floor below
+        top, low, ye = .045, -.30, y0 + run - .01; line = lambda y: K.RISE + (y - y0) * K.RISE / K.GOING             # noqa: E731
+        prof = [(y0 - .06, .0), (y0 + (.30 - K.RISE + .06) * K.GOING / K.RISE, 0.0), (ye, line(ye) - .36), (ye, line(ye) - .02), (y0 - .06, line(y0 - .06) + .055)]; w = q[0]
+        for x, s in ((a, -1), (b, 1)):
+            if (2 if s < 0 else 3) not in sd:
+                continue
+            ids = [M.vert((x, *p), .3) for p in prof]; uv = [((w[0] + w[2] * min(1, max(0, .5 + (p[1] - line(p[0]) + .15) / .52))) / TILE, (p[0] + p[1]) / TILE) for p in prof]
+            M.face(ids[::-1] if s < 0 else ids, uv[::-1] if s < 0 else uv, WOOD)
+        for i in range(5):
+            (ya, za), (yb, zb) = prof[i], prof[(i + 1) % 5]
+            if i:
+                M.flat([M.vert(p, .3) for p in ((a, ya, za), (a, yb, zb), (b, yb, zb), (b, ya, za))], WOOD)
+    # newel, handrail and bars stand outside the walking width; the rail ends under the floor above
+    s, t = K.RISE / K.GOING, y0 - .10; line = lambda y: K.RISE + (y - y0) * s; end = y0 + (2.74 - .90 - K.RISE) / s; w = .036                               # noqa: E731
+    M.piece((x0 - .082, t - .04, 0), (x0 - .002, t + .04, 1.13), WOOD, 2, None, .003, sides=(0, 1, 2, 3, 5)); ln = (end - t) / math.cos(slope)
+    M.piece((-w, 0, -.03), (w * .8, ln, .035), PLANK, 1, Matrix.Translation((x0 - .043, t, line(t) + .87)) @ Matrix.Rotation(slope, 4, "X"), .003, sides=(0, 1, 2, 3, 4, 5))
+    M.piece((x0 - .082, end - .04, line(end) - .12), (x0 - .002, end + .04, 2.985), WOOD, 2, None, .002, sides=(0, 1, 2, 3, 4))          # upper post, against the beam of the stairwell
+    for i in range(1, 10):
+        y = t + (end - t) * i / 10; M.piece((x0 - .058, y - .017, line(y) + .02), (x0 - .025, y + .017, line(y) + .86), WOOD, 2, None, .002, sides=(0, 1, 2, 3))
+
+
+def rail(M):
+    """1.33 m of railing, 1.0 m high; put side by side the end posts meet."""
+    M.room = True; w = 1.33 / 2
+    for x in (-w + .04, w - .04):
+        M.piece((x - .04, -.04, -.002), (x + .04, .04, .945), WOOD, 2, None, .002, sides=(0, 1, 2, 3))
+    M.piece((-w - .001, -.045, .94), (w + .001, .045, 1.0), PLANK, 0, None, 0); M.piece((-w + .05, -.022, .10), (w - .05, .022, .16), WOOD, 0, None, .002, sides=(0, 1, 4, 5))
+    for i in range(1, 6):
+        x = -w + .08 + (2 * w - .16) * i / 6; M.piece((x - .017, -.016, .15), (x + .017, .016, .945), WOOD, 2, None, .003, sides=(0, 1, 2, 3))
+
+
 def build():
     out = {}
     def add(name, seed, fn, *a):
@@ -379,9 +460,10 @@ def build():
     add("corner_whole", 5, corner, ()); add("corner_damaged", 6, corner, BITES); add("quoin_whole", 7, quoin); add("quoin_damaged", 7, quoin, BITES); add("trim_whole", 8, trim); add("trim_damaged", 8, trim, True)
     add("door_whole", 9, door, K.DOOR[0], K.DOOR[2]); add("door_wide_whole", 10, door, K.WIDE[0], K.WIDE[2]); add("door_leaf_whole", 11, leaf, K.DOOR[0] + 2 * HANG, K.DOOR[2])
     add("door_wide_leaf_l_whole", 12, leaf, K.WIDE[0] / 2 + HANG - .001, K.WIDE[2], True); add("door_wide_leaf_r_whole", 13, lambda M: mirrored(M, turned, K.WIDE[0] / 2 + HANG - .001))
-    limit = dict(door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
+    add("floor_whole", 14, floor); add("floor_stairs_whole", 15, floor_stairs); add("stairs_whole", 16, stairs); add("rail_whole", 17, rail)
+    limit = dict(floor=150, stairs=500, rail=150, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
     for n, me in out.items():
-        t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
+        t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (2 if n.startswith("floor_stairs") else 1) * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
         if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening
             w, z0, z1 = K.HOLE; bad = [v.co for v in me.vertices if abs(v.co.x) < w / 2 - .003 and z0 + .003 < v.co.z < z1 - .003]; print("CLEAR", n, "ok" if not bad else [[round(c, 3) for c in p] for p in bad[:6]])
         if n in ("door_whole", "door_wide_whole"):                # the doorstone may stand up 2.2 cm at its ends
