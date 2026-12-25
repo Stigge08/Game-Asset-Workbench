@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "surface.stone",
+  "type": "surface",
+  "version": "0.1.0",
+  "files": {
+    "textures": {
+      "albedo": "stone_albedo.ktx2",
+      "normal": "stone_normal.ktx2",
+      "arh": "stone_arh.ktx2"
+    }
+  },
+  "template": "ground_base@1.0.0",
+  "tileMetres": 3,
+  "heightRangeMetres": 0.0606,
+  "channels": {
+    "normal": "OpenGL (+Y up)",
+    "arh": {
+      "r": "ambientOcclusion",
+      "g": "roughness",
+      "b": "height"
+    }
+  },
+  "meanAlbedoLinear": [
+    0.1458,
+    0.1285,
+    0.1024
+  ],
+  "provenance": {
+    "sources": [
+      "Modelled and baked in this repo; no scans or photos"
+    ],
+    "license": "Own work",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

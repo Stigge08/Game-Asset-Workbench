@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "surface.plaster",
+  "type": "surface",
+  "version": "0.1.0",
+  "files": {
+    "textures": {
+      "albedo": "plaster_albedo.ktx2",
+      "normal": "plaster_normal.ktx2",
+      "arh": "plaster_arh.ktx2"
+    }
+  },
+  "template": "ground_base@1.0.0",
+  "tileMetres": 3,
+  "heightRangeMetres": 0.0173,
+  "channels": {
+    "normal": "OpenGL (+Y up)",
+    "arh": {
+      "r": "ambientOcclusion",
+      "g": "roughness",
+      "b": "height"
+    }
+  },
+  "meanAlbedoLinear": [
+    0.3768,
+    0.3496,
+    0.2973
+  ],
+  "provenance": {
+    "sources": [
+      "Modelled and baked in this repo; no scans or photos"
+    ],
+    "license": "Own work",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

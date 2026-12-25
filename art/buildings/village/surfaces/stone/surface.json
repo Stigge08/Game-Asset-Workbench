@@ -1,0 +1,22 @@
+{
+  "name": "stone",
+  "version": "0.1.0",
+  "tileMetres": 3,
+  "seed": 4101,
+  "resolution": 1024,
+  "samples": 48,
+  "post": {
+    "aoClump": 0,
+    "aoSoftTop": 1,
+    "clumpRelief": 0,
+    "flattenHue": 0.2,
+    "heightLow": 0.3,
+    "aoDistance": 0.06,
+    "aoStrength": 0.8,
+    "roughness": [
+      0.6,
+      0.98
+    ],
+    "flatten": 0.6
+  }
+}

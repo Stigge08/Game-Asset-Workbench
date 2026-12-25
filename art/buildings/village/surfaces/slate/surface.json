@@ -1,0 +1,22 @@
+{
+  "name": "slate",
+  "version": "0.1.0",
+  "tileMetres": 3,
+  "seed": 4105,
+  "resolution": 1024,
+  "samples": 48,
+  "post": {
+    "aoClump": 0,
+    "aoSoftTop": 1,
+    "clumpRelief": 0,
+    "flattenHue": 0.2,
+    "heightLow": 0.3,
+    "aoDistance": 0.03,
+    "aoStrength": 0.8,
+    "roughness": [
+      0.45,
+      0.95
+    ],
+    "flatten": 0.5
+  }
+}
