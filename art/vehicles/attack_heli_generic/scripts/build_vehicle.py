@@ -12,6 +12,7 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "_template" / "stages")]
 import bpy  # noqa: E402
+import cockpit
 import exterior  # noqa: E402
 import vehicle_lib as VL  # noqa: E402
 from mathutils import Vector  # noqa: E402
@@ -178,20 +179,8 @@ v.part("canopy_bulkhead", v.hull([(f, u, s * hw(u)) for f in (2.66, 2.54) for u 
 
 v.part("pilot_bulkhead", v.hull([(f, u, s * (hw(u) - d)) for f in (1.06, 1.15) for u, d in ((2.02, .036), (3.10, .040), (3.335, .085)) for s in (1, -1)]), colour="interior", bevel=0.005)      # closes the seam behind the pilot
 
-# ---------------------------------------------------------------- cockpit: what shows through the glass
-for n, (f, u, _) in SPEC["seats"].items():
-    fl = 1.20 if n == "gunner" else 1.86
-    v.box(f"seat_pan_{n}", (f + 0.10, u - 0.105, 0), (0.46, 0.10, 0.46), colour="fabric", bevel=0.03)
-    v.box(f"seat_back_{n}", (f - 0.235, u + 0.30, 0), (0.10, 0.78, 0.46), colour="fabric", bevel=0.03, rot=(0, -10, 0))
-    v.box(f"seat_back_{n}_pad", (f - 0.145, u + 0.13, 0), (0.05, 0.20, 0.34), colour="fabric", bevel=0.02, rot=(0, -10, 0))
-    v.box(f"seat_head_{n}", (f - 0.305, u + 0.76, 0), (0.09, 0.20, 0.26), colour="dark", bevel=0.03)
-    v.box(f"seat_base_{n}", (f + 0.02, (fl + u - 0.15) / 2, 0), (0.30, u - 0.15 - fl, 0.34), colour="dark")
-    v.box(f"dash_{n}", (f + 0.80, u + 0.24, 0), (0.12, 0.34, 0.72), colour="interior", bevel=0.02, rot=(0, -18, 0))
-    v.box(f"dash_hood_{n}", (f + 0.77, u + 0.43, 0), (0.26, 0.03, 0.76), colour="dark", bevel=0.01)
-    for q in (1, -1):
-        v.box(f"console_{n}{q}", (f + 0.15, u + 0.02, q * 0.36), (0.80, 0.10, 0.13), colour="interior", bevel=0.01)
-        v.box(f"screen_{n}{q}", (f + 0.735, u + 0.26, q * 0.17), (0.02, 0.20, 0.24), colour="lens", rot=(0, -18, 0))
-    v.cyl(f"stick_{n}", (f + 0.40, fl, 0), (f + 0.357, u + 0.40, 0), 0.016, colour="dark")
+# ---------------------------------------------------------------- cockpits
+cockpit.build(v, SPEC)
 
 # ---------------------------------------------------------------- tail: boom end, enclosed rotor, fin and stabiliser
 c, r = TR["centre"], TR["radius"]

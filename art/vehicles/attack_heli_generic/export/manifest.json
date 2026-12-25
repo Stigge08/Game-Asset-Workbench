@@ -309,7 +309,7 @@
             "node": "hand_left_gunner",
             "fingers": [
               0,
-              0,
+              -0.25,
               1
             ],
             "thumb": [
@@ -318,9 +318,9 @@
               0
             ],
             "curlDeg": [
-              4,
-              8,
-              10
+              62,
+              105,
+              115
             ]
           },
           "footR": {
@@ -372,7 +372,7 @@
             "node": "hand_left_pilot",
             "fingers": [
               0,
-              0,
+              -0.25,
               1
             ],
             "thumb": [
@@ -381,9 +381,9 @@
               0
             ],
             "curlDeg": [
-              4,
-              8,
-              10
+              62,
+              105,
+              115
             ]
           },
           "footR": {
@@ -504,7 +504,7 @@
       "cogUp": 1.85
     }
   },
-  "version": "0.1.0-preview.2",
+  "version": "0.1.0-preview.3",
   "vehicleClass": "attack_helicopter",
   "template": "vehicle_base@1.2.0",
   "files": {
@@ -516,7 +516,7 @@
     ]
   },
   "triangles": [
-    72638
+    79154
   ],
   "provenance": {
     "sources": [

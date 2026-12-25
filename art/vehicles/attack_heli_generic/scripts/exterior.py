@@ -315,12 +315,12 @@ def build(v, X):
     for n, l in X.PODS.items():
         b, (f0, f1), pu, pr = f"pod_{n}", WI["podFwd"], WI["podUp"], WI["podRadius"]
         for i, f_ in enumerate((-.45, -.70)):
-            v.ring(f"pod_band_{n}{i}", (f_, pu, l), pr + .002, 0.010, "fwd", b, "dark", 24, 5)
+            v.ring(f"pod_band_{n}{i}", (f_, pu, l), pr + .002, 0.010, "fwd", b, "dark", 24, 4)
         v.turned(f"pod_nose_{n}", (f1 - .055, pu, l), [(pr + .001, 0), (pr + .008, .008), (pr + .008, .040), (pr * .97, .058), (pr * .88, .062), (pr * .88, .052)], (1, 0, 0), b, "dark", 28)
         for i in range(7):                                                                   # open tubes: rims in front, nozzles behind
             x, y = (0, 0) if not i else (math.cos(math.radians(60 * i)), math.sin(math.radians(60 * i)))
             at = (pu + y * pr * .60, l + x * pr * .60)
-            v.turned(f"tube_rim_{n}{i}", (f1 - .004, *at), [(pr * .235, 0), (pr * .275, 0), (pr * .275, .014), (pr * .235, .014)], (1, 0, 0), b, "steel", 14, closed=True)
+            v.turned(f"tube_rim_{n}{i}", (f1 - .004, *at), [(pr * .235, 0), (pr * .275, 0), (pr * .275, .014), (pr * .235, .014)], (1, 0, 0), b, "steel", 11, closed=True)
             v.turned(f"tube_back_{n}{i}", (f0 + .004, *at), [(pr * .20, .003), (pr * .25, .012), (pr * .25, 0)], (-1, 0, 0), b, "steel", 12)
             v.cyl(f"tube_dark_{n}{i}", (f0 + .004, *at), (f0 - .0005, *at), pr * .20, b, "rubber", 12)
         for f_ in (.22, -.18):                                                               # lugs and sway braces

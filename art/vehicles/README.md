@@ -6,7 +6,7 @@ Conventions and the manifest's `vehicle` record: [asset-contract section 10](../
 |---|---|
 | [patrol_generic](patrol_generic/README.md) | Done, 0.2.0 |
 | [patrol_generic_wreck](patrol_generic_wreck/README.md) | Burnt-out version, done, 0.1.0 |
-| [attack_heli_generic](attack_heli_generic/README.md) | Shape, seats and detailed exterior done; preview package 0.1.0-preview.2 |
+| [attack_heli_generic](attack_heli_generic/README.md) | Shape, seats, exterior and cockpits done; preview package 0.1.0-preview.3 |
 
 Shared scripts are in [_template](_template/README.md). Each vehicle folder keeps only its own shape, paint and settings.
 

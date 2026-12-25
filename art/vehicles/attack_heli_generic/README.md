@@ -1,6 +1,6 @@
 # vehicle.attack_heli_generic
 
-Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: shape, seat check and detailed exterior done.** `export/` holds a preview package (`0.1.0-preview.2`): right shape, bones and sockets, flat colours, one detail level.
+Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: shape, seat check, detailed exterior and cockpits done.** `export/` holds a preview package (`0.1.0-preview.3`): right shape, bones and sockets, flat colours, one detail level.
 
 - **Size:** body 12.9 m long, main rotor 12.1 m across, top of the hub 4.25 m.
 - **Origin:** on the ground straight below the main rotor mast. Front is +Z.
@@ -31,6 +31,6 @@ Fly it: `npm run dev`, then `/fly.html` (the package) or `/fly.html?build` (the 
 
 **Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `socket_flare_l/r`, `socket_sight` (turns with the sensor), `eye_*`, `hand_*`, `foot_*`, `light_*`. Each rocket pod has its own bone, so it can come loose in the wreck.
 
-**Scripts:** `build_vehicle.py` makes the rig and the shapes, `exterior.py` the surface detail. Panel lines and small rivets come with the textures.
+**Scripts:** `build_vehicle.py` makes the rig and the shapes, `exterior.py` the surface detail, `cockpit.py` both cockpits. Panel lines and small rivets come with the textures.
 
-**Not done:** cockpit detail, textures, detail levels, the wreck.
+**Not done:** textures, detail levels, the wreck.
