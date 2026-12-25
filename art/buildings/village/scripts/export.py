@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python art/buildings/village/scripts/export.py
 
-Attributes: _SURFACE (which surface a face shows; + 16 on parts that move, whose weathering must stay with them), COLOR_0 (shade, room, wear) and TEXCOORD_0 (3 m per unit).
+Attributes: _SURFACE (which surface a face shows; + 16 on parts that move, whose weathering must stay with them; + 32 on gables, whose pattern shifts with the block's place), COLOR_0 (shade, room, wear) and TEXCOORD_0 (3 m per unit).
 The game's one material mixes the surfaces from them; workbench/src/houses.ts is the reference.
 """
 import json, sys
@@ -19,7 +19,7 @@ for name, me in F.build().items():
     if name.endswith("_damaged"):                          # on hold: the game breaks whole walls itself
         continue
     s = [round(v.value) for v in me.attributes["_SURFACE"].data]; me.attributes.remove(me.attributes["_SURFACE"])
-    a = me.attributes.new("_SURFACE", "FLOAT", "CORNER"); a.data.foreach_set("value", [float(s[p.index] + (16 if "_leaf" in name else 0)) for p in me.polygons for _ in p.vertices])
+    a = me.attributes.new("_SURFACE", "FLOAT", "CORNER"); a.data.foreach_set("value", [float(s[p.index] + (16 if "_leaf" in name else 32 if "gable" in name and s[p.index] < 2 else 0)) for p in me.polygons for _ in p.vertices])
     me.materials.append(solid); me.materials.append(glass); me.polygons.foreach_set("material_index", [int(v == F.GLASS) for v in s])
     bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, me))
     c = [v.co for v in me.vertices]; report[name] = {"triangles": sum(len(p.vertices) - 2 for p in me.polygons), "min": [round(min(v[i] for v in c), 3) for i in range(3)], "max": [round(max(v[i] for v in c), 3) for i in range(3)]}

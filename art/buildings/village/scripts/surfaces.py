@@ -1,4 +1,4 @@
-"""The kit's seamless surfaces, 3 x 3 m each: stone, plaster, boards and core (the inside of a broken wall).
+"""The kit's seamless surfaces, 3 x 3 m each: stone, plaster, boards, core (the inside of a broken wall), slate and shingle.
 
     blender -b --factory-startup --python art/buildings/village/scripts/surfaces.py -- art/buildings/village/surfaces/<name>/surface.json [--preview]
 
@@ -8,6 +8,8 @@ Image up is up on the wall. Colours stay close to neutral, because the game tint
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "ground", "_template"))
 from ground import *
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from roofing import COURSES, layout
 
 N = 1024 if PREVIEW else 2048                              # vertices per side
 S = SPEC["seed"]
@@ -145,7 +147,53 @@ def core():
     return H, c, np.full((N, N), .95)
 
 
-H, col, rough = {"stone": stone, "plaster": plaster, "boards": boards, "core": core}[SPEC["name"]]()
+def courses(split):
+    """The slabs of roofing.py: number, distance from the left edge, width and height above the lower edge (0 to 1) for every point."""
+    row = np.floor(Y / T * COURSES).astype(int) % COURSES; t = Y / T * COURSES % 1; bid, x, w, base = np.zeros((N, N), int), np.zeros((N, N)), np.zeros((N, N)), 0; lift = np.zeros((N, N))
+    for c, slabs in enumerate(layout()):
+        m = row == c
+        for s in slabs:
+            cuts_ = [0] + (s["splits"] if split else []) + [1]; q = (X - s["x"]) % T
+            for a, b in zip(cuts_, cuts_[1:]):
+                k = m & (q >= a * s["w"]) & (q < b * s["w"]); bid[k] = base; x[k] = q[k] - a * s["w"]; w[k] = (b - a) * s["w"]; base += 1
+            k = m & (q < s["w"]); lift[k] = s["lift"][0] + (s["lift"][1] - s["lift"][0]) * q[k] / s["w"]
+    return bid, x, w, t, lift, base
+
+
+def slate():
+    """Split slates: layered skin, chipped lower edges, blue grey with some brown and rusty ones, pale lichen."""
+    bid, x, w, t, lift, n = courses(False); r = np.random.default_rng(S); d = np.minimum(x, w - x); low = t * T / COURSES
+    skin = stone_face(bid, x - w / 2, low, n, 5, .002, .012); leaf = ff(2.2, 4, 90, 3) + .35 * ff(1.6, 60, 300, 4); step = np.floor(leaf * 1.3) / 1.3
+    chip = .0045 + .0032 * ff(2.0, 14, 160, 6) + .014 * smooth(1.6, 2.4, ff(2.2, 8, 60, 7)); gap = np.maximum(smooth(.0028, .0016, d), smooth(1.0, .6, low / np.maximum(chip, .0012)))
+    H = lift * (1 - t) + .55 * skin + .0011 * step + .0004 * ff(1, 80, 600, 8) - .004 * (1 - smooth(0, .016, np.minimum(d, low + .004))) ** 2; H = H - .016 * gap
+    base = np.array([[.098, .108, .118], [.122, .130, .138], [.080, .088, .100], [.140, .140, .136], [.125, .112, .096], [.104, .118, .112]], np.float32)
+    c = (base[r.choice(6, n, p=[.28, .24, .18, .12, .08, .10])] * r.uniform(.72, 1.28, (n, 1)))[bid]
+    c = c * (1 + .10 * step + .08 * ff(1.4, 20, 500, 9))[..., None]; c = mix(c, c * rgb(1.5, 1.08, .70), .7 * smooth(.9, 1.9, ff(2.2, 3, 60, 10)))
+    c = mix(c, rgb(.235, .240, .205) * (1 + .12 * ff(1, 60, 500, 11))[..., None], .42 * smooth(1.5, 2.3, ff(2.0, 7, 90, 12) + .45 * ff(1.0, 60, 500, 15)))
+    c = mix(c, rgb(.19, .145, .062), .45 * smooth(2.3, 2.9, ff(1.8, 12, 120, 13) + .4 * ff(1.0, 60, 500, 16)))                                     # yellow lichen, rare
+    c = mix(c, c * .62, .6 * smooth(.80, 1.0, t)); c = mix(c, c * 1.18, .6 * smooth(.022, .006, low) * (1 - gap)); c = mix(c, rgb(.018, .018, .018), .9 * gap)
+    return H, np.maximum(c, .008), .70 + .10 * np.clip(ff(2, 6, 200, 14), -1, 1)
+
+
+def shingle():
+    """Split larch shingles: raised grain, ends worn thin and dark, silver grey over brown, some cupped, some newer."""
+    bid, x, w, t, lift, n = courses(True); r = np.random.default_rng(S); d = np.minimum(x, w - x); low = t * T / COURSES; ph = r.integers(0, N, n)[bid]; I = np.arange(N)[:, None]; s = (x / w - .5) * 2
+    def grain(beta, lo, hi, k, stretch):
+        g = np.random.default_rng(S + k).standard_normal((N, N)); fy, fx = np.fft.fftfreq(N, 1 / N)[:, None], np.fft.rfftfreq(N, 1 / N)[None]
+        z = np.hypot(fy * stretch, fx); a = np.where((z >= lo) & (z <= hi), np.maximum(z, 1e-6) ** (-beta / 2), 0); g = np.fft.irfft2(np.fft.rfft2(g) * a, s=(N, N)); g /= g.std()
+        return g[(I + ph) % N, np.arange(N)[None]]
+    fib, fine = grain(1.0, 16, 500, 2, 13), grain(.4, 160, 1000, 3, 16); split = smooth(.05, .015, np.abs(grain(2.2, 4, 40, 4, 26))) * smooth(.7, 1.4, grain(2.6, 1, 10, 5, 3)) * smooth(.9, .3, t)
+    end = .004 + .004 * np.abs(grain(1.2, 40, 400, 6, 30)) + r.uniform(0, .007, n)[bid]; gap = np.maximum(smooth(.0042, .0026, d), smooth(1.0, .7, low / end))
+    H = lift * (1 - t) + r.uniform(-.003, .003, n)[bid] + .004 * s * s * r.choice([1, -.5], n, p=[.6, .4])[bid] * (1 - t) + .0013 * fib + .0005 * fine - .004 * split - .003 * (1 - smooth(0, .010, d)) ** 2; H = H - .016 * gap
+    base = np.array([[.165, .150, .128], [.190, .178, .158], [.135, .112, .086], [.120, .108, .094], [.200, .150, .098]], np.float32)
+    c = (base[r.choice(5, n, p=[.30, .26, .19, .17, .08])] * r.uniform(.70, 1.22, (n, 1)))[bid]; c = c * (1 + .17 * fib + .08 * fine)[..., None]
+    c = mix(c, rgb(.205, .200, .188) * (1 + .13 * fib)[..., None], .55 * smooth(-.2, 1.6, grain(2.4, 1, 40, 8, 10)))
+    c = mix(c, c * .52, .75 * smooth(.055, .0, low + .012 * fib) * r.uniform(.3, 1, n)[bid]); c = mix(c, c * .66, .6 * smooth(.80, 1.0, t)); c = mix(c, c * .4, .8 * split)
+    c = mix(c, rgb(.225, .230, .185), .35 * smooth(1.7, 2.5, ff(1.8, 12, 130, 12) + .4 * ff(1.0, 60, 500, 15))); c = mix(c, rgb(.016, .014, .012), .92 * gap)
+    return H, np.maximum(c, .008), .86 + .05 * np.clip(fib, -1, 1)
+
+
+H, col, rough = {"slate": slate, "shingle": shingle, "stone": stone, "plaster": plaster, "boards": boards, "core": core}[SPEC["name"]]()
 i = np.arange(N + 1) % N                                   # the edge row is repeated, so the copies meet
 g = lambda a: a[np.ix_(i, i)]                                                                                  # noqa: E731
 gx, gy = np.meshgrid(np.arange(N + 1) / N * T, np.arange(N + 1) / N * T)

@@ -13,16 +13,17 @@ import bpy
 from mathutils import Matrix, Vector, geometry, noise
 from mathutils.bvhtree import BVHTree
 import blocks as K
+import roofing
 
 HERE = Path(__file__).resolve().parents[1]
-OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB, PLANK, BOARD = range(11)
+OUTER, INNER, WOOD, PAINT, CORE, STONE, GLASS, IRON, SLAB, PLANK, BOARD, COVER = range(12)
 TILE, H2, T2 = 3.0, K.LEN / 2, K.POST / 2
 PIECES = {n: json.loads((HERE / f"surfaces/{n}/pieces.json").read_text())["pieces"] for n in ("stone", "boards")}
 
 
 class Mesh:
     def __init__(self, seed):
-        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None; self.peel = random.Random(seed + 500); self.room = False
+        self.v, self.f, self.uv, self.s, self.wear, self.r, self.run = [], [], [], [], {}, random.Random(seed), None; self.peel = random.Random(seed + 500); self.room = False; self.below = False; self.ground = True
 
     def vert(self, p, wear=0.0):
         self.v.append(Vector(p)); self.wear[len(self.v) - 1] = wear
@@ -80,9 +81,9 @@ class Mesh:
                     n += w; h = bvh.ray_cast(o, d, .5)
                     if h[0] is not None:
                         hit += w * (1 - h[3] / .5) ** .5
-                    elif d.z < 0 <= o.z and o.z / -d.z < .5:
+                    elif self.ground and d.z < 0 <= o.z and o.z / -d.z < .5:
                         hit += w * (1 - (o.z / -d.z) / .5) * .5
-                val.append((max(.80 if s == INNER else .30, 1 - .95 * hit / n), 1.0 if self.room or s == INNER or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
+                val.append((max(.80 if s == INNER else .30, 1 - .95 * hit / n), 1.0 if self.room or s == INNER or (self.below and p.normal.z < -.2) or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
         col.data.foreach_set("color", [x for c in val for x in c]); me.validate(clean_customdata=False)
         return me
 
@@ -541,6 +542,129 @@ def doorstep(M):
         low = -DEEP if i == 3 else z - K.RISE - .05; M.flat([M.vert(p, .3) for p in ((-w + .02, y0 + .01, low), (w - .02, y0 + .01, low), (w - .02, y0 + .01, z - h + .01), (-w + .02, y0 + .01, z - h + .01))], STONE)
 
 
+# ---- roof: every block's underside runs through its origin and rises to +y, as in the grey kit -------------------------------
+PITCH, RUN, STEP = K.PITCH, K.RUN, K.RUN / 8                # plan depth of one course
+SHEAR = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, PITCH, 1, 0), (0, 0, 0, 1)))
+LATH, BED = .125, .150                                      # underside of the boards and top of the bed the slabs lie on, measured upright
+SLABS = roofing.layout()
+
+
+def cover(M, x0, x1, y0, y1, off, edge=0):
+    """Slates or shingles, slab by slab, over the bed. off: where x = 0 lies in the tile, m. edge: -1 or 1 shows the slabs' sides at that end."""
+    z = lambda y: PITCH * y + BED                                                                                # noqa: E731
+    for c in range(math.floor(y0 / STEP + 1e-6), math.ceil(y1 / STEP - 1e-6)):
+        cut = c * STEP < y0 - 1e-6; yt = min((c + 1) * STEP, y1); v = lambda y: (y / STEP) / 16                     # noqa: E731
+        for s in SLABS[c % 16]:
+            for k in (-TILE, 0, TILE):
+                a, b = max(s["x"] + k, x0 + off), min(s["x"] + s["w"] + k, x1 + off)
+                if b - a < .004:
+                    continue
+                yb = max(c * STEP, y0); at = lambda pair, m: pair[0] + (pair[1] - pair[0]) * (m - s["x"] - k) / s["w"]; ya, yc = (yb - (.25 if cut else 1) * at(s["drop"], m) for m in (a, b)); h = [.012 + at(s["lift"], m) for m in (a, b)]                                  # noqa: E731
+                if max(s["drop"]) > .028 and not cut:    # a slipped slab lies on the one below it
+                    h = [t + .020 for t in h]
+                p = [(a - off, ya, z(ya) + h[0]), (b - off, yc, z(yc) + h[1]), (b - off, yt, z(yt) + .006), (a - off, yt, z(yt) + .006)]; q = [(a - off, ya, z(ya) - .003), (b - off, yc, z(yc) - .003)]; ua, ub = a / TILE, b / TILE
+                own = .5 if b - a < s["w"] - 1e-6 else round(.03 + .42 * M.r.random(), 3)                          # .5: cut by the block's edge, so its tone must stay neutral
+                M.face([M.vert(t, own) for t in p], [(ua, v(max(yb, ya)) + .0025), (ub, v(max(yb, yc)) + .0025), (ub, v(yt) - .0002), (ua, v(yt) - .0002)], COVER)
+                lo = v(c * STEP) + .018; M.face([M.vert(t, own) for t in (q[0], q[1], p[1], p[0])], [(ua, lo), (ub, lo), (ub, lo + .011), (ua, lo + .011)], COVER)
+                if edge and abs((b if edge > 0 else a) - off - (x1 if edge > 0 else x0)) < 1e-6:
+                    n = [q[1], (b - off, yt, z(yt) - .003), p[2], p[1]] if edge > 0 else [(a - off, yt, z(yt) - .003), q[0], p[0], p[3]]; e = (ub - .008 if edge > 0 else ua + .002)
+                    M.face([M.vert(t, own) for t in n], [(e, lo), (e, lo + .035), (e + .006, lo + .035), (e + .006, lo)], COVER)
+
+
+def bed(M, x0, x1, y0, y1):
+    """What the slabs lie on: a dark bed seen between them, and boards across the rafters, seen from below."""
+    M.flat([M.vert(p) for p in ((x0, y0, PITCH * y0 + BED - .004), (x1, y0, PITCH * y0 + BED - .004), (x1, y1, PITCH * y1 + BED - .004), (x0, y1, PITCH * y1 + BED - .004))], IRON)          # as good as black
+    p = [(x0, y1), (x1, y1), (x1, y0), (x0, y0)]; M.face([M.vert((x, y, PITCH * y + LATH), .3) for x, y in p], [(y * 1.2207 / TILE, x / TILE) for x, y in p], WOOD)
+
+
+RAFTERS, PURLINS = (-1.125, -.375, .375, 1.125), (.30, 1.41)
+
+
+def roof(M):
+    M.below, M.ground = True, False; cover(M, -RUN, RUN, 0, RUN, RUN); bed(M, -RUN, RUN, 0, RUN)
+    for x in RAFTERS:
+        M.piece((x - .05, 0, 0), (x + .05, RUN, LATH + .004), WOOD, 1, SHEAR, .002, sides=(2, 3, 4))
+    for y in PURLINS:
+        M.piece((-RUN, y - .06, PITCH * y - .105), (RUN, y + .06, PITCH * y + .03), WOOD, 0, None, 0, sides=(0, 1, 4))
+
+
+def eaves(M):
+    """0.6 m past the wall: the rafters run out and show their ends."""
+    M.below, M.ground = True, False; e = .60; cover(M, -RUN, RUN, -e, 0, RUN); bed(M, -RUN, RUN, -e, 0)
+    for x in RAFTERS:
+        M.piece((x - .05, -e + .05 + M.r.uniform(-.012, .012), .004), (x + .05, 0, LATH + .004), WOOD, 1, SHEAR, .004, sides=(0, 2, 3, 4))
+    y = -e + .004; M.flat([M.vert(p, .3) for p in ((-RUN, y, PITCH * y + LATH), (RUN, y, PITCH * y + LATH), (RUN, y, PITCH * y + BED), (-RUN, y, PITCH * y + BED))], WOOD)
+    for y, k in ((-T2 - .014, 1), (T2 - .03, -1)):          # closes the slit over the wall
+        q = [M.vert(p, .3) for p in ((-RUN, y, -.03), (RUN, y, -.03), (RUN, y, PITCH * y + LATH + .004), (-RUN, y, PITCH * y + LATH + .004))]; M.flat(q[::k], WOOD)
+
+
+def verge(M, s, low=False):
+    """0.45 m past the gable: slabs, a barge board under their ends and the ends of the purlins. low: the piece at the eaves corner."""
+    M.below, M.ground = True, False; x0, x1 = sorted((0, s * .45)); y0, y1 = (-.60, 0) if low else (0, RUN); cover(M, x0, x1, y0, y1, 0 if s > 0 else TILE, s); bed(M, x0, x1, y0, y1)
+    b = sorted((s * .395, s * .432)); M.piece((b[0], y0 + (.03 if low else 0), -.065), (b[1], y1, BED - .006), WOOD, 1, SHEAR, .002, sides=(0, 2, 3, 4) if low else (2, 3, 4))
+    a, c = sorted((s * .430, s * .45)); M.flat([M.vert((x, y, PITCH * y + BED - .006), .3) for x, y in ((a, y1), (c, y1), (c, y0), (a, y0))], WOOD)
+    if low:
+        y = y0 + .004; M.flat([M.vert(p, .3) for p in ((x0, y, PITCH * y + LATH), (x1, y, PITCH * y + LATH), (x1, y, PITCH * y + BED), (x0, y, PITCH * y + BED))], WOOD)
+        return
+    w = sorted((-s * .02, s * (T2 + .012))); M.piece((w[0], 0, -.01), (w[1], RUN, LATH + .004), WOOD, 1, SHEAR, 0, sides=(2, 3))           # the plate on the gable wall
+    for y in PURLINS:
+        p = sorted((s * T2, s * .40)); M.piece((p[0], y - .06, PITCH * y - .105), (p[1], y + .06, PITCH * y + LATH - .04), WOOD, 0, None, .005, sides=(0, 1, 4))
+
+
+def ridge(M, x0=-RUN, x1=RUN, end=0):
+    """Slabs over the ridge, each lapping the next. end: -1 or 1 closes the gable end."""
+    M.ground = False; r = M.r; n = max(2, round((x1 - x0) / .30)); xs = [x0 + (x1 - x0) * (i + (r.uniform(-.12, .12) if 0 < i < n else 0)) / n for i in range(n + 1)]; big = [(c, s) for c in range(16) for s in SLABS[c] if s["w"] > .27 and s["x"] + s["w"] < TILE]
+    up = [r.uniform(-.007, .009) for _ in xs]
+    for a, b in zip(xs, xs[1:]):
+        for k in (-1, 1):
+            c, s = r.choice(big); e = up[xs.index(a)]; ha, hb = .084 + e, .062 + e; d = .250 + r.uniform(-.014, .014); top = lambda y, h: BED + h - PITCH * abs(y)                           # noqa: E731
+            u = lambda t: (s["x"] + .006 + (s["w"] - .012) * t) / TILE; v0, v1 = c / 16 + .003, (c + 1) / 16 - .003                                                       # noqa: E731
+            p = [(a, k * d, top(d, ha)), (b, k * d, top(d, hb)), (b, 0, top(0, hb + .012)), (a, 0, top(0, ha + .006))]; uv = [(u(0), v0), (u(1), v0), (u(1), v1), (u(0), v1)]; o = 1 if k < 0 else -1
+            M.face([M.vert(t, 1) for t in p[::o]], uv[::o], COVER)
+            q = [(a, k * d, top(d, .020)), (b, k * d, top(d, .020)), p[1], p[0]]; M.face([M.vert(t, 1) for t in q[::o]], [(u(0), v0 + .018), (u(1), v0 + .018), (u(1), v0 + .032), (u(0), v0 + .032)][::o], COVER)
+            for x, h, g, t in ((a, ha, .006, -1), *(((b, hb, .012, 1),) if b < x1 or end > 0 else ())):              # the thick end that shows over the slab before it
+                f = [(x, k * d, top(d, h)), (x, 0, top(0, h + g)), (x, 0, top(0, -.004)), (x, k * d, top(d, -.004))]; f = f if (k < 0) == (t < 0) else f[::-1]; M.face([M.vert(e, 1) for e in f], [(u(.1), v0), (u(.1), v1), (u(.1) + .01, v1), (u(.1) + .01, v0)], COVER)
+
+
+def chimney(M):
+    """Rubble shaft, a slab, four stones and a cover slab against the rain. +y is up the roof. It stands on two bearers in the attic, 0.55 m from the ridge."""
+    M.ground = False; r = M.r; w = .30; zs = [0, .34, .68, 1.0]; ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; along = [lambda p: p[0] / TILE, lambda p: p[1] / TILE + .3, lambda p: -p[0] / TILE + .6, lambda p: -p[1] / TILE + .9]
+    g = [[(x * (w - .004 + r.uniform(-.014, .004)), y * (w - .004 + r.uniform(-.014, .004)), z) for x, y in ring] for z in zs]
+    for a, b in zip(g, g[1:]):
+        for i in range(4):
+            j = (i + 1) % 4; q = (a[i], a[j], b[j], b[i]); M.face([M.vert(p, .3) for p in q], [(along[i](p), p[2] / TILE + .2) for p in q], STONE)
+    n = len(M.v); tip = lambda a, b: Matrix.Rotation(a, 4, "X") @ Matrix.Rotation(b, 4, "Y")                      # noqa: E731
+    M.piece((-w - .055, -w - .055, 1.0), (w + .055, w + .055, 1.055), SLAB, 0, tip(.008, -.006), .014); M.flat([M.vert(p) for p in ((-.2, -.2, 1.072), (.2, -.2, 1.072), (.2, .2, 1.072), (-.2, .2, 1.072))], IRON)
+    M.piece((-w - .05, -w - .04, 1.226), (w + .04, w + .05, 1.286), SLAB, 0, tip(-.016, .012), .016)
+    for i in range(n, len(M.v)):
+        M.wear[i] = 1.0                                    # sooty
+    for x, y in ring:
+        M.piece((x * .215 - .095, y * .215 - .095, 1.04), (x * .215 + .095, y * .215 + .095, 1.25), STONE, 2, None, .010, sides=(0, 1, 2, 3))
+    roof_ = lambda y: .345 + PITCH * y                     # noqa: E731  (the slabs, when the chimney stands where the kit puts it)
+    lo, hi = ([(x * k, y * k + (.02 if e else 0), roof_(y * k) + e + r.uniform(-.012, .012)) for x, y in ring] for k, e in ((w + .075, 0), (w - .012, .085)))
+    for i in range(4):
+        j = (i + 1) % 4; M.flat([M.vert(p, .3) for p in (lo[i], lo[j], hi[j], hi[i])], CORE)
+    M.piece((-.36, -.34, -.035), (.36, .34, .012), WOOD, 0, None, .004)
+    for y in (-.25, .25):
+        M.piece((-.80, y - .055, -.15), (.80, y + .055, -.03), WOOD, 0, None, .004)
+    for x in (-.68, .68):                                  # hangs the upper bearer from the rafters
+        M.piece((x - .045, .205, -.05), (x + .045, .295, .40), WOOD, 2, None, .003, sides=(0, 1, 2, 3))
+
+
+def gable(M, kind):
+    """Half an edge of gable wall. Its pattern is laid out in the block; the material shifts it by the block's place, so it runs on (surface + 32)."""
+    M.ground = False; w, h, n = RUN / 2, RUN * PITCH, 4; s = {"gable_l": 1, "gable_r": -1}.get(kind, 0); xs = [-w + RUN * i / n for i in range(n + 1)]; top = lambda x: h if not s else h * (s * x + w) / RUN       # noqa: E731
+    for y, surf in ((-T2, OUTER), (T2, INNER)):
+        cols = []
+        for i, x in enumerate(xs):
+            t = top(x); m = t / 2 + (M.r.uniform(-.06, .06) if 0 < i < n and t > .3 else 0); cols.append([(x, y, z) for z in ((-.02, m, t) if t > 1e-6 else (-.02,))])
+        wear = lambda p: .30 if abs(p[0]) > w - 1e-6 or p[2] in (-.02, h) else .30 + .35 * noise.noise(Vector((p[0] * 2, p[2] * 2, y * 9)))                                     # noqa: E731
+        for a, b in zip(cols, cols[1:]):
+            for q in ([[a[0], b[0], b[1], a[1]], [a[1], b[1], b[2], a[2]]] if len(a) == len(b) == 3 else [[a[0], b[0], b[1]], [a[0], b[1], b[2]]] if len(a) == 1 else [[a[0], b[0], a[1]], [a[1], b[0], a[2]]]):
+                M.flat([M.vert(p, wear(p)) for p in (q if y < 0 else q[::-1])], surf)
+    M.flat([M.vert(p) for p in ((-w, -T2, top(-w)), (w, -T2, top(w)), (w, T2, top(w)), (-w, T2, top(-w)))], CORE)
+
+
 def build():
     out = {}
     def add(name, seed, fn, *a):
@@ -551,7 +675,11 @@ def build():
     add("door_wide_leaf_l_whole", 12, leaf, K.WIDE[0] / 2 + HANG - .001, K.WIDE[2], True); add("door_wide_leaf_r_whole", 13, lambda M: mirrored(M, turned, K.WIDE[0] / 2 + HANG - .001))
     add("floor_whole", 14, floor); add("floor_stairs_whole", 15, floor_stairs); add("stairs_whole", 16, stairs); add("rail_whole", 17, rail)
     add("band_whole", 18, band); add("joint_whole", 19, joint); add("base_whole", 20, base); add("base_corner_whole", 21, base_corner); add("doorstep_whole", 22, doorstep)
-    limit = dict(band=150, joint=150, base=150, doorstep=300, floor=150, stairs=500, rail=150, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
+    add("roof_whole", 23, roof); add("eaves_whole", 24, eaves); add("eaves_l_whole", 25, verge, -1, True); add("eaves_r_whole", 26, verge, 1, True); add("verge_l_whole", 27, verge, -1); add("verge_r_whole", 28, verge, 1)
+    add("ridge_whole", 29, ridge); add("ridge_l_whole", 30, ridge, -.45, 0, -1); add("ridge_r_whole", 31, ridge, 0, .45, 1); add("chimney_whole", 32, chimney)
+    for i, n in enumerate(("gable_l", "gable_r", "gable_fill")):
+        add(n + "_whole", 33 + i, gable, n)
+    limit = dict(roof=500, eaves=300, verge=250, ridge=200, chimney=300, gable=150, band=150, joint=150, base=150, doorstep=300, floor=150, stairs=500, rail=150, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
     for n, me in out.items():
         t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (2 if n.startswith("floor_stairs") else 1) * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
         if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening

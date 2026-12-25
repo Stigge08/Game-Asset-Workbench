@@ -31,10 +31,10 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 
 ## Finished blocks (0.3.0, in progress)
 
-`export/village_blocks.glb` holds the first finished blocks: `wall`, `window`, `door`, `door_wide`, `floor`, `floor_stairs`, `stairs`, `rail`, `band`, `joint`, `base`, `base_corner`, `doorstep`, `corner`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
+`export/village_blocks.glb` holds the finished blocks: `wall`, `window`, `door`, `door_wide`, `floor`, `floor_stairs`, `stairs`, `rail`, `band`, `joint`, `base`, `base_corner`, `doorstep`, `corner`, `roof`, `eaves`, `eaves_l/r`, `verge_l/r`, `ridge`, `ridge_l/r`, `gable_l/r`, `gable_fill`, `chimney`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
 
 - **Materials:** `solid` and `glass`. No textures inside the file.
-- **`_SURFACE`:** 0 outer, 1 inner, 2 wood, 3 paint, 4 core of a wall, 5 cut stone, 6 glass, 7 iron, 8 sill, 9 bare planks, 10 floor boards. A house swaps 0 for stone, plaster or boards on the same mesh.
+- **`_SURFACE`:** 0 outer, 1 inner, 2 wood, 3 paint, 4 core of a wall, 5 cut stone, 6 glass, 7 iron, 8 sill, 9 bare planks, 10 floor boards, 11 roof cover. A house swaps 0 for stone, plaster or boards on the same mesh.
 - **`COLOR_0`:** R shade in nooks, G faces a room, B wear (plaster comes off), A clean (1) to streaked (0). Do not multiply it into the colour.
 - **Surfaces:** `surfaces/<name>/export/`, 3 x 3 m each, the same three maps as the grounds. Load them as three texture arrays.
 - **Reference material:** `workbench/src/houses.ts`; look at it in `/houses.html`.
@@ -44,6 +44,14 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 **Floors and stairs:** the floor is flat at the storey's zero; its joists fill the collision box below. The steps keep the grey block's heights at both ends and are up to 7 mm lower in the middle. The handrail and its post stand outside the 1.30 m walking width and have no collision.
 
 **Beam and foot:** `band` stands about 12 mm out of the wall on both sides. `joint` is flush with it and goes at every grid point where beams meet or run on along a wall, except at the outer corners of a house, where the quoins or trim run to the top. The tops of both are floor boards, level with the floor. `base` and `base_corner` are 5 cm wider than the wall; only that ledge slopes, so it stays under the floor boards indoors, and the rubble pattern runs on from block to block. On stone, `COLOR_0.b` above about 0.5 marks where soil and moss gather. `doorstep` has the heights of the grey block, trodden up to 9 mm in the middle.
+
+**Roof:** `roof`, `eaves`, `verge_l/r`, `eaves_l/r` and `ridge` fit the places of the grey kit. Every slab is modelled, and `scripts/roofing.py` lays them out for both baked coverings, so the same blocks show slate or shingles: the look only changes the layer of surface 11. Eight courses fill a block, so they run on from block to block.
+
+- `ridge_l` and `ridge_r` are new: 0.45 m of ridge over the verge, with their origin on the ridge line over the gable's grid line. Without them the ridge stops at the wall.
+- `gable_l`, `gable_r` and `gable_fill` have 32 added to `_SURFACE` on both faces. The material then shifts the pattern by the block's place along the wall and up it, so stones and boards run on between halves and rows.
+- `chimney` hangs on two bearers under the rafters, which show in the attic, and has a mortar collar shaped to the roof. So it has one place: its back (-Z) towards the ridge, 0.55 m from it, 0.56 m below the ridge's origin, in the middle of a roof block.
+- On surface 11, `COLOR_0.b` numbers the slabs: below 0.5 a whole slab, 0.5 one cut by the block's edge, 1 the ridge. The material mixes in the block's place, so the pale, dark and mossy slabs differ from block to block. On the sill surface (8), 1 means soot.
+- The boards seen from the attic and the bed under the slabs are only 2.5 cm apart. A shadow bias of more than about 1 cm lets the sun through there.
 
 Rebuild:
 

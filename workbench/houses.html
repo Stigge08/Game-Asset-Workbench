@@ -5,12 +5,12 @@
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1b1e21;color:#e8eaec;font:13px/1.45 system-ui,sans-serif}
   #bar{position:fixed;left:12px;top:12px;display:flex;gap:10px;align-items:center;background:#14171acc;padding:8px 12px;border-radius:6px}
-  #info{position:fixed;left:12px;bottom:12px;background:#14171acc;padding:8px 12px;border-radius:6px;white-space:pre}
+  #info{position:fixed;left:12px;bottom:12px;background:#14171acc;padding:8px 12px;border-radius:6px;white-space:pre-wrap;max-width:min(1100px,calc(100vw - 48px))}
   select,label{font:inherit}
 </style>
 </head>
 <body>
-<div id="bar"><label>View <select id="view"></select></label><label>Sun direction <input type="range" id="sun" min="0" max="360" value="0"></label><label>Ground <input type="range" id="ground" min="4" max="140" value="12"></label><label>Doors <input type="range" id="open" min="0" max="100" value="0"></label></div>
+<div id="bar"><label>View <select id="view"></select></label><label>Sun direction <input type="range" id="sun" min="0" max="360" value="0"></label><label>Ground <input type="range" id="ground" min="4" max="140" value="12"></label><label>Doors <input type="range" id="open" min="0" max="100" value="0"></label><label><input type="checkbox" id="lid" checked> Roofs</label></div>
 <div id="info">Loading…</div>
 <script type="module" src="./src/houses.ts"></script>
 </body>
