@@ -1,24 +1,22 @@
 # Handover: vehicles
 
-State on 2026-12-25, branch `feat/vehicle-helicopter` (worktree `C:\GitClones\Game Asset Workbench-vehicle`). The work is finished and pushed. It waits for the owner's yes before it goes into `main`.
+State on 2026-12-25, branch `feat/vehicle-helicopter` (worktree `C:\GitClones\Game Asset Workbench-vehicle`). The work is finished. The owner approved it on 2026-12-25 and it is in `main`.
 
 ## Finished
 
 | Asset | State |
 |---|---|
 | Patrol truck 0.2.0 and its wreck 0.1.0 | in `main` |
-| Attack helicopter 0.1.0 | on this branch: shape, seats, exterior, cockpits, textures, four detail levels, about 3 MB |
-| Its burnt-out wreck 0.1.0 | on this branch: nine loose parts, three detail levels, 2.3 MB |
-| Vehicle template 1.4.0 | on this branch; optional `texture` and `lods` settings, shared wreck tools |
-| Test flight page, `/fly.html` | on this branch, with a detail level picker and a button that shoots the helicopter down |
+| Attack helicopter 0.1.0 | in `main`: shape, seats, exterior, cockpits, textures, four detail levels, about 3 MB |
+| Its burnt-out wreck 0.1.0 | in `main`: nine loose parts, three detail levels, 2.3 MB |
+| Vehicle template 1.4.0 | in `main`; optional `texture` and `lods` settings, shared wreck tools |
+| Test flight page, `/fly.html` | in `main`, with a detail level picker and a button that shoots the helicopter down |
 
-The owner has approved the helicopter's shape and exterior. The textures, distance versions and wreck are waiting for their look.
+The owner has approved the whole helicopter and its wreck.
 
 ## Left
 
-1. The owner looks at the whole helicopter and decides on the merge into `main`.
-2. Tell the game session when it is in `main`.
-3. Later, only if asked: clips for getting in, sitting and getting out. The entry points are untested with a climbing soldier.
+- Later, only if asked: clips for getting in, sitting and getting out. The entry points are untested with a climbing soldier.
 
 The owner said yes to doing textures, distance versions and the wreck without stopping, and to committing and pushing each stage to this branch. They decide on the pull request and the merge into `main`. Every pass still gets a `reference-reviewer` review, saved in the asset's `reviews/` folder; fix all high and medium findings and the easy low ones.
 

@@ -2,7 +2,7 @@
 
 ## 2026-12-25 · Attack helicopter and its wreck · `feat/vehicle-helicopter`
 
-The commit is the newest one on the branch with this report in it. `main` is merged in. It goes into `main` when the owner says yes.
+The commit is the newest one on the branch with this report in it. `main` is merged in. The owner approved it and it is in `main`.
 
 **Done**
 
