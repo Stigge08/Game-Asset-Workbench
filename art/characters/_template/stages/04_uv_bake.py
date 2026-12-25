@@ -46,12 +46,14 @@ UV = "atlas"
 MARGIN_PX = 8
 
 # Skin atlas: the cells and the face-first body layout are in skin_layout.py.
-SKIN_PARTS = ("body_game", "hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")
+SKIN_PARTS = ("body_game", "eyes", "eyebrows", "eyelashes") if C.REBEL else ("body_game", "hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")
 
 # Parts seen up close (first person, close cameras) get more texels than the rest of the gear.
 CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "headset", "holster",
             "shoulder_strap")       # review 04-1: straps were 2x coarser than the shirt beside them
-CLOSE_UP_SCALE = 1.6                # linear UV scale before packing (2.6x the texels)
+if C.REBEL:
+    CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "rag_wrist", "rag_scarf")
+CLOSE_UP_SCALE = 1.25 if C.REBEL else 1.6                # linear UV scale before packing (2.6x the texels)
 
 # Ray settings per set (metres): extrusion pushes the low surface out, max distance limits reach.
 RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
@@ -64,7 +66,14 @@ def sets():
     skin = [bpy.data.objects[n] for n in SKIN_PARTS]
     cloth = [o for o in game_low if o.name != "body_game"]
     gear = [o for o in gear_low if o.name != "hair_helmet"]
+    if C.REBEL:                                      # one set for everything worn
+        return {"skin": skin, "gear": cloth + gear}
     return {"skin": skin, "cloth": cloth, "gear": gear}
+
+
+def soft(o):
+    """Cloth: low and high lie further apart than on hard gear, so its rays reach further."""
+    return o.name.startswith(("shirt_", "pants_", "cuffs_", "pocket_", "rag_", "rig_belt", "rig_strap", "rig_bandolier"))
 
 
 def high_of(o):
@@ -354,6 +363,22 @@ def check_filled(img, name):
     return round(float((np.abs(px - blank).max(axis=1) > 0.02).mean()), 3)
 
 
+def fill_misses(normal, curvature=None):
+    """Texels whose ray found no surface are black or face inwards: they show as dark blotches. Make them
+    flat, with neutral curvature. Returns their share."""
+    import numpy as np
+    px = np.array(normal.pixels[:], dtype=np.float32).reshape(-1, 4)
+    n = px[:, :3] * 2 - 1
+    bad = (n[:, 2] < 0.05) | (np.abs(np.linalg.norm(n, axis=1) - 1) > 0.2)
+    px[bad, :3] = (0.5, 0.5, 1.0)
+    normal.pixels.foreach_set(px.ravel())
+    if curvature is not None:
+        cv = np.array(curvature.pixels[:], dtype=np.float32).reshape(-1, 4)
+        cv[bad, :3] = 0.5
+        curvature.pixels.foreach_set(cv.ravel())
+    return round(float(bad.mean()), 4)
+
+
 def only_visible(objs):
     keep = set(objs)
     for o in bpy.context.scene.objects:
@@ -506,15 +531,18 @@ def main():
 
     # --- UVs
     layout_skin(S["skin"])
-    layout_unwrapped(S["cloth"], keep_seams=("shirt_low", "pants_low"))
-    layout_unwrapped(S["gear"], boost=CLOSE_UP)
+    if C.REBEL:
+        layout_unwrapped(S["gear"], keep_seams=("shirt_low", "pants_low"), boost=CLOSE_UP)
+    else:
+        layout_unwrapped(S["cloth"], keep_seams=("shirt_low", "pants_low"))
+        layout_unwrapped(S["gear"], boost=CLOSE_UP)
     report["uv"] = {k: {"objects": len(v), **uv_stats(v)} for k, v in S.items()}
     report["uv"]["gear_close_up_px_per_m_at_2k"] = {p: density_of(S["gear"], p) for p in CLOSE_UP}
     C.log("uv", report["uv"])
 
     # --- bakes: joined copies per set
     setup_cycles()
-    character_low = S["skin"][:1] + S["cloth"] + S["gear"]   # occluders for AO (one hair variant)
+    character_low = S["skin"][:1] + S.get("cloth", []) + S["gear"]   # occluders for AO (one hair variant)
     images = {}
     timings = {}
     for set_name, objs in S.items():
@@ -539,9 +567,15 @@ def main():
                 imgs["detailid"] = new_image("gear_detailid", (0.0, 0.0, 0.0, 1.0))
                 m_id = bake_material("_bake_id_t", imgs["detailid"])
             t0 = time.time()
-            batches = far_apart(pairs, ext + ray) if set_name == "gear" else [[p] for p in pairs]
+            if C.REBEL and set_name == "gear":
+                e2, r2 = RAYS["cloth"]
+                batches = [(b, e2, r2) for b in far_apart([p for p in pairs if soft(p[0])], e2 + r2)]
+                batches += [(b, ext, ray) for b in far_apart([p for p in pairs if not soft(p[0])], ext + ray)]
+            else:
+                batches = [(b, ext, ray) for b in (far_apart(pairs, ext + ray) if set_name == "gear" else [[p] for p in pairs])]
             report.setdefault("bake_batches", {})[set_name] = len(batches)
-            for batch in batches:
+            for k, (batch, ext, ray) in enumerate(batches):
+                C.log(f"baking {set_name} {k + 1}/{len(batches)}", len(batch), "parts", round(time.time() - t0), "s")
                 lo_c = merged([evaluated_copy(lo, f"_bl_{lo.name}") for lo, _ in batch])
                 hi_c = merged([evaluated_copy(hi, f"_bh_{hi.name}") for _, hi in batch])
                 if set_name == "cloth":
@@ -549,7 +583,7 @@ def main():
                     sm = hi_c.modifiers.new("smooth", "SMOOTH")
                     sm.factor, sm.iterations = 0.5, 2        # template 1.5: 4 erased the folds of cloth_detail
                 only_visible([lo_c, hi_c])
-                if set_name == "gear":
+                if set_name == "gear" and any(m and m.name in DETAIL_ID for m in hi_c.data.materials):   # else it stays blank
                     id_materials(hi_c, imgs["detailid"])
                     lo_c.data.materials.clear()
                     lo_c.data.materials.append(m_id)
@@ -568,6 +602,8 @@ def main():
             if set_name == "gear":
                 save_image(imgs["detailid"], "gear_detailid")
             timings[f"{set_name}_normal_curvature"] = round(time.time() - t0, 1)
+            if C.REBEL:
+                report.setdefault("missed_rays", {})[set_name] = fill_misses(imgs["normal"], imgs.get("curvature"))
             for _, key, _, _ in kinds:
                 report.setdefault("filled", {})[f"{set_name}_{key}"] = check_filled(imgs[key], key)
                 save_image(imgs[key], f"{set_name}_{key}")
@@ -626,7 +662,7 @@ def main():
     C.contact_sheet(paths, f"{PASS}_baked_turnaround")
     paths = C.render_views(f"{PASS}_baked_head", views=("front", "three_quarter"), res=(700, 700), frame=(1.48, 1.94))
     C.contact_sheet(paths, f"{PASS}_baked_head")
-    for set_name in ("skin", "cloth", "gear"):
+    for set_name in C.SETS:
         atlas_sheet([MASTERS / f"{set_name}_{k}.png" for k in ("normal", "ao", "curvature")
                      if (MASTERS / f"{set_name}_{k}.png").exists()], f"{PASS}_atlas_{set_name}")
 

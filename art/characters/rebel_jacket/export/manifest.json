@@ -1,0 +1,220 @@
+{
+  "manifestVersion": 1,
+  "id": "character.rebel_jacket",
+  "type": "character",
+  "version": "0.1.0",
+  "bodyClass": "male_operator",
+  "template": "humanoid_base@1.9.0",
+  "animations": {
+    "id": "animations.male_operator",
+    "versions": "^1.5.0"
+  },
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "rebel_jacket_lod0.glb",
+        "screenHeightMin": 0.25
+      },
+      {
+        "level": 1,
+        "file": "rebel_jacket_lod1.glb"
+      }
+    ],
+    "ragdoll": "rebel_jacket_ragdoll.json"
+  },
+  "skeleton": {
+    "root": "root",
+    "boneCount": 76
+  },
+  "sockets": [
+    "socket_hand_l",
+    "socket_hand_r",
+    "socket_head",
+    "socket_back",
+    "socket_back_heavy",
+    "socket_grenade_l",
+    "socket_grenade_r",
+    "socket_holster_r",
+    "socket_tool"
+  ],
+  "meshNodes": [
+    "body",
+    "clothing",
+    "helmet"
+  ],
+  "defaultHidden": [],
+  "removable": [
+    {
+      "node": "helmet",
+      "bone": "head",
+      "socket": "socket_head"
+    }
+  ],
+  "hitRegions": {
+    "head": [
+      "head",
+      "neck_01"
+    ],
+    "torso": [
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03"
+    ],
+    "arm_l": [
+      "clavicle_l",
+      "upperarm_l",
+      "upperarm_twist_01_l",
+      "lowerarm_l",
+      "lowerarm_twist_01_l",
+      "hand_l",
+      "helper_deltoid_l",
+      "helper_elbow_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l"
+    ],
+    "arm_r": [
+      "clavicle_r",
+      "upperarm_r",
+      "upperarm_twist_01_r",
+      "lowerarm_r",
+      "lowerarm_twist_01_r",
+      "hand_r",
+      "helper_deltoid_r",
+      "helper_elbow_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r"
+    ],
+    "leg_l": [
+      "thigh_l",
+      "thigh_twist_01_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "helper_glute_l",
+      "helper_knee_l"
+    ],
+    "leg_r": [
+      "thigh_r",
+      "thigh_twist_01_r",
+      "calf_r",
+      "foot_r",
+      "ball_r",
+      "helper_glute_r",
+      "helper_knee_r"
+    ]
+  },
+  "pairings": [
+    {
+      "with": "weapon.rifle_generic",
+      "versions": "^0.1.4",
+      "slot": "medium",
+      "stowSockets": [
+        "socket_back"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "ready_medium",
+        "aim_medium",
+        "draw_medium",
+        "stow_medium",
+        "reload_medium",
+        "prone_idle",
+        "aim_prone_medium",
+        "prone_crawl",
+        "crouch_to_prone",
+        "prone_to_crouch",
+        "reload_prone_medium"
+      ],
+      "offset": null,
+      "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
+    },
+    {
+      "with": "weapon.pistol_generic",
+      "versions": "^0.1.1",
+      "slot": "light",
+      "stowSockets": [
+        "socket_holster_r"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "aim_light",
+        "draw_light",
+        "stow_light",
+        "reload_light",
+        "ready_light"
+      ],
+      "offset": null,
+      "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
+    },
+    {
+      "with": "weapon.launcher_generic",
+      "versions": "^0.1.3",
+      "slot": "heavy",
+      "stowSockets": [
+        "socket_back_heavy"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "aim_heavy",
+        "draw_heavy",
+        "stow_heavy"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.grenade_generic",
+      "versions": "^0.1.2",
+      "slot": "grenade",
+      "stowSockets": [
+        "socket_grenade_l",
+        "socket_grenade_r"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": null,
+      "clips": [
+        "grenade_throw"
+      ],
+      "offset": null
+    }
+  ],
+  "provenance": {
+    "sources": [
+      "MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, hair, skin texture",
+      "Everything else authored in this repo by script"
+    ],
+    "license": "Original work of this project; MakeHuman-derived data is CC0",
+    "authoredWith": "Blender 5.3.1"
+  },
+  "notes": "0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)"
+}

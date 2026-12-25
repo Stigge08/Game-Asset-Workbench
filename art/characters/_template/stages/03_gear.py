@@ -1459,7 +1459,7 @@ def build_holster(L, pants_low, belt_low, mats, low, high, report):
     for k, z in enumerate(HOLSTER_STRAPS_Z):
         ts = [t_at(z) - 0.019 + i * 0.019 for i in range(3)]
         for tag, segs in (("low", 32), ("high", 40)):
-            st = band(f"holster_thigh_strap_{k}_{tag}", leg, a, d, ts, segs, 0.0038, 0.0020, reach=0.2)
+            st = band(f"holster_thigh_strap_{k}_{tag}", leg, a, d, ts, segs, 0.0065 if C.REBEL else 0.0038, 0.0020, reach=0.2)
             assign(st, M_WEBBING)                             # matte woven strap (review 05c-2: read as metal hoops)
             put([st], tag)
             straps[k, tag] = st
@@ -1582,7 +1582,7 @@ def main():
     shirt_low, pants_low = bpy.data.objects["shirt_low"], bpy.data.objects["pants_low"]
     pants_high = bpy.data.objects["pants_high"]
     report = {"stage": "03_gear", "pass": PASS, "sole_m": [SOLE_BOTTOM, SOLE_TOP]}
-    CD.build(L, report)
+    CD.build(L, report, coarse=C.REBEL)
 
     M_BOOT = material("M_boot", (0.25, 0.19, 0.13), 0.85)   # mid coyote (review 03a: was the lightest value)
     M_POUCH = material("M_pouch", (0.29, 0.23, 0.16), 0.85)  # darker coyote so pouches separate from the camo
@@ -1795,13 +1795,14 @@ def main():
         rough = {"accent": 0.9, "leather": 0.7, "helmet": 0.85}
         mats = {k: material(f"M_rebel_{k}", v, rough.get(k, 0.88)) for k, v in col.items()}
         mats["canvas"] = material("M_rebel_canvas", [x * 1.28 for x in col["gear"]], 0.9)
+        mats["wrap"] = material("M_rebel_wrap", [x * 0.80 for x in col["under"]], 0.95)
         mats["metal"] = material("M_rebel_metal", (0.30, 0.28, 0.24), 0.5)
         mats["glass"] = material("M_rebel_glass", (0.06, 0.07, 0.08), 0.15)
+        for m, f in ((M_BOOT, 1.0), (M_GLOVE, 1.1), (M_GUARD, 0.8)):
+            m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = srgb([x * f for x in col["leather"]])
         for o in low + high:                      # the shared gear in the rebels' own colours
             m = o.data.materials[0]
-            if m in (M_BOOT, M_GLOVE, M_GUARD):
-                o.data.materials[0] = mats["leather"]
-            elif m == M_WEB:
+            if m == M_WEB:
                 o.data.materials[0] = mats["gear"]
         RG.build({"L": L, "G": G, "low": low, "high": high, "report": report, "mats": mats, "hips_y": hips_y, "belt": belts["low"],
                   "assign": assign, "from_bmesh": from_bmesh, "multi_bvh": multi_bvh, "band": band, "box": box, "lathe": lathe,
@@ -1818,8 +1819,10 @@ def main():
 
     def hidden(i):
         b = gbones[i]
-        if C.REBEL and b in ("head", "neck_01"):       # scarf, cap and hood cover all but the eyes
+        if C.REBEL and b in ("head", "neck_01"):       # scarf and hood cover all but the eyes; a helmet comes off
             p = gco[i] - L.h["head"]
+            if C.OUTFIT["head"] != "hood" and p.z > -0.005:
+                return False
             return not (p.y < -0.02 and -0.02 < p.z < 0.105)
         if b.startswith("hand_") or b.startswith(FINGERS) or b in G.FOOT_BONES:
             return True

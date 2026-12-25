@@ -7,12 +7,12 @@
     "body": "jacket",
     "head": "helmet",
     "goggles": true,
-    "sleeves": "rolled",
+    "sleeves": "long",
     "pockets": ["thigh"],
     "knee_pads": ["l"],
-    "armband": "l",
+    "armband": "both",
     "colors": {
-      "jacket": [0.265, 0.315, 0.365],
+      "jacket": [0.325, 0.390, 0.455],
       "trousers": [0.245, 0.21, 0.18],
       "under": [0.40, 0.395, 0.365],
       "gear": [0.195, 0.175, 0.145],
@@ -366,7 +366,7 @@
     "mud_dry": [0.42, 0.35, 0.26],
     "stubble": [0.205, 0.162, 0.135],
     "grime": [0.33, 0.27, 0.21],
-    "hair": [0.275, 0.212, 0.166],
+    "hair": [0.185, 0.145, 0.115],
     "stubble_cool": [0.15, 0.13, 0.12]
   }
 }

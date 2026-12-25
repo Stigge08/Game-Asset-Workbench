@@ -41,6 +41,8 @@ sys.path.insert(0, str(HERE))
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import common as C  # noqa: E402
 
@@ -75,6 +77,8 @@ SURFACE = {"skin": (0.55, 0.0), "cloth": (0.85, 0.0), "gear": (0.65, 0.0)}   # r
 
 
 def tex_set(n):
+    if C.REBEL:
+        return "skin" if n in SKIN else "gear"
     return "skin" if n in SKIN else "cloth" if CLOTH_RE.match(n) else "gear"
 
 
@@ -82,7 +86,7 @@ def node_of(n):
     for node, rule in NODES.items():
         if rule(n):
             return node
-    return "gear"
+    return "clothing" if C.REBEL else "gear"        # rebels: one mesh for all they wear, the helmet apart
 
 
 def shipped():
@@ -90,6 +94,8 @@ def shipped():
     out = []
     for o in bpy.data.objects:
         if o.type != "MESH" or o.name.endswith("_high") or o.name in ("body", "pants_sim", "shirt_sim"):
+            continue
+        if C.REBEL and o.name in ("hair", "hair_helmet"):      # always covered
             continue
         if any(m.type == "ARMATURE" for m in o.modifiers) and (not o.hide_render or o.name == "hair"):
             out.append(o)
@@ -250,7 +256,7 @@ def export_material(name, base, orm=None):
     grp = nt.nodes.new("ShaderNodeGroup")
     grp.node_tree = gltf_output_group()
     nt.links.new(sep.outputs[0], grp.inputs["Occlusion"])
-    m.use_backface_culling = name == "gear"
+    m.use_backface_culling = name == "gear" and not C.REBEL
     return m
 
 
@@ -425,24 +431,101 @@ def tris_of(stdout):
     return (int(m.group(1)), int(m.group(2))) if m else (None, None)
 
 
+def mark_linings(objs):
+    """Thick cloth has an outer and an inner face. The far mesh keeps only the outer one: simplified,
+    the inner one breaks through as dark holes. Marked on the parts, before they are joined."""
+    img = bpy.data.images.load(str(C.ASSET_DIR / "textures_master" / "gear_ao.png"), check_existing=True)
+    w = img.size[0]
+    ao = np.array(img.pixels[:], np.float32).reshape(w, w, 4)[..., 0]
+    count = 0
+    smock = C.OUTFIT["body"] == "smock"
+    skirt = next((o for o in objs if o.name.startswith("rag_hem")), None) if smock else None
+    over = skirt and BVHTree.FromPolygons([skirt.matrix_world @ v.co for v in skirt.data.vertices], [tuple(p.vertices) for p in skirt.data.polygons])
+    for o in objs:
+        me = o.data
+        flag = np.zeros(len(me.polygons), np.int32)
+        if o.name.startswith(("rag_", "helmet_shell", "helmet_band")):
+            uv = me.uv_layers["atlas"].data
+            tree = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+
+            def light(p):
+                q = [uv[i].uv for i in p.loop_indices]
+                pts = [sum(c, Vector((0, 0))) / len(q) for c in (q,)] + [(a + sum(q, Vector((0, 0))) / len(q)) / 2 for a in q]
+                return float(np.mean([ao[min(w - 1, int(c.y * w)), min(w - 1, int(c.x * w))] for c in pts]))
+            bright = [light(p) for p in me.polygons]
+            for p in me.polygons:
+                if o.name.startswith("rag_hem"):     # a closed skirt: all that clearly faces the legs is lining
+                    r = Vector((p.center.x, p.center.y + 0.03, 0)).normalized()
+                    flag[p.index] = p.normal.dot(r) < -0.25
+                    continue
+                hit = tree.ray_cast(p.center - p.normal * 2e-4, -p.normal, 0.020)
+                if hit[0] is None or hit[1].dot(p.normal) > -0.5:
+                    continue
+                if o.name.startswith("rag_hood_low"):      # round the head: the face that looks at its axis
+                    up = p.center.z - min(p.center.z - 0.05, 1.70)
+                    flag[p.index] = p.normal.dot(Vector((p.center.x, p.center.y + 0.04, up))) < 0
+                elif bright[p.index] < bright[hit[2]] - 0.02:
+                    flag[p.index] = 1
+            beside = [[] for _ in me.polygons]       # a single face that differs from those round it is a misreading: a hole
+            by_edge = {}
+            for p in me.polygons:
+                for k in p.edge_keys:
+                    by_edge.setdefault(k, []).append(p.index)
+            for fs in by_edge.values():
+                if len(fs) == 2:
+                    beside[fs[0]].append(fs[1])
+                    beside[fs[1]].append(fs[0])
+            for _ in range(3):
+                flag = np.array([f if not b or 2 * sum(flag[j] for j in b) == len(b) else 2 * sum(flag[j] for j in b) > len(b)
+                                 for f, b in zip(flag, beside)], np.int32)
+        if smock and o.name.startswith(("holster_buckle_", "holster_thigh_strap", "pocket_thigh")):       # under the long skirt
+            flag[:] = 1
+        if over and o.name.startswith("pants"):      # 2: covered by the skirt; the far mesh draws it in
+            mw, turn = o.matrix_world, o.matrix_world.to_3x3()
+            for p in me.polygons:
+                n = (turn @ p.normal).normalized()
+                if over.ray_cast(mw @ p.center + n * 1e-4, n, 0.045)[0] is not None:
+                    flag[p.index] = 2
+        me.attributes.new("lining", "INT", "FACE").data.foreach_set("value", flag)
+        count += int((flag == 1).sum())
+    return count
+
+
+def strip_linings(nodes):
+    for ob in nodes:
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        lay = bm.faces.layers.int.get("lining")
+        if lay is not None:
+            bm.normal_update()
+            inner = {v: v.normal.copy() for v in bm.verts if v.link_faces and all(f[lay] == 2 for f in v.link_faces)}
+            for v, n in inner.items():
+                v.co -= n * 0.008
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] == 1], context="FACES")
+            bm.to_mesh(ob.data)
+        bm.free()
+
+
 def optimize_all(report):
     exp = C.EXPORT
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  "--normal-tex", "cloth=1024,gear=1024",
+                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "cloth=1024,gear=1024")),   # a covered face
+                 
                   "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
     ratio, err, lod1 = 0.34, 0.01, None
+    src = RAW / f"{NAME}_{'far' if C.REBEL else 'lod0'}.glb"
     for _ in range(6):
-        r = node_run(opt, RAW / f"{NAME}_lod0.glb", RAW / f"{NAME}_lod1_review.glb", "--raw", "--tex", LOD1_TEX,
+        r = node_run(opt, src, RAW / f"{NAME}_lod1_review.glb", "--raw", "--tex", LOD1_TEX,
                      "--simplify", ratio, "--simplify-error", err)
         lod1 = tris_of(r.stdout)[1]
         if lod1 is not None and lod1 <= LOD1_TRIS:
             break
         ratio, err = ratio * 0.8, err * 1.4
     # 0.5.0: LOD1 has no normal maps (below ~270 px they add little); that pays for the stage 05 maps
-    node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--drop-normals",
+    node_run(opt, src, exp / f"{NAME}_lod1.glb", "--tex", LOD1_TEX, "--drop-normals",
              "--simplify", ratio, "--simplify-error", err)
     (exp / f"{NAME}_anims.glb").unlink(missing_ok=True)       # before contract 0.9 the clips shipped here
     if IS_REFERENCE:
@@ -501,7 +584,7 @@ def class_clips():
     return clips, weapon["pairings"]
 
 
-def manifest(rig, report):
+def manifest(rig, report, nodes):
     bones = [b.name for b in rig.data.bones]
     sockets = [b for b in bones if b.startswith("socket_")]
     side = lambda s, pre: [b for b in bones if b.endswith(f"_{s}") and b.startswith(pre)]  # noqa: E731
@@ -529,11 +612,11 @@ def manifest(rig, report):
                   "ragdoll": f"{NAME}_ragdoll.json"},
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "sockets": sockets,
-        "meshNodes": ["body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset"],
-        "defaultHidden": ["hair"],
-        "removable": [{"node": "helmet", "bone": "head", "socket": "socket_head",
-                       "hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair"},
-                      {"node": "headset", "bone": "head", "socket": "socket_head"}],
+        "meshNodes": [n for n in ("body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset") if n in nodes],
+        "defaultHidden": [n for n in ("hair",) if n in nodes],
+        "removable": [{"node": n, "bone": "head", "socket": "socket_head",
+                       **({"hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair"} if n == "helmet" and "hair" in nodes else {})}
+                      for n in ("helmet", "headset") if n in nodes],
         "hitRegions": {
             "head": ["head", "neck_01"],
             "torso": ["pelvis", "spine_01", "spine_02", "spine_03"],
@@ -693,7 +776,7 @@ def main():
     for o in objs:
         o.hide_render = False                       # the bake and the exporter see every variant
     imgs, orms, cover = {}, {}, {}
-    for s in ("skin", "cloth", "gear"):
+    for s in C.SETS:
         st = stage05(s)
         if st:
             imgs[s], orms[s] = st["basecolor"], st["orm"]
@@ -711,6 +794,8 @@ def main():
     (C.EXPORT / f"{NAME}_ragdoll.json").write_text(json.dumps(rag, indent=1) + "\n")
     report["ragdoll"] = {"bodies": len(rag["bodies"]), "joints": len(rag["joints"]),
                          "shapes": {b["name"]: b.get("radius", b.get("halfExtents")) for b in rag["bodies"]}}
+    if C.REBEL:
+        report["lining_faces"] = mark_linings(objs)
     nodes = build_nodes(objs, mats)
     report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
     RAW.mkdir(parents=True, exist_ok=True)
@@ -718,7 +803,10 @@ def main():
     if IS_REFERENCE:
         gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
     C.save_stage("09_lod_export")
-    manifest(rig, report)
+    manifest(rig, report, nodes)
+    if C.REBEL:
+        strip_linings(nodes.values())
+        gltf(RAW / f"{NAME}_far.glb", [rig, *nodes.values()], animations=False)
     optimize_all(report)
     v = node_run("scripts/validate.ts")
     report["validate"] = v.stdout.strip().splitlines()[-1] if v.stdout.strip() else v.stderr[-500:]

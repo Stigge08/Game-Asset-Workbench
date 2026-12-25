@@ -94,6 +94,8 @@ REBEL = OUTFIT["style"] == "rebel"
 if OUTFIT["style"] not in ("operator", "rebel"):
     raise SystemExit(f"{NAME}/character.json: unknown outfit style {OUTFIT['style']!r}")
 LONG_SLEEVES = OUTFIT.get("sleeves") == "long"
+# Texture sets (one material each). The rebel outfits ship two materials: skin, and one set for all they wear.
+SETS = ("skin", "gear") if REBEL else ("skin", "cloth", "gear")
 SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
 # The body class's reference character builds the class clips (stages 08 to 08e) and its animation
 # package; every other character of the class skips those stages and uses the package.

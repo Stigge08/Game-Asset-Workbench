@@ -1,14 +1,37 @@
 # character.rebel_vest
 
-Rebel, padded vest. Built from the humanoid template ([_template/README.md](../_template/README.md)) on the
-`male_operator` body class; spec started from [rugged_operator](../rugged_operator/README.md).
+Rebel, padded vest. One of three outfits of the enemy force. Quilted vest over a pale shirt, old steel helmet with an orange band, belt pouches, face scarf.
+Built from the humanoid template ([_template/README.md](../_template/README.md)) on the `male_operator` body class, so it
+uses the operator's skeleton, sockets and clips.
 
-- **References:** set `references` in [character.json](character.json) to its sheet folder in `Image Reference Library/`.
-- **Spec:** [character.json](character.json): face, look, camo and wear palette, package version.
-- **Build:** `npm run char -- rebel_vest` (about 35 minutes: it uses the class clips, so the 08 stages are skipped).
+- **Look:** an invented force. No real group, flag, nation, religion or symbol. Slate blue cloth with burnt orange marks,
+  so it differs from the operator in outline and in colour.
+- **References:** none. The owner chose the outfit from outline sketches made for this project.
+- **Spec:** [character.json](character.json): `outfit` sets the clothes and colours.
+- **Build:** `npm run char -- rebel_vest`. It uses the class clips, so the 08 stages are skipped.
 - **Reviews:** `reviews/<stage>_pass<n>.md`.
+- **Provenance:** body, eyes, brows and lashes from MakeHuman (CC0). Everything worn is made by our scripts.
 
 ## Build log
 
 | Stage | Status | Notes |
 |---|---|---|
+| 03 gear | reviewed, pass 3 | No high or medium finding. Open low findings are listed in the report. |
+| 04 UV and bake | done | Two texture sets: `skin` and `gear`. |
+| 06 rig, 07 skin | done | The class skeleton and sockets. |
+| 05 texture | reviewed, pass 2 | No high or medium finding. |
+| 09 export | to be rebuilt | The files in `export/` are older than the model: no skull under the helmet. See docs/handover-characters.md. |
+| 10 pairing | done | Rifle clear of the back. Grenades sit in canvas cups. |
+
+## Helmet
+
+The node `helmet` holds the shell, band and chin straps. Hide it when a hit knocks it off: under it is a whole
+head with cropped hair, painted on the skin. There is no hair node to switch.
+
+## Known gaps
+
+- Rifle and launcher stand off the back: the rebels share the operator's sockets, which leave room for a plate
+  carrier. To be solved with the planned move of `socket_back`.
+- The lower collar edge is slightly notched.
+- The armhole binding ends in a point under the arm.
+- Nothing ties the grenade cups to the outfit.

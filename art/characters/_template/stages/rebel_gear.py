@@ -125,14 +125,64 @@ def ribbon(kit, tree, a, d, width, tag, offset, thick, segs=(24, 72), smooth=3, 
     return o
 
 
-def hug_back(obj, tree, keep=0.3):
-    """Bring a strap closer to the back: the stowed weapons lie there. keep is the part of the gap left."""
-    for v in obj.data.vertices:
-        p = v.co
-        if p.y > 0.02:
-            hit, *_ = tree.ray_cast(Vector((p.x, 0.5, p.z)), Vector((0, -1, 0)), 0.6)
-            if hit is not None and p.y > hit.y + 0.007:
-                p.y = hit.y + 0.007 + (p.y - hit.y - 0.007) * keep
+def strap(kit, tree, a, d, width, tag, offset, thick, keep=0.3, segs=(64, 192), above=None):
+    """A strap round the body in the plane through a with normal d. Each edge takes the outline of the
+    body in its own plane; between the points that carry it the strap runs taut, and keep is the part of
+    that gap that is left (soft webbing under load, and the stowed weapons need the room behind)."""
+    a, d = Vector(a), Vector(d).normalized()
+    e1 = (Vector((0, -1, 0)) - d * d.dot(Vector((0, -1, 0)))).normalized()
+    e2 = d.cross(e1)
+    n, rows = segs[tag == "high"], 2 if tag == "low" else 6
+    dirs = [e1 * math.cos(TAU * k / n) + e2 * math.sin(TAU * k / n) for k in range(n)]
+    cosd = math.cos(TAU / n)
+    chord = lambda x, k: 2 * x[k - 1] * x[(k + 1) % n] * cosd / (x[k - 1] + x[(k + 1) % n])  # noqa: E731  straight between the neighbours
+
+    def outline(t):
+        c, raw = a + d * (width * t), []
+        for q in dirs:
+            hit, *_ = tree.ray_cast(c + q * 0.42, -q, 0.42)
+            raw.append((hit - c).dot(q) if hit is not None else None)
+        for k in range(n):                                # no body there: carry on from the neighbour
+            if raw[k] is None:
+                raw[k] = next(raw[(k - s) % n] for s in range(1, n) if raw[(k - s) % n] is not None)
+        return c, raw
+
+    m = max(1, n // 64)
+    ends = [outline(t)[1] for t in (-0.5, 0.5)]
+    swell = [0.0] * n                                     # what bulges between the edges lifts the whole strap
+    for t in (-0.35, -0.2, 0.0, 0.2, 0.35):
+        mid = outline(t)[1]
+        swell = [max(w, x - (lo * (0.5 - t) + hi * (0.5 + t))) for w, x, lo, hi in zip(swell, mid, *ends)]
+    swell = [min(0.018, max(swell[(k + s) % n] for s in range(-m, m + 1))) for k in range(n)]
+    lines = []
+    for j in range(rows):
+        c, raw = outline(j / (rows - 1) - 0.5)
+        raw = [x + w for x, w in zip(raw, swell)]
+        for _ in range(2 * m):
+            raw = [max(x, chord(raw, k)) for k, x in enumerate(raw)]
+        taut = list(raw)
+        for _ in range(12 * m * m + 40):
+            taut = [max(raw[k], chord(taut, k)) for k in range(n)]
+        line = [x + (y - x) * keep for x, y in zip(raw, taut)]
+        slope = [(line[(k + 1) % n] - line[k - 1]) / (2 * TAU / n * line[k]) for k in range(n)]
+        lines.append((c, [x + offset * min(1.4, math.sqrt(1 + g * g)) for x, g in zip(line, slope)]))
+    for k in range(n):                                    # never turned on edge
+        lo = max(x[k] for _, x in lines) - width * 0.8
+        for _, x in lines:
+            x[k] = max(x[k], lo)
+    bm = bmesh.new()
+    inner = [[bm.verts.new(c + q * v) for q, v in zip(dirs, x)] for c, x in lines]
+    outer = [[bm.verts.new(c + q * (v + thick)) for q, v in zip(dirs, x)] for c, x in lines]
+    for k in range(n):
+        m = (k + 1) % n
+        for j in range(rows - 1):
+            bm.faces.new((outer[j][k], outer[j][m], outer[j + 1][m], outer[j + 1][k]))
+            bm.faces.new((inner[j][k], inner[j + 1][k], inner[j + 1][m], inner[j][m]))
+        bm.faces.new((inner[0][k], inner[0][m], outer[0][m], outer[0][k]))
+        bm.faces.new((outer[-1][k], outer[-1][m], inner[-1][m], inner[-1][k]))
+    if above is not None:
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector((0, 0, above)), plane_no=UP, clear_inner=True)
+    return _finish(kit, bm)
 
 
 def drape(kit, obj, z, reach, front, back):
@@ -145,6 +195,100 @@ def dip(p, z, reach, front, back):
     u = max(0.0, min(1.0, 1 - (p.z - z) / reach))
     y = p.y + 0.035
     return u * u * (front * min(1.0, max(0.0, -y / 0.10)) + back * min(1.0, max(0.0, y / 0.10)))
+
+
+BANDOLIER = (Vector((0.0, -0.030, 1.362)), Vector((0.80, 0.02, 0.60)).normalized())      # its plane, before the class height
+
+
+def over_strap(kit, lift):
+    """Clearance of the hood above the smock: more where the bandolier runs beneath it."""
+    c, d = BANDOLIER[0] + Vector((0, 0, kit.pz)), BANDOLIER[1]
+    return lambda p: lift + 0.013 * st(0.050, 0.020, abs((p - c).dot(d)))
+
+
+def lie_on(obj, tree, top, lift):
+    """Lay the lower part of a collar or hood on the garment below it. Where it cut into that garment, its
+    edge was the jagged line between two coarse meshes; now it is the edge of the cloth itself."""
+    me = obj.data
+    near = [[] for _ in me.vertices]
+    for e in me.edges:
+        i, j = e.vertices
+        near[i].append(j)
+        near[j].append(i)
+    moved = set()
+
+    def push():
+        for v in me.vertices:
+            if v.co.z < top:
+                at, nn, _, _ = tree.find_nearest(v.co)
+                if at is None:
+                    continue
+                gap, need = (v.co - at).dot(nn), lift(v.co) if callable(lift) else lift
+                if -0.06 < gap < need:
+                    v.co += nn * ((need - gap) * st(top, top - 0.025, v.co.z))
+                    v.co.y = min(v.co.y, BACK_Y)
+                    moved.add(v.index)
+    push()
+    for _ in range(6 if len(me.vertices) < 4000 else 60):     # even out the hem, then lay it down again
+        new = {i: sum((me.vertices[j].co for j in near[i]), Vector()) / len(near[i]) for i in moved if len(near[i]) > 2}
+        edge = [i for i in moved if len(near[i]) == 3]        # the open edge is evened along itself
+        for i in edge:
+            along = [j for j in near[i] if len(near[j]) <= 3]
+            if len(along) == 2:
+                new[i] = (me.vertices[along[0]].co + me.vertices[along[1]].co) / 2
+            else:
+                new.pop(i, None)
+        for i, co in new.items():
+            me.vertices[i].co = me.vertices[i].co.lerp(co, 0.5)
+    push()
+
+
+def st(a, b, x):
+    f = max(0.0, min(1.0, (x - a) / (b - a)))
+    return f * f * (3 - 2 * f)
+
+
+def ease(kit, obj, amount):
+    """Room in a jacket: it stands off the chest and waist, and blouses over the belt."""
+    z = kit.pz
+    normals = [v.normal.copy() for v in obj.data.vertices]
+    for v, nn in zip(obj.data.vertices, normals):
+        p = v.co
+        ax = abs(p.x)
+        arm = st(0.19, 0.25, ax)
+        keep = st(1.088 + z, 1.135 + z, p.z) * (1 - st(1.43 + z, 1.55 + z, p.z))
+        pit = 1 - 0.65 * st(0.12, 0.19, ax) * st(1.24 + z, 1.36 + z, p.z)
+        waist = 1 + 0.5 * math.exp(-((p.z - z - 1.16) / 0.06) ** 2)
+        d = Vector((p.x, p.y + 0.035, 0)).normalized()
+        y = p.y
+        p += d * (amount * keep * pit * waist * (1 - arm)) + nn * (0.35 * amount * arm * (1 - st(0.42, 0.50, ax)))
+        if y < BACK_Y - 0.006:
+            p.y = min(p.y, BACK_Y - 0.006)
+
+
+def placket(kit, over, heights, colour):
+    """The flap over a front fastening, on the surface of the named garment."""
+    tree = kit.multi_bvh([bpy.data.objects[over]], keep=lambda c: abs(c.x) < 0.1)
+    pts = []
+    for zz in heights:
+        near = []                                    # it bridges the rolls of a quilt instead of dipping into them
+        for dz in (-0.036, -0.024, -0.012, 0.0, 0.012, 0.024, 0.036):
+            for x in (-0.018, 0.0, 0.018):
+                hit, *_ = tree.ray_cast(Vector((x, -0.5, zz + dz + kit.pz)), Vector((0, 1, 0)), 0.6)
+                if hit is not None:
+                    near.append(hit.y)
+        if near:
+            pts.append(Vector((0, min(near), zz + kit.pz)))
+    for tag, s in (("low", 1), ("high", 6)):
+        bm = bmesh.new()
+        rows = []
+        for j in range((len(pts) - 1) * s + 1):
+            p = Vector(_spline([tuple(q) for q in pts], j / s))
+            rows.append([bm.verts.new(p + Vector((x, -y, 0))) for x, y in ((-.022, -.004), (-.018, .007), (.018, .007), (.022, -.004))])
+        for r0, r1 in zip(rows, rows[1:]):
+            for i in range(3):
+                bm.faces.new((r0[i], r0[i + 1], r1[i + 1], r1[i]))
+        kit.add("rag_placket", tag, _finish(kit, bm), colour)
 
 
 def ruffle(seed, freq, size):
@@ -244,6 +388,7 @@ def hem(kit, name, z0, z1, flare, colour, ragged=0.0, gap=(0.01, 0.10)):
                 back = max(0.0, d.y)
                 r = radius(a) + flare * t * (1 - 0.75 * back) + 0.010 * t * math.sin(a * 9 + 0.7) * (1 - 0.6 * back)
                 edge = z1 + ragged * (0.5 + 0.9 * noise.noise(Vector((d.x * 2.1, d.y * 2.1, 3.7))))
+                edge += 0.022 * math.exp(-(min(i, cols - i) / 2.5) ** 2)          # rounded corners
                 pos[k, i, j] = Vector((0, cy, z0 + (edge - z0) * t)) + d * r
         cells += [(k, i, j) for i in range(0, cols, 2) for j in range(0, rows, 2)]
 
@@ -268,54 +413,109 @@ def hem(kit, name, z0, z1, flare, colour, ragged=0.0, gap=(0.01, 0.10)):
     top = z0 - (z0 - z1) * 0.05
     took = G.simulate(cloth, pants, lambda p: 1.0 if p.z > top else 0.0, lambda p: 0.0, expand=0.0)
     kit.report[f"{name}_sim_seconds"] = round(took, 1)
+    belt = kit.multi_bvh([kit.belt])
+    under = min((kit.belt.matrix_world @ v.co).z for v in kit.belt.data.vertices)
+
+    def tuck(p):
+        """Behind the belt, and clear of its lower edge."""
+        if p.z > under - 0.035:
+            c = Vector((0, cy, p.z))
+            d = (p - c).normalized()
+            e = Vector((0, cy, max(p.z, under + 0.004)))
+            hit, *_ = belt.ray_cast(e + d * 0.4, -d, 0.4)
+            if hit is not None:
+                most = (hit - e).dot(d) - 0.011 + 0.25 * max(0.0, under - p.z)
+                p = p + d * min(0.0, most - (p - c).length)
+        return p
+
     for key, v in zip(keys, cloth.data.vertices):
         p = v.co.copy()
         a = math.atan2(p.y - cy, p.x)
         d = Vector((math.cos(a), math.sin(a), 0))
         out = (p - Vector((0, cy, p.z))).dot(d)
-        need = body_r(a, p.z) + 0.009               # stays outside the straps and the trousers
+        need = body_r(a, p.z) + 0.012               # stays outside the straps and the trousers
         if out < need < out + 0.05:
             p += d * (need - out)
+        p = tuck(p)
         p.y = min(p.y, BACK_Y)
         pos[key] = p
     bpy.data.objects.remove(cloth)
+    for _ in range(10):                              # cloth bridges the straps and buckles below it
+        new = {}
+        for (k, i, j), p in pos.items():
+            c = Vector((0, cy, p.z))
+            near = [pos[q] for q in ((k, i - 1, j), (k, i + 1, j), (k, i, j - 1), (k, i, j + 1)) if q in pos]
+            if len(near) == 4 and p.z < under:
+                d = (p - c).normalized()
+                mean = sum((q - Vector((0, cy, q.z))).length for q in near) / 4
+                p = p + d * max(0.0, mean - (p - c).length)
+                p.y = min(p.y, BACK_Y)
+            new[k, i, j] = p
+        pos.update(new)
+    pos.update({q: tuck(p) for q, p in pos.items()})
     low, _ = grid(2)
     high, _ = grid(1)
     G.subdivide(high, 2)
     crease(high, ruffle(2.0, (16, 16, 5), 0.0022))
-    kit.add(name, "low", low, colour, thick=0.004)
-    kit.add(name, "high", high, colour, thick=0.004)
+    kit.add(name, "low", low, colour, thick=0.006)
+    kit.add(name, "high", high, colour, thick=0.006)
 
 
 # ------------------------------------------------------------------ garments
-def torso_tree(kit, extra=()):
-    names = ["shirt_low", "pants_low", *extra]
+def torso_tree(kit, extra=(), tag="low"):
+    names = [f"shirt_{tag}", f"pants_{tag}", *extra]
     objs = [bpy.data.objects[n] for n in names if n in bpy.data.objects]
     return kit.multi_bvh(objs, keep=lambda c: abs(c.x) < 0.205 + max(0.0, c.z - kit.pz - 1.38) * 0.35)
 
 
 def collar(kit, colour):
+    """A soft collar, open at the front and folded down over the shoulders."""
     z = kit.pz
-    R = [(1.545 + z, -.034, .140, .110, .104), (1.575 + z, -.040, .134, .122, .112), (1.612 + z, -.045, .130, .128, .120),
-         (1.640 + z, -.046, .138, .136, .126)]
-    opening = lambda p: p.y < -0.06 and abs(p.x) < 0.045 + (1.64 + z - p.z) * 0.10  # noqa: E731
-    for tag, n, sub in (("low", 32, 2), ("high", 128, 8)):
-        o = loft(kit, R, n, sub, cut=opening)
-        drape(kit, o, 1.545, 0.05, 0.030, 0.012)
+    R = [(1.545 + z, -.034, .140, .110, .104), (1.582 + z, -.041, .129, .118, .110), (1.616 + z, -.046, .126, .122, .114), (1.627 + z, -.046, .132, .128, .120),
+         (1.618 + z, -.045, .141, .137, .129), (1.584 + z, -.041, .152, .147, .137), (1.550 + z, -.038, .162, .156, .143)]
+    for tag, n, sub in (("low", 32, 1), ("high", 128, 8)):
+        bm = bmesh.new()
+        rows = []
+        for j in range((len(R) - 1) * sub + 1):
+            s = j / sub
+            zz, cy, rx, rf, rb = _spline(R, s)
+            fall = st(3.0, 6.0, s)
+            open_ = 0.36 + 0.10 * st(2.0, 0.0, s) - 0.16 * fall          # radians: the fall ends in two points
+            row = []
+            for i in range(n + 1):
+                a = -math.pi / 2 + open_ + (TAU - 2 * open_) * i / n
+                c, d = math.cos(a), math.sin(a)
+                front = max(0.0, -d) ** 3
+                drop = 0.026 * front * (1 - fall) * st(4.0, 1.0, s) + 0.034 * front * fall + 0.022 * front
+                p = Vector((rx * c, cy + (rf if d < 0 else rb) * d, zz - drop))
+                p.y = min(p.y, BACK_Y - 0.008)
+                row.append(bm.verts.new(p))
+            rows.append(row)
+        for r0, r1 in zip(rows, rows[1:]):
+            for i in range(n):
+                bm.faces.new((r0[i], r0[i + 1], r1[i + 1], r1[i]))
+        o = _finish(kit, bm)
         if tag == "high":
-            crease(o, ruffle(5.0, (14, 14, 10), 0.0022))
-        kit.add("rag_collar", tag, o, colour, thick=0.007)
+            crease(o, ruffle(5.0, (9, 9, 7), 0.0020))
+        kit.add("rag_collar", tag, o, colour, thick=0.005)
 
 
-def coat_pockets(kit, tree, items, colour):
+def coat_pockets(kit, tree, items, colour, depth=0.012, flap=0.32):
     """Patch pockets with a flap on the outer garment."""
     for name, at, w, h in items:
-        for tag, g in (("low", 4), ("high", 14)):
-            o = kit.G.surface_pocket(f"rag_{name}_{tag}", tree[tag], Vector(at), UP, w, h, 0.012, g, flap_h=h * 0.32, flatness=0.3)
+        for tag, g in (("low", 6), ("high", 14)):    # coarser, the garment came through its lower edge
+            o = kit.G.surface_pocket(f"rag_{name}_{tag}", tree[tag], Vector(at), UP, w, h, depth, g, flap_h=h * flap, flatness=0.3)
             if tag == "high":
                 kit.G.subdivide(o, 1)
                 crease(o, ruffle(at[0] * 20, (30, 30, 30), 0.0012))
             kit.add(f"rag_{name}", tag, o, colour)
+
+
+def grenade_cups(kit, body):
+    """An open canvas cup on each flank, under the grenade sockets, so that a stowed grenade sits in something."""
+    tree = {t: bpy.data.objects[f"{body}_{t}"] for t in ("low", "high")}
+    at = lambda sx: (sx * 0.200, -0.035, 1.243 + kit.pz)  # noqa: E731
+    coat_pockets(kit, tree, (("cup_l", at(1), 0.076, 0.070), ("cup_r", at(-1), 0.076, 0.070)), "canvas", depth=0.026, flap=0.0)
 
 
 def vest(kit, colour):
@@ -337,40 +537,65 @@ def vest(kit, colour):
         bm.normal_update()
         nn = {v: v.normal.copy() for v in bm.verts}
         for v in bm.verts:
-            p = v.co
+            p = v.co.copy()
             t = (p.z - zb) / pitch
             f = t - math.floor(t)
             roll = math.sin(math.pi * f) ** 0.6
-            shoulder = max(0.0, min(1.0, (p.z - 1.46 - z) / 0.08))
+            shoulder = st(1.46 + z, 1.54 + z, p.z)
+            back = st(0.0, 0.06, p.y)                # flatter behind: the weapons are stowed there
             wear = noise.noise(p * 9) * 0.003
-            v.co = p + nn[v] * (0.016 + 0.015 * roll * (1 - 0.65 * shoulder) + wear)
+            full = 0.016 + 0.015 * roll * (1 - 0.65 * shoulder) * (1 - 0.55 * back) + wear
+            hem = st(0.010, 0.045, 0.976 * (0.186 - abs(p.x)) - 0.215 * (p.z - 1.50 - z))      # thin at the armhole
+            v.co = p + nn[v] * (0.007 + (full - 0.007) * hem)
             v.co.y = min(v.co.y, BACK_Y)
-            if tag == "high":                        # stitching puckers run across the seams
-                v.co += nn[v] * 0.0022 * math.sin(math.atan2(p.x, -p.y) * 95 + 3 * noise.noise(p * 12)) * (1 - roll)
+            if tag == "high":                        # a few puckers along the seams
+                v.co += nn[v] * 0.0011 * hem * noise.noise(Vector((math.atan2(p.x, -p.y) * 11, 3.1, math.floor(t + 0.5) * 5))) * (1 - roll)
         bm.to_mesh(o.data)
         bm.free()
         if tag == "low":
-            kit.decimate(o, 3400)
+            kit.decimate(o, 3100)
         kit.add("rag_vest", tag, o, colour, thick=0.010)
-    # zip and its flap down the front
-    tree = kit.multi_bvh([bpy.data.objects["rag_vest_low"]])
-    R = [(1.085 + z, 1.13 + z, 1.20 + z, 1.30 + z, 1.40 + z, 1.49 + z)]
-    pts = []
-    for zz in R[0]:
-        hit, *_ = tree.ray_cast(Vector((0, -0.5, zz)), Vector((0, 1, 0)), 0.6)
-        if hit is not None:
-            pts.append(hit)
-    if len(pts) > 2:
-        for tag, s in (("low", 1), ("high", 6)):
-            bm = bmesh.new()
-            rows = []
-            for j in range((len(pts) - 1) * s + 1):
-                p = Vector(_spline([tuple(q) for q in pts], j / s))
-                rows.append([bm.verts.new(p + Vector((x, -y, 0))) for x, y in ((-.022, -.004), (-.018, .007), (.018, .007), (.022, -.004))])
-            for r0, r1 in zip(rows, rows[1:]):
-                for i in range(3):
-                    bm.faces.new((r0[i], r0[i + 1], r1[i + 1], r1[i]))
-            kit.add("rag_placket", tag, _finish(kit, bm), colour)
+    placket(kit, "rag_vest_low", (1.085, 1.13, 1.20, 1.30, 1.40, 1.49), colour)
+    for side, sx in (("l", 1), ("r", -1)):           # bound armholes, drawn in to the sleeve
+        arm = kit.multi_bvh([bpy.data.objects["shirt_low"]], keep=lambda c, sx=sx: c.x * sx > 0.12)
+        for tag in ("low", "high"):
+            o = ribbon(kit, arm, (sx * 0.190, -0.022, 1.455 + z), (sx, 0, 0.22), 0.022, tag, 0.007, 0.009, segs=(32, 96), smooth=2, rows=2, reach=0.17, follow=True)
+            kit.add(f"rag_armhole_{side}", tag, o, colour)
+    # the shirt under the vest is never seen
+    prune(bpy.data.objects["shirt_low"], lambda p: abs(p.x) < 0.150 and 1.115 + z < p.z < 1.500 + z)
+
+
+def prune(obj, hidden):
+    """Remove the faces that lie wholly in the hidden region."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    gone = [f for f in bm.faces if all(hidden(v.co) for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def outward(obj):
+    """Every face of a pocket on the outer thigh away from the leg: a few of its sides pointed inwards and baked black."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    left = set(bm.faces)
+    while left:
+        island, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in left:
+                        left.discard(g)
+                        todo.append(g)
+        if sum(f.normal.x * f.calc_area() * f.calc_center_median().x for f in island) < 0:
+            bmesh.ops.reverse_faces(bm, faces=island)
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def stand_collar(kit, colour):
@@ -379,8 +604,11 @@ def stand_collar(kit, colour):
     for tag, n, sub in (("low", 32, 2), ("high", 128, 8)):
         o = loft(kit, R, n, sub, cut=lambda p: p.y < -0.06 and abs(p.x) < 0.040)
         drape(kit, o, 1.555, 0.05, 0.034, 0.014)
+        for v in o.data.vertices:                    # lower at the throat
+            v.co.z -= 0.030 * st(-0.06, -0.17, v.co.y) * st(1.56 + z, 1.64 + z, v.co.z)
         if tag == "high":
             crease(o, ruffle(8.0, (12, 12, 22), 0.0025))
+        lie_on(o, kit.multi_bvh([bpy.data.objects[f"rag_vest_{tag}"]]), 1.565 + z, 0.012)
         kit.add("rag_collar", tag, o, colour, thick=0.014)
 
 
@@ -418,36 +646,50 @@ def inside(kit, names, centre, z0, z1, margin=0.005, ramp=0.25, na=120, nz=24):
 def scarf(kit, colour):
     """A long cloth wound round the neck and over the nose, with its two ends hanging on the chest."""
     z, h = kit.pz, kit.hz
-    k = 0.020 if C.OUTFIT["head"] == "hood" else 0.0     # thinner at the back under a hood
-    R = [(1.512 + z, -.048, .088, .098, .060), (1.532 + z, -.046, .110, .124, .090 - k), (1.565 + z, -.049, .112, .135, .102 - k), (1.598 + z, -.051, .105, .131, .100 - k),
-         (1.630 + z, -.055, .099, .134, .096 - k), (1.662 + h, -.060, .094, .1345, .088 - k / 2), (1.690 + h, -.061, .093, .1315, .084 - k / 2), (1.713 + h, -.062, .0915, .1245, .081 - k / 2)]
+    hooded = C.OUTFIT["head"] == "hood"
+    k = 0.020 if hooded else 0.0                     # thinner at the back under a hood
+    R = [(1.508 + z, -.048, .088, .092, .060), (1.530 + z, -.046, .108, .122, .090 - k), (1.562 + z, -.049, .110, .124, .102 - k), (1.596 + z, -.051, .103, .110, .100 - k),
+         (1.628 + z, -.055, .099, .112, .088 - k), (1.660 + h, -.060, .097, .124, .083 - k / 2), (1.688 + h, -.061, .100, .1305, .083 - k / 2), (1.713 + h, -.062, .102, .1275, .085 - k / 2)]
 
     def winds(a, zz, fine):
-        # three turns that climb round the neck, each lying over the one below
-        t = (zz - 1.51 - z) / 0.068 + 0.35 * math.sin(a + 0.6)
+        # three turns that climb round the neck at a slant, each lying over the one below
+        t = (zz - 1.51 - z) / 0.074 + 0.80 * math.sin(a + 0.5)
         f = t - math.floor(t)
-        layer = 0.011 * (1 - f) ** 0.7 * min(1.0, f / 0.10)
+        layer = 0.016 * (1 - f) ** 0.7 * min(1.0, f / 0.10)
         keep = max(0.0, min(1.0, (1.712 + h - zz) / 0.035))
         out = layer * keep
         if fine:
-            p = Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, zz * 26 + 1.6 * math.sin(a * 2 + 1)))
+            p = Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, zz * 17 + 2.2 * math.sin(a + 0.5)))
             out += keep * 0.0042 * (1 - 2.4 * abs(noise.noise(p + Vector((4, 1, 2))))) + 0.0012 * noise.noise(p * 3)
         return out
 
-    limit = inside(kit, ("rag_collar_low", "rag_hood_low"), -0.05, 1.515 + z, 1.735 + h)
-    for tag, n, sub in (("low", 40, 3), ("high", 192, 18)):
+    limit = inside(kit, ("rag_collar_low", "rag_hood_low"), -0.05, 1.505 + z, 1.735 + h, margin=0.014 if hooded else 0.011)
+    for tag, n, sub in (("low", 40, 4), ("high", 192, 18)):
         o = loft(kit, R, n, sub, fold=lambda a, zz, tag=tag: winds(a, zz, tag == "high"))
-        for v in o.data.vertices:                    # higher at the nape, under the rim of the helmet
-            v.co.z += max(0.0, v.co.y + 0.075) * 0.42 * max(0.0, min(1.0, (v.co.z - 1.62 - z) / 0.08))
+        for v in o.data.vertices:                    # over the nose, down at the cheeks, up over the ears to the helmet
+            deg = abs(math.degrees(math.atan2(v.co.x, -(v.co.y + 0.06))))
+            top = 0.004 * math.exp(-(deg / 11) ** 2) - 0.009 * math.exp(-((deg - 36) / 14) ** 2) + 0.044 * st(52, 88, deg) - 0.012 * st(110, 170, deg)
+            v.co.z += top * st(1.655 + h, 1.713 + h, v.co.z)
             d = Vector((v.co.x, v.co.y + 0.05, 0))
             most = limit(v.co)
             if d.length > most:
                 v.co += d * (most / d.length - 1)
+        if not hooded:                               # the helmet comes off: the head must not show through at the nape
+            lie_on(o, kit.multi_bvh([bpy.data.objects["body_baked"]]), 9.0, 0.009)
         kit.add("rag_scarf", tag, o, colour, thick=0.004)
-    tree = {t: kit.multi_bvh([o for o in (kit.low if t == "low" else kit.high) if o.name.startswith(("rag_vest", "rag_collar", "rag_placket", "rag_chest"))]
-                             + [bpy.data.objects[f"shirt_{t}"]], keep=lambda c: abs(c.x) < 0.2 and c.y < 0) for t in ("low", "high")}
-    for k, (x0, x1, w, l) in enumerate(((-0.030, -0.052, 0.082, 0.190), (0.028, 0.040, 0.074, 0.145))):
-        top = 1.548 + z
+    over = kit.multi_bvh([o for o in kit.low if o.name.startswith(("rag_vest", "rag_collar", "rag_placket", "rag_chest", "rag_scarf", "rag_hood", "rig_bandolier", "rig_cartridge"))]
+                         + [bpy.data.objects["shirt_low"]], keep=lambda c: abs(c.x) < 0.2 and c.y < 0)
+    knot, *_ = over.ray_cast(Vector((0, -0.6, 1.527 + z)), Vector((0, 1, 0)), 0.8)
+    for tag, m, sides in (("low", 4, 7), ("high", 32, 32)):
+        pts = [Vector((0.030 * (2 * i / m - 1), knot.y - 0.004 + 0.012 * (2 * i / m - 1) ** 2, knot.z + 0.004 * (2 * i / m - 1))) for i in range(m + 1)]
+        o = kit.tube("part", pts, 0.017, sides)
+        for v in o.data.vertices:
+            v.co.z = knot.z + (v.co.z - knot.z) * (1.25 - 9 * abs(v.co.x))
+        if tag == "high":
+            crease(o, ruffle(3, (14, 40, 60), 0.0022))
+        kit.add("rag_scarf_knot", tag, o, colour)
+    for k, (x0, x1, w, l) in enumerate(((-0.018, -0.046, 0.078, 0.160), (0.018, 0.036, 0.070, 0.118))):
+        top = 1.532 + z
         for tag, cols, rows in (("low", 6, 6), ("high", 40, 48)):
             bm = bmesh.new()
             grid = []
@@ -459,8 +701,8 @@ def scarf(kit, colour):
                     ww = w * (0.55 + 0.45 * min(1, t * 2.2))
                     x = x0 + (x1 - x0) * t + u * ww
                     zz = top - l * t - 0.018 * u * (1 if k else -1) * t
-                    hit, *_ = tree["low"].ray_cast(Vector((x, -0.6, zz)), Vector((0, 1, 0)), 0.8)
-                    y = (hit.y if hit is not None else -0.17) - 0.010 - 0.013 * k
+                    hit, *_ = over.ray_cast(Vector((x, -0.6, zz)), Vector((0, 1, 0)), 0.8)
+                    y = (hit.y if hit is not None else -0.17) - (0.022 if hooded else 0.015) - 0.013 * k
                     fold = 0.0055 * math.cos(u * 15 + k + 1.2 * t) * (1 - 0.3 * t)
                     row.append((x, y - fold, zz))
                 grid.append(row)
@@ -476,15 +718,15 @@ def scarf(kit, colour):
                 o.data.flip_normals()
             if tag == "high":
                 crease(o, ruffle(11 + k, (30, 5, 7), 0.0016))
-            kit.add(f"rag_scarf_end_{k}", tag, o, colour, thick=0.005)
+            kit.add(f"rag_scarf_end_{k}", tag, o, colour, thick=0.007)
 
 
 def hood(kit, colour):
     """The smock's hood, up: soft cloth with a rolled edge round the face, standing free of the neck."""
     z, h = kit.pz, kit.hz
-    R = [(1.520 + z, -.034, .176, .112, .112), (1.552 + z, -.037, .150, .122, .114), (1.595 + z, -.044, .130, .129, .112), (1.645 + z, -.052, .121, .134, .116),
-         (1.700 + h, -.056, .120, .141, .128), (1.760 + h, -.057, .119, .147, .138), (1.812 + h, -.055, .108, .141, .137), (1.848 + h, -.048, .084, .117, .124),
-         (1.870 + h, -.036, .050, .075, .092), (1.880 + h, -.024, .014, .022, .032)]
+    R = [(1.498 + z, -.030, .218, .118, .134), (1.530 + z, -.034, .198, .123, .141), (1.575 + z, -.042, .170, .128, .142), (1.625 + z, -.050, .145, .134, .137),
+         (1.680 + h, -.055, .128, .141, .129), (1.735 + h, -.057, .118, .146, .122), (1.780 + h, -.057, .106, .143, .108), (1.814 + h, -.056, .087, .123, .087),
+         (1.840 + h, -.054, .060, .085, .060), (1.855 + h, -.050, .027, .037, .028), (1.859 + h, -.048, .006, .008, .006)]
     cz, rx, rz = 1.722 + h, 0.076, 0.083
     side = lambda zz: rx + 0.13 * (cz - zz)  # noqa: E731  the opening widens from the cheeks down to the chest
     face = lambda p: p.y < -0.05 and ((p.x / rx) ** 2 + ((p.z - cz) / rz) ** 2 < 1 if p.z > cz else abs(p.x) < side(p.z))  # noqa: E731
@@ -496,10 +738,10 @@ def hood(kit, colour):
         return cy - front * math.sqrt(max(0.05, 1 - (x / w) ** 2))
 
     def cloth(a, zz, fine):
-        back = max(0.0, math.sin(a))
-        low = max(0.0, 1 - abs(zz - 1.60 - z) / 0.07)
-        out = 0.007 * low * math.sin(a * 7 + 1.0) + 0.006 * back * low
-        out += 0.005 * max(0.0, 1 - abs(zz - 1.69 - h) / 0.06) * math.sin(a * 5 + zz * 30)
+        hang = st(1.80 + h, 1.58 + z, zz)                # broad folds that fall from the crown to the shoulders
+        away = st(-0.75, -0.35, math.sin(a))             # none at the opening
+        out = away * hang * (0.0130 * math.sin(a * 6 + 1.2 + 9 * (zz - 1.6)) + 0.0050 * math.sin(a * 11 + 14 * (zz - 1.6)))
+        out += 0.006 * away * math.exp(-((zz - 1.640 - z) / 0.022) ** 2) * max(0.0, math.sin(a))
         if fine:
             p = Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, zz * 11))
             out += 0.0040 * (1 - 2.4 * abs(noise.noise(p + Vector((9, 2, 5))))) + 0.0012 * noise.noise(p * 3.1)
@@ -514,15 +756,20 @@ def hood(kit, colour):
                 return Vector((x, on_hood(x, p.z), p.z))
             a = math.atan2((p.z - cz) / rz, p.x / rx)
             return Vector((rx * math.cos(a), on_hood(rx * math.cos(a), cz + rz * math.sin(a)), cz + rz * math.sin(a)))
-        straight_edges(o, lambda p: p.y < -0.06 and p.z > 1.524 + z, rim, 0.04)
-        drape(kit, o, 1.520, 0.06, 0.034, 0.016)
+        straight_edges(o, lambda p: p.y < -0.06 and p.z > 1.502 + z, rim, 0.04)
+        drape(kit, o, 1.498, 0.06, 0.034, 0.016)
+        lie_on(o, torso_tree(kit, tag=tag), 1.58 + z, over_strap(kit, 0.009))
         kit.add("rag_hood", tag, o, colour, thick=0.006)
     for tag, m, sides in (("low", 5, 6), ("high", 30, 16)):
-        flat = [(side(zz), zz) for zz in (1.523 + z + (cz - 1.523 - z) * k / m for k in range(m))]
+        flat = [(side(zz), zz) for zz in (1.501 + z + (cz - 1.501 - z) * k / m for k in range(m))]
         arc = [(rx * math.cos(math.pi * k / (3 * m)), cz + rz * math.sin(math.pi * k / (3 * m))) for k in range(3 * m + 1)]
         pts = [Vector((x, on_hood(x, zz) - 0.001, zz)) for x, zz in flat + arc + [(-x, zz) for x, zz in reversed(flat)]]
         for p in pts:
-            p.z -= dip(p, 1.520 + z, 0.06, 0.034, 0.016)
+            p.z -= dip(p, 1.498 + z, 0.06, 0.034, 0.016)
+            at, nn, _, _ = torso_tree(kit, tag=tag).find_nearest(p)
+            need = over_strap(kit, 0.010)(p)
+            if p.z < 1.56 + z and -0.06 < (p - at).dot(nn) < need:
+                p += nn * (need - (p - at).dot(nn))
         kit.add("rag_hood_rim", tag, kit.tube("part", pts, 0.0085, sides), colour)
 
 
@@ -545,13 +792,17 @@ def helmet(kit, colour, goggles):
     for tag, n, sub in (("low", 40, 2), ("high", 224, 14)):
         o = seat(loft(kit, R, n, sub, fold=cover if tag == "high" else None, cap=True))
         kit.add("helmet_shell", tag, o, colour, thick=0.006)
-        b = seat(loft(kit, [(1.766 + h, -.057, .1255, .1575, .1460), (1.778 + h, -.057, .1250, .1568, .1455), (1.791 + h, -.057, .1235, .1548, .1438)], n, 1 if tag == "low" else 6))
-        kit.add("helmet_band", tag, b, "accent" if not goggles else "gear", thick=0.004)
-    for side, sx in (("l", 1), ("r", -1)):
-        P = [Vector((sx * x, y, zz + h)) for x, y, zz in ((.112, -.060, 1.764), (.107, -.068, 1.715), (.101, -.085, 1.675), (.082, -.110, 1.640), (.045, -.142, 1.615), (0, -.152, 1.608))]
-        for tag, s, k in (("low", 1, 4), ("high", 6, 10)):
-            pts = [Vector(_spline([tuple(p) for p in P], j / s)) for j in range((len(P) - 1) * s + 1)]
-            kit.add(f"helmet_strap_{side}", tag, kit.tube("part", pts, 0.0055, k), "leather")
+        b = seat(loft(kit, [(1.766 + h, -.057, .1282, .1602, .1487), (1.778 + h, -.057, .1277, .1595, .1482), (1.791 + h, -.057, .1262, .1575, .1465)], n, 1 if tag == "low" else 6))
+        kit.add("helmet_band", tag, b, "accent" if not goggles else "gear", thick=0.011)
+    # chin strap: two straps from the rim meet on the cheek and go under the chin, over the scarf
+    scarf_ = {t: kit.multi_bvh([bpy.data.objects[f"rag_scarf_{t}"]]) for t in ("low", "high")}
+    half = [(-12, 1.756, .112), (-17, 1.726, .103), (-27, 1.692, 0), (-44, 1.664, 0), (-64, 1.641, 0)]
+    paths = [("helmet_strap_chin", half + [(-90, 1.632, 0)] + [(-180 - a, zz, m) for a, zz, m in reversed(half)])]
+    for side, m in (("l", lambda a: a), ("r", lambda a: -180 - a)):
+        paths.append((f"helmet_strap_rear_{side}", [(m(42), 1.748, .110), (m(12), 1.722, 0), (m(-24), 1.694, 0)]))
+    for name, path in paths:
+        for tag, s in (("low", 2), ("high", 12)):
+            kit.add(name, tag, strap_on(kit, scarf_[tag], [(a, zz + h, least) for a, zz, least in path], 0.018, s), "leather", sharp=50)
     if goggles:
         tree = kit.multi_bvh([bpy.data.objects["helmet_shell_low"]])
         for side, sx in (("l", 1), ("r", -1)):
@@ -568,69 +819,124 @@ def helmet(kit, colour, goggles):
             kit.add("helmet_goggle_bridge", tag, kit.tube("part", P, 0.005, k), "gear")
 
 
-def under_cap(kit, colour):
-    """Knitted cap under the helmet: seen at the rim, and when the game takes the helmet off."""
-    h = kit.hz
-    src = bpy.data.objects["body_baked"]
-    tree = kit.multi_bvh([src])
-
-    def line(p):                                     # over the brow, down over the ears, up again at the nape
-        return 1.786 + h - 0.100 * max(0.0, min(1.0, (p.y + 0.118) / 0.060)) + 0.058 * max(0.0, min(1.0, (p.y + 0.005) / 0.045))
-
-    def edge(p):
-        slope = (line(p + Vector((0, 0.001, 0))) - line(p - Vector((0, 0.001, 0)))) / 0.002
-        return p + Vector((0, slope, -1)) * ((p.z - line(p)) / (1 + slope * slope))
-
-    c = Vector((0, -0.050, 1.765 + h))
-    for tag, n, m in (("low", 28, 9), ("high", 160, 54)):
-        bm = bmesh.new()
-        rows = []
-        for j in range(m + 1):
-            up = math.radians(-65 + 150 * j / m)
-            row = []
-            for i in range(n):
-                d = Vector((math.cos(TAU * i / n) * math.cos(up), math.sin(TAU * i / n) * math.cos(up), math.sin(up)))
-                hit, *_ = tree.ray_cast(c + d * 0.25, -d, 0.25)
-                row.append((d, (hit - c).length if hit is not None else 0.09))
-            rows.append(row)
-        size = [[r for _, r in row] for row in rows]
-        for _ in range(1 if tag == "low" else 10):         # knitted cloth bridges the folds of the ears
-            size = [[max(size[j][i], (size[j][i - 1] + size[j][(i + 1) % n] + size[max(0, j - 1)][i] + size[min(m, j + 1)][i]) / 4)
-                     for i in range(n)] for j in range(m + 1)]
-        vs = [[bm.verts.new(c + d * (s + 0.005)) for (d, _), s in zip(row, sz)] for row, sz in zip(rows, size)]
-        for r0, r1 in zip(vs, vs[1:]):
-            for i in range(n):
-                q = (r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i])
-                mid = sum((v.co for v in q), Vector()) / 4
-                if mid.z > line(mid):
-                    bm.faces.new(q)
-        bm.faces.new(vs[-1])
-        o = _finish(kit, bm)
-        straight_edges(o, lambda p: True, edge, 0.03)
-        if tag == "high":
-            crease(o, ruffle(17, (22, 22, 14), 0.0010))
-        kit.add("rag_cap", tag, o, colour, thick=0.003)
+def strap_on(kit, tree, path, width, sub, thick=0.0013):
+    """Flat strap on a surface round the head. path: (angle in degrees, height, least distance from the axis)."""
+    c0 = Vector((0, -0.058, 0))
+    mids, outs = [], []
+    n = (len(path) - 1) * sub
+    for j in range(n + 1):
+        a, zz, least = _spline(path, j / sub)
+        d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
+        c = c0 + Vector((0, 0, zz))
+        hit, *_ = tree.ray_cast(c + d * 0.3, -d, 0.3)
+        mids.append(max((hit - c).dot(d) if hit is not None else 0.0, least, 0.09))
+        outs.append((c, d))
+    for _ in range(sub):
+        mids = [max(v, (mids[max(0, j - 1)] + mids[min(n, j + 1)]) / 2) for j, v in enumerate(mids)]
+    pts = [c + d * (m + 0.0050) for (c, d), m in zip(outs, mids)]
+    bm = bmesh.new()
+    rows = []
+    for j, p in enumerate(pts):
+        t = (pts[min(n, j + 1)] - pts[max(0, j - 1)]).normalized()
+        d = outs[j][1]
+        w = t.cross(d).normalized() * (width / 2)
+        rows.append([bm.verts.new(p + w * x + d * y) for x, y in ((-1, -thick), (-1, thick), (1, thick), (1, -thick))])
+    for r0, r1 in zip(rows, rows[1:]):
+        for i in range(4):
+            bm.faces.new((r0[i], r0[(i + 1) % 4], r1[(i + 1) % 4], r1[i]))
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1])
+    return _finish(kit, bm)
 
 
 # ------------------------------------------------------------------ straps, wraps and pouches
-def limb_wraps(kit, name, colour, bone0, bone1, src, t0, t1, count, width, segs=(12, 40)):
-    """Cloth strips wound round a limb, each turn tilted a little the other way."""
+def limb_wraps(kit, name, colour, bone0, bone1, src, t0, t1, turns, n=14):
+    """A cloth strip wound round a limb: one closed sleeve whose turns lie over each other in tilted steps. What it
+    covers of the garment below is removed, so nothing shows through when the limb bends."""
     for side, sx in (("l", 1), ("r", -1)):
         a, b = kit.L.h[f"{bone0}_{side}"], kit.L.h[f"{bone1}_{side}"]
         tree = kit.multi_bvh([bpy.data.objects[s] for s in src], keep=lambda c, sx=sx: c.x * sx > 0.02)
         d = (b - a).normalized()
-        e = d.cross(Vector((0, 1, 0))).normalized()
-        for k in range(count):
-            c = a.lerp(b, t0 + (t1 - t0) * (k + 0.5) / count)
-            tilt = (d + e * (0.16 * (-1) ** k) + Vector((0, 0.10 * (-1) ** (k // 2), 0))).normalized()
-            for tag in ("low", "high"):
-                o = ribbon(kit, tree, c, tilt, width, tag, 0.004 + 0.0014 * (k % 2), 0.0035, segs=segs, smooth=1, rows=2 if tag == "low" else 9, reach=0.13, follow=True)
-                if tag == "high":
-                    crease(o, ruffle(20 + k + sx, (40, 40, 40), 0.0011))
-                kit.add(f"rag_{name}_{side}_{k}", tag, o, colour)
+        e = (Vector((0, -1, 0)) - d * d.dot(Vector((0, -1, 0)))).normalized()
+        f = d.cross(e)
+        na, nt = 48, 20
+        under = kit.multi_bvh([bpy.data.objects["boots_low" if "boots_low" in src else "body_baked"]], keep=lambda c, sx=sx: c.x * sx > 0.02)
+        table, floor = [], []                            # floor: the boot or arm, which the wrap may never cut into
+        for j in range(nt + 1):
+            c = a.lerp(b, t0 + (t1 - t0) * j / nt)
+            row, low = [], []
+            for i in range(na):
+                q = e * math.cos(TAU * i / na) + f * math.sin(TAU * i / na)
+                hit, *_ = tree.ray_cast(c + q * 0.13, -q, 0.13)
+                row.append((hit - c).dot(q) if hit is not None else None)
+                hit = under.ray_cast(c + q * 0.13, -q, 0.13)[0]
+                low.append((hit - c).dot(q) + 0.005 if hit is not None else 0.0)
+            floor.append(low)
+            known = [x for x in row if x is not None] or [0.04]
+            table.append([x if x is not None else sum(known) / len(known) for x in row])
+        raw = table
+        for k in range(5):                               # drawn tight: it bridges the folds below it
+            table = [[(table[j][i - 1] + table[j][(i + 1) % na] + table[max(0, j - 1)][i] + table[min(nt, j + 1)][i]) / 4 for i in range(na)] for j in range(nt + 1)]
+            if k in (1, 4):
+                table = [[max(x, y) for x, y in zip(r0, r1)] for r0, r1 in zip(table, raw)]
+
+        for j in (nt, nt - 1, nt - 2):                   # and it starts to widen a little above the boot
+            floor[j - 1] = [max(x, y - 0.002) if y else x for x, y in zip(floor[j - 1], floor[j])]
+        floor = [[max(row[i - 1], row[i], row[(i + 1) % na]) for i in range(na)] for row in floor]
+
+        def radius(u, ang, table=table):
+            x, y = max(0.0, min(nt - 1e-6, u * nt)), (ang % TAU) / TAU * na
+            j, i, p, q = int(x), int(y) % na, x % 1, y % 1
+            m = (i + 1) % na
+            return (table[j][i] * (1 - q) + table[j][m] * q) * (1 - p) + (table[j + 1][i] * (1 - q) + table[j + 1][m] * q) * p
+
+        ends = [sum(table[j]) / na for j in (0, nt)]
+        slim = lambda v, ang: max(min(radius(v, ang), ends[0] + (ends[1] - ends[0]) * v + 0.007), radius(v, ang, floor))  # noqa: E731
+        for tag, cols, steps in (("low", n, 1), ("high", 96, 12)):
+            rings = [(0.0, -0.010, 0)]
+            for k in range(turns):
+                for i in range(steps + 1):               # each turn: thick at its upper edge, thin where the next begins
+                    g = i / steps
+                    rings.append(((k + g) / turns, 0.0035 + 0.0065 * (1 - g) ** (0.8 if steps > 1 else 1), k + (i == steps)))
+            rings.append((1.0, -0.004, 0))
+            bm = bmesh.new()
+            grid = []
+            for u, lift, k in rings:
+                row = []
+                for i in range(cols):
+                    ang = TAU * i / cols
+                    tilt = 0.0 if u in (0.0, 1.0) else 0.30 / turns * math.sin(ang + 2.4 * k)
+                    v = max(0.0, min(1.0, u + tilt))
+                    row.append(bm.verts.new(a.lerp(b, t0 + (t1 - t0) * v) + (e * math.cos(ang) + f * math.sin(ang)) * (slim(v, ang) + lift)))
+                grid.append(row)
+            for r0, r1 in zip(grid, grid[1:]):
+                for i in range(cols):
+                    bm.faces.new((r0[i], r0[(i + 1) % cols], r1[(i + 1) % cols], r1[i]))
+            o = _finish(kit, bm)
+            if tag == "high":
+                crease(o, ruffle(20 + sx, (30, 30, 30), 0.0011))
+            kit.add(f"rag_{name}_{side}", tag, o, colour, sharp=45 if tag == "low" else None)
+        length = (b - a).length
+        for g in {"shirt_low": ("shirt_low", "shirt_high"), "pants_low": ("pants_low", "pants_high")}.get(next(s for s in src if s != "body_baked"), ()):
+            o = bpy.data.objects[g]
+            along = lambda p: (p - a).dot(d) / length  # noqa: E731
+            mine = lambda p: p.x * sx > 0.02 and (p - a - d * (p - a).dot(d)).length < 0.13  # noqa: E731
+            prune(o, lambda p: mine(p) and along(p) > t0 + 0.035)
+            for v in o.data.vertices:                    # the end that stays runs in under the wrap
+                t = along(v.co)
+                if t0 + 0.004 < t < t1 and mine(v.co):
+                    axis = a + d * (v.co - a).dot(d)
+                    out = v.co - axis
+                    most = slim((t - t0) / (t1 - t0), math.atan2(out.dot(f), out.dot(e))) - 0.003
+                    if out.length > most:
+                        v.co = axis + out * (most / out.length)
 
 
 def armband(kit, side, colour):
+    if side == "both":
+        armband(kit, "l", colour)
+        armband(kit, "r", colour)
+        return
     sx = 1 if side == "l" else -1
     a, b = kit.L.h[f"upperarm_{side}"], kit.L.h[f"lowerarm_{side}"]
     tree = kit.multi_bvh([bpy.data.objects["shirt_low"]], keep=lambda c: c.x * sx > 0.19)
@@ -639,7 +945,7 @@ def armband(kit, side, colour):
         o = ribbon(kit, tree, a.lerp(b, 0.60), d, 0.062, tag, 0.002, 0.005, segs=(18, 72), smooth=2, rows=3 if tag == "low" else 15, reach=0.16)
         if tag == "high":
             crease(o, ruffle(31, (26, 26, 60), 0.0022))
-        kit.add("rag_armband", tag, o, colour)
+        kit.add(f"rag_armband_{side}", tag, o, colour)
 
 
 def chest_rig(kit):
@@ -650,11 +956,11 @@ def chest_rig(kit):
     for tag in ("low", "high"):
         o = ribbon(kit, tree, c, UP, 0.085, tag, 0.003, 0.007, segs=(32, 96), rows=3)
         kit.add("rig_belt", tag, o, "gear")
-    over_belt = kit.multi_bvh([bpy.data.objects[n] for n in ("shirt_low", "rig_belt_low")], keep=lambda c: abs(c.x) < 0.22)
-    for side, sx in (("l", 1), ("r", -1)):          # over the shoulder, crossing on the back
-        for tag in ("low", "high"):
-            o = ribbon(kit, tree, (sx * 0.066, -0.03, 1.36 + z), (sx, 0.464, -0.249), 0.030, tag, 0.003 + 0.0035 * (sx > 0), 0.003, segs=(36, 108), rows=2, follow=True, above=c.z)
-            hug_back(o, over_belt)
+    for tag in ("low", "high"):                      # over the shoulders, crossed on the back
+        over = kit.multi_bvh([bpy.data.objects[n] for n in (f"shirt_{tag}", "rig_belt_low", f"rag_chest_l_{tag}", f"rag_chest_r_{tag}")],
+                             keep=lambda c: abs(c.x) < 0.205 + max(0.0, c.z - z - 1.38) * 0.35)
+        for side, sx in (("l", 1), ("r", -1)):
+            o = strap(kit, over, (sx * 0.066, -0.03, 1.36 + z), (sx, 0.464, -0.249), 0.030, tag, 0.003 + 0.0032 * (sx > 0), 0.003, above=c.z)
             kit.add(f"rig_strap_{side}", tag, o, "gear")
     front = kit.multi_bvh([bpy.data.objects["rig_belt_low"]])
     for k, (x, w, hh, d, col) in enumerate(((-.121, .070, .125, .036, "canvas"), (-.045, .078, .150, .040, "gear"), (.040, .078, .150, .040, "canvas"), (.117, .070, .118, .036, "gear"))):
@@ -665,21 +971,25 @@ def chest_rig(kit):
 
 
 def bandolier(kit):
-    """A strap from the right shoulder to the left hip with cartridge pouches on the chest."""
+    """A strap from the right shoulder, under the hood, to the left hip with cartridge pouches on the chest."""
     z = kit.pz
-    tree = torso_tree(kit)
-    c, d = Vector((0.0, -0.030, 1.335 + z)), Vector((0.80, 0.02, 0.60)).normalized()
+    c, d = BANDOLIER[0] + Vector((0, 0, z)), BANDOLIER[1]
     for tag in ("low", "high"):
-        o = ribbon(kit, tree, c, d, 0.042, tag, 0.003, 0.005, segs=(44, 132), rows=2, follow=True)
-        hug_back(o, tree)
+        o = strap(kit, torso_tree(kit, tag=tag), c, d, 0.042, tag, 0.004, 0.005)
+        bm = bmesh.new()                             # hidden under the hood over the shoulder: cut there, or it comes through
+        bm.from_mesh(o.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector((0, 0, 1.512 + z)), plane_no=UP, clear_outer=True)
+        bm.to_mesh(o.data)
+        bm.free()
         kit.add("rig_bandolier", tag, o, "gear")
     face = kit.multi_bvh([bpy.data.objects["rig_bandolier_low"]])
     along = Vector((0.60, 0, -0.80))
-    for k, s in enumerate((-0.105, -0.045, 0.015, 0.075)):
+    for k, s in enumerate((-0.050, 0.025, 0.100)):
         p = c + along * (s + 0.01)
-        hit, *_ = face.ray_cast(Vector((p.x, -0.6, p.z)), Vector((0, 1, 0)), 0.8)
+        hit, n, *_ = face.ray_cast(Vector((p.x, -0.6, p.z)), Vector((0, 1, 0)), 0.8)
         if hit is not None:
-            pouch(kit, f"rig_cartridge_{k}", hit, (p.x * 3, -1, 0.05), 0.050, 0.070, 0.024, "gear", flap=0.5, tilt=-0.93)
+            n = (n if n.y < 0 else -n) + Vector((0, -0.6, 0))
+            pouch(kit, f"rig_cartridge_{k}", hit + n.normalized() * -0.002, n, 0.064, 0.086, 0.026, "canvas" if k % 2 else "gear", flap=0.5, tilt=-0.93)
 
 
 def sash(kit, colour):
@@ -725,36 +1035,44 @@ def build(ctx):
         for o in bpy.data.objects:
             if o.name.startswith("pocket_") and o.name.endswith(tag):
                 kit.assign(o, kit.mats["trousers"])
+                outward(o)
             if o.name == f"cuffs_{tag}":
                 kit.assign(o, kit.mats["jacket"])
         kit.assign(bpy.data.objects[f"pants_{tag}"], kit.mats["trousers"])
     shirts = {t: bpy.data.objects[f"shirt_{t}"] for t in ("low", "high")}
+    if col != "vest":
+        for o in dress.values():
+            ease(kit, o, 0.017 if col == "jacket" else 0.012)
+    if O["head"] == "hood":
+        hood(kit, "jacket")
     if col == "jacket":
+        placket(kit, "shirt_low", (1.095, 1.16, 1.24, 1.33, 1.42, 1.50), "jacket")
         hem(kit, "rag_hem", 1.062 + z, 0.885 + z, 0.040, "jacket", gap=(0.004, 0.045))
         collar(kit, "jacket")
+        for o in shirts.values():                    # the shirt's own collar came through the scarf at the nape
+            prune(o, lambda p: p.z > 1.592 + z and abs(p.x) < 0.15)
         coat_pockets(kit, shirts, (("chest_l", (.108, -.6, 1.335 + z), .095, .105), ("chest_r", (-.108, -.6, 1.335 + z), .095, .105)), "jacket")
-        limb_wraps(kit, "wrist", "under", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.40, 0.93, 5, 0.036)
-        limb_wraps(kit, "shin", "gear", "calf", "foot", ("pants_low", "boots_low"), 0.60, 0.775, 3, 0.042, segs=(16, 56))
+        limb_wraps(kit, "wrist", "wrap", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.54, 0.93, 4)
+        limb_wraps(kit, "shin", "gear", "calf", "foot", ("pants_low", "boots_low"), 0.60, 0.775, 3)
         chest_rig(kit)
-        belt_pouches(kit, (("pouch_side", 78, 1.030, .100, .105, .040, "canvas"), ("pouch_back", 158, 1.032, .120, .095, .026, "gear")))
+        belt_pouches(kit, (("pouch_side", 78, 1.030, .100, .105, .040, "canvas"), ("pouch_back", 120, 1.032, .120, .095, .026, "gear")))
     elif col == "smock":
         hem(kit, "rag_hem", 1.062 + z, 0.715 + z, 0.070, "jacket", ragged=0.030, gap=(0.004, 0.060))
-        limb_wraps(kit, "wrist", "under", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.56, 0.93, 4, 0.036)
-        limb_wraps(kit, "shin", "under", "calf", "foot", ("pants_low", "boots_low"), 0.30, 0.775, 6, 0.042, segs=(16, 56))
+        limb_wraps(kit, "wrist", "wrap", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.56, 0.93, 4)
+        limb_wraps(kit, "shin", "wrap", "calf", "foot", ("pants_low", "boots_low"), 0.30, 0.775, 5)
+        grenade_cups(kit, "shirt")
         bandolier(kit)
         sash(kit, "accent")
         belt_pouches(kit, (("pouch_side", 62, 1.005, .130, .125, .045, "canvas"),))
     else:
         vest(kit, "jacket")
         stand_collar(kit, "jacket")
-        limb_wraps(kit, "wrist", "gear", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.62, 0.93, 3, 0.040)
-        limb_wraps(kit, "shin", "under", "calf", "foot", ("pants_low", "boots_low"), 0.60, 0.775, 3, 0.042, segs=(16, 56))
-        belt_pouches(kit, (("pouch_0", -30, 1.040, .080, .125, .038, "canvas"), ("pouch_1", 0, 1.040, .080, .125, .038, "gear"),
-                           ("pouch_2", 30, 1.040, .080, .125, .038, "canvas"), ("pouch_side", 78, 1.035, .100, .115, .036, "gear")))
-    if O["head"] == "hood":
-        hood(kit, "jacket")
+        grenade_cups(kit, "rag_vest")
+        limb_wraps(kit, "wrist", "gear", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.62, 0.93, 3)
+        limb_wraps(kit, "shin", "wrap", "calf", "foot", ("pants_low", "boots_low"), 0.60, 0.775, 3)
+        belt_pouches(kit, (("pouch_0", -22, 1.040, .080, .125, .038, "canvas"), ("pouch_1", 22, 1.040, .080, .125, .038, "gear"),
+                           ("pouch_2", 54, 1.040, .080, .125, .038, "canvas"), ("pouch_side", 88, 1.035, .100, .115, .036, "gear")))
     scarf(kit, "accent")                             # worn inside the collar or the hood
     if O["head"] != "hood":
-        under_cap(kit, "under")
         helmet(kit, "helmet", O.get("goggles", False))
     armband(kit, O["armband"], "accent")

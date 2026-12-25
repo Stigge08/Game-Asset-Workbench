@@ -105,6 +105,7 @@ is absent. Everything else in the stages is the template and applies to every ch
 | `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
 | `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
 | `look.hairline` | 03, 05 | hair shell edge: `heights` (azimuth°, z m) from front to nape around the ear at `ear_y` |
+| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`) and `colors` (sRGB) |
 | `palette` | 05 | camouflage, wear, mud, stubble and hair colours (sRGB) |
 
 A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, mass, MakeHuman macros
@@ -128,6 +129,11 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.9.0** (2026-12-24): outfits. A character spec can name an `outfit`; the first style is `rebel` (new module
+  `rebel_gear`). Such a character has two texture sets, `skin` and `gear`, so two materials, and the nodes `body`, `clothing`
+  and, with a helmet, `helmet` (asset contract 0.18). The class sockets are now in the body class file (`sockets`),
+  and `06` gives them to every character that is not the reference, so the class clips fit all of them. Characters without
+  an `outfit` build as before. A rebel with a helmet has a whole head with painted, cropped hair under it.
 - **1.8.0** (2026-12-24): new stage `08i_getup`: `downed_get_up`. 08h's `pose` takes a free right hand.
 - **1.7.0** (2026-12-24): new stage `08h_prone`: `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`,
   `prone_to_crouch` and `reload_prone_medium`. `09` with `CLIPS_ONLY=1` also brings the pairings' clip lists in the

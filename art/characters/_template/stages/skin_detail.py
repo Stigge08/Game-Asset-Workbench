@@ -458,6 +458,8 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
     def scalp_dir(p, n):
         d = np.stack([np.sign(p[:, 0]) * 0.15, -0.2 + 0.7 * ss(0, 70, p[:, 1]), np.full(len(p), -1.0)], 1)
         return d
+    if spec.get("cropped"):                           # no hair mesh: short hairs all over the scalp
+        lay(*S.hairs(grid(sc), 90, 5.0, scalp_dir, rng, width=1.0, spread=0.30), lin(pal["hair"]) * 2.1, 0.42, 0.00008)
     edge = ss(-7.0, 1.0, ov) * ss(12.0, 4.0, ov) * (1 - ears) * ss(-75, -60, z)
     lay(*S.hairs(grid(edge), 150, 6.5, scalp_dir, rng, width=1.0, spread=0.35), lin(pal["hair"]), 0.9, 0.00006)
 

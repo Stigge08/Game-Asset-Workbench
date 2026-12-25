@@ -100,6 +100,55 @@ for s in SIDES:
     SOFT[f"pocket_calf_{s}_low"] = ([f"calf_{s}"], 1, 0)       # on the shin, above the boot
 
 
+SPINE = ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]
+UNIFORM = {}      # stiff part on a soft carrier -> bones: every vertex takes the mean weight of the part
+
+
+def rebel_rules():
+    """The same tables for the rebel outfits: parts are named by rebel_gear.py."""
+    here = {o.name for o in bpy.data.objects if o.type == "MESH"}
+    names = sorted(n for n in here if n.endswith("_low"))
+    pick = lambda *p: [n for n in names if n.startswith(p)]  # noqa: E731
+    RIGID["head"] += pick("helmet_")
+    if C.OUTFIT["body"] == "smock":                  # hangs on the long skirt, which rides up when he sits
+        UNIFORM.update({n: ["pelvis", "thigh_l", "thigh_twist_01_l"] for n in pick("pouch_")})
+    else:
+        RIGID["pelvis"] += pick("pouch_")
+    RIGID["spine_03"] += pick("rag_scarf_end", "rag_scarf_knot", "rag_cup")   # the cups go with the grenade sockets
+    UNIFORM.update({n: SPINE for n in pick("rig_pouch", "rig_cartridge")})
+    HEAD = ["head", "neck_01", "spine_03", "clavicle_l", "clavicle_r"]
+    for n in pick("rig_belt", "rig_strap", "rig_bandolier"):
+        SOFT[n] = (SPINE, 4, 4)
+    for n in pick("rag_vest", "rag_placket", "rag_armhole", "rag_chest"):
+        SOFT[n] = (None, 4, 3)
+    for n in pick("rag_collar"):
+        SOFT[n] = (["neck_01", "spine_03", "clavicle_l", "clavicle_r"], 4, 4)
+    for n in pick("rag_hood"):
+        SOFT[n] = (HEAD, 4, 8)
+    for n in pick("rag_sash"):
+        SOFT[n] = (["pelvis", "spine_01"], 2, 2)
+    for n in pick("rag_hem"):
+        SOFT[n] = (sided(["thigh_<s>", "thigh_twist_01_<s>"]) + ["pelvis"], 4, 6)
+    SOFT["rag_scarf_low"] = (["head", "neck_01", "spine_03"], 3, 3)
+    for s in SIDES:
+        SOFT[f"rag_wrist_{s}_low"] = ([f"lowerarm_{s}", f"lowerarm_twist_01_{s}", f"hand_{s}"], 3, 2)
+        SOFT[f"rag_armband_{s}_low"] = ([n.replace("<s>", s) for n in LIMB], 4, 1)
+        RIGID[f"calf_{s}"].append(f"rag_shin_{s}_low")
+    # The skirt goes with the leg where it lies over the holster's straps and buckles.
+    ANCHORS["rag_hem_low"] = [(n, "thigh_r") for n in pick("holster_thigh_strap", "holster_buckle_0", "holster_buckle_1")]
+    LAYERS["shirt_low"] += pick("rag_vest", "rig_belt", "rig_bandolier", "rag_wrist", "rag_armband", "rag_sash")
+    LAYERS["pants_low"] += pick("rag_hem", "rag_shin")
+    for table in (RIGID, LAYERS, ANCHORS):
+        for k, v in list(table.items()):
+            table[k] = list(dict.fromkeys(x for x in v if (x[0] if isinstance(x, tuple) else x) in here))
+            if k in ("shirt_low", "pants_low") and k not in here:
+                del table[k]
+    for n in [n for n in SOFT if n not in here]:
+        del SOFT[n]
+    SKIN_FOLLOWS[:] = [n for n in SKIN_FOLLOWS + pick("rag_wrist") if n in here]
+    GEAR_PAIRS[:] = [p for p in GEAR_PAIRS if p[0] in here and p[1] in here]
+
+
 # ------------------------------------------------------------------ weight helpers
 def read_weights(o, deform):
     names = {g.index: g.name for g in o.vertex_groups}
@@ -551,6 +600,8 @@ def main():
     deform = {b.name for b in rig.data.bones if b.use_deform}
     report = {"stage": "07_skin", "pass": PASS}
     R.reset_pose(rig)
+    if C.REBEL:
+        rebel_rules()
 
     body = bpy.data.objects["body"]
     body_co, tris, body_W = weight_body(rig, body, deform, report)
@@ -565,17 +616,32 @@ def main():
         if o is None:
             continue
         W = transfer(o, tree, tris, body_co, body_W, set(allowed) if allowed else None, k, passes)
+        if n.startswith("rag_hood"):                 # its lower edge lies on the shoulders and moves with the smock
+            free = transfer(o, tree, tris, body_co, body_W, None, k, 2)
+            base = rig.data.bones["neck_01"].head_local.z
+            for i, v in enumerate(o.data.vertices):
+                t = min(1.0, max(0.0, (base + 0.055 - (o.matrix_world @ v.co).z) / 0.070))
+                W[i] = {b: (1 - t) * W[i].get(b, 0.0) + t * free[i].get(b, 0.0) for b in {*W[i], *free[i]}}
+            W = [limit_normalise(w, k) for w in smooth_weights(o, W, 2)]
         if o.name in ANCHORS:
             W, na = anchor(o, W)
             W = smooth_weights(o, W, 1, 0.3)
             W = [limit_normalise(w, k) for w in W]
             report.setdefault("anchored_vertices", {})[o.name] = na
         write_weights(o, W, deform)
+    for n, bones in UNIFORM.items():
+        o = bpy.data.objects[n]
+        W = transfer(o, tree, tris, body_co, body_W, set(bones), 4, 0)
+        mean = {}
+        for w in W:
+            for k, x in w.items():
+                mean[k] = mean.get(k, 0.0) + x / len(W)
+        write_weights(o, [limit_normalise(mean)] * len(W), deform)
     skin_follows_cloth(bpy.data.objects["body_game"], deform, report)
     # Every weighted mesh must be bound, including the render-hidden variant (bare-head `hair`, shown
     # when the helmet is off), which stage 06 skipped. Found in stage 09.
     bound = []
-    for n in set(SOFT) | {n for v in RIGID.values() for n in v}:
+    for n in set(SOFT) | set(UNIFORM) | {n for v in RIGID.values() for n in v}:
         o = bpy.data.objects.get(n)
         if o is None or any(m.type == "ARMATURE" for m in o.modifiers):
             continue
@@ -596,7 +662,7 @@ def main():
             W.append({k: x for k, x in (("pelvis", f), ("thigh_r", 1 - f)) if x > 1e-4})
         write_weights(o, W, deform)
 
-    assigned = set(SOFT) | set(HANGER) | {n for v in RIGID.values() for n in v}
+    assigned = set(SOFT) | set(HANGER) | set(UNIFORM) | {n for v in RIGID.values() for n in v}
     shipped = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and not o.name.startswith("WGT_")]
     report["shipped_meshes_without_rule"] = sorted(o.name for o in shipped if o.name not in assigned)
     influence_report(rig, deform, report)
