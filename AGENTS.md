@@ -157,6 +157,9 @@ We create every asset ourselves, using only free tools.
     source passes USD 1 million. Show the credit "Powered by Stability AI", never
     present the sounds as made by a person, and label every file with its tool,
     model, prompt, seed, date and licence (art/sounds/_template/README.md).
+  - For speech: Kokoro 82M through kokoro-onnx (free, Apache 2.0, run on our own
+    computer), approved by the owner for the radio voices in art/sounds/radio.
+    Only the model's own voices, never a copy of a real person's.
 - **Free base data:** generated output from free tools may be used as a starting point when its licence allows redistribution in a game, for example MakeHuman CC0 bodies and system assets. Record each in the package `provenance` and in the asset README. Anything else needs approval first.
 - **Images in `Image Reference Library/`** are references only. Never trace, project or ship them as textures.
 - Before adding any dependency, tool, download or asset, check that it is free and that its licence fits. State the licence in the change.
