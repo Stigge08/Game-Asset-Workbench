@@ -23,6 +23,24 @@ Set `BLENDER` to the Blender binary. All files are in `_template/stages/`.
 
 `seat_check.sh`, `textures.sh` and `package.sh` take the vehicle folder in `ASSET_DIR`. `vehicle_lib.py`, `paint_lib.py`, `suspension.py` and `wreck_settle.py` are libraries.
 
+## Texture and detail settings
+
+Both blocks in `vehicle.json` are optional. Without them a vehicle has two sheets (`ext`, `int`) and three detail levels.
+
+| `texture` | Meaning |
+|---|---|
+| `sheets` | sheet names, for example `["body"]` |
+| `mirror`, `apart` | parts whose right half reuses the left half's space; parts that keep a picture of their own, with a fixed scale |
+| `weights` | more or less space, by the start of the part name |
+| `bend`, `reach` | how far one flat piece may turn (degrees) and stretch (m) |
+| `tiny`, `sight` | pieces below this size (m) get one even colour; how far a face must see to count as visible (m) |
+
+| `lods` | One entry per level |
+|---|---|
+| `triangles`, `simplify` | target; and `[ratio, largest error, texture size]` |
+| `collapse` | merge edges down to this many triangles before simplifying, for far levels |
+| `screenHeightMin` | switch heights, one fewer than the levels |
+
 ## Views
 
 `views` in `vehicle.json`: `[kind, target, direction, distance or width, pose]`, points as (fwd, up, left). `pose` is optional: bone name to degrees about its own axes, `"lift"` in metres, and `"spin": 1` for blurred rotors.

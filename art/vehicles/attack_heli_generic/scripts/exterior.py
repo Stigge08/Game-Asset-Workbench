@@ -306,7 +306,7 @@ def build(v, X):
     # ------------------------------------------------------------ wings, pylons, rocket pods
     for k, s in SIDES.items():
         w = S[f"wing_{k}"]
-        top_hatch(f"wing_walk_{k}", w, rect(-.22, s * .86, .30, s * 1.20) if s > 0 else rect(-.22, -1.20, .30, -.86), 0.003, 0.03, "tread", u0=WI["up"], bevel=0)
+        top_hatch(f"wing_walk_{k}", w, rect(-.40, .86, .38, 1.22) if s > 0 else rect(-.40, -1.22, .38, -.86), 0.003, 0.03, "tread", u0=WI["up"], bevel=0)
         v.part(f"wing_root_{k}", v.hull([(f_, WI["up"] + h, s * l) for f_, h, l in ((.72, 0, .60), (-.70, 0, .60), (.50, .15, .60), (-.44, .12, .60), (.50, -.13, .60), (-.44, -.11, .60), (.62, 0, .78), (-.60, 0, .78), (.40, .105, .78), (-.36, .07, .78), (.40, -.09, .78), (-.36, -.07, .78))]), bevel=0.01)
         v.turned(f"nav_cover_{k}", (0.26, WI["up"], s * WI["span"]), [(.040, -.02), (.040, .012), (.032, .018), (.028, .018), (.028, -.02)], (0, 0, s), colour="dark", segs=16, closed=True)
         v.box(f"wing_tip_{k}", (0.02, WI["up"], s * (WI["span"] + .012)), (0.34, 0.055, 0.035), bevel=0.012)

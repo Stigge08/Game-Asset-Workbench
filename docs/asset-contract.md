@@ -408,7 +408,9 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Helicopter materials.** `M_<name>_body` (everything opaque, one-sided, all parts closed), `M_<name>_glass`, `M_<name>_glass_in` and `M_<name>_blur` (the only two-sided one). A helicopter has no `_ext` and `_int`: these four names count.
 
-**Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; fade its opacity and turn depth writing off.
+**Helicopter LODs.** Four levels with switch heights 0.30, 0.09 and 0.03. LOD0 and LOD1 have all four materials. LOD2 drops `_glass_in`; LOD3 also drops `_glass` and draws its windows with `_body`. Their windows are opaque, so do not show these levels with a camera inside. LOD3 has no tail fan blades or disc. Every level keeps every bone.
+
+**Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; its texture holds the transparency, so fade the material's `opacity` from 0 to 1 and turn depth writing off.
 
 **Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
 

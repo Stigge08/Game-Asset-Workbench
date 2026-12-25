@@ -1,5 +1,11 @@
 # Vehicle template changelog
 
+## 1.3.0
+- New `texture` settings: one sheet instead of two, a right half that reuses the left, more or less space per part. Slivers take an even colour from the swatches, and rotor discs get their own round picture.
+- New `lods` settings: any number of detail levels with their own triangle targets and switch heights. With one sheet, LOD3 and beyond draw their windows with the body material.
+- `halve` in `vehicle_lib.py` cuts a part along the middle, so both sides can share the sheet.
+- Without these settings nothing changes: the truck and its wreck get the same sheet layout as before. No rebuild needed.
+
 ## 1.2.0
 - Builds are 6 times faster: finished parts stay out of the scene until assembly. The helicopter comes out byte-identical. The truck has the same vertices and parts; only the face order of its cargo pad differs, as it already did from run to run. Nothing needs a rebuild.
 

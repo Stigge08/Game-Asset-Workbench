@@ -1,6 +1,6 @@
 # vehicle.attack_heli_generic
 
-Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Stage: shape, seat check, detailed exterior and cockpits done.** `export/` holds a preview package (`0.1.0-preview.3`): right shape, bones and sockets, flat colours, one detail level.
+Two-seat attack helicopter with an enclosed tail rotor. Our own fictional design: no real type, maker or marking. **Done: version 0.1.0**, with textures and four detail levels.
 
 - **Size:** body 12.9 m long, main rotor 12.1 m across, top of the hub 4.25 m.
 - **Origin:** on the ground straight below the main rotor mast. Front is +Z.
@@ -12,7 +12,7 @@ bash art/vehicles/_template/stages/build.sh art/vehicles/attack_heli_generic 01_
 "$BLENDER" -b art/vehicles/attack_heli_generic/source/attack_heli_generic.blend --python art/vehicles/_template/stages/motion_check.py -- art/vehicles/attack_heli_generic
 ```
 
-Seat check: `ASSET_DIR=art/vehicles/attack_heli_generic bash art/vehicles/_template/stages/seat_check.sh [render]`. Preview package: `node art/vehicles/_template/stages/preview.mjs art/vehicles/attack_heli_generic`.
+Seat check: `ASSET_DIR=art/vehicles/attack_heli_generic bash art/vehicles/_template/stages/seat_check.sh [render]`. Textures and package: `ASSET_DIR=art/vehicles/attack_heli_generic bash art/vehicles/_template/stages/textures.sh bake`, then `package.sh` in the same way.
 
 Fly it: `npm run dev`, then `/fly.html` (the package) or `/fly.html?build` (the latest build).
 
@@ -27,10 +27,19 @@ Fly it: `npm run dev`, then `/fly.html` (the package) or `/fly.html?build` (the 
 | Canopies | `canopy_gunner`, `canopy_pilot` | open upwards 78° |
 | Wheels | `gear_l`, `gear_r`, `gear_tail` > `caster_tail` | about 14 cm down, 16 cm up; they do not fold away |
 
-**Rotors, still and blurred:** both are in the one mesh. Show the blades by giving the blur bone a scale of 0, or the blur by giving the blade bones a scale of 0.
+**Rotors, still and blurred:** both are in the one mesh. Show the blades by giving the blur bone a scale of 0.0001, or the blur by giving the blade bones that scale. The blurred discs carry their transparency in their own texture.
+
+| Level | Triangles | Texture | Down to screen height | Draw calls |
+|---|---|---|---|---|
+| LOD0 | 79,420 | 2048 | 30 % | 4 |
+| LOD1 | 24,995 | 1024 | 9 % | 4 |
+| LOD2 | 5,908 | 512 | 3 % | 3 |
+| LOD3 | 1,166 | 256 | below | 2 |
+
+**Textures:** one sheet for the whole aircraft, about 5 mm per pixel. Both sides share it, so the texture holds no lettering; add side markings as decals. Dark matte green with panel lines, rivets, worn edges, dust, soot and yellow blade tips. All patterns are our own.
 
 **Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `socket_flare_l/r`, `socket_sight` (turns with the sensor), `eye_*`, `hand_*`, `foot_*`, `light_*`. Each rocket pod has its own bone, so it can come loose in the wreck.
 
-**Scripts:** `build_vehicle.py` makes the rig and the shapes, `exterior.py` the surface detail, `cockpit.py` both cockpits. Panel lines and small rivets come with the textures.
+**Scripts:** `build_vehicle.py` makes the rig and the shapes, `exterior.py` the surface detail, `cockpit.py` both cockpits, `paint.py` the textures, `lods.py` what each level keeps.
 
-**Not done:** textures, detail levels, the wreck.
+**Known limits:** the canopy handles sit on the glass; clips for getting in and for sitting do not exist yet, so the entry points are untested with a climbing soldier.

@@ -79,9 +79,16 @@ function turn(n: string, deg: number, axis?: number[]) {
 
 async function load() {
   // ?build shows the latest unexported build instead of the package
-  const p = new URLSearchParams(location.search).has('build') && __REPO__ ? undefined : packages.find((x) => x.manifest.type === 'vehicle' && 'rotors' in ((x.manifest as unknown as { vehicle: object }).vehicle ?? {}));
-  let url: string, m: { id: string; version: string; vehicle: HeliDef; triangles: number | number[] };
-  if (p) { m = p.manifest as unknown as typeof m; url = p.url((p.manifest as unknown as { files: { lods: { file: string }[] } }).files.lods[0].file)!; }
+  const query = new URLSearchParams(location.search);
+  const p = query.has('build') && __REPO__ ? undefined : packages.find((x) => x.manifest.type === 'vehicle' && 'rotors' in ((x.manifest as unknown as { vehicle: object }).vehicle ?? {}) && !('wreck' in x.manifest));
+  let url: string, lod = 0, m: { id: string; version: string; vehicle: HeliDef; triangles: number | number[] };
+  if (p) { 
+    const { lods } = (p.manifest as unknown as { files: { lods: { level: number; file: string }[] } }).files, levels = $('lod') as HTMLSelectElement;
+    lod = lods.some((l) => l.level === Number(query.get('lod'))) ? Number(query.get('lod')) : 0;
+    levels.replaceChildren(...lods.map((l) => new Option(`LOD${l.level}`, String(l.level), false, l.level === lod)));
+    levels.onchange = () => { query.set('lod', levels.value); location.search = String(query); };
+    m = p.manifest as unknown as typeof m; url = p.url(lods.find((l) => l.level === lod)!.file)!;
+  }
   else if (__REPO__) {
     const dir = `/@fs/${__REPO__}/art/vehicles/attack_heli_generic/source/`;
     const r = await fetch(`${dir}manifest_base.json`);
@@ -116,7 +123,7 @@ async function load() {
     bone(c.bone).attach(b); b.visible = false; boxes.push(b);
   }
   for (const [id, n] of [['gy', 'gun_yaw'], ['gp', 'gun_pitch']] as const) { const j = joint(n)!; input(id).min = String(j.minDeg); input(id).max = String(j.maxDeg); }
-  $('info').textContent = `${m.id} ${m.version} · ${[m.triangles].flat()[0].toLocaleString('en')} triangles${p ? '' : ' · work in progress'}`;
+  $('info').textContent = `${m.id} ${m.version} · ${[m.triangles].flat()[lod].toLocaleString('en')} triangles${p ? '' : ' · work in progress'}`;
 }
 
 // ---------------------------------------------------------------- flight: tilt gives sideways push, springy wheels on the ground
@@ -191,7 +198,7 @@ function pose(dt: number) {
     bone(r.blur).scale.setScalar(blur ? 1 : 1e-4);
     if (r.tilt) bone(r.tilt).quaternion.copy(rest.get(r.tilt)!.q).multiply(q1.setFromEuler(new THREE.Euler(clamp(S.pitch * 0.5, -0.1, 0.1), 0, clamp(S.roll * 0.5, -0.1, 0.1))));
   });
-  if (blurMat) blurMat.opacity = 0.2 * fade;
+  if (blurMat) blurMat.opacity = fade;
   // gun, sensor, canopies
   const gy = Number(input('gy').value), gp = Number(input('gp').value);
   turn('gun_yaw', gy); turn('gun_pitch', gp); turn('sensor_yaw', gy); turn('sensor_pitch', gp);

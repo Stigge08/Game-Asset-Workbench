@@ -447,6 +447,15 @@ class Vehicle:
         assert len(o.data.polygons), "boolean left nothing"
         return o
 
+    def halve(self, o):
+        """Cut a part along the middle, so its right half can share the left half's place on the texture sheet."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0, 0, 0), plane_no=(1, 0, 0))
+        bm.to_mesh(o.data)
+        bm.free()
+        return o
+
     def round_edges(self, o, width, segments=3, where=lambda f, u, l: True, min_deg=24, clamp=True):
         """Round the convex edges whose midpoint passes where(fwd, up, |left|)."""
         bm = bmesh.new()
