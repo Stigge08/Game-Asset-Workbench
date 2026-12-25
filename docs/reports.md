@@ -14,7 +14,7 @@ The commit is the newest one on the branch with this report in it. `main` is mer
 
 **Know before you start**
 
-- The village with shadows is 287,000 to 421,000 triangles from the ground, with every house drawn. The room left in the picture was about 290,000. The game's
+- The village with shadows is 289,000 to 426,000 triangles from the ground, with every house drawn. The room left in the picture was about 290,000. The game's
   own culling should bring it down; measure it.
 - The near material is dear, mostly for its computed noise. Start with `HOUSE_LEAN` on the M1. Nothing was measured on an M1.
 - 120 to 160 draw calls, because near, far and shadow are separate meshes per block.

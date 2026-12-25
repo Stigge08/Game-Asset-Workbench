@@ -55,8 +55,8 @@ Let the **far blocks throw the shadows of all houses**, near ones too. `houses.h
 
 | The 19 houses, everything drawn, shadows included | Triangles |
 |---|---|
-| All near, near blocks as shadows | 1,008,000 |
-| Near under 30 m, far beyond, far blocks as shadows | 287,000 to 421,000 on the ground, depending on where one stands |
+| All near, near blocks as shadows | 1,028,000 |
+| Near under 30 m, far beyond, far blocks as shadows | 289,000 to 426,000 on the ground, depending on where one stands |
 | All far | 192,000 |
 
 The page leaves out nothing. The game skips houses out of sight and out of the shadow's reach, so its numbers will be lower. Inner walls,
