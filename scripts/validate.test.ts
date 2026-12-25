@@ -104,7 +104,7 @@ async function main() {
     const sheets = { light: 'x_light.ktx2', heat: 'x_heat.ktx2' };
     const flipbook = { columns: 8, rows: 8, frames: 64, framePixels: 192, fps: 30, loop: false, sizeMetres: 5, origin: [0.5, 0.9], heatEndFrame: 20, bounds: Array(64).fill([0.1, 0.1, 0.9, 0.9]) };
     const snd = pkg(root, 'sounds', 'good', { manifestVersion: 1, id: 'sounds.good', type: 'sounds', version: '0.1.0', files: {}, formats: ['ogg', 'm4a'],
-      sounds: { shot: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', seed: 1 }] } }, provenance: { sources: ['test'] } });
+      sounds: { shot: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', seed: 1 }] }, word: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', voice: 'v', speed: 1 }] } }, provenance: { sources: ['test'] } });
     writeFileSync(join(snd, 'shot_1.ogg'), 'OggS....');
     writeFileSync(join(snd, 'shot_1.m4a'), '\0\0\0\x20ftypM4A ');
     const fx = pkg(root, 'effects', 'good', { manifestVersion: 1, id: 'effect.good', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook, provenance: { sources: ['test'] } });

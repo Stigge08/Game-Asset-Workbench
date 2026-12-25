@@ -40,6 +40,7 @@ const BUDGET = {
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
   sounds: { oggBytes: 5 * 1024 * 1024, seconds: 250 },
+  radio: { oggBytes: 3 * 1024 * 1024, seconds: 300 },   // the radio voices have their own (docs/sound-contract.md)
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
 };
@@ -129,7 +130,7 @@ interface Manifest {
   pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
   vehicle?: VehicleRecord;
   formats?: string[];
-  sounds?: Record<string, { files?: string[]; gain?: number; seconds?: number; samples?: number[]; alternativeTo?: string; source?: { prompt?: string; seed?: number }[] }>;
+  sounds?: Record<string, { files?: string[]; gain?: number; seconds?: number; samples?: number[]; alternativeTo?: string; source?: { prompt?: string; seed?: number; voice?: string; speed?: number }[] }>;
   wreck?: WreckRecord;
   provenance?: { sources?: string[]; license?: string };
   meshNodes?: string[];
@@ -370,8 +371,9 @@ function checkEffect(m: Manifest, where: string, dir: string) {
 }
 
 /** Sound packages (docs/sound-contract.md): every listed file in every format, and how each was made. */
-const soundTotal = { oggBytes: 0, seconds: 0 };
+const soundTotals = { sounds: { oggBytes: 0, seconds: 0 }, radio: { oggBytes: 0, seconds: 0 } };
 function checkSounds(m: Manifest, where: string, dir: string) {
+  const kind = m.id === 'sounds.radio' ? 'radio' : 'sounds', soundTotal = soundTotals[kind], all = kind === 'radio' ? 'the radio voices' : 'all sound packages';
   const magic: Record<string, (b: Buffer) => boolean> = { ogg: (b) => b.toString('latin1', 0, 4) === 'OggS', m4a: (b) => b.toString('latin1', 4, 8) === 'ftyp' };
   if (!m.formats?.length || m.formats.some((f) => !magic[f])) report('error', where, 'formats must list ogg and/or m4a', 'docs/sound-contract.md.');
   const entries = Object.entries(m.sounds ?? {});
@@ -382,7 +384,7 @@ function checkSounds(m: Manifest, where: string, dir: string) {
     if (!/^[a-z0-9_]+$/.test(id)) report('error', at, 'sound id is not snake_case', 'Use lower case letters, digits and _.');
     if (!s.files?.length) { report('error', at, 'has no files', 'Remove the sound or build it.'); continue; }
     if (!((s.seconds ?? 0) > 0)) report('error', at, 'seconds is not set', 'Length of each file.');
-    if (s.source?.length !== s.files.length || s.source.some((x) => !x.prompt || !Number.isInteger(x.seed))) report('error', at, 'source needs a prompt and seed for each file', 'Every generated file must be traceable.');
+    if (s.source?.length !== s.files.length || s.source.some((x) => !x.prompt || !(Number.isInteger(x.seed) || (x.voice && (x.speed ?? 0) > 0)))) report('error', at, 'source needs a prompt and seed (speech: text, voice and speed) for each file', 'Every generated file must be traceable.');
     if (s.samples && s.samples.length !== s.files.length) report('error', at, 'samples needs one length per file', 'Loops only.');
     if (s.alternativeTo && !m.sounds![s.alternativeTo]) report('error', at, `alternativeTo names unknown sound '${s.alternativeTo}'`, 'Name a sound of this package.');
     soundTotal.seconds += (s.seconds ?? 0) * s.files.length;
@@ -396,8 +398,8 @@ function checkSounds(m: Manifest, where: string, dir: string) {
     }
   }
   for (const f of readdirSync(dir)) if (f !== 'manifest.json' && !listed.has(f)) report('error', where, `'${f}' is not listed in the manifest`, 'Remove it or list it.');
-  budget(where, 'ogg of all sound packages', Math.round(soundTotal.oggBytes / 1024), BUDGET.sounds.oggBytes / 1024, ' KB');
-  budget(where, 'length of all sound packages', Math.round(soundTotal.seconds), BUDGET.sounds.seconds, ' s');
+  budget(where, `ogg of ${all}`, Math.round(soundTotal.oggBytes / 1024), BUDGET[kind].oggBytes / 1024, ' KB');
+  budget(where, `length of ${all}`, Math.round(soundTotal.seconds), BUDGET[kind].seconds, ' s');
 }
 
 /** Trees (docs/environment-contract.md §3): nodes, counts, identity transforms, wind data and material setup. */

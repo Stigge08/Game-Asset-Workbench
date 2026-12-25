@@ -20,7 +20,7 @@ manifest can be given as it is to the game's sample player, which reads
 | `sounds.<id>.revs` | engine loops: speed relative to `engine_mid`. At engine speed `v`, play each loop at rate `v / revs` and blend the nearest two |
 | `sounds.<id>.seconds`, `use` | length of each file, and what the sound is for |
 | `sounds.<id>.alternativeTo` | another take on the named sound, kept so other weapons or blasts can use it |
-| `sounds.<id>.source` | prompt and seed of each file, in the order of `files` |
+| `sounds.<id>.source` | prompt and seed of each file, in the order of `files`. Speech has no seed: the words as `prompt`, and `voice` and `speed`, which always give the same file |
 | `provenance` | tool, model, licence, date and the credit line the game must show |
 
 Rules:
