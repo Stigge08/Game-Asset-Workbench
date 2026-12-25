@@ -1,0 +1,1723 @@
+{
+  "manifestVersion": 1,
+  "id": "sounds.radio",
+  "type": "sounds",
+  "version": "1.0.0",
+  "files": {},
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "sampleRate": 48000,
+  "channels": 1,
+  "sounds": {
+    "command_taken_a": {
+      "files": [
+        "command_taken_a_1",
+        "command_taken_a_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.8,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Objective A secured! Good work, hold that position!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "We have taken objective A!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_taken_b": {
+      "files": [
+        "command_taken_b_1",
+        "command_taken_b_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.89,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Objective B secured! Good work, hold that position!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "We have taken objective B!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_taken_c": {
+      "files": [
+        "command_taken_c_1",
+        "command_taken_c_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.89,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Objective C secured! Good work, hold that position!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "We have taken objective C!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_taken_d": {
+      "files": [
+        "command_taken_d_1",
+        "command_taken_d_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.91,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Objective D secured! Good work, hold that position!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "We have taken objective D!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_taken_e": {
+      "files": [
+        "command_taken_e_1",
+        "command_taken_e_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.89,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Objective E secured! Good work, hold that position!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "We have taken objective E!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_lost_a": {
+      "files": [
+        "command_lost_a_1",
+        "command_lost_a_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.46,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We have lost objective A! I repeat, objective A is lost!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective A is in enemy hands!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_lost_b": {
+      "files": [
+        "command_lost_b_1",
+        "command_lost_b_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.63,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We have lost objective B! I repeat, objective B is lost!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective B is in enemy hands!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_lost_c": {
+      "files": [
+        "command_lost_c_1",
+        "command_lost_c_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.7,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We have lost objective C! I repeat, objective C is lost!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective C is in enemy hands!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_lost_d": {
+      "files": [
+        "command_lost_d_1",
+        "command_lost_d_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.59,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We have lost objective D! I repeat, objective D is lost!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective D is in enemy hands!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_lost_e": {
+      "files": [
+        "command_lost_e_1",
+        "command_lost_e_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.55,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We have lost objective E! I repeat, objective E is lost!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective E is in enemy hands!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_losing_a": {
+      "files": [
+        "command_losing_a_1",
+        "command_losing_a_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.18,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Enemy at objective A! We are losing it!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective A is under attack!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_losing_b": {
+      "files": [
+        "command_losing_b_1",
+        "command_losing_b_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.27,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Enemy at objective B! We are losing it!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective B is under attack!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_losing_c": {
+      "files": [
+        "command_losing_c_1",
+        "command_losing_c_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.25,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Enemy at objective C! We are losing it!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective C is under attack!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_losing_d": {
+      "files": [
+        "command_losing_d_1",
+        "command_losing_d_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.2,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Enemy at objective D! We are losing it!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective D is under attack!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_losing_e": {
+      "files": [
+        "command_losing_e_1",
+        "command_losing_e_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.2,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Enemy at objective E! We are losing it!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Objective E is under attack!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_begins": {
+      "files": [
+        "command_begins_1",
+        "command_begins_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 5.06,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "All units, this is command. The battle has begun. Take those objectives!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "All units, move out! Capture the objectives and hold them!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_tickets": {
+      "files": [
+        "command_tickets_1",
+        "command_tickets_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.91,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We are running out of reinforcements! Hold the line!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Reinforcements are almost gone! Make every man count!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_won": {
+      "files": [
+        "command_won_1",
+        "command_won_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.59,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "The enemy is falling back! Victory is ours!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "That's it, they are finished! Outstanding work, everyone!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_defeat": {
+      "files": [
+        "command_defeat_1",
+        "command_defeat_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.01,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "We have lost this one. All units, fall back!",
+          "voice": "am_michael",
+          "speed": 1.12
+        },
+        {
+          "prompt": "It's over. All units, retreat, retreat!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_attack_a": {
+      "files": [
+        "fenrir_attack_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.03,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective A!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_attack_b": {
+      "files": [
+        "fenrir_attack_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.12,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective B!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_attack_c": {
+      "files": [
+        "fenrir_attack_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.16,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective C!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_attack_d": {
+      "files": [
+        "fenrir_attack_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.14,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective D!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_attack_e": {
+      "files": [
+        "fenrir_attack_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.1,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective E!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_defend_a": {
+      "files": [
+        "fenrir_defend_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.03,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective A!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_defend_b": {
+      "files": [
+        "fenrir_defend_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.16,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective B!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_defend_c": {
+      "files": [
+        "fenrir_defend_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.16,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective C!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_defend_d": {
+      "files": [
+        "fenrir_defend_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.18,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective D!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_defend_e": {
+      "files": [
+        "fenrir_defend_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.14,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective E!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_attack_a": {
+      "files": [
+        "fenrir_try_attack_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.73,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's attack objective A!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_attack_b": {
+      "files": [
+        "fenrir_try_attack_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.84,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's attack objective B!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_attack_c": {
+      "files": [
+        "fenrir_try_attack_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.84,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's attack objective C!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_attack_d": {
+      "files": [
+        "fenrir_try_attack_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.84,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's attack objective D!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_attack_e": {
+      "files": [
+        "fenrir_try_attack_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.78,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's attack objective E!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_defend_a": {
+      "files": [
+        "fenrir_try_defend_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.8,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's defend objective A!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_defend_b": {
+      "files": [
+        "fenrir_try_defend_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.86,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's defend objective B!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_defend_c": {
+      "files": [
+        "fenrir_try_defend_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.9,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's defend objective C!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_defend_d": {
+      "files": [
+        "fenrir_try_defend_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.88,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's defend objective D!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_try_defend_e": {
+      "files": [
+        "fenrir_try_defend_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.86,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Let's defend objective E!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_yes": {
+      "files": [
+        "fenrir_yes_1",
+        "fenrir_yes_2",
+        "fenrir_yes_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.24,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Copy that!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Roger, on it!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        },
+        {
+          "prompt": "Affirmative!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "fenrir_no": {
+      "files": [
+        "fenrir_no_1",
+        "fenrir_no_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.24,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Negative!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        },
+        {
+          "prompt": "No can do!",
+          "voice": "am_fenrir",
+          "speed": 1.12
+        }
+      ]
+    },
+    "onyx_attack_a": {
+      "files": [
+        "onyx_attack_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.99,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective A!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_attack_b": {
+      "files": [
+        "onyx_attack_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.01,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective B!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_attack_c": {
+      "files": [
+        "onyx_attack_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.97,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective C!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_attack_d": {
+      "files": [
+        "onyx_attack_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.03,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective D!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_attack_e": {
+      "files": [
+        "onyx_attack_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.97,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective E!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_defend_a": {
+      "files": [
+        "onyx_defend_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.1,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective A!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_defend_b": {
+      "files": [
+        "onyx_defend_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.06,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective B!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_defend_c": {
+      "files": [
+        "onyx_defend_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.03,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective C!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_defend_d": {
+      "files": [
+        "onyx_defend_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.12,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective D!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_defend_e": {
+      "files": [
+        "onyx_defend_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.99,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective E!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_attack_a": {
+      "files": [
+        "onyx_try_attack_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.74,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should attack objective A!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_attack_b": {
+      "files": [
+        "onyx_try_attack_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.78,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should attack objective B!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_attack_c": {
+      "files": [
+        "onyx_try_attack_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.78,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should attack objective C!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_attack_d": {
+      "files": [
+        "onyx_try_attack_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.8,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should attack objective D!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_attack_e": {
+      "files": [
+        "onyx_try_attack_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.74,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should attack objective E!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_defend_a": {
+      "files": [
+        "onyx_try_defend_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.88,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should defend objective A!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_defend_b": {
+      "files": [
+        "onyx_try_defend_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.86,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should defend objective B!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_defend_c": {
+      "files": [
+        "onyx_try_defend_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.86,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should defend objective C!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_defend_d": {
+      "files": [
+        "onyx_try_defend_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.88,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should defend objective D!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_try_defend_e": {
+      "files": [
+        "onyx_try_defend_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.86,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "We should defend objective E!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_yes": {
+      "files": [
+        "onyx_yes_1",
+        "onyx_yes_2",
+        "onyx_yes_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.6,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Understood!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        },
+        {
+          "prompt": "Roger that!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        },
+        {
+          "prompt": "Copy, moving!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "onyx_no": {
+      "files": [
+        "onyx_no_1",
+        "onyx_no_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.39,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Negative!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        },
+        {
+          "prompt": "Can't do that!",
+          "voice": "am_onyx",
+          "speed": 1.1
+        }
+      ]
+    },
+    "george_attack_a": {
+      "files": [
+        "george_attack_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.76,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective A!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_attack_b": {
+      "files": [
+        "george_attack_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.82,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective B!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_attack_c": {
+      "files": [
+        "george_attack_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.82,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective C!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_attack_d": {
+      "files": [
+        "george_attack_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.8,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective D!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_attack_e": {
+      "files": [
+        "george_attack_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.82,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, attack objective E!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_defend_a": {
+      "files": [
+        "george_defend_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.71,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective A!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_defend_b": {
+      "files": [
+        "george_defend_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.91,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective B!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_defend_c": {
+      "files": [
+        "george_defend_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.82,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective C!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_defend_d": {
+      "files": [
+        "george_defend_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.88,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective D!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_defend_e": {
+      "files": [
+        "george_defend_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.74,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "All units, defend objective E!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_attack_a": {
+      "files": [
+        "george_try_attack_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.61,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "How about we attack objective A?",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_attack_b": {
+      "files": [
+        "george_try_attack_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.71,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "How about we attack objective B?",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_attack_c": {
+      "files": [
+        "george_try_attack_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.71,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "How about we attack objective C?",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_attack_d": {
+      "files": [
+        "george_try_attack_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.76,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "How about we attack objective D?",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_attack_e": {
+      "files": [
+        "george_try_attack_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.67,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "How about we attack objective E?",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_defend_a": {
+      "files": [
+        "george_try_defend_a_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.8,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "I say we defend objective A!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_defend_b": {
+      "files": [
+        "george_try_defend_b_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.84,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "I say we defend objective B!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_defend_c": {
+      "files": [
+        "george_try_defend_c_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.84,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "I say we defend objective C!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_defend_d": {
+      "files": [
+        "george_try_defend_d_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.86,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "I say we defend objective D!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_try_defend_e": {
+      "files": [
+        "george_try_defend_e_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.82,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "I say we defend objective E!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_yes": {
+      "files": [
+        "george_yes_1",
+        "george_yes_2",
+        "george_yes_3"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.73,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Right, on my way!",
+          "voice": "bm_george",
+          "speed": 1.14
+        },
+        {
+          "prompt": "Roger!",
+          "voice": "bm_george",
+          "speed": 1.14
+        },
+        {
+          "prompt": "Will do!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    },
+    "george_no": {
+      "files": [
+        "george_no_1",
+        "george_no_2"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 1.31,
+      "use": "radio, a squad mate",
+      "source": [
+        {
+          "prompt": "Negative!",
+          "voice": "bm_george",
+          "speed": 1.14
+        },
+        {
+          "prompt": "Not now!",
+          "voice": "bm_george",
+          "speed": 1.14
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "AI-generated speech made in this repo with kokoro-onnx, model Kokoro 82M (art/sounds/radio)"
+    ],
+    "license": "Apache-2.0",
+    "licenseUrl": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "credit": "Voices: Kokoro 82M by hexgrad",
+    "aiGenerated": true,
+    "date": "2026-12-24"
+  }
+}
