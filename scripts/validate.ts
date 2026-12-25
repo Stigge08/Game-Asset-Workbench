@@ -36,6 +36,8 @@ const BUDGET = {
   rock: { lodTris: { boulder: [3_000, 800, 100], cliff: [3_000, 800, 100], stone: [600, 100] } as Record<string, number[]>, hullPoints: 32, packageBytes: 1024 * 1024 },
   plant: { lodTris: { bush: [600, 150, 8], ground: [200, 60] } as Record<string, number[]>, shadowTris: 100, tex: 2048, packageBytes: 4 * 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
+  /** Per block, near and far. The kit's textures are shared by every house on the map. */
+  building: { nearTris: 500, farTris: 90, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
@@ -58,7 +60,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -105,7 +107,7 @@ interface WreckRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building';
   /** Effect flipbook (docs/environment-contract.md §5). */
   flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
@@ -115,7 +117,11 @@ interface Manifest {
   template?: string;
   builtFrom?: string;
   slot?: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string> };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
+  /** Building kit (docs/asset-contract.md section 11). */
+  blocks?: Record<string, { near?: string; far?: string; triangles?: number[]; bounds?: { min: number[]; max: number[] } }>;
+  surfaces?: { name: string; layer: number }[];
+  farFromMetres?: number;
   /** Ground (docs/environment-contract.md §2). */
   tileMetres?: number;
   heightRangeMetres?: number;
@@ -239,7 +245,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -506,6 +512,54 @@ async function checkRock(m: Manifest, where: string, dir: string) {
   if (r.listTextures().length) report('error', where, 'has textures of its own', 'Rocks use the ground package named in surface.ground.');
 }
 
+/** Building kits (docs/asset-contract.md section 11): both levels of every block, one vertex layout, the table and the surfaces. */
+async function checkBuilding(m: Manifest, where: string, dir: string) {
+  const { model, table, leaves, textures = {} } = m.files, listed = [model, table, leaves, ...Object.values(textures)];
+  for (const f of listed) if (!f || !existsSync(join(dir, f))) report('error', where, `missing file '${f}'`, 'Run npm run building:export.');
+  if (!model || !table || !leaves || listed.some((f) => !f || !existsSync(join(dir, f)))) return;
+  if (!((m.farFromMetres ?? 0) > 0)) report('error', where, 'farFromMetres is not set', 'Set it in building.json.');
+  const r = (await io.read(join(dir, model))).getRoot(), nodes = new Map(r.listNodes().map((n) => [n.getName(), n])), used = new Set<string>(), blocks = m.blocks ?? {};
+  if (!Object.keys(blocks).length) report('error', where, 'blocks is empty', 'Export again.');
+  for (const [id, b] of Object.entries(blocks)) {
+    if (b.bounds?.min?.length !== 3 || b.bounds.max?.length !== 3) report('error', where, `block '${id}' has no bounds`, 'Export again.');
+    for (const [level, name] of [b.near, b.far].entries()) {
+      const at = `${where} ${id} ${level ? 'far' : 'near'}`, node = nodes.get(name ?? ''), mesh = node?.getMesh();
+      if (!node || !mesh) { report('error', at, 'node is missing from the model', 'Every block has a near and a far node.'); continue; }
+      used.add(name!);
+      if (node.getTranslation().some((x) => Math.abs(x) > 1e-6) || node.getScale().some((x) => Math.abs(x - 1) > 1e-6) || Math.abs(Math.abs(node.getRotation()[3]) - 1) > 1e-6) report('error', at, 'node has a transform', 'Instanced meshes use the geometry directly.');
+      let tris = 0;
+      for (const p of mesh.listPrimitives()) {
+        tris += (p.getIndices()?.getCount() ?? p.getAttribute('POSITION')!.getCount()) / 3;
+        if (p.listSemantics().slice().sort().join() !== 'COLOR_0,NORMAL,POSITION,TEXCOORD_0,_SURFACE') report('error', at, `vertex layout is ${p.listSemantics().join()}`, 'Every block has POSITION, NORMAL, TEXCOORD_0, COLOR_0 and _SURFACE.');
+        const s = p.getAttribute('_SURFACE')?.getArray(), glass = p.getMaterial()?.getName() === 'glass';
+        if (s?.some((v) => !Number.isInteger(v) || (v & 15) > 11 || v > 43 || (v & 15) === 6 !== glass)) report('error', at, 'has an unknown surface number, or glass on the wrong material', 'Numbers are 0 to 11, + 16 on door leaves, + 32 on gables; 6 is glass.');
+      }
+      if (tris !== b.triangles?.[level]) report('error', at, `manifest says ${b.triangles?.[level]} triangles, the mesh has ${tris}`, 'Export again.');
+      budget(at, 'triangles', tris, level ? BUDGET.building.farTris : BUDGET.building.nearTris);
+    }
+  }
+  for (const n of nodes.keys()) if (!used.has(n)) report('error', where, `node '${n}' is not listed in blocks`, 'Export again.');
+  const t = JSON.parse(readFileSync(join(dir, table), 'utf8')) as { blocks: Record<string, { node: string; at: number[] }[]>; steps: { choices: number[]; switchAt: number[] }; extras: Record<string, unknown> };
+  for (const [name, list] of Object.entries(t.blocks)) {
+    if (!list.length) report('error', where, `table: '${name}' has no node`, 'Give it at least one.');
+    for (const e of list) for (const id of e.node.includes('*') ? t.steps.choices.map((n) => e.node.replace('*', String(n))) : [e.node]) if (!blocks[id] || e.at?.length !== 3) report('error', where, `table: '${name}' names '${id}', which is no block, or has no place`, 'Fix table.json.');
+  }
+  if (t.steps.switchAt.length !== t.steps.choices.length - 1) report('error', where, 'table: steps.switchAt needs one number fewer than choices', 'Fix table.json.');
+  for (const id of Object.values(t.extras).flatMap((x) => (Array.isArray(x) ? x as string[] : []))) if (!blocks[id]) report('error', where, `table: extras names '${id}', which is no block`, 'Fix table.json.');
+  for (const [id, l] of Object.entries((JSON.parse(readFileSync(join(dir, leaves), 'utf8')) as { leaves: Record<string, { block: string }> }).leaves)) if (!blocks[id] || !blocks[l.block]) report('error', where, `leaves: '${id}' or its block '${l.block}' is missing`, 'Export again.');
+  for (const [i, s] of (m.surfaces ?? []).entries()) {
+    if (s.layer !== i) report('error', where, `surface '${s.name}' is not layer ${i}`, 'Layers follow the order of the list.');
+    for (const map of ['albedo', 'normal', 'arh']) {
+      const f = textures[`${s.name}_${map}`]; if (!f) { report('error', where, `surface '${s.name}' has no ${map}`, 'Export again.'); continue; }
+      const b = readFileSync(join(dir, f)), size = b.length > 28 && b.toString('latin1', 1, 7) === 'KTX 20' ? [b.readUInt32LE(20), b.readUInt32LE(24)] : null;
+      if (!size) report('error', where, `'${f}' is not a KTX2 file`, 'Encode the surface again.'); else budget(where, `${f} size`, Math.max(...size), BUDGET.building.tex, 'px');
+    }
+  }
+  if (!m.surfaces?.length) report('error', where, 'surfaces is empty', 'Export again.');
+  budget(where, 'materials', r.listMaterials().length, BUDGET.building.materials);
+  budget(where, 'model size', Math.round(statSync(join(dir, model)).size / 1024), BUDGET.building.modelBytes / 1024, ' KB');
+}
+
 function dirBytes(dir: string): number {
   let total = 0;
   for (const f of readdirSync(dir)) {
@@ -621,6 +675,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   } else if (m.type === 'rock') {
     await checkRock(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.rock.packageBytes / 1024), ' KB');
+  } else if (m.type === 'building') {
+    await checkBuilding(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.building.packageBytes / 1024), ' KB');
   } else if (m.type === 'sounds') {
     checkSounds(m, where, dir);
   } else if (m.type === 'effect') {

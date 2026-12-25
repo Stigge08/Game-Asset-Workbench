@@ -15,6 +15,7 @@
     "ground:encode": "tsx scripts/ground-encode.ts",
     "plant:export": "tsx scripts/plant-export.ts",
     "rock:export": "tsx scripts/rock-export.ts",
+    "building:export": "tsx scripts/building-export.ts",
     "effect:encode": "tsx scripts/effect-encode.ts",
     "tree:export": "tsx scripts/tree-export.ts",
     "optimize": "tsx scripts/optimize.ts",

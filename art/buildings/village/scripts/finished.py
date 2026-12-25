@@ -83,7 +83,7 @@ class Mesh:
                         hit += w * (1 - h[3] / .5) ** .5
                     elif self.ground and d.z < 0 <= o.z and o.z / -d.z < .5:
                         hit += w * (1 - (o.z / -d.z) / .5) * .5
-                val.append((max(.80 if s == INNER else .30, 1 - .95 * hit / n), 1.0 if self.room or s == INNER or (self.below and p.normal.z < -.2) or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
+                val.append((max(.80 if s == INNER else .78 if s == OUTER and name.endswith("_far") else .30, 1 - .95 * hit / n), 1.0 if self.room or s == INNER or (self.below and p.normal.z < -.2) or (p.center.y > T2 - .02 and p.normal.y > .5) else 0.0, min(1, self.wear[i]), 1 - (self.run(self.v[i]) if self.run and s == OUTER else 0)))
         col.data.foreach_set("color", [x for c in val for x in c]); me.validate(clean_customdata=False)
         return me
 
@@ -162,9 +162,9 @@ def rim(M, rings, surfs, wear=1.0):
             j = (i + 1) % n; M.flat([a[i], a[j], b[j], b[i]], s, .13 * (i % 7))
 
 
-def border(M):
-    for ids in (((-H2, -T2, 0), (-H2, T2, 0), (H2, T2, 0), (H2, -T2, 0)), ((-H2, -T2, K.CLEAR), (H2, -T2, K.CLEAR), (H2, T2, K.CLEAR), (-H2, T2, K.CLEAR)),
-                ((-H2, T2, 0), (-H2, -T2, 0), (-H2, -T2, K.CLEAR), (-H2, T2, K.CLEAR)), ((H2, -T2, 0), (H2, T2, 0), (H2, T2, K.CLEAR), (H2, -T2, K.CLEAR))):
+def border(M, t=T2):
+    for ids in (((-H2, -t, 0), (-H2, t, 0), (H2, t, 0), (H2, -t, 0)), ((-H2, -t, K.CLEAR), (H2, -t, K.CLEAR), (H2, t, K.CLEAR), (-H2, t, K.CLEAR)),
+                ((-H2, t, 0), (-H2, -t, 0), (-H2, -t, K.CLEAR), (-H2, t, K.CLEAR)), ((H2, -t, 0), (H2, t, 0), (H2, t, K.CLEAR), (H2, -t, K.CLEAR))):
         M.flat([M.vert(p, 1) for p in ids], CORE)
 
 
@@ -275,8 +275,8 @@ def corner(M, bites):
             t = [ids[0], ids[i], ids[i + 1]]; M.flat(t if s > 0 else t[::-1], CORE)
 
 
-def quoin(M, bites=()):
-    """Dressed stones on an outside corner of the house (-x, -y): long and short by turns, each a little rounded and uneven."""
+def quoin(M, bites=(), far=False):
+    """Dressed stones on an outside corner of the house (-x, -y): long and short by turns, each a little rounded and uneven. far: the same stones, flat."""
     z, i, r = 0.0, 0, M.r
     while z < K.HEIGHT - .12:
         h = min(r.choice((.22, .27, .32, .38, .43)) + r.uniform(-.02, .02), K.HEIGHT - z)
@@ -289,8 +289,10 @@ def quoin(M, bites=()):
                 u = lambda: r.uniform(-.009, .007)                                                                   # noqa: E731
                 e = 0 if dep > 0 else -.006; t = -T2 - dep; lv.append([(-T2 + .004, -T2 + b + e, zz), (t + u(), -T2 + b - c + e, zz + u()), (t + u() + .006, t + u() + .006, zz + u()), (-T2 + a - c + e, t + u(), zz + u()), (-T2 + a + e, -T2 + .004, zz)])
             run = [b, b - .03, 0, a - .03, a]                      # each leg shows its own stone, at one scale both ways
+            if far:
+                lv = [[(-T2 - p, -T2 + b, zz), (-T2 - p, -T2 + b, zz), (-T2 - p, -T2 - p, zz), (-T2 + a, -T2 - p, zz), (-T2 + a, -T2 - p, zz)] for zz in (z + .006, z + h - .006)]
             for lo, hi in zip(lv, lv[1:]):
-                for j in range(4):
+                for j in (1, 2) if far else range(4):
                     q, l = (qs[0], b) if j < 2 else (qs[1], a); ku = kv = min(1, q[2] / l, q[3] / h); f = [(lo, j), (lo, j + 1), (hi, j + 1), (hi, j)]; M.face([M.vert(e[n], .3) for e, n in f], [((q[0] + run[n] * ku) / TILE, (q[1] + (e[n][2] - z) * kv) / TILE) for e, n in f], STONE)
         z += h; i += 1
 
@@ -479,6 +481,10 @@ def joint(M):
     M.piece((-t, -t, -.006), (t, t, B - .006), WOOD, 0, None, 0, sides=(0, 1, 4)); M.piece((-t, -t, -.006), (t, t, B - .006), WOOD, 1, None, 0, sides=(2, 3))
     M.piece((-T2, -T2, B - .02), (T2, T2, B), BOARD, 0, None, 0, sides=(5,)); M.flat([M.vert(p) for p in ((-t, -t, B - .006), (t, -t, B - .006), (t, t, B - .006), (-t, t, B - .006))], WOOD)
     M.piece((-.145, -.034, -.014), (.145, .034, -.004), IRON, 0, None, .001, sides=(0, 1, 2, 3, 4)); M.piece((-.034, -.145, -.017), (.034, .145, -.004), IRON, 1, None, .001, sides=(0, 1, 2, 3, 4))
+    for turn in range(4):                                  # and iron straps over the seams on the faces; those between two beams are buried in them
+        m = Matrix.Rotation(turn * math.pi / 2, 4, "Z"); M.piece((-.225, -t - .010, .098), (.225, -t + .004, .142), IRON, 0, m, .001, sides=(0, 2, 3, 4, 5)); M.piece((-.022, -t - .014, .022), (.022, -t + .004, .215), IRON, 2, m, .001, sides=(0, 2, 3, 4, 5))
+        for x in (-.19, .19):
+            M.piece((x - .013, -t - .020, .107), (x + .013, -t - .008, .133), IRON, 0, m, .001, sides=(0, 2, 3, 4, 5))
     for x, y in ((0, 0), (.115, 0), (-.115, 0), (0, .115), (0, -.115)):
         M.piece((x - .013, y - .013, -.027), (x + .013, y + .013, -.010), IRON, 0, None, .001, sides=(0, 1, 2, 3, 4))
 
@@ -512,11 +518,11 @@ def base(M):
         M.piece((-H2, y + .0015, -.02), (H2, y + T2 - .0015, 0), BOARD, 0, None, 0, sides=(5,))
 
 
-def base_corner(M):
+def base_corner(M, far=False):
     """The same under a grid point; square, so it needs no turning. Its faces are flush with the ends of the foot, with the same stones running through."""
     f = FOOT - .0058; zs = [LEDGE, -.36, -.85, -DEEP]; ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
     g = [[(x * T2, y * T2, 0) for x, y in ring]]
-    for z in zs:
+    for z in (zs[0], zs[-1]) if far else zs:
         g.append([(x * f, y * f, z) for x, y in ring])
     along = [lambda p: p[0] / TILE, lambda p: p[1] / TILE, lambda p: -p[0] / TILE, lambda p: -p[1] / TILE]
     for a, b in zip(g, g[1:]):
@@ -679,14 +685,19 @@ def build():
     add("ridge_whole", 29, ridge); add("ridge_l_whole", 30, ridge, -.45, 0, -1); add("ridge_r_whole", 31, ridge, 0, .45, 1); add("chimney_whole", 32, chimney)
     for i, n in enumerate(("gable_l", "gable_r", "gable_fill")):
         add(n + "_whole", 33 + i, gable, n)
-    limit = dict(roof=500, eaves=300, verge=250, ridge=200, chimney=300, gable=150, band=150, joint=150, base=150, doorstep=300, floor=150, stairs=500, rail=150, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
+    import game; game.add_all(add)
+    limit = dict(inner=300, gate=150, steps=600, ramp=150, roof=500, eaves=300, verge=250, ridge=200, chimney=300, gable=150, band=150, joint=260, base=150, doorstep=300, floor=150, stairs=500, rail=300, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
     for n, me in out.items():
-        t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (2 if n.startswith("floor_stairs") else 1) * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
+        t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (2 if n.startswith("floor_") else 1) * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
         if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening
             w, z0, z1 = K.HOLE; bad = [v.co for v in me.vertices if abs(v.co.x) < w / 2 - .003 and z0 + .003 < v.co.z < z1 - .003]; print("CLEAR", n, "ok" if not bad else [[round(c, 3) for c in p] for p in bad[:6]])
         if n in ("door_whole", "door_wide_whole"):                # the doorstone may stand up 2.2 cm at its ends
             w, _, t = K.DOOR if n == "door_whole" else K.WIDE; bad = [v.co[:] for v in me.vertices if abs(v.co.x) < w / 2 - .004 and .024 < v.co.z < t - .004]; print("CLEAR", n, "ok" if not bad else bad[:6])
     swing_check(out)
+    import far; far.add_all(lambda n, seed, fn, *a: add(n + "_far", seed, fn, *a))
+    for n in [n for n in out if n.endswith("_far")]:
+        t, w = (sum(len(p.vertices) - 2 for p in out[k].polygons) for k in (n, n.replace("_far", "_whole"))); co = [[v.co for v in out[k].vertices] for k in (n, n.replace("_far", "_whole"))]
+        off = max(abs(f(p[i] for p in co[0]) - f(p[i] for p in co[1])) for f in (min, max) for i in range(3)); print("FAR", n, "triangles", t, "of", w, "outline within %.3f" % off, "" if t <= 90 or n.startswith("stairs") else "TOO MANY", "" if off < .12 else "OUTLINE")
     return out
 
 
