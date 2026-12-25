@@ -1,0 +1,372 @@
+{
+  "title": "Rebel, field jacket",
+  "body_class": "male_operator",
+  "references": "",
+  "outfit": {
+    "style": "rebel",
+    "body": "jacket",
+    "head": "helmet",
+    "goggles": true,
+    "sleeves": "long",
+    "pockets": ["thigh"],
+    "knee_pads": ["l"],
+    "armband": "both",
+    "colors": {
+      "jacket": [0.325, 0.390, 0.455],
+      "trousers": [0.245, 0.21, 0.18],
+      "under": [0.40, 0.395, 0.365],
+      "gear": [0.195, 0.175, 0.145],
+      "accent": [0.50, 0.215, 0.095],
+      "leather": [0.19, 0.145, 0.11],
+      "helmet": [0.31, 0.315, 0.285]
+    }
+  },
+  "package": {
+    "version": "0.1.0",
+    "changelog": [
+      {
+        "version": "0.1.0",
+        "notes": "first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)"
+      }
+    ]
+  },
+  "face": {
+    "race": {
+      "caucasian": 1,
+      "african": 0,
+      "asian": 0
+    },
+    "sided_targets": {
+      "cheek-bones-incr": 0.3,
+      "eye-height2-decr": 0.4
+    },
+    "targets": {
+      "head-square": 0.45,
+      "head-age-incr": 0.35,
+      "chin-width-incr": 0.3,
+      "chin-prominent-incr": 0.25,
+      "chin-bones-incr": 0.35,
+      "eyebrows-trans-down": 0.25,
+      "forehead-temple-decr": 0.2,
+      "nose-hump-incr": 0.2,
+      "nose-scale-horiz-incr": 0.15,
+      "mouth-scale-horiz-incr": 0.1
+    },
+    "sculpt": {
+      "eye": {
+        "centre": [33.3, 3, -0.5],
+        "scale": 1.03,
+        "widen": 1.12,
+        "lid_up": 1.9,
+        "lid_low": -0.9,
+        "inner": [20, -4.6, -4.6],
+        "outer": [47.2, -0.5, -0.4]
+      },
+      "ears": [0, 0, -6],
+      "landmarks": {
+        "forehead": [0, -19.5, 53],
+        "forehead_low": [0, -24, 33],
+        "glabella": [0, -29.5, 15],
+        "nasion": [0, -25, 0],
+        "bridge": [0, -36, -15],
+        "supratip": [0, -43, -26.5],
+        "tip": [0, -47.5, -33.5],
+        "tip_low": [0, -46, -40.5],
+        "columella": [0, -38, -44],
+        "subnasale": [0, -32, -47.5],
+        "philtrum": [0, -31, -56.5],
+        "lip_top": [0, -33, -65],
+        "upper_lip": [0, -34.5, -68.8],
+        "lip_line_up": [0, -29.5, -72.3],
+        "lip_line_low": [0, -28.5, -72.2],
+        "lower_lip": [0, -33.5, -75.8],
+        "lip_bottom": [0, -30, -80.5],
+        "mentolabial": [0, -25, -87.5],
+        "chin_up": [0, -29.5, -99],
+        "chin": [0, -31, -105],
+        "chin_low": [0, -24, -116],
+        "menton": [0, -12, -121.5],
+        "submental": [0, 1, -124],
+        "cupid": [6, -32.5, -63.5],
+        "lip_top_mid": [14, -29.5, -66.6],
+        "lip_top_side": [18.5, -26.5, -68.8],
+        "lip_top_out": [24, -21.5, -72],
+        "mouth_corner": [27.8, -13.5, -74.6],
+        "line_up_mid": [14, -26, -72.6],
+        "line_low_mid": [14, -25, -72.5],
+        "lower_lip_near": [7.5, -31.5, -75.8],
+        "lower_lip_mid": [15, -28, -76],
+        "lip_bottom_near": [8, -29, -81],
+        "lip_bottom_mid": [15.5, -26, -79.5],
+        "lip_bottom_side": [21, -20.5, -77.8],
+        "ala": [20.3, -20.5, -38],
+        "ala_low": [16, -23.5, -43.5],
+        "ala_front": [16, -33, -36.5],
+        "ala_top": [17, -25, -30],
+        "tip_side": [12.5, -38.5, -34.5],
+        "nostril_rim": [11.5, -30, -43],
+        "bridge_side": [8.5, -32, -15],
+        "nasion_side": [8.5, -23.5, 1],
+        "nose_cheek": [22.5, -19, -44],
+        "brow_in": [14.5, -32, 10.5],
+        "brow_mid": [34, -28, 13.5],
+        "brow_out": [51, -17.5, 10.5],
+        "brow_tail": [58, -5, 4],
+        "forehead_side": [20, -24, 34],
+        "forehead_out": [41, -13, 35],
+        "under_eye": [34, -11.5, -15],
+        "cheek_in": [34, -13, -28],
+        "cheekbone": [52, -11, -19],
+        "zygoma": [64.5, 3, -17],
+        "zygoma_back": [70, 22, -20],
+        "hollow": [46, 4, -50],
+        "hollow_back": [57, 16, -52],
+        "fold_mid": [29, -19, -59],
+        "mouth_side": [37, -9, -73],
+        "chin_side": [14, -26, -105],
+        "chin_side_low": [14, -20, -115],
+        "jaw_front": [28, -9, -109],
+        "jaw_mid": [41, 6, -101],
+        "jaw_low": [35, 7, -111],
+        "jaw_back": [53, 25, -90],
+        "jaw_angle": [65.5, 50, -72],
+        "jowl": [36, -5, -90],
+        "masseter": [64, 34, -60]
+      },
+      "neck_cords": 4,
+      "brushes": [
+        {
+          "path": [
+            [6.5, 11],
+            [8, 25]
+          ],
+          "radius": 3,
+          "depth": -3
+        },
+        {
+          "path": [
+            [13, 10],
+            [14, 21]
+          ],
+          "radius": 5,
+          "depth": 1.8
+        },
+        {
+          "path": [
+            [22, -41],
+            [29, -55],
+            [33, -66]
+          ],
+          "radius": 3.2,
+          "depth": -2.3
+        },
+        {
+          "path": [
+            [30, -38],
+            [37, -54]
+          ],
+          "radius": 6,
+          "depth": 1.6
+        },
+        {
+          "path": [
+            [24, -13],
+            [33, -16],
+            [43, -13]
+          ],
+          "radius": 3,
+          "depth": 1.1
+        },
+        {
+          "path": [
+            [20, -14],
+            [30, -21],
+            [42, -20]
+          ],
+          "radius": 3,
+          "depth": -1.2
+        }
+      ],
+      "ear_scale": 1.08
+    },
+    "skin": {
+      "brow": [
+        [9, 7.6, 3.2],
+        [24, 11.4, 3.4],
+        [44, 15, 2.7],
+        [57, 10.5, 1.1]
+      ],
+      "dirt": 0.62,
+      "beard_fade": 22,
+      "redness": 1.1,
+      "beard_line": [
+        [-35, -50],
+        [-15, -55],
+        [10, -50],
+        [30, -37],
+        [50, -14],
+        [64, 8]
+      ],
+      "marks": [
+        {
+          "kind": "bruise",
+          "at": [-55, -17],
+          "r": 11,
+          "aspect": 0.7,
+          "angle": 20
+        },
+        {
+          "kind": "scrape",
+          "at": [-50, -27],
+          "r": 10,
+          "aspect": 0.6,
+          "angle": -15,
+          "amount": 0.8
+        },
+        {
+          "kind": "cut",
+          "at": [49, -27],
+          "r": 5.5,
+          "angle": -35,
+          "width": 1.3
+        },
+        {
+          "kind": "scrape",
+          "at": [48, -31],
+          "r": 10,
+          "aspect": 0.7,
+          "angle": -30,
+          "amount": 0.7
+        },
+        {
+          "kind": "scrape",
+          "at": [-2, -9],
+          "r": 7,
+          "aspect": 0.6,
+          "angle": 70,
+          "amount": 0.7
+        },
+        {
+          "kind": "cut",
+          "at": [3, -19],
+          "r": 3,
+          "angle": 25,
+          "amount": 0.6
+        }
+      ],
+      "smudges": [
+        {
+          "at": [-38, 42],
+          "r": 20,
+          "aspect": 1.3,
+          "amount": 0.85
+        },
+        {
+          "at": [14, 52],
+          "r": 14,
+          "aspect": 0.6,
+          "amount": 0.5
+        },
+        {
+          "at": [-28, 22],
+          "r": 10,
+          "aspect": 0.7,
+          "amount": 0.5
+        },
+        {
+          "at": [36, 42],
+          "r": 17,
+          "aspect": 1.2,
+          "amount": 0.7
+        },
+        {
+          "at": [44, 26],
+          "r": 9,
+          "aspect": 0.7,
+          "amount": 0.5
+        },
+        {
+          "at": [-47, -38],
+          "r": 18,
+          "aspect": 1,
+          "amount": 1
+        },
+        {
+          "at": [50, -41],
+          "r": 18,
+          "aspect": 1.1,
+          "amount": 0.9
+        },
+        {
+          "at": [-59, 14],
+          "r": 13,
+          "aspect": 1.5,
+          "amount": 0.6
+        },
+        {
+          "at": [59, 18],
+          "r": 13,
+          "aspect": 1.6,
+          "amount": 0.7
+        }
+      ]
+    }
+  },
+  "look": {
+    "skin_material": "skins/middleage_caucasian_male/middleage_caucasian_male.mhmat",
+    "mh_assets": {
+      "eyes": ["eyes/low-poly/low-poly.mhclo", "Eyes"],
+      "eyebrows": ["eyebrows/eyebrow001/eyebrow001.mhclo", "Eyebrows"],
+      "eyelashes": ["eyelashes/eyelashes01/eyelashes01.mhclo", "Eyelashes"],
+      "hair": ["hair/short02/short02.mhclo", "Hair"]
+    },
+    "skin_tint_srgb": [0.58, 0.53, 0.48],
+    "hair_tint_srgb": [0.5, 0.38, 0.3],
+    "skin_target_srgb": [0.585, 0.44, 0.37],
+    "brow_srgb": [0.27, 0.2, 0.155],
+    "hairline": {
+      "ear_y": -0.072,
+      "heights": [
+        [0, 1.793],
+        [14, 1.795],
+        [30, 1.801],
+        [44, 1.797],
+        [56, 1.78],
+        [66, 1.742],
+        [74, 1.703],
+        [82, 1.71],
+        [92, 1.727],
+        [106, 1.728],
+        [120, 1.713],
+        [138, 1.684],
+        [158, 1.66],
+        [180, 1.652]
+      ]
+    },
+    "hair": {
+      "strips": 385,
+      "length": {
+        "front": 32
+      },
+      "mess": 40
+    },
+    "iris_srgb": [0.29, 0.205, 0.14]
+  },
+  "palette": {
+    "ground": [0.4, 0.335, 0.24],
+    "sand": [0.52, 0.45, 0.335],
+    "brown": [0.27, 0.2, 0.135],
+    "olive": [0.285, 0.275, 0.185],
+    "dark": [0.18, 0.13, 0.09],
+    "speck": [0.52, 0.46, 0.35],
+    "coyote": [0.335, 0.265, 0.18],
+    "dirt": [0.3, 0.25, 0.19],
+    "dust": [0.5, 0.43, 0.33],
+    "mud_wet": [0.12, 0.09, 0.06],
+    "mud_dry": [0.42, 0.35, 0.26],
+    "stubble": [0.205, 0.162, 0.135],
+    "grime": [0.33, 0.27, 0.21],
+    "hair": [0.185, 0.145, 0.115],
+    "stubble_cool": [0.15, 0.13, 0.12]
+  }
+}

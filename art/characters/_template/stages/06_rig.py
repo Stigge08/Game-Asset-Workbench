@@ -203,6 +203,12 @@ def build_skeleton(rig, report):
         up_w = a * math.cos(g) - fp * math.sin(g)
         fwd_w = fp * math.cos(g) + a * math.sin(g)
         frames[f"socket_hand_{s}"] = (origin, up_w, fwd_w, f"hand_{s}")
+    if not C.IS_REFERENCE:
+        # The class clips were made for the reference character's sockets: use exactly those.
+        for name in SOCKETS:
+            f = C.BODY["sockets"][name]
+            socket(E, name, Vector(f["origin_m"]), Vector(f["up"]), Vector(f["forward"]), f["parent"])
+        return socket_report(rig, report)
     hs = gear["holster"]["socket_holster_r"]
     # 12 mm out from the leg: the pistol's grip cleared the hip and pocket by too little once the
     # holster platform was pressed onto the thigh (10_pairing, 2026-12-22).
@@ -271,6 +277,10 @@ def build_skeleton(rig, report):
     for name in SOCKETS:
         origin, up, fwd, parent = frames[name]
         socket(E, name, origin, up, fwd, parent)
+    return socket_report(rig, report)
+
+
+def socket_report(rig, report):
     set_mode(rig, "OBJECT")
 
     # Report socket frames in Blender world axes.
@@ -397,7 +407,7 @@ def contract_check(rig, report):
     report["root_head"] = [round(x, 4) for x in rig.data.bones["root"].head_local]
     soles = [bpy.data.objects[n] for n in ("boot_sole_l", "boot_sole_r")]
     report["sole_bottom_z"] = round(min((o.matrix_world @ v.co).z for o in soles for v in o.data.vertices), 4)
-    tops = [bpy.data.objects[n] for n in ("helmet_shell_low", "body_game")]
+    tops = [bpy.data.objects[n] for n in ("helmet_shell_low", "rag_hood_low", "body_game") if n in bpy.data.objects]
     report["top_z_with_helmet"] = round(max((o.matrix_world @ v.co).z for o in tops for v in o.data.vertices), 3)
     report["top_z_head"] = round(max((bpy.data.objects["body_game"].matrix_world @ v.co).z
                                      for v in bpy.data.objects["body_game"].data.vertices), 3)

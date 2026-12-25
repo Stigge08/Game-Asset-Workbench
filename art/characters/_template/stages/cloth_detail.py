@@ -101,7 +101,9 @@ def trousers(L, fine):
     return move
 
 
-def shirt(L, fine):
+def shirt(L, fine, coarse=False):
+    """coarse: a heavier outer garment (rebel outfits): fewer, broader folds and hardly any fine ones."""
+    fa, ft, gain, small = (11.0, 9.0, 1.7, 0.10) if coarse else (24.0, 22.0, 1.0, 0.42)
     arms = {s: Limb([L.h[f"upperarm_{s}"], L.h[f"lowerarm_{s}"], L.t[f"lowerarm_{s}"]]) for s in "lr"}
 
     def move(p):
@@ -117,9 +119,9 @@ def shirt(L, fine):
                 de = (p - el).length
                 w = 0.0022 + 0.0048 * bump(de, 0.085) + 0.0030 * bump((p - sh).length - 0.10, 0.05)
                 cuff = st(1.0, 0.75, (p - el).dot(axis) / (L.t[f"lowerarm_{s}"] - el).length * 1.6) if (p - el).dot(axis) > 0 else 1.0
-                a = 0.003 + w * 0.9 * folds(p, axis, c, 24.0, 0.9, 13, 1.1)
+                a = 0.003 + gain * w * 0.9 * folds(p, axis, c, fa, 0.9, 13, 1.1)
                 if fine:
-                    a += w * 0.42 * folds(p, axis, c, 55.0, 1.9, 17, 1.7)
+                    a += w * small * folds(p, axis, c, 55.0, 1.9, 17, 1.7)
                 out += r.normalized() * (a * arm * cuff)
         body = 1 - arm
         if body > 0 and p.z < L.collar_top_z - 0.09:
@@ -127,10 +129,10 @@ def shirt(L, fine):
             if r.length > 1e-5:
                 w = 0.0052 * st(1.20, 1.10, p.z) + 0.0016               # bunching between carrier and belt
                 keep = st(L.waist_z - 0.01, L.waist_z + 0.03, p.z)
-                a = w * folds(p, V((0, 0, 1)), V((0, -0.035, p.z)), 22.0, 1.5, 23, 0.8)
+                a = gain * w * folds(p, V((0, 0, 1)), V((0, -0.035, p.z)), ft, 1.5, 23, 0.8)
                 a += 0.010 * bump(p.z - (L.waist_z + 1.17) / 2, 0.036)      # the shirt fills out between belt and cummerbund
                 if fine:
-                    a += w * 0.4 * folds(p, V((0, 0, 1)), V((0, -0.035, p.z)), 50.0, 3.0, 29, 1.2)
+                    a += w * (small if coarse else 0.4) * folds(p, V((0, 0, 1)), V((0, -0.035, p.z)), 50.0, 3.0, 29, 1.2)
                 out += r.normalized() * (a * body * keep)
         return out
     return move
@@ -220,7 +222,7 @@ def smooth_collar(obj, zmin, curve):
     return n
 
 
-def build(L, report):
+def build(L, report, coarse=False):
     n = 0
     for o in [o for o in bpy.data.objects if o.type == "MESH"]:
         fine = o.name.endswith("_high")
@@ -228,7 +230,12 @@ def build(L, report):
             displace(o, trousers(L, fine))
             n += 1
         elif o.name in ("shirt_low", "shirt_high") or o.name.startswith(("pocket_sleeve",)):
-            displace(o, shirt(L, fine))
+            if coarse and fine:                       # without the small ripples of the simulation
+                m = o.modifiers.new("calm", "SMOOTH")
+                m.factor, m.iterations = 0.5, 14
+                with bpy.context.temp_override(object=o, active_object=o):
+                    bpy.ops.object.modifier_apply(modifier=m.name)
+            displace(o, shirt(L, fine, coarse))
             n += 1
     zmin = L.collar_top_z - L.v_depth - 0.03
     curve = collar_curve(bpy.data.objects["shirt_high"], zmin)

@@ -1,5 +1,38 @@
 # Reports to the game
 
+## 2026-12-25 · The three rebels · `feat/rebels`
+
+The commit is the newest one on the branch with this report in it. `main` is merged in. The owner approved it and it is in
+`main`.
+
+**Done**
+
+1. `character.rebel_vest`, `character.rebel_jacket` and `character.rebel_recon`, all 0.1.0, about 38,000 to 39,500 triangles near and
+   11,000 to 11,600 far. Two materials each.
+2. The vest and jacket are rebuilt. Hide the node `helmet` when a hit knocks it off: under it is a whole head with cropped
+   hair, near and far. The recon wears no helmet.
+3. Character template 1.9.1.
+
+**Know before you start**
+
+- They use the operator's skeleton, sockets and clips (`animations.male_operator` 1.5.0).
+- A rebel has the nodes `body`, `clothing` and, with a helmet, `helmet`. There is no hair node to switch. Contract 0.20.
+- Rifle and launcher stand a little off the back.
+
+**Checks**
+
+- Type check, tests, build and integration build pass.
+- `npm run validate`: 31 packages, 0 errors, 1 warning. `--strict` fails on that warning, the known one from `sounds.radio`.
+- The bare heads were checked in the workbench from the front, side, back and above, near and far.
+- Reference reviewer: all three pass, no high or medium finding.
+
+**Missing or not tested**
+
+- Not loaded in the game or in a separate scene. Nothing measured on an M1.
+- The recon was not rebuilt with template 1.9.1. It has no helmet, so the main change does not touch it.
+- `npm run publish:packages` was not run: it stops at the strict warning.
+- Small open findings are in `art/characters/rebel_recon/reviews/`.
+
 ## 2026-12-25 · Attack helicopter and its wreck · `feat/vehicle-helicopter`
 
 The commit is the newest one on the branch with this report in it. `main` is merged in. The owner approved it and it is in `main`.

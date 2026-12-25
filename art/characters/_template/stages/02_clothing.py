@@ -60,6 +60,8 @@ class Landmarks:
         # forearm after CUFF_PULL), with a thin, flat roll barely thicker than the sleeve.
         forearm_len = (self.h["hand_l"] - self.h["lowerarm_l"]).length
         self.sleeve_end_t = 0.43 + CUFF_PULL / forearm_len
+        if C.LONG_SLEEVES:                     # unrolled: the cuff ends inside the glove
+            self.sleeve_end_t = 0.95 + CUFF_PULL / forearm_len
         self.roll_width = 0.034
         # Quarter-zip collar worn unzipped into a V (reference head studies).
         # Review pass 2: deeper V, and the collar stands ~1 cm off the neck.
@@ -633,6 +635,11 @@ def place_pockets(L: Landmarks, shirt_surface, pants_surface, grid: int, tag: st
         p = a.lerp(b, 0.52) + out * 0.3
         pockets.append(surface_pocket(f"pocket_sleeve_{side}_{tag}", shirt_surface, p, -arm, 0.115, 0.145, 0.008, grid, flap_h=0.045,
                                       flatness=0.15))   # thin arm: a flat front would lift the edges
+    wanted = C.OUTFIT.get("pockets")
+    if wanted is not None:                 # an outfit can leave some out
+        for p in [p for p in pockets if p.name.split("_")[1] not in wanted]:
+            pockets.remove(p)
+            bpy.data.objects.remove(p)
     return pockets
 
 
@@ -757,7 +764,9 @@ def main():
             return 0.012                                         # standing collar, ~1 cm off the neck
         for side in "lr":
             t = L.forearm_t(p, side)
-            if -0.05 < t < 0.6 and abs(p.x) > 0.3:
+            if C.LONG_SLEEVES and t > 0.8 and abs(p.x) > 0.3:
+                return 0.005                                     # buttoned cuff
+            if -0.05 < t < (0.8 if C.LONG_SLEEVES else 0.6) and abs(p.x) > 0.3:
                 return 0.022                                     # pushed-up forearm sleeve
         if abs(p.x) > 0.24 and p.z > pelvis + 0.25:
             return 0.025                                         # upper sleeves
@@ -772,7 +781,7 @@ def main():
         if p.z > pelvis - 0.08:
             return 0.020 * inner                                 # hips and seat
         if p.z > L.hem_z + 0.08:
-            return 0.040 * inner                                 # loose cargo cut: thigh, knee, shin
+            return (0.040 + C.OUTFIT.get("loose", 0.0)) * inner                                 # loose cargo cut: thigh, knee, shin
         return 0.006 + 0.034 * max(0.0, (p.z - L.hem_z) / 0.08)  # cinched into the boot top
 
     report["nipple_verts_dissolved"] = dissolve_dense_poles(shirt)
@@ -874,8 +883,8 @@ def main():
         rim = o.modifiers.new("edge", "SOLIDIFY")
         rim.thickness, rim.offset, rim.use_rim_only = 0.003, -1.0, True
         apply_modifiers(o)
-    cuffs_low = rolled_cuffs(shirt_low, L, "cuffs_low")
-    cuffs_high = rolled_cuffs(shirt_high, L, "cuffs_high")
+    cuffs_low = None if C.LONG_SLEEVES else rolled_cuffs(shirt_low, L, "cuffs_low")
+    cuffs_high = None if C.LONG_SLEEVES else rolled_cuffs(shirt_high, L, "cuffs_high")
     if cuffs_high:
         subdivide(cuffs_high)
     pockets_low = place_pockets(L, shirt_low, pants_low, 4, "low")
