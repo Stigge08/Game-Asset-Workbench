@@ -1,5 +1,10 @@
 # Vehicle template changelog
 
+## 1.4.0
+- Wrecks work for any vehicle. `wreck_lib.py` holds the shared tools (strip, cut, tear, bend, thin, manifest record), taken out of the truck's `wreck.py`. `wreck_render.py` and `wreck_views.sh` moved here from the truck.
+- New `wreck` settings: `com` (centre of mass), `hang` (parts that rest on the ground but carry nothing), `heading` (direction of long loose parts), `panels`, `stands`, and the review pictures as `views`, `shots` and `lie`. The bake keeps every loose part out of the shading.
+- Proof: the truck's wreck comes out with the same vertices, parts and colours, the same rig record, and byte-identical LOD1 and LOD2 files. No rebuild needed.
+
 ## 1.3.0
 - New `texture` settings: one sheet instead of two, a right half that reuses the left, more or less space per part. Slivers take an even colour from the swatches, and rotor discs get their own round picture.
 - New `lods` settings: any number of detail levels with their own triangle targets and switch heights. With one sheet, LOD3 and beyond draw their windows with the body material.

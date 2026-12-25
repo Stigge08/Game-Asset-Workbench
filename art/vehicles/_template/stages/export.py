@@ -130,14 +130,14 @@ for lod in only:
         inner = {i for i, m in enumerate(me.materials) if m.name.endswith("glass_in")} if lod >= 2 else set()
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if not ok[pid[f.index]] or f.material_index in inner], context="FACES")
     if WRECK and lod:                                                                      # the skin behind a door panel is black and would poke through once simplified: cut it out, lift the panel
-        for d in ("fl", "fr", "rl", "rr"):
-            panel = [f for f in bm.faces if parts[pid_of[f]] == f"door_{d}_plate"]
+        for d, side in WRECK.get("panels", {}).items():                                    # part name: 1 left, -1 right
+            panel = [f for f in bm.faces if parts[pid_of[f]] == f"{d}_plate"]
             vs = list({v for f in panel for v in f.verts})
             at = {v: i for i, v in enumerate(vs)}
             tree = BVHTree.FromPolygons([v.co.copy() for v in vs], [[at[v] for v in f.verts] for f in panel])
-            out = Vector((1.0 if d[1] == "l" else -1.0, 0.0, 0.0))
+            out = Vector((float(side), 0.0, 0.0))
             behind = lambda p: tree.ray_cast(p - out * 0.03, out, 0.09)[0] is not None    # noqa: E731
-            gone = [f for f in bm.faces if parts[pid_of[f]] == f"door_{d}" and f.normal.dot(out) > 0.3 and behind(f.calc_center_median()) and all(behind(v.co) for v in f.verts)]
+            gone = [f for f in bm.faces if parts[pid_of[f]] == d and f.normal.dot(out) > 0.3 and behind(f.calc_center_median()) and all(behind(v.co) for v in f.verts)]
             gone += [f for f in panel if f.normal.dot(out) < -0.3]                         # and the panel's own back
             for v in vs:
                 v.co += out * (0.012 if lod == 1 else 0.022)

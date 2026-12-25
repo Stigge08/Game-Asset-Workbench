@@ -38,7 +38,7 @@ Fly it: `npm run dev`, then `/fly.html` (the package) or `/fly.html?build` (the 
 
 **Textures:** one sheet for the whole aircraft, about 5 mm per pixel. Both sides share it, so the texture holds no lettering; add side markings as decals. Dark matte green with panel lines, rivets, worn edges, dust, soot and yellow blade tips. All patterns are our own.
 
-**Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `socket_flare_l/r`, `socket_sight` (turns with the sensor), `eye_*`, `hand_*`, `foot_*`, `light_*`. Each rocket pod has its own bone, so it can come loose in the wreck.
+**Sockets:** `seat_*`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_l1/l2/r1/r2`, `socket_smoke_engine_l/r`, `socket_smoke_tail`, `socket_flare_l/r`, `socket_sight` (turns with the sensor), `eye_*`, `hand_*`, `foot_*`, `light_*`. Each rocket pod has its own bone, so it can come loose in the [wreck](../attack_heli_generic_wreck/README.md).
 
 **Scripts:** `build_vehicle.py` makes the rig and the shapes, `exterior.py` the surface detail, `cockpit.py` both cockpits, `paint.py` the textures, `lods.py` what each level keeps.
 

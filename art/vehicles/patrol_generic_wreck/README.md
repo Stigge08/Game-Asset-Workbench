@@ -24,7 +24,7 @@ There are no scripts here. `vehicle.json` extends the truck's and adds a `wreck`
 "$BLENDER" -b --factory-startup --python ../patrol_generic/scripts/build_vehicle.py -- .   # shape and resting poses
 ASSET_DIR="$PWD" bash ../_template/stages/textures.sh bake    # leave out "bake" if only the paint changed
 ASSET_DIR="$PWD" bash ../_template/stages/package.sh          # LOD0-2 and manifest -> export/
-cd .. && bash patrol_generic/scripts/wreck_views.sh patrol_generic_wreck 02 _final          # review renders
+cd .. && bash _template/stages/wreck_views.sh patrol_generic_wreck 02 _final                 # review renders
 ```
 
 ## Known gaps

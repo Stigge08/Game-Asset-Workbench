@@ -333,7 +333,7 @@ for i, b in enumerate(bones):
         move[vbone == i] = (0, 0, 6)
     elif b.startswith(("wheel_", "spare")):
         move[vbone == i] = (12, 0, 3)
-    elif WRECK and b.startswith("door_"):
+    elif WRECK and (b.startswith("door_") or b in SPEC["wreck"]["loose"]):
         move[vbone == i] = (0, 9 + 3 * i, 0)
 for p, n in enumerate(parts):                                                              # copies of a seat share its shading: keep the belts out of it
     if n.startswith(("belt_front", "belt_tongue", "belt_over", "belt_driver", "belt_pass", "belt_rear")):

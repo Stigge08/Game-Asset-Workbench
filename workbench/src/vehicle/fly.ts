@@ -7,6 +7,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { packages } from '../packages';
+import { WreckPreview, type WreckDef, type WreckRecord } from './wreck';
 
 declare const __REPO__: string;
 interface Rotor { bone: string; axis: number[]; rpm: number; radius: number; blades: string[]; blur: string; tilt?: string; droopDeg?: number; coneDeg?: number }
@@ -122,6 +123,16 @@ async function load() {
     b.position.fromArray(c.centre);
     bone(c.bone).attach(b); b.visible = false; boxes.push(b);
   }
+  const w = packages.find((x) => (x.manifest as { wreck?: WreckRecord }).wreck?.of === m.id), levels = w?.manifest.files.lods;
+  const file = w?.url(levels?.[Math.min(lod, levels.length - 1)]?.file);                // the wreck has fewer levels than the helicopter
+  if (w && file) {
+    const burnt = (await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).loadAsync(file)).scene, r = w.manifest as unknown as { wreck: WreckRecord; vehicle: WreckDef };
+    let n = 0;
+    burnt.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) { k.castShadow = k.receiveShadow = true; k.frustumCulled = false; n += k.geometry.index!.count / 3; } });
+    wreck = new WreckPreview(burnt, r.wreck, r.vehicle, () => 0);
+    scene.add(burnt);
+    $('wreck-info').textContent = `${w.manifest.id} ${w.manifest.version} · ${n.toLocaleString('en')} triangles · ${r.wreck.loose.length} loose parts`;
+  } else { $('wreck-info').textContent = 'No wreck package yet.'; $<HTMLButtonElement>('blow').disabled = true; }
   for (const [id, n] of [['gy', 'gun_yaw'], ['gp', 'gun_pitch']] as const) { const j = joint(n)!; input(id).min = String(j.minDeg); input(id).max = String(j.maxDeg); }
   $('info').textContent = `${m.id} ${m.version} · ${[m.triangles].flat()[lod].toLocaleString('en')} triangles${p ? '' : ' · work in progress'}`;
 }
@@ -133,7 +144,18 @@ const S = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0
 let engine = false, open = false, auto = false, angle = 0, tailAngle = 0;
 const roll = [0, 0, 0];
 const wheelTravel = () => { const j = joint('gear_l')!; return { min: j.minDeg, max: j.maxDeg }; };
-function reset() { S.pos.set(0, 0, 0); S.vel.set(0, 0, 0); S.yaw = S.pitch = S.roll = S.yawRate = S.t = 0; auto = false; }
+let wreck: WreckPreview | null = null;
+function reset() { repair(); S.pos.set(0, 0, 0); S.vel.set(0, 0, 0); S.yaw = S.pitch = S.roll = S.yawRate = S.t = 0; auto = false; }
+function repair() { wreck?.stop(); model.visible = true; $('blow').textContent = 'Shoot it down (B)'; }
+/** Swap the helicopter for its wreck where it is, or bring it back on the ground there. */
+function blow() {
+  if (!wreck) return;
+  if (wreck.active) { repair(); S.pos.y = 0; S.vel.set(0, 0, 0); return; }
+  auto = false; setEngine(false); S.spin = 0;
+  wreck.start(model, S.vel, input('throw').checked);
+  model.visible = false; helpers.visible = false;
+  $('blow').textContent = 'Repair it (B)';
+}
 function setEngine(on: boolean) { engine = on; $('engine').textContent = on ? 'Stop the engines' : 'Start the engines'; }
 
 function step(dt: number) {
@@ -243,6 +265,7 @@ const buttons: Record<string, () => void> = {
   engine: () => { auto = false; setEngine(!engine); },
   auto: () => { reset(); auto = true; },
   doors: () => { open = !open; $('doors').textContent = open ? 'Close the canopies (O)' : 'Open the canopies (O)'; },
+  blow,
   fire: () => { S.burst = 0.9; },
 };
 for (const [id, fn] of Object.entries(buttons)) $(id).onclick = () => { fn(); $(id).blur(); };
@@ -251,6 +274,7 @@ addEventListener('keydown', (e) => {
   if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) { e.preventDefault(); auto = false; if (e.code === 'Space' && !engine) setEngine(true); }
   if (e.code === 'KeyR') reset();
   if (e.code === 'KeyO' && !e.repeat) buttons.doors();
+  if (e.code === 'KeyB' && !e.repeat) blow();
   if (e.code === 'KeyF') buttons.fire();
   keys.add(e.code);
 });
@@ -267,7 +291,15 @@ function follow() {                                                          // 
   camera.position.y = Math.max(camera.position.y, 0.3);
   sun.target.position.copy(S.pos); sun.position.copy(S.pos).add(v1.set(-14, 30, -18));
 }
-function advance(dt: number) { for (let t = dt; t > 1e-6; t -= 1 / 120) step(Math.min(t, 1 / 120)); pose(dt); follow(); }
+function advance(dt: number) {
+  if (wreck?.active) {                                                        // the wreck leads, the camera follows it
+    wreck.update(dt);
+    S.pos.set(wreck.root.position.x, Math.max(0, wreck.root.position.y), wreck.root.position.z); S.vel.set(0, 0, 0); S.pitch = S.roll = S.yawRate = 0;
+    follow();
+    return;
+  }
+  for (let t = dt; t > 1e-6; t -= 1 / 120) step(Math.min(t, 1 / 120)); pose(dt); follow();
+}
 function tick() {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000) * (input('slow').checked ? 0.25 : 1);
   last = now;
@@ -278,6 +310,6 @@ function tick() {
 load().then(() => {
   before.set(0, 2.2, 0); orbit.target.copy(before);
   renderer.setAnimationLoop(tick);
-  Object.assign(window, { heli: { S, advance, buttons, set: (id: string, v: string) => { input(id).value = v; }, camera } });       // for screenshots and checks
+  Object.assign(window, { heli: { S, advance, buttons, get wreck() { return wreck; }, set: (id: string, v: string) => { input(id).value = v; }, camera } });       // for screenshots and checks
   document.body.dataset.ready = '1';
 }).catch(fail);

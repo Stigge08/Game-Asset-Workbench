@@ -19,7 +19,7 @@
 0.16: prone clips `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`, `prone_to_crouch`, `reload_prone_medium` with the markers `prone_down`, `elbow_l_down` and `elbow_r_down`; first download of a character raised to 7 MB.
 0.17: clip `downed_get_up` (a fallen soldier who was helped gets up), with the marker `foot_r_down`.
 0.18: building kits (section 11): type `building`, one GLB with near and far blocks, shared surfaces, and a table from the game's block names to nodes.
-0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages.
+0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -417,7 +417,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 
-**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
+**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`, or for a helicopter `body`, `bounds` and its own `collision` boxes in rest places; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
 
 | Field | Meaning |
 |---|---|
@@ -427,7 +427,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `loose[]` | `bone` to move, `massKg`, and a `box` for physics: `centre` in metres from the bone's origin along the root axes, and `size` along the part's own axes, which are the root axes turned by `yawDeg` about +Y |
 | `effects[]` | Places for fire and smoke: `name` and `at` [x, y, z] in root space, before settling |
 
-Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
+A broken-off tail sits whole on the `tail_rotor` bone. Rotor blades that sag to the ground were shaped for flat ground in the settled pose. Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
 
 ## 11. Buildings
 

@@ -21,7 +21,7 @@ Set `BLENDER` to the Blender binary. All files are in `_template/stages/`.
 | `package.sh` | detail levels, paint schemes and manifest |
 | `preview.mjs <vehicle dir>` | early package without textures or detail levels, for a `-preview` version |
 
-`seat_check.sh`, `textures.sh` and `package.sh` take the vehicle folder in `ASSET_DIR`. `vehicle_lib.py`, `paint_lib.py`, `suspension.py` and `wreck_settle.py` are libraries.
+`seat_check.sh`, `textures.sh` and `package.sh` take the vehicle folder in `ASSET_DIR`. `vehicle_lib.py`, `paint_lib.py`, `suspension.py`, `wreck_lib.py` and `wreck_settle.py` are libraries. A vehicle with a `wreck` record brings its own `wreck.py` (a subclass of `Wreck` in `wreck_lib.py`) and `paint_wreck.py`; `wreck_views.sh` renders its review pictures.
 
 ## Texture and detail settings
 

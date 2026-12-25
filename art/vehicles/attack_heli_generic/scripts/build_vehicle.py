@@ -318,6 +318,10 @@ v.box("aerial_low", (-1.70, 0.86, 0), (0.24, 0.26, 0.025), top=(1.5, 1), bevel=0
 # ---------------------------------------------------------------- surface detail
 exterior.build(v, SimpleNamespace(skins=SKINS, SIDES=SIDES, G=G, P=P, hw=hw, SPEC=SPEC, TR=TR, GUN=GUN, WI=WI, SEN=SEN, RO=RO, BLADES=BLADES, PODS=PODS, fin_face=fin_face))
 
+if "wreck" in SPEC:                                                                      # burnt-out variant: strip, tear and bend the parts
+    import wreck
+    wreck.apply(v, SPEC)
+
 # ---------------------------------------------------------------- output
 v.mats["body"].use_backface_culling = True                                                # closed parts: no back faces to draw
 v.assemble()

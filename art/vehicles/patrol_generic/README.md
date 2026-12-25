@@ -31,7 +31,7 @@ ASSET_DIR=art/vehicles/patrol_generic bash art/vehicles/_template/stages/seat_ch
 | `scripts/build_vehicle.py` | Rig and assembly; calls `exterior.py`, `running_gear.py` (wheels, chassis, engine bay) and `interior.py` |
 | `scripts/paint.py` | Paints base colour, ORM and normal maps from the bakes: paint, camouflage, dust, wear |
 | `scripts/lods.py` | Which parts each detail level keeps |
-| `scripts/wreck.py`, `paint_wreck.py`, `wreck_render.py`, `wreck_views.sh` | Burnt-out version: shape, resting pose, paint, review renders. Used when `vehicle.json` has a `wreck` record |
+| `scripts/wreck.py`, `paint_wreck.py` | Burnt-out version: shape and paint. The shared tools and review renders are in the template. Used when `vehicle.json` has a `wreck` record |
 | `scripts/clearance.py` | Tyre clearance |
 | `../_template/stages/` | Shared: mesh and rig helpers, suspension table, UVs and bakes, export, renders, seat check (poses are `seating` in `vehicle.json`) |
 
