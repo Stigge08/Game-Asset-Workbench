@@ -88,6 +88,14 @@ async function main() {
     });
     const carBones = ['root', 'body', 'wheel_fl', 'upright_fl', 'door_fl', 'antenna_01', 'seat_driver'];
     await glb(join(car, 'car.glb'), carBones);
+    const { suspension: _, ...noSuspension } = vehicle;
+    const rotor = { bone: 'main_rotor', axis: [0, 1, 0], rpm: 290, radius: 6, blades: ['blade_1'], blur: 'main_rotor_blur' };
+    const pilot = [{ name: 'driver', node: 'seat_driver', door: 'door_fl', entry: null, controls: true }];
+    const heliPkg = (n: string, r: object, more: object = { seats: pilot }) => pkg(root, 'vehicles', n, {
+      manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_helicopter', files: { lods: [{ level: 0, file: 'h.glb' }] }, vehicle: { ...noSuspension, rotors: [r], ...more }, provenance: { sources: ['test'] },
+    });
+    const heliBones = [...carBones, 'main_rotor', 'blade_1', 'main_rotor_blur'];
+    await glb(join(heliPkg('heli', rotor), 'h.glb'), heliBones);
     const loosePart = { bone: 'door_fl', massKg: 48, box: { centre: [0, 0, 0], size: [0.1, 1, 1], yawDeg: 0 } };
     const pose = { position: [0, -0.2, 0], quaternion: [0, 0, 0, 1] };
     const burntPkg = (id: string, wreck: object) => ({
@@ -104,7 +112,7 @@ async function main() {
     const sheets = { light: 'x_light.ktx2', heat: 'x_heat.ktx2' };
     const flipbook = { columns: 8, rows: 8, frames: 64, framePixels: 192, fps: 30, loop: false, sizeMetres: 5, origin: [0.5, 0.9], heatEndFrame: 20, bounds: Array(64).fill([0.1, 0.1, 0.9, 0.9]) };
     const snd = pkg(root, 'sounds', 'good', { manifestVersion: 1, id: 'sounds.good', type: 'sounds', version: '0.1.0', files: {}, formats: ['ogg', 'm4a'],
-      sounds: { shot: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', seed: 1 }] } }, provenance: { sources: ['test'] } });
+      sounds: { shot: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', seed: 1 }] }, word: { files: ['shot_1'], seconds: 0.5, source: [{ prompt: 'a', voice: 'v', speed: 1 }] } }, provenance: { sources: ['test'] } });
     writeFileSync(join(snd, 'shot_1.ogg'), 'OggS....');
     writeFileSync(join(snd, 'shot_1.m4a'), '\0\0\0\x20ftypM4A ');
     const fx = pkg(root, 'effects', 'good', { manifestVersion: 1, id: 'effect.good', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook, provenance: { sources: ['test'] } });
@@ -119,6 +127,19 @@ async function main() {
     const rk = pkg(root, 'rocks', 'good', { manifestVersion: 1, id: 'rock.good', type: 'rock', version: '0.1.0', files: { model: 'r.glb' }, surface: { ground: 'ground.good' }, provenance: { sources: ['test'] },
       variants: [{ id: 'a', kind: 'stone', baseDepth: 0.1, bounds: box3, collision: [hull], lods: [{ level: 0, node: 'g_a_lod0', triangles: 1 }, { level: 1, node: 'g_a_lod1', triangles: 1 }] }] });
     await rockGlb(rk, ['g_a_lod0', 'g_a_lod1']);
+    const kitGlb = async (dir: string, names: string[], surface = 0, move = 0) => {
+      const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', n: number, v = 0) => d.createAccessor().setType(t).setArray(new Float32Array(3 * n).fill(v)).setBuffer(b), mat = d.createMaterial('solid');
+      for (const n of names) scene.addChild(d.createNode(n).setTranslation([move, 0, 0]).setMesh(d.createMesh().addPrimitive(d.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('NORMAL', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC4', 4)).setAttribute('_SURFACE', acc('SCALAR', 1, surface)))));
+      await new NodeIO().write(join(dir, 'k.glb'), d);
+    };
+    const kit = (name: string, node: string, over: object) => {
+      const files = { model: 'k.glb', table: 'table.json', leaves: 'leaves.json', textures: { a_albedo: 'a1.ktx2', a_normal: 'a2.ktx2', a_arh: 'a3.ktx2' } };
+      const dir = pkg(root, 'buildings', name, { manifestVersion: 1, id: `building.${name}`, type: 'building', version: '0.1.0', files, farFromMetres: 30, surfaces: [{ name: 'a', layer: 0 }], blocks: { wall: { near: 'wall_whole', far: 'wall_far', triangles: [1, 1], bounds: box3 } }, provenance: { sources: ['test'] }, ...over });
+      for (const f of Object.values(files.textures)) ktx2(join(dir, f), 1024, 1024, 11);
+      writeFileSync(join(dir, 'table.json'), JSON.stringify({ blocks: { wall: [{ node, at: [0, 0, 0], turn: 0 }] }, steps: { choices: [2], switchAt: [] }, extras: {} })); writeFileSync(join(dir, 'leaves.json'), '{"leaves":{}}');
+      return dir;
+    };
+    await kitGlb(kit('good', 'wall', {}), ['wall_whole', 'wall_far']);
     const plantGlb = async (dir: string, names: string[], ok = true) => {
       const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(new Float32Array(3 * n)).setBuffer(b), mat = d.createMaterial('p_leaves').setAlphaMode(ok ? 'MASK' : 'BLEND');
       for (const n of names) { const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('NORMAL', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC3', 3)); if (ok) p.setAttribute('_WIND', acc('VEC4', 4)); scene.addChild(d.createNode(n).setTranslation([ok ? 0 : 1, 0, 0]).setMesh(d.createMesh().addPrimitive(p))); }
@@ -136,6 +157,8 @@ async function main() {
       console.log('✗ valid fixtures should pass\n' + good.stdout);
     } else console.log('✓ valid fixtures pass');
 
+    await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
+    await glb(join(heliPkg('no_pilot', rotor, { collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
       vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', centre: [0.9, 0.7, 1.6] }],
@@ -186,6 +209,7 @@ async function main() {
     const br = pkg(root, 'rocks', 'bad', { manifestVersion: 1, id: 'rock.bad', type: 'rock', version: '0.1.0', files: { model: 'r.glb' },
       variants: [{ id: 'a', kind: 'stone', collision: [{ shape: 'mesh' }], lods: [{ level: 0, node: 'b_a_lod0', triangles: 7 }] }, { id: 'b', kind: 'pebble' }] });
     await rockGlb(br, ['b_a_lod0'], 1, false);
+    await kitGlb(kit('bad', 'tower', { surfaces: [{ name: 'b', layer: 1 }], blocks: { wall: { near: 'wall_whole', triangles: [7] } } }), ['wall_whole', 'spare_far'], 13, 1);
     const bp = pkg(root, 'plants', 'bad', { manifestVersion: 1, id: 'plant.bad', type: 'plant', version: '0.1.0', files: { model: 'p.glb' },
       variants: [{ id: 'a', kind: 'bush', lods: lodsOf('qa', 2, 9) }, { id: 'b', kind: 'cactus' }] });
     await plantGlb(bp, ['qa_lod0'], false);
@@ -228,6 +252,11 @@ async function main() {
       ['vehicle joint limits', /vehicle\.wreck: joint 'door_fl' has limits 10\.\.68/],
       ['vehicle joint axis', /vehicle\.wreck: joint 'door_fl' axis is not a unit vector/],
       ['vehicle secondary weights', /vehicle\.wreck: secondary 'antenna_01' has 2 weights for 1 bones/],
+      ['rotor blade missing', /vehicle\.bad_heli LOD0: rotors names missing node 'blade_9'/],
+      ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
+      ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],
+      ['seat that flies', /vehicle\.no_pilot: exactly one seat must have controls: true/],
+      ['collision box size', /vehicle\.no_pilot: collision box 'a' needs a centre and a size above 0/],
       ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
       ['paint scheme material', /paint scheme 'green' names material 'M_gone' that LOD0 lacks/],
@@ -251,6 +280,14 @@ async function main() {
       ['ground texture not square', /'g_albedo\.ktx2' is 1024x512/],
       ['ground texture without mips', /'g_normal\.ktx2' has 1 mip levels/],
       ['ground tile size', /ground\.bad: tileMetres is not set/],
+      ['building far node', /building\.bad wall far: node is missing/],
+      ['building transform', /building\.bad wall near: node has a transform/],
+      ['building surface number', /building\.bad wall near: has an unknown surface number/],
+      ['building triangle count', /building\.bad wall near: manifest says 7 triangles/],
+      ['building stray node', /building\.bad: node 'spare_far' is not listed/],
+      ['building table', /building\.bad: table: 'wall' names 'tower'/],
+      ['building surface files', /building\.bad: surface 'b' has no albedo/],
+      ['building layer order', /building\.bad: surface 'b' is not layer 0/],
       ['rock surface', /rock\.bad: surface\.ground does not name/],
       ['rock kind', /rock\.bad: variant 'b' has unknown kind 'pebble'/],
       ['rock collision', /rock\.bad: variant 'a' needs convex hulls/],

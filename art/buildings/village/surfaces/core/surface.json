@@ -1,0 +1,22 @@
+{
+  "name": "core",
+  "version": "0.1.0",
+  "tileMetres": 3,
+  "seed": 4104,
+  "resolution": 1024,
+  "samples": 48,
+  "post": {
+    "aoClump": 0,
+    "aoSoftTop": 1,
+    "clumpRelief": 0,
+    "flattenHue": 0.2,
+    "heightLow": 0.3,
+    "aoDistance": 0.08,
+    "aoStrength": 0.85,
+    "roughness": [
+      0.7,
+      0.98
+    ],
+    "flatten": 0.5
+  }
+}

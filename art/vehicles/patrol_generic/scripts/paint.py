@@ -9,7 +9,8 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "_template" / "stages")]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 import paint_lib as PL  # noqa: E402

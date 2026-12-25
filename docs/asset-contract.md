@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.18 (draft) · Manifest version: 1**
+**Contract version: 0.20 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -18,7 +18,9 @@
 0.15: clips `revive_other_enter`, `revive_other_loop`, `revive_other_exit` with the clip field `workPoint` and the markers `knee_down`, `hands_on`, `hands_off`; `downed_recover` and `downed_wave` lie on the ground.
 0.16: prone clips `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`, `prone_to_crouch`, `reload_prone_medium` with the markers `prone_down`, `elbow_l_down` and `elbow_r_down`; first download of a character raised to 7 MB.
 0.17: clip `downed_get_up` (a fallen soldier who was helped gets up), with the marker `foot_r_down`.
-0.18: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
+0.18: building kits (section 11): type `building`, one GLB with near and far blocks, shared surfaces, and a table from the game's block names to nodes.
+0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
+0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -396,7 +398,28 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Interaction nodes.** `seat_<name>`, `entry_<door>`, `handle_<door>` (moves with the door), `grab_<door>`, `step_<door>`, `hand_wheel_l/r` (turn with the steering wheel), `foot_throttle`, `foot_brake`, `light_head_l/r`, `socket_turret_weapon`. They are the contact targets for the enter, seated and exit clips. `seat_gunner` is a child of the turret and turns with it. Seat, wheel and pedal positions are confirmed with a seated character (`seat_check.py`). **Draft:** the entry, handle, step and grab points until the enter and exit clips exist.
 
-**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
+**Helicopters.** `vehicleClass` is `attack_helicopter`. The origin is on the ground below the main rotor mast. There is no `suspension`; instead:
+
+| Field | Meaning |
+|---|---|
+| `rotors[]` | `bone` spins about `axis` (bone-local) at up to `rpm`; `radius` in metres. `blades` are the bones of the still blades and `blur` the bone of the blurred disc. The main rotor also has `tilt` (bone to lean the disc, at most `tiltDeg`), `droopDeg` (blade tips down at rest) and `coneDeg` (tips up under load) |
+| `joints[]` | Extra kinds: `turret` and `gun` (nose gun: turn, then pitch, + is down), `sensor`, `gear` (landing leg, + lets the body sink) and `caster` (free tail wheel) |
+| `wheels[]` | `wheel`, its leg `arm` and, on the tail, `caster` |
+| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
+| `gear` | `bump` and `droop`: metres of wheel travel up and down from rest, the same range as the `gear` joints |
+| `seats[]` | Also `eye` (the crew member's eye point), `controls` (true on the one seat that flies; list order means nothing) and `pose`: the checked sitting pose in degrees, + leaning forward, with a node for each hand and foot. `fingers` and `thumb` are directions in root axes; a foot node is the heel |
+
+**Helicopter materials.** `M_<name>_body` (everything opaque, one-sided, all parts closed), `M_<name>_glass`, `M_<name>_glass_in` and `M_<name>_blur` (the only two-sided one). A helicopter has no `_ext` and `_int`: these four names count.
+
+**Helicopter LODs.** Four levels with switch heights 0.30, 0.09 and 0.03. LOD0 and LOD1 have all four materials. LOD2 drops `_glass_in`; LOD3 also drops `_glass` and draws its windows with `_body`. Their windows are opaque, so do not show these levels with a camera inside. LOD3 has no tail fan blades or disc. Every level keeps every bone.
+
+**Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; its texture holds the transparency, so fade the material's `opacity` from 0 to 1 and turn depth writing off.
+
+**Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
+
+**Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
+
+**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`, or for a helicopter `body`, `bounds` and its own `collision` boxes in rest places; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
 
 | Field | Meaning |
 |---|---|
@@ -406,4 +429,18 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `loose[]` | `bone` to move, `massKg`, and a `box` for physics: `centre` in metres from the bone's origin along the root axes, and `size` along the part's own axes, which are the root axes turned by `yawDeg` about +Y |
 | `effects[]` | Places for fire and smoke: `name` and `at` [x, y, z] in root space, before settling |
 
-Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
+A broken-off tail sits whole on the `tail_rotor` bone. Rotor blades that sag to the ground were shaped for flat ground in the settled pose. Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
+
+## 11. Buildings
+
+A building kit (type `building`, first package `building.village`) is one GLB with every block, near and far, the surfaces all its houses share, and a table from the game's block names to nodes. How to use it: [village-houses.md](village-houses.md).
+
+- **Axes:** metres, +Y up, +Z out of the house. No node has a transform, so its geometry can be instanced directly. Positions are not quantized.
+- **Nodes:** `<block>_whole` and `<block>_far`. Materials `solid` and `glass`, without textures.
+- **Attributes, the same on every mesh:** `POSITION`, `NORMAL`, `TEXCOORD_0` (one unit is 3 m), `COLOR_0` (data, not a colour) and `_SURFACE` (a whole number stored in a byte). The manifest's `attributes` and `surfaceNumbers` explain them. Add 16 on parts that move and 32 on gables.
+- **`blocks`:** per block `near`, `far`, `triangles` [near, far] and `bounds` of the near node. `farFromMetres` is the distance from the house's outer wall at which the far nodes take over.
+- **`surfaces`:** in the order of the texture array's layers. `files.textures` holds `<surface>_albedo`, `_normal` and `_arh` for each.
+- **`files.table`:** `blocks.<game name>[]` with `node`, `at`, `turn`, and optionally `when`, `looks` and `scaleY`. The file explains them itself.
+- **`files.leaves`:** hinge and largest angles of the door leaves.
+- **Budget:** 500 triangles per near block, 90 per far block, 2 materials, textures 1024 px, model 1 MB, package 12 MB. The textures are shared by every house on a map.
+- **Not in the package:** solid parts and broken shapes. The game makes both itself.

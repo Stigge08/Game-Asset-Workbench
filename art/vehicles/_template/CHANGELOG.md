@@ -1,0 +1,25 @@
+# Vehicle template changelog
+
+## 1.4.0
+- Wrecks work for any vehicle. `wreck_lib.py` holds the shared tools (strip, cut, tear, bend, thin, manifest record), taken out of the truck's `wreck.py`. `wreck_render.py` and `wreck_views.sh` moved here from the truck.
+- New `wreck` settings: `com` (centre of mass), `hang` (parts that rest on the ground but carry nothing), `heading` (direction of long loose parts), `panels`, `stands`, and the review pictures as `views`, `shots` and `lie`. The bake keeps every loose part out of the shading.
+- Proof: the truck's wreck comes out with the same vertices, parts and colours, the same rig record, and byte-identical LOD1 and LOD2 files. No rebuild needed.
+
+## 1.3.0
+- New `texture` settings: one sheet instead of two, a right half that reuses the left, more or less space per part. Slivers take an even colour from the swatches, and rotor discs get their own round picture.
+- New `lods` settings: any number of detail levels with their own triangle targets and switch heights. With one sheet, LOD3 and beyond draw their windows with the body material.
+- `halve` in `vehicle_lib.py` cuts a part along the middle, so both sides can share the sheet.
+- Without these settings nothing changes: the truck and its wreck get the same sheet layout as before. No rebuild needed.
+
+## 1.2.0
+- Builds are 6 times faster: finished parts stay out of the scene until assembly. The helicopter comes out byte-identical. The truck has the same vertices and parts; only the face order of its cargo pad differs, as it already did from run to run. Nothing needs a rebuild.
+
+## 1.1.0
+- The seat check works for any vehicle: `seatCheck` in `vehicle.json` names the parts to touch, the roof and what to cut away. The truck's results are unchanged.
+- `preview.mjs` exports an early package.
+
+## 1.0.0
+- First version, taken out of `vehicle.patrol_generic`: modelling and rig helpers, renders, UV layout and bake, export, shell scripts and the seat check. The truck keeps its own shape, painter and part lists.
+- New for the helicopter: `loft`, see-through rotor discs, poses per review view, and `motion_check.py`.
+- Review renders use 24 samples, which is much faster.
+- Proof: rebuilding the truck gives the same rig record, and exporting it from the shipped texture sheets gives the same textures and nodes. About 0.1 % of the vertex numbers differ, because the UV layout is not fully repeatable; it was not before the move either (the wreck also varies by a few triangles from run to run). The shipped packages were kept and do not need a rebuild.

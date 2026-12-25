@@ -1,0 +1,114 @@
+{
+ "note": "From the game's block names (shared/houses.js) to the nodes of village_blocks.glb. Metres, glTF axes. `at` and `turn` (degrees, counterclockwise from above) are in the block's own frame: its place from spot(), turned by s x 90. Add _whole or _far to a node name. An entry with `when` or `looks` is used only then; every entry that applies is drawn.",
+ "when": {
+  "end": "corner: a corner of the house (first or last on both axes)",
+  "along": "corner: in the run of an outer wall. `turn` is then the side that wall faces x 90, in the house's frame instead of the block's",
+  "inside": "corner: on no outer wall",
+  "left": "roof, eaves, ridge: the house ends on this block's own -x side",
+  "right": "the same on its own +x side",
+  "deep": "base, base_corner: h is over 1.5"
+ },
+ "scaleY": "h: scale the node's height by the block's h. h/steps: pick the node whose number n is nearest to h / 0.1765 (see steps) and scale by h / (n x 0.1765). Without scaleY the scale is 1, also where the game scales its grey block.",
+ "steps": {
+  "riser": 0.17647058823529413,
+  "choices": [2, 3, 4, 6, 8],
+  "switchAt": [2.5, 3.5, 5, 7]
+ },
+ "looks": {
+  "names": ["plaster", "stone", "boards"],
+  "note": "Index = the house's m (PLASTER, STONE, WOOD). Give it to the material per instance."
+ },
+ "blocks": {
+  "wall": [
+   { "node": "wall", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "window": [
+   { "node": "window", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "door": [
+   { "node": "door", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "gate": [
+   { "node": "gate", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "inner_wall": [
+   { "node": "inner_wall", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "inner_door": [
+   { "node": "inner_door", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "corner": [
+   { "node": "corner", "at": [1.5, 0, 1.5], "turn": 90, "when": "end" },
+   { "node": "quoin", "at": [1.5, 0, 1.5], "turn": 90, "when": "end", "looks": ["plaster", "stone"] },
+   { "node": "trim", "at": [1.5, 0, 1.5], "turn": 90, "when": "end", "looks": ["boards"] },
+   { "node": "corner", "at": [1.5, 0, 1.5], "turn": null, "when": "along" },
+   { "node": "joint", "at": [1.5, 2.75, 1.5], "turn": 0, "when": "along" },
+   { "node": "inner_post", "at": [1.5, 0, 1.5], "turn": 0, "when": "inside" }
+  ],
+  "band": [
+   { "node": "band", "at": [0, -0.25, 1.5], "turn": 0 }
+  ],
+  "floor": [
+   { "node": "floor_cell", "at": [0, 0, 0], "turn": 0 }
+  ],
+  "floor_open": [
+   { "node": "floor_open", "at": [0, 0, 0], "turn": 0 }
+  ],
+  "floor_landing": [
+   { "node": "floor_landing", "at": [0, 0, 0], "turn": 0 }
+  ],
+  "stairs": [
+   { "node": "stairs", "at": [0, 0, 1.5], "turn": 180 }
+  ],
+  "rail": [
+   { "node": "rail_long", "at": [-0.01, 0, 1.67], "turn": 90 }
+  ],
+  "rail_end": [
+   { "node": "rail_end", "at": [-0.7, 0, -0.31], "turn": 0 }
+  ],
+  "roof": [
+   { "node": "roof", "at": [0, 0, 1.5], "turn": 0 },
+   { "node": "verge_l", "at": [-1.5, 0, 1.5], "turn": 0, "when": "left" },
+   { "node": "verge_r", "at": [1.5, 0, 1.5], "turn": 0, "when": "right" }
+  ],
+  "eaves": [
+   { "node": "eaves", "at": [0, 0, 1.5], "turn": 0 },
+   { "node": "eaves_l", "at": [-1.5, 0, 1.5], "turn": 0, "when": "left" },
+   { "node": "eaves_r", "at": [1.5, 0, 1.5], "turn": 0, "when": "right" }
+  ],
+  "ridge": [
+   { "node": "ridge", "at": [0, 0, 0], "turn": 0 },
+   { "node": "ridge_l", "at": [-1.5, 0, 0], "turn": 0, "when": "left" },
+   { "node": "ridge_r", "at": [1.5, 0, 0], "turn": 0, "when": "right" }
+  ],
+  "gable_l": [
+   { "node": "gable_l", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "gable_r": [
+   { "node": "gable_r", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "gable_fill": [
+   { "node": "gable_fill", "at": [0, 0, 1.5], "turn": 0 }
+  ],
+  "base": [
+   { "node": "base", "at": [0, 0, 1.5], "turn": 0 },
+   { "node": "base", "at": [0, -1.5, 1.5], "turn": 0, "when": "deep" }
+  ],
+  "base_corner": [
+   { "node": "base_corner", "at": [1.5, 0, 1.5], "turn": 0 },
+   { "node": "base_corner", "at": [1.5, -1.5, 1.5], "turn": 0, "when": "deep" }
+  ],
+  "doorstep": [
+   { "node": "steps_*", "at": [0, 0, 1.5], "turn": 0, "scaleY": "h/steps" }
+  ],
+  "gatestep": [
+   { "node": "ramp", "at": [0, 0, 1.5], "turn": 0, "scaleY": "h" }
+  ]
+ },
+ "extras": {
+  "note": "Made for the kit, with no name in the game yet. In the frame named by `with`.",
+  "chimney": { "with": "roof", "at": [0, 0.49, 0.55], "turn": 0, "rule": "One per plaster or stone house, on the uppermost roof row (h = d - 1) of a column that has neighbours or not alike. It stands 0.55 m from the ridge." },
+  "door_leaf": { "with": "door", "at": [-0.735, 0, 1.355], "turn": 105, "rule": "Standing open; 0 is shut. See leaves.json for the hinge and the largest angles. The game has no leaf in its solid parts." },
+  "others": ["door_wide", "door_wide_leaf_l", "door_wide_leaf_r", "floor", "floor_stairs", "rail", "joint", "doorstep"]
+ }
+}

@@ -56,7 +56,7 @@ function glbUris(path: string): string[] {
 function listedFiles(m: Manifest): string[] {
   const f = m.files;
   const sounds = Object.values(m.sounds ?? {}).flatMap((s) => (s.files ?? []).flatMap((n) => (m.formats ?? []).map((x) => `${n}.${x}`)));
-  return [...sounds, ...(f.lods ?? []).map((l) => l.file), ...((f.paintSchemes ?? []) as { baseColor?: Record<string, string> }[]).flatMap((x) => Object.values(x.baseColor ?? {})), f.animations, f.ragdoll, f.model, f.closeUp].filter((x): x is string => !!x);
+  return [...sounds, ...(f.lods ?? []).map((l) => l.file), ...((f.paintSchemes ?? []) as { baseColor?: Record<string, string> }[]).flatMap((x) => Object.values(x.baseColor ?? {})), f.animations, f.ragdoll, f.model, f.closeUp, ...(m.type === 'building' ? [f.table, f.leaves, ...Object.values(f.textures as Record<string, string>)] as string[] : [])].filter((x): x is string => !!x);
 }
 
 const v = spawnSync(process.execPath, ['--import', 'tsx', join(REPO, 'scripts/validate.ts'), '--strict'], { cwd: REPO, encoding: 'utf8' });

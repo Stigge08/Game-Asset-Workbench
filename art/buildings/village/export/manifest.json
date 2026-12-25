@@ -1,0 +1,530 @@
+{
+ "manifestVersion": 1,
+ "units": {
+  "length": "metre",
+  "up": "+Y",
+  "outside": "+Z"
+ },
+ "id": "building.village",
+ "type": "building",
+ "version": "1.0.0",
+ "files": {
+  "model": "village_blocks.glb",
+  "table": "table.json",
+  "leaves": "leaves.json",
+  "textures": {
+   "stone_albedo": "textures/stone_albedo.ktx2",
+   "stone_normal": "textures/stone_normal.ktx2",
+   "stone_arh": "textures/stone_arh.ktx2",
+   "plaster_albedo": "textures/plaster_albedo.ktx2",
+   "plaster_normal": "textures/plaster_normal.ktx2",
+   "plaster_arh": "textures/plaster_arh.ktx2",
+   "boards_albedo": "textures/boards_albedo.ktx2",
+   "boards_normal": "textures/boards_normal.ktx2",
+   "boards_arh": "textures/boards_arh.ktx2",
+   "core_albedo": "textures/core_albedo.ktx2",
+   "core_normal": "textures/core_normal.ktx2",
+   "core_arh": "textures/core_arh.ktx2",
+   "slate_albedo": "textures/slate_albedo.ktx2",
+   "slate_normal": "textures/slate_normal.ktx2",
+   "slate_arh": "textures/slate_arh.ktx2",
+   "shingle_albedo": "textures/shingle_albedo.ktx2",
+   "shingle_normal": "textures/shingle_normal.ktx2",
+   "shingle_arh": "textures/shingle_arh.ktx2"
+  }
+ },
+ "grid": {
+  "cellMetres": 3,
+  "storeyMetres": 3
+ },
+ "farFromMetres": 30,
+ "materials": ["solid", "glass"],
+ "attributes": {
+  "TEXCOORD_0": "one unit is 3 m",
+  "COLOR_0": "R shade, G faces a room, B wear or slab number, A dry (1) or streaked by rain (0)",
+  "_SURFACE": "number of the surface; +16 on door leaves, +32 on gables"
+ },
+ "surfaceNumbers": ["outer", "inner", "wood", "paint", "core", "stone", "glass", "iron", "sill", "planks", "floor", "roof"],
+ "channels": {
+  "normal": "OpenGL (+Y up)",
+  "arh": {
+   "r": "ambientOcclusion",
+   "g": "roughness",
+   "b": "height"
+  }
+ },
+ "surfaces": [
+  {
+   "name": "stone",
+   "layer": 0,
+   "version": "0.1.0",
+   "tileMetres": 3,
+   "meanAlbedoLinear": [0.1458, 0.1285, 0.1024]
+  },
+  {
+   "name": "plaster",
+   "layer": 1,
+   "version": "0.1.0",
+   "tileMetres": 3,
+   "meanAlbedoLinear": [0.3768, 0.3496, 0.2973]
+  },
+  {
+   "name": "boards",
+   "layer": 2,
+   "version": "0.1.0",
+   "tileMetres": 3,
+   "meanAlbedoLinear": [0.1515, 0.1284, 0.1025]
+  },
+  {
+   "name": "core",
+   "layer": 3,
+   "version": "0.1.0",
+   "tileMetres": 3,
+   "meanAlbedoLinear": [0.2814, 0.2558, 0.2125]
+  },
+  {
+   "name": "slate",
+   "layer": 4,
+   "version": "0.1.0",
+   "tileMetres": 3,
+   "meanAlbedoLinear": [0.1011, 0.105, 0.1067]
+  },
+  {
+   "name": "shingle",
+   "layer": 5,
+   "version": "0.1.0",
+   "tileMetres": 3,
+   "meanAlbedoLinear": [0.1401, 0.1264, 0.1079]
+  }
+ ],
+ "blocks": {
+  "band": {
+   "triangles": [128, 8],
+   "far": "band_far",
+   "near": "band_whole",
+   "bounds": {
+    "min": [-1.35, 0, -0.177],
+    "max": [1.35, 0.25, 0.178]
+   }
+  },
+  "base_corner": {
+   "triangles": [34, 18],
+   "far": "base_corner_far",
+   "near": "base_corner_whole",
+   "bounds": {
+    "min": [-0.194, -1.5, -0.194],
+    "max": [0.194, 0, 0.194]
+   }
+  },
+  "base": {
+   "triangles": [132, 18],
+   "far": "base_far",
+   "near": "base_whole",
+   "bounds": {
+    "min": [-1.35, -1.5, -0.203],
+    "max": [1.35, 0, 0.201]
+   }
+  },
+  "chimney": {
+   "triangles": [142, 56],
+   "far": "chimney_far",
+   "near": "chimney_whole",
+   "bounds": {
+    "min": [-0.803, -0.153, -0.381],
+    "max": [0.804, 1.29, 0.375]
+   }
+  },
+  "corner": {
+   "triangles": [156, 18],
+   "far": "corner_far",
+   "near": "corner_whole",
+   "bounds": {
+    "min": [-0.15, 0, -0.15],
+    "max": [0.15, 3, 0.15]
+   }
+  },
+  "door": {
+   "triangles": [213, 53],
+   "far": "door_far",
+   "near": "door_whole",
+   "bounds": {
+    "min": [-1.35, -0.09, -0.168],
+    "max": [1.35, 2.75, 0.213]
+   }
+  },
+  "door_leaf": {
+   "triangles": [234, 16],
+   "far": "door_leaf_far",
+   "near": "door_leaf_whole",
+   "bounds": {
+    "min": [-0.011, 0.024, -0.067],
+    "max": [1.471, 2.221, 0.123]
+   }
+  },
+  "door_wide": {
+   "triangles": [195, 53],
+   "far": "door_wide_far",
+   "near": "door_wide_whole",
+   "bounds": {
+    "min": [-1.351, -0.09, -0.166],
+    "max": [1.35, 2.75, 0.214]
+   }
+  },
+  "door_wide_leaf_l": {
+   "triangles": [230, 18],
+   "far": "door_wide_leaf_l_far",
+   "near": "door_wide_leaf_l_whole",
+   "bounds": {
+    "min": [-0.011, 0.023, -0.068],
+    "max": [1.185, 2.321, 0.123]
+   }
+  },
+  "door_wide_leaf_r": {
+   "triangles": [230, 18],
+   "far": "door_wide_leaf_r_far",
+   "near": "door_wide_leaf_r_whole",
+   "bounds": {
+    "min": [-1.185, 0.025, -0.066],
+    "max": [0.01, 2.321, 0.123]
+   }
+  },
+  "doorstep": {
+   "triangles": [160, 32],
+   "far": "doorstep_far",
+   "near": "doorstep_whole",
+   "bounds": {
+    "min": [-0.75, -1.5, 0.17],
+    "max": [0.75, -0.176, 1.253]
+   }
+  },
+  "eaves": {
+   "triangles": [218, 26],
+   "far": "eaves_far",
+   "near": "eaves_whole",
+   "bounds": {
+    "min": [-1.5, -0.388, -0.12],
+    "max": [1.5, 0.213, 0.604]
+   }
+  },
+  "eaves_l": {
+   "triangles": [64, 12],
+   "far": "eaves_l_far",
+   "near": "eaves_l_whole",
+   "bounds": {
+    "min": [-0.45, -0.465, -0.002],
+    "max": [0, 0.156, 0.604]
+   }
+  },
+  "eaves_r": {
+   "triangles": [64, 12],
+   "far": "eaves_r_far",
+   "near": "eaves_r_whole",
+   "bounds": {
+    "min": [0, -0.463, -0.001],
+    "max": [0.45, 0.156, 0.602]
+   }
+  },
+  "floor_cell": {
+   "triangles": [114, 10],
+   "far": "floor_cell_far",
+   "near": "floor_cell_whole",
+   "bounds": {
+    "min": [-1.5, -0.246, -1.5],
+    "max": [1.5, 0.004, 1.5]
+   }
+  },
+  "floor": {
+   "triangles": [90, 10],
+   "far": "floor_far",
+   "near": "floor_whole",
+   "bounds": {
+    "min": [-1.352, -0.214, -1.35],
+    "max": [1.353, 0.004, 1.35]
+   }
+  },
+  "floor_landing": {
+   "triangles": [106, 12],
+   "far": "floor_landing_far",
+   "near": "floor_landing_whole",
+   "bounds": {
+    "min": [-1.5, -0.247, -1.502],
+    "max": [1.5, 0.003, 1.5]
+   }
+  },
+  "floor_open": {
+   "triangles": [114, 12],
+   "far": "floor_open_far",
+   "near": "floor_open_whole",
+   "bounds": {
+    "min": [-1.5, -0.246, -1.5],
+    "max": [1.5, 0.004, 1.501]
+   }
+  },
+  "floor_stairs": {
+   "triangles": [172, 18],
+   "far": "floor_stairs_far",
+   "near": "floor_stairs_whole",
+   "bounds": {
+    "min": [-1.353, -0.247, -2.85],
+    "max": [1.353, 0.003, 2.85]
+   }
+  },
+  "gable_fill": {
+   "triangles": [34, 6],
+   "far": "gable_fill_far",
+   "near": "gable_fill_whole",
+   "bounds": {
+    "min": [-0.75, -0.02, -0.15],
+    "max": [0.75, 1.05, 0.15]
+   }
+  },
+  "gable_l": {
+   "triangles": [30, 6],
+   "far": "gable_l_far",
+   "near": "gable_l_whole",
+   "bounds": {
+    "min": [-0.75, -0.02, -0.15],
+    "max": [0.75, 1.05, 0.15]
+   }
+  },
+  "gable_r": {
+   "triangles": [30, 6],
+   "far": "gable_r_far",
+   "near": "gable_r_whole",
+   "bounds": {
+    "min": [-0.75, -0.02, -0.15],
+    "max": [0.75, 1.05, 0.15]
+   }
+  },
+  "gate": {
+   "triangles": [124, 28],
+   "far": "gate_far",
+   "near": "gate_whole",
+   "bounds": {
+    "min": [-1.626, -0.021, -0.17],
+    "max": [1.622, 2.988, 0.256]
+   }
+  },
+  "inner_door": {
+   "triangles": [134, 56],
+   "far": "inner_door_far",
+   "near": "inner_door_whole",
+   "bounds": {
+    "min": [-1.352, -0.013, -0.093],
+    "max": [1.352, 2.759, 0.09]
+   }
+  },
+  "inner_post": {
+   "triangles": [48, 24],
+   "far": "inner_post_far",
+   "near": "inner_post_whole",
+   "bounds": {
+    "min": [-0.169, -0.013, -0.169],
+    "max": [0.168, 2.759, 0.169]
+   }
+  },
+  "inner_wall": {
+   "triangles": [92, 32],
+   "far": "inner_wall_far",
+   "near": "inner_wall_whole",
+   "bounds": {
+    "min": [-1.352, -0.013, -0.088],
+    "max": [1.352, 2.76, 0.09]
+   }
+  },
+  "joint": {
+   "triangles": [244, 28],
+   "far": "joint_far",
+   "near": "joint_whole",
+   "bounds": {
+    "min": [-0.226, -0.028, -0.226],
+    "max": [0.225, 0.25, 0.225]
+   }
+  },
+  "quoin": {
+   "triangles": [240, 40],
+   "far": "quoin_far",
+   "near": "quoin_whole",
+   "bounds": {
+    "min": [-0.175, 0.001, -0.248],
+    "max": [0.235, 3.003, 0.175]
+   }
+  },
+  "rail_end": {
+   "triangles": [76, 30],
+   "far": "rail_end_far",
+   "near": "rail_end_whole",
+   "bounds": {
+    "min": [-0.651, -0.007, -0.046],
+    "max": [0.651, 0.95, 0.045]
+   }
+  },
+  "rail": {
+   "triangles": [76, 30],
+   "far": "rail_far",
+   "near": "rail_whole",
+   "bounds": {
+    "min": [-0.666, -0.004, -0.045],
+    "max": [0.666, 1, 0.045]
+   }
+  },
+  "rail_long": {
+   "triangles": [188, 66],
+   "far": "rail_long_far",
+   "near": "rail_long_whole",
+   "bounds": {
+    "min": [-1.942, -0.008, -0.045],
+    "max": [1.942, 0.95, 0.046]
+   }
+  },
+  "ramp": {
+   "triangles": [122, 14],
+   "far": "ramp_far",
+   "near": "ramp_whole",
+   "bounds": {
+    "min": [-1.35, -1.3, 0.15],
+    "max": [1.35, 0, 2.846]
+   }
+  },
+  "ridge": {
+   "triangles": [156, 32],
+   "far": "ridge_far",
+   "near": "ridge_whole",
+   "bounds": {
+    "min": [-1.5, -0.038, -0.263],
+    "max": [1.5, 0.249, 0.26]
+   }
+  },
+  "ridge_l": {
+   "triangles": [28, 12],
+   "far": "ridge_l_far",
+   "near": "ridge_l_whole",
+   "bounds": {
+    "min": [-0.45, -0.038, -0.249],
+    "max": [0, 0.238, 0.263]
+   }
+  },
+  "ridge_r": {
+   "triangles": [32, 12],
+   "far": "ridge_r_far",
+   "near": "ridge_r_whole",
+   "bounds": {
+    "min": [0, -0.038, -0.255],
+    "max": [0.45, 0.239, 0.263]
+   }
+  },
+  "roof": {
+   "triangles": [388, 12],
+   "far": "roof_far",
+   "near": "roof_whole",
+   "bounds": {
+    "min": [-1.5, -0.001, -1.502],
+    "max": [1.5, 1.206, 0.071]
+   }
+  },
+  "stairs": {
+   "triangles": [449, 84],
+   "far": "stairs_far",
+   "near": "stairs_whole",
+   "bounds": {
+    "min": [-0.035, -0.002, -2.101],
+    "max": [1.349, 2.987, 2.222]
+   }
+  },
+  "steps_2": {
+   "triangles": [62, 20],
+   "far": "steps_2_far",
+   "near": "steps_2_whole",
+   "bounds": {
+    "min": [-0.85, -0.459, 0.14],
+    "max": [0.85, -0.084, 1.976]
+   }
+  },
+  "steps_3": {
+   "triangles": [88, 30],
+   "far": "steps_3_far",
+   "near": "steps_3_whole",
+   "bounds": {
+    "min": [-0.85, -0.688, 0.14],
+    "max": [0.85, -0.085, 1.971]
+   }
+  },
+  "steps_4": {
+   "triangles": [124, 40],
+   "far": "steps_4_far",
+   "near": "steps_4_whole",
+   "bounds": {
+    "min": [-0.85, -0.918, 0.14],
+    "max": [0.85, -0.088, 1.971]
+   }
+  },
+  "steps_6": {
+   "triangles": [186, 60],
+   "far": "steps_6_far",
+   "near": "steps_6_whole",
+   "bounds": {
+    "min": [-0.85, -1.376, 0.14],
+    "max": [0.85, -0.088, 1.975]
+   }
+  },
+  "steps_8": {
+   "triangles": [248, 80],
+   "far": "steps_8_far",
+   "near": "steps_8_whole",
+   "bounds": {
+    "min": [-0.85, -1.835, 0.14],
+    "max": [0.85, -0.085, 1.976]
+   }
+  },
+  "trim": {
+   "triangles": [24, 8],
+   "far": "trim_far",
+   "near": "trim_whole",
+   "bounds": {
+    "min": [-0.189, -0.003, -0.021],
+    "max": [0.051, 3.002, 0.188]
+   }
+  },
+  "verge_l": {
+   "triangles": [116, 20],
+   "far": "verge_l_far",
+   "near": "verge_l_whole",
+   "bounds": {
+    "min": [-0.45, -0.066, -1.501],
+    "max": [0.02, 1.206, 0.009]
+   }
+  },
+  "verge_r": {
+   "triangles": [124, 20],
+   "far": "verge_r_far",
+   "near": "verge_r_whole",
+   "bounds": {
+    "min": [-0.02, -0.067, -1.502],
+    "max": [0.45, 1.206, 0.007]
+   }
+  },
+  "wall": {
+   "triangles": [112, 30],
+   "far": "wall_far",
+   "near": "wall_whole",
+   "bounds": {
+    "min": [-1.35, 0, -0.15],
+    "max": [1.35, 2.75, 0.162]
+   }
+  },
+  "window": {
+   "triangles": [368, 66],
+   "far": "window_far",
+   "near": "window_whole",
+   "bounds": {
+    "min": [-1.35, 0, -0.17],
+    "max": [1.35, 2.75, 0.317]
+   }
+  }
+ },
+ "provenance": {
+  "sources": ["Modelled and baked in this repo; no scans or photos"],
+  "license": "Own work",
+  "authoredWith": "Blender 5.3.1"
+ }
+}

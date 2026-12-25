@@ -1,0 +1,35 @@
+{
+ "note": "glTF axes, metres; hinge in the block's space, turned about +Y, counterclockwise from above",
+ "leaves": {
+  "door_leaf": {
+   "block": "door",
+   "hinge": [
+    -0.735,
+    0,
+    -0.145
+   ],
+   "opensDegrees": 170,
+   "besideSideWallDegrees": 105
+  },
+  "door_wide_leaf_l": {
+   "block": "door_wide",
+   "hinge": [
+    -1.185,
+    0,
+    -0.145
+   ],
+   "opensDegrees": 170,
+   "besideSideWallDegrees": 95
+  },
+  "door_wide_leaf_r": {
+   "block": "door_wide",
+   "hinge": [
+    1.185,
+    0,
+    -0.145
+   ],
+   "opensDegrees": -170,
+   "besideSideWallDegrees": -95
+  }
+ }
+}
