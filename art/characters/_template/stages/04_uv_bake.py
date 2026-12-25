@@ -24,6 +24,7 @@ Output: source/04_uv_bake.blend, textures_master/*.png, renders/04_*.png,
 renders/04_uv_bake_report.json
 """
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -523,8 +524,46 @@ def merged(objs):
     return objs[0]
 
 
+def bake_ao(set_name, objs, lows, character_low, img):
+    """AO on the game mesh, with the rest of the character as occluders. A rebel's helmet comes off in play: it is moved
+    away for the bake, so it shades itself but leaves no shadow of its straps on the scarf and head."""
+    off = [o for o in character_low if C.REBEL and o.name.startswith("helmet_")]
+    for o in off:
+        o.matrix_world.translation.x += 5.0
+    bpy.context.view_layer.update()
+    low_j = joined(lows, f"_bake_low_{set_name}")
+    low_j.data.materials.clear()
+    low_j.data.materials.append(bake_material(f"_bake_ao_{set_name}", img))
+    only_visible([low_j] + [o for o in character_low if o not in objs])
+    seconds = bake("AO", low_j)
+    save_image(img, f"{set_name}_ao")
+    me = low_j.data
+    bpy.data.objects.remove(low_j)
+    bpy.data.meshes.remove(me)
+    for o in off:
+        o.matrix_world.translation.x -= 5.0
+    return seconds
+
+
+NO_BAKE = ("hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")
+
+
+def ao_only():
+    """AO_ONLY=1: bake just the AO again on the saved stage. Its UVs, normals and curvature stay as they are."""
+    C.load_stage("04_uv_bake")
+    S = sets()
+    setup_cycles()
+    character_low = S["skin"][:1] + S.get("cloth", []) + S["gear"]
+    for set_name, objs in S.items():
+        img = new_image(f"{set_name}_ao", (1.0, 1.0, 1.0, 1.0))
+        C.log("AO", set_name, bake_ao(set_name, objs, [o for o in objs if o.name not in NO_BAKE], character_low, img), "s")
+        img.buffers_free()
+
+
 # ------------------------------------------------------------------ main
 def main():
+    if os.environ.get("AO_ONLY"):
+        return ao_only()
     C.load_stage("03_gear")
     report = {"stage": "04_uv_bake", "pass": PASS, "resolution_master": RES}
     S = sets()
@@ -547,7 +586,7 @@ def main():
     timings = {}
     for set_name, objs in S.items():
         imgs = {}
-        lows = [o for o in objs if o.name not in ("hair", "hair_helmet", "eyes", "eyebrows", "eyelashes")]
+        lows = [o for o in objs if o.name not in NO_BAKE]
         pairs = [(o, high_of(o)) for o in lows if high_of(o) is not None]
         ext, ray = RAYS[set_name]
         report.setdefault("bake_pairs", {})[set_name] = {"low": len(lows), "with_high": len(pairs)}
@@ -607,23 +646,8 @@ def main():
             for _, key, _, _ in kinds:
                 report.setdefault("filled", {})[f"{set_name}_{key}"] = check_filled(imgs[key], key)
                 save_image(imgs[key], f"{set_name}_{key}")
-        low_j = joined(lows, f"_bake_low_{set_name}")
-        high_j = None
-
-        # AO on the game mesh, with the rest of the character as occluders.
         imgs["ao"] = new_image(f"{set_name}_ao", (1.0, 1.0, 1.0, 1.0))
-        low_j.data.materials.clear()
-        low_j.data.materials.append(bake_material(f"_bake_ao_{set_name}", imgs["ao"]))
-        occluders = [o for o in character_low if o not in objs]
-        only_visible([low_j] + occluders)
-        timings[f"{set_name}_ao"] = bake("AO", low_j)
-        save_image(imgs["ao"], f"{set_name}_ao")
-
-        for ob in (low_j, high_j):
-            if ob is not None:
-                me = ob.data
-                bpy.data.objects.remove(ob)
-                bpy.data.meshes.remove(me)
+        timings[f"{set_name}_ao"] = bake_ao(set_name, objs, lows, character_low, imgs["ao"])
         # Free the 4K buffers once saved: nine resident masters pushed 8 GB into swap (the gear
         # AO took 18 min instead of 1.5). The previews reload them from disk.
         for img in imgs.values():

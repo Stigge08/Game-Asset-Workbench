@@ -460,6 +460,14 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
         return d
     if spec.get("cropped"):                           # no hair mesh: short hairs all over the scalp
         lay(*S.hairs(grid(sc), 90, 5.0, scalp_dir, rng, width=1.0, spread=0.30), lin(pal["hair"]) * 2.1, 0.42, 0.00008)
+        # Single hairs vanish at the shipped size: tufts of about 2 mm that lie downwards, thin to the skin at the sides
+        # and nape, and no shine.
+        tuft = fb(520, 491, 3, (1.0, 1.0, 0.45))
+        fade = ss(75, 15, z)
+        c = c * (1 + sc * (1.7 * ss(0.15, 0.85, tuft) - 0.85) * 0.75)[:, None]
+        c = blend(c, c0, sc * (0.04 + 0.16 * fade) * ss(0.80, 0.25, tuft))
+        r = r + sc * 0.00035 * tuft
+        ro = ro + (0.95 - ro) * sc
     edge = ss(-7.0, 1.0, ov) * ss(12.0, 4.0, ov) * (1 - ears) * ss(-75, -60, z)
     lay(*S.hairs(grid(edge), 150, 6.5, scalp_dir, rng, width=1.0, spread=0.35), lin(pal["hair"]), 0.9, 0.00006)
 

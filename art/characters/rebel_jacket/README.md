@@ -19,8 +19,8 @@ uses the operator's skeleton, sockets and clips.
 | 03 gear | reviewed, pass 3 | No high or medium finding. Open low findings are listed in the report. |
 | 04 UV and bake | done | Two texture sets: `skin` and `gear`. |
 | 06 rig, 07 skin | done | The class skeleton and sockets. |
-| 05 texture | reviewed, pass 2 | Knee pad made dark and matt after pass 2. |
-| 09 export | to be rebuilt | The files in `export/` are older than the model: no skull under the helmet. See docs/handover-characters.md. |
+| 05 texture | reviewed, pass 3 | No high or medium finding. |
+| 09 export | done | 37,798 triangles near, 11,623 far. Whole head under the helmet, near and far. |
 | 10 pairing | done | Rifle clear of the back; the rear belt pouch sits at the side for it. |
 
 ## Helmet
@@ -30,6 +30,8 @@ head with cropped hair, painted on the skin. There is no hair node to switch.
 
 ## Known gaps
 
+- With the helmet off: a hard hairline at the temple, a stiff ring of scarf round the head, and a short dark slit at the back
+  of the far model's head.
 - Rifle and launcher stand off the back: the rebels share the operator's sockets, which leave room for a plate
   carrier. To be solved with the planned move of `socket_back`.
 - The chest pocket flaps look flat.

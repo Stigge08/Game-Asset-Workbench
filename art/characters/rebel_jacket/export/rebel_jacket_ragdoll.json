@@ -15,13 +15,13 @@
    "shape": "box",
    "center": [
     0.021,
-    0.0085,
-    0.0202
+    0.0086,
+    0.0227
    ],
    "halfExtents": [
     0.2014,
     0.0942,
-    0.1481
+    0.1506
    ]
   },
   {
@@ -34,14 +34,14 @@
    "mass": 11.95,
    "shape": "box",
    "center": [
-    0.0004,
-    0.0984,
-    0.0792
+    -0.0019,
+    0.0987,
+    0.0777
    ],
    "halfExtents": [
-    0.1842,
-    0.0745,
-    0.1814
+    0.1829,
+    0.0746,
+    0.1813
    ]
   },
   {
@@ -53,14 +53,14 @@
    "mass": 18.58,
    "shape": "box",
    "center": [
-    0.0004,
-    0.21,
-    0.0963
+    0.0006,
+    0.2045,
+    0.0962
    ],
    "halfExtents": [
-    0.1587,
-    0.1644,
-    0.1613
+    0.159,
+    0.1677,
+    0.1607
    ]
   },
   {
@@ -74,11 +74,11 @@
    "shape": "capsule",
    "center": [
     0.0,
-    0.1476,
+    0.1465,
     0.0
    ],
-   "radius": 0.1191,
-   "halfHeight": 0.0285
+   "radius": 0.1164,
+   "halfHeight": 0.0301
   },
   {
    "name": "upperarm_l",
@@ -93,8 +93,8 @@
     0.1693,
     0.0
    ],
-   "radius": 0.083,
-   "halfHeight": 0.0863
+   "radius": 0.0825,
+   "halfHeight": 0.0867
   },
   {
    "name": "lowerarm_l",
@@ -144,8 +144,8 @@
     0.2235,
     0.0
    ],
-   "radius": 0.1256,
-   "halfHeight": 0.0979
+   "radius": 0.1253,
+   "halfHeight": 0.0982
   },
   {
    "name": "calf_l",
@@ -160,8 +160,8 @@
     0.2298,
     0.0
    ],
-   "radius": 0.0798,
-   "halfHeight": 0.1499
+   "radius": 0.0797,
+   "halfHeight": 0.1501
   },
   {
    "name": "foot_l",
@@ -195,8 +195,8 @@
     0.1693,
     0.0
    ],
-   "radius": 0.0823,
-   "halfHeight": 0.087
+   "radius": 0.0825,
+   "halfHeight": 0.0868
   },
   {
    "name": "lowerarm_r",
@@ -211,8 +211,8 @@
     0.135,
     0.0
    ],
-   "radius": 0.0499,
-   "halfHeight": 0.0852
+   "radius": 0.0501,
+   "halfHeight": 0.085
   },
   {
    "name": "hand_r",
@@ -246,8 +246,8 @@
     0.2235,
     0.0
    ],
-   "radius": 0.1431,
-   "halfHeight": 0.0804
+   "radius": 0.145,
+   "halfHeight": 0.0785
   },
   {
    "name": "calf_r",
@@ -263,7 +263,7 @@
     0.0
    ],
    "radius": 0.0762,
-   "halfHeight": 0.1536
+   "halfHeight": 0.1535
   },
   {
    "name": "foot_r",

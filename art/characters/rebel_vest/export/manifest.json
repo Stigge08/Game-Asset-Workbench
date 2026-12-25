@@ -4,7 +4,7 @@
   "type": "character",
   "version": "0.1.0",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.9.0",
+  "template": "humanoid_base@1.9.1",
   "animations": {
     "id": "animations.male_operator",
     "versions": "^1.5.0"

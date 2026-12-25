@@ -1,34 +1,22 @@
 # Handover: characters, 2026-12-25
 
-Branch `feat/rebels`. Work is paused by the owner. Nothing here is merged. The branch is behind `main`; merge main first.
-Orders come in `docs/orders.md`.
+Branch `feat/rebels`, with `main` merged in. The three rebels are finished and wait for the owner's yes before they go into
+`main`. Orders come in `docs/orders.md`.
 
 ## Finished
 
-- **rebel_recon** (hooded smock, no helmet): built, exported, reviewed in two passes with no high or medium finding left.
-  37,490 triangles near, 10,840 far.
-- **Template 1.9.0**: a character spec can name an `outfit`. See `art/characters/_template/README.md`.
-- Outfits and model shapes approved by the owner. The finished, textured characters have not been shown to them yet.
-
-## Half-done
-
-- **rebel_vest** and **rebel_jacket**: the model stage (03) is finished, with a whole head under the helmet. The rebuild
-  was stopped in stage 04. **Their files in `export/` are older and have a hole in the head when the `helmet` node is
-  hidden. Do not import these two yet.**
-- The jacket has not passed its texture review: its one medium finding (pale knee pad) is fixed, but the fix is not
-  reviewed. The new painted hair has not been seen on either head.
+- **rebel_recon** (hooded smock, no helmet): 37,490 triangles near, 10,840 far.
+- **rebel_vest** (padded vest, helmet): 39,504 near, 11,575 far.
+- **rebel_jacket** (field jacket, helmet with goggles): 37,798 near, 11,623 far.
+- No high or medium finding is left on any of them. Hiding the `helmet` node shows a whole head, near and far.
+- **Template 1.9.1**: a character spec can name an `outfit`. `AO_ONLY=1` with `--stage 04` bakes only the shading again.
+  See `art/characters/_template/README.md`.
 
 ## Next step
 
-1. Rebuild the two, about 45 minutes when run side by side:
-   `npm run char -- rebel_vest --stage 04,06,07,05,09,10` and the same for `rebel_jacket`.
-   If the git-ignored sources are gone, leave out `--stage` and its list to build everything.
-2. Look at both in the workbench with the helmet hidden, from the front, side, back and above.
-3. Run the `reference-reviewer` agent on the jacket and the two heads. Save it as `reviews/05_texture_pass3.md`.
-4. Fill in the `09 export` rows of the two READMEs.
-5. Show the owner all three, with the reviews and the open low findings. Tell them that the recon's hood, split coat
-   and sash may recall a well-known game character. A shorter hem or a darker sash would reduce that.
-6. Ask the owner before a pull request.
+1. The owner looks at all three. Tell them that the recon's hood, split coat and sash may recall a well-known game
+   character. A shorter hem or a darker sash would reduce that.
+2. Merge into `main` only on their yes.
 
 ## Waiting, in this order
 

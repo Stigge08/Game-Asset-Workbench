@@ -129,9 +129,11 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.9.1** (2026-12-25): a rebel's helmet no longer leaves a baked shadow of its straps on the scarf and head, and cropped
+  hair is matt and tufted. `AO_ONLY=1` with `--stage 04` bakes only the shading again. Other characters build as before.
 - **1.9.0** (2026-12-24): outfits. A character spec can name an `outfit`; the first style is `rebel` (new module
   `rebel_gear`). Such a character has two texture sets, `skin` and `gear`, so two materials, and the nodes `body`, `clothing`
-  and, with a helmet, `helmet` (asset contract 0.18). The class sockets are now in the body class file (`sockets`),
+  and, with a helmet, `helmet` (asset contract 0.20). The class sockets are now in the body class file (`sockets`),
   and `06` gives them to every character that is not the reference, so the class clips fit all of them. Characters without
   an `outfit` build as before. A rebel with a helmet has a whole head with painted, cropped hair under it.
 - **1.8.0** (2026-12-24): new stage `08i_getup`: `downed_get_up`. 08h's `pose` takes a free right hand.
