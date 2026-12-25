@@ -1,6 +1,6 @@
 # Village building kit
 
-Blocks for destructible houses in a European mountain village. **Status: grey blocks 0.2.0**, for trying the game's generator. No textures, no detail levels, not a release package. Names, origins and measures are meant to last, so finished blocks can replace the grey ones one at a time.
+Blocks for destructible houses in a European mountain village. **Status: package `building.village` 1.0.0** in `export/`: every whole block, near and far, with surfaces and the table from the game's names. How the game uses it: [docs/village-houses.md](../../../docs/village-houses.md). The grey blocks below set the measures.
 
 | File | Content |
 |---|---|
@@ -29,7 +29,7 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 | Window 1.20 m wide, 1.00 to 2.25 m up | the height suits `vault_medium` (top 2.16 m), the width does not: the legs swing out to 1.07 m on the right. Needs a climbing clip of its own |
 | Stairs, 17 risers of 17.6 cm, 16 treads of 26 cm, 1.30 m wide | the sole sinks at most 2.6 cm going up (24 cm treads: 6.7 cm; 28 cm: 0.3 cm). Head and launcher stay clear. 0.77 m free at each end |
 
-## Finished blocks (0.3.0, in progress)
+## Finished blocks
 
 `export/village_blocks.glb` holds the finished blocks: `wall`, `window`, `door`, `door_wide`, `floor`, `floor_stairs`, `stairs`, `rail`, `band`, `joint`, `base`, `base_corner`, `doorstep`, `corner`, `roof`, `eaves`, `eaves_l/r`, `verge_l/r`, `ridge`, `ridge_l/r`, `gable_l/r`, `gable_fill`, `chimney`, and two blocks for the outside corners of a house: `quoin` (dressed stones) and `trim` (boards). Origins, sizes and openings are those of the grey blocks. `quoin` and `trim` point to the left front corner and are turned in steps of 90 degrees.
 
@@ -53,12 +53,19 @@ Blocks for destructible houses in a European mountain village. **Status: grey bl
 - On surface 11, `COLOR_0.b` numbers the slabs: below 0.5 a whole slab, 0.5 one cut by the block's edge, 1 the ridge. The material mixes in the block's place, so the pale, dark and mossy slabs differ from block to block. On the sill surface (8), 1 means soot.
 - The boards seen from the attic and the bed under the slabs are only 2.5 cm apart. A shadow bias of more than about 1 cm lets the sun through there.
 
+**Blocks for the game's grid** (`scripts/game.py`): `inner_wall`, `inner_door`, `inner_post`, `gate`, `floor_cell` (3.00 m, for a house without beams inside), `floor_open`, `floor_landing`, `rail_long`, `rail_end`, `steps_2` to `steps_8` and `ramp`. `table.json` says where they go. The edge of the 3.00 m floors lies 4 mm lower, so it does not flicker against beams and sills.
+
+**Far versions** (`scripts/far.py`): the same outline and pattern at about a tenth of the triangles, for 30 m and beyond. The chimney's lacks its bearers in the attic.
+
+**Test houses:** `test_houses.json` holds the 19 houses of the game's village as its own generator makes them; `/houses.html?set=game` builds them through the table. The drop of the land under them is made up.
+
 Rebuild:
 
 ```
 blender -b --factory-startup --python scripts/surfaces.py -- surfaces/<name>/surface.json
 npx tsx ../../../scripts/ground-encode.ts surfaces/<name>
-blender -b --factory-startup --python scripts/export.py
+blender -b --factory-startup --python scripts/export.py          (source/blocks_raw.glb, leaves.json)
+npm run building:export -- art/buildings/village                 (from the repo root: export/)
 VIEWS=front,close OUT=<folder> ENGINE=cycles blender -b --factory-startup --python scripts/review.py
 ```
 
