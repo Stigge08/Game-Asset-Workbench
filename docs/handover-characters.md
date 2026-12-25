@@ -1,6 +1,6 @@
 # Handover: characters, 2026-12-25
 
-Branch `feat/rebels`, with `main` merged in. The three rebels are finished and wait for the owner's yes before they go into
+Branch `feat/rebels`, with `main` merged in. The three rebels are finished, approved by the owner on 2026-12-25 and in
 `main`. Orders come in `docs/orders.md`.
 
 ## Finished
@@ -12,15 +12,14 @@ Branch `feat/rebels`, with `main` merged in. The three rebels are finished and w
 - **Template 1.9.1**: a character spec can name an `outfit`. `AO_ONLY=1` with `--stage 04` bakes only the shading again.
   See `art/characters/_template/README.md`.
 
-## Next step
+## Good to know
 
-1. The owner looks at all three. Tell them that the recon's hood, split coat and sash may recall a well-known game
-   character. A shorter hem or a darker sash would reduce that.
-2. Merge into `main` only on their yes.
+- Known: the recon's hood, split coat and sash may recall a well-known game
+  character. A shorter hem or a darker sash would reduce that. The owner approved it as it is.
 
 ## Waiting, in this order
 
-1. **Import of the rebels into the game**, after the owner's approval.
+1. **Import of the rebels into the game**: approved, the game can start.
 2. **rugged_operator: the bare-head hair shines too much in the sun.** Material `M_skin`, roughness of the hair, painted
    in stage 05. Our own recon wears no helmet either, so this hair is seen all the time.
 3. **Class guns**: outlines first, for the owner to choose from. No models before that. A sight or scope for each, as a
