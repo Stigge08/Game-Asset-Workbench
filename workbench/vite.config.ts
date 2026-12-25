@@ -32,5 +32,5 @@ export default defineConfig({
   plugins: [basisTranscoder()],
   server: { fs: { allow: [repo] } },
   define: { __REPO__: JSON.stringify(process.argv.includes('build') ? '' : repo.replaceAll('\\', '/')) },             // dev server only: previews of unfinished builds
-  build: { rollupOptions: { input: [join(here, 'index.html'), join(here, 'drive.html'), join(here, 'fly.html'), join(here, 'env.html'), join(here, 'effects.html')] }, outDir: join(here, 'dist'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
+  build: { rollupOptions: { input: [join(here, 'index.html'), join(here, 'drive.html'), join(here, 'fly.html'), join(here, 'env.html'), join(here, 'effects.html'), join(here, 'houses.html')] }, outDir: join(here, 'dist'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
 });

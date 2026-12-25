@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.16 (draft) · Manifest version: 1**
+**Contract version: 0.19 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -16,9 +16,10 @@
 0.13: weapon close-up level for first person (`files.closeUp`) with its own budget; optional weapon nodes `eject`, `lens_front` and `lens_rear`; a weapon manifest records its `template`.
 0.14: wrecks: a burnt-out variant of a vehicle is its own `vehicle` package with a `wreck` record (section 10) and its own budget.
 0.15: clips `revive_other_enter`, `revive_other_loop`, `revive_other_exit` with the clip field `workPoint` and the markers `knee_down`, `hands_on`, `hands_off`; `downed_recover` and `downed_wave` lie on the ground.
-0.16: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages.
 0.16: prone clips `prone_idle`, `aim_prone_medium`, `prone_crawl`, `crouch_to_prone`, `prone_to_crouch`, `reload_prone_medium` with the markers `prone_down`, `elbow_l_down` and `elbow_r_down`; first download of a character raised to 7 MB.
 0.17: clip `downed_get_up` (a fallen soldier who was helped gets up), with the marker `foot_r_down`.
+0.18: building kits (section 11): type `building`, one GLB with near and far blocks, shared surfaces, and a table from the game's block names to nodes.
+0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -427,3 +428,17 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `effects[]` | Places for fire and smoke: `name` and `at` [x, y, z] in root space, before settling |
 
 Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
+
+## 11. Buildings
+
+A building kit (type `building`, first package `building.village`) is one GLB with every block, near and far, the surfaces all its houses share, and a table from the game's block names to nodes. How to use it: [village-houses.md](village-houses.md).
+
+- **Axes:** metres, +Y up, +Z out of the house. No node has a transform, so its geometry can be instanced directly. Positions are not quantized.
+- **Nodes:** `<block>_whole` and `<block>_far`. Materials `solid` and `glass`, without textures.
+- **Attributes, the same on every mesh:** `POSITION`, `NORMAL`, `TEXCOORD_0` (one unit is 3 m), `COLOR_0` (data, not a colour) and `_SURFACE` (a whole number stored in a byte). The manifest's `attributes` and `surfaceNumbers` explain them. Add 16 on parts that move and 32 on gables.
+- **`blocks`:** per block `near`, `far`, `triangles` [near, far] and `bounds` of the near node. `farFromMetres` is the distance from the house's outer wall at which the far nodes take over.
+- **`surfaces`:** in the order of the texture array's layers. `files.textures` holds `<surface>_albedo`, `_normal` and `_arh` for each.
+- **`files.table`:** `blocks.<game name>[]` with `node`, `at`, `turn`, and optionally `when`, `looks` and `scaleY`. The file explains them itself.
+- **`files.leaves`:** hinge and largest angles of the door leaves.
+- **Budget:** 500 triangles per near block, 90 per far block, 2 materials, textures 1024 px, model 1 MB, package 12 MB. The textures are shared by every house on a map.
+- **Not in the package:** solid parts and broken shapes. The game makes both itself.

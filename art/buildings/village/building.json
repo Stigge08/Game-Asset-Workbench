@@ -1,0 +1,1 @@
+{ "name": "village", "version": "1.0.0", "surfaces": ["stone", "plaster", "boards", "core", "slate", "shingle"], "farFromMetres": 30 }

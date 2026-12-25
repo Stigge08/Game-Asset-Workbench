@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "surface.slate",
+  "type": "surface",
+  "version": "0.1.0",
+  "files": {
+    "textures": {
+      "albedo": "slate_albedo.ktx2",
+      "normal": "slate_normal.ktx2",
+      "arh": "slate_arh.ktx2"
+    }
+  },
+  "template": "ground_base@1.0.0",
+  "tileMetres": 3,
+  "heightRangeMetres": 0.0426,
+  "channels": {
+    "normal": "OpenGL (+Y up)",
+    "arh": {
+      "r": "ambientOcclusion",
+      "g": "roughness",
+      "b": "height"
+    }
+  },
+  "meanAlbedoLinear": [
+    0.1011,
+    0.105,
+    0.1067
+  ],
+  "provenance": {
+    "sources": [
+      "Modelled and baked in this repo; no scans or photos"
+    ],
+    "license": "Own work",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

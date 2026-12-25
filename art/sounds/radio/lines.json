@@ -1,0 +1,36 @@
+{
+  "id": "sounds.radio", "version": "1.0.0",
+  "voices": {
+    "command": { "voice": "am_michael", "speed": 1.12, "who": "the command: how the battle goes" },
+    "fenrir": { "voice": "am_fenrir", "speed": 1.12, "who": "a squad mate" },
+    "onyx": { "voice": "am_onyx", "speed": 1.1, "who": "a squad mate" },
+    "george": { "voice": "bm_george", "speed": 1.14, "who": "a squad mate" }
+  },
+  "flags": ["A", "B", "C", "D", "E"],
+  "lines": {
+    "command": {
+      "taken": ["Objective {flag} secured! Good work, hold that position!", "We have taken objective {flag}!"],
+      "lost": ["We have lost objective {flag}! I repeat, objective {flag} is lost!", "Objective {flag} is in enemy hands!"],
+      "losing": ["Enemy at objective {flag}! We are losing it!", "Objective {flag} is under attack!"],
+      "begins": ["All units, this is command. The battle has begun. Take those objectives!", "All units, move out! Capture the objectives and hold them!"],
+      "tickets": ["We are running out of reinforcements! Hold the line!", "Reinforcements are almost gone! Make every man count!"],
+      "won": ["The enemy is falling back! Victory is ours!", "That's it, they are finished! Outstanding work, everyone!"],
+      "defeat": ["We have lost this one. All units, fall back!", "It's over. All units, retreat, retreat!"]
+    },
+    "fenrir": {
+      "attack": ["All units, attack objective {flag}!"], "defend": ["All units, defend objective {flag}!"],
+      "try_attack": ["Let's attack objective {flag}!"], "try_defend": ["Let's defend objective {flag}!"],
+      "yes": ["Copy that!", "Roger, on it!", "Affirmative!"], "no": ["Negative!", "No can do!"]
+    },
+    "onyx": {
+      "attack": ["All units, attack objective {flag}!"], "defend": ["All units, defend objective {flag}!"],
+      "try_attack": ["We should attack objective {flag}!"], "try_defend": ["We should defend objective {flag}!"],
+      "yes": ["Understood!", "Roger that!", "Copy, moving!"], "no": ["Negative!", "Can't do that!"]
+    },
+    "george": {
+      "attack": ["All units, attack objective {flag}!"], "defend": ["All units, defend objective {flag}!"],
+      "try_attack": ["How about we attack objective {flag}?"], "try_defend": ["I say we defend objective {flag}!"],
+      "yes": ["Right, on my way!", "Roger!", "Will do!"], "no": ["Negative!", "Not now!"]
+    }
+  }
+}
