@@ -66,9 +66,17 @@ while WRECK and len(me.materials) > 1:                                          
     me.materials.pop(index=len(me.materials) - 1)
 if not WRECK:
     bpy.data.materials[f"M_{NAME}_glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.95
-mats = {k: bpy.data.materials[f"M_{NAME}_{k}"] for k in (("ext",) if WRECK else ("ext", "int"))}
+SHEETS = SPEC.get("texture", {}).get("sheets", ["ext"] if WRECK else ["ext", "int"])
+mats = {k: bpy.data.materials[f"M_{NAME}_{k}"] for k in SHEETS}
 for k, m in mats.items():
     surface(m, k, schemes[0])
+blur = bpy.data.materials.get(f"M_{NAME}_blur")
+if blur and (TEX / "blur.png").exists():                                                   # spinning rotor: one round picture with its own transparency
+    nt, t = blur.node_tree, blur.node_tree.nodes.new("ShaderNodeTexImage")
+    b = nt.nodes["Principled BSDF"]
+    t.image = image("blur", True)
+    nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(t.outputs["Alpha"], b.inputs["Alpha"])
 if "Color" in me.color_attributes:
     me.color_attributes.remove(me.color_attributes["Color"])
 if "preview" in args:
@@ -83,33 +91,8 @@ size = {}
 for p in range(len(parts)):
     vs = {v for f in np.flatnonzero(pid == p) for v in me.polygons[f].vertices}
     size[p] = float(np.linalg.norm(np.ptp(co[list(vs)], axis=0))) if vs else 0.0
-many = ("bolts", "nuts", "ring_bolts", "_ticks", "_needle", "board_rib", "mat_rib", "tell_", "switch_label")
-UNDER = ("drum_", "lower_", "upper_", "damper", "coil", "boot", "tie", "stub", "knuckle", "steer_arm", "caliper", "cross_", "sub_", "tank_strap", "muffler_band", "ujoint", "rack", "diff_cover", "gearbox", "transfer_out", "well_top")
-FAR_DROP = ("windscreen_seal", "hood_vent", "hood_latch", "cowl", "wiper", "grille_post", "can_x", "can_handle", "can_cap", "lamp_guard", "lamp_bezel", "lamp_bowl", "spot_rim", "roof_rail_post", "roof_rail_foot", "roof_rail_end",
-            "winch", "lug", "bumper_stud", "bull_bar_foot", "cargo_strap", "cargo_bag_zip", "cargo_bag_grip", "cargo_box_catch", "shield_", "mount", "snorkel_slot", "snorkel_clamp", "jamb", "hood_gutter", "skid", "antenna_mount", "antenna_plate",
-            "turret_ring_fixed", "bed_rail_foot", "bed_rail_mid", "board_arm", "hood_bulge", "mirror_arm", "mirror_mount", "shackle", "can_strap", "can_buckle", "can_tray", "cargo_box_rib", "cargo_box_lid", "spot_foot", "indicator_base", "marker",
-            "exhaust", "propshaft", "fuel", "muffler", "brake_disc", "shaft", "spare_back", "spare_bracket", "well_f", "lamp_box", "door_fl_frame", "windscreen_frame", "grille_frame", "bed_plate", "spot", "shield_sill", "roof_rail", "bed_rail", "board_rib", "rail_", "diff", "transfer", "cargo_pad_")
-
-
-def keep(p, lod):
-    n = parts[p]
-    if lod == 0:
-        return True
-    if WRECK:                                                                              # thin leftovers go first; far away only what makes the outline
-        thin = ("cord_", "seat_wire", "radiator_fin", "coil_", "engine_rib", "_arm", "_post", "_hub", "_hinge", "_handle", "roof_rail_", "bed_rail_foot", "steering_spoke", "manifold", "gearbox", "rack_", "seat_joint")
-        far = ("body_shell", "bed_shell", "hood_lid", "bumper_f", "bumper_r", "flare_", "well_", "cab_floor", "pillar_b", "dash", "seat_pan", "engine_block", "engine_head", "grille_frame", "grille_back", "bull_bar", "rail_", "turret_ring",
-               "jerrycan", "can_r", "cargo_box_m", "brake_disc", "spare_rim", "spare_dish", "board_l", "board_r", "bulkhead", "arm_ball", "lower_fr", "flap_", "bed_rail_l", "bed_rail_r")
-        if lod == 1:
-            return size[p] > 0.13 and not any(k in n for k in thin)
-        return n.startswith(far) or n.endswith(("_rim", "_dish")) or (n.startswith("shield_") and size[p] > 0.40) or (n.startswith("door_") and n[7:] in ("", "_plate"))
-    if any(k in n for k in many) or size[p] < (0.055 if lod == 1 else 0.16):
-        return False
-    if lod == 1:
-        small = {"engine": 0.60, "int": 0.13}.get(zones[p], 0)
-        return size[p] > small and not any(k in n for k in ("seam", "vent_fin", "lamp_bowl", "bezel", "winch_drum", "board_arm", "roof_rail_foot", "bed_rail_foot", "_valve", "radio_guard", "handset_cord", "seat_rail", "belt_over", "can_handle", "can_x"))
-    if zones[p] != "ext" or n.startswith(UNDER) or any(k in n for k in ("_seal", "_hinge", "_handle_post", "_handle_cup", "_valve", "_lugs", "_hub", "_cap", "_plate", "_dish_out", "_rim", "_frame")):
-        return False
-    return not (n.startswith(FAR_DROP) and not (n.startswith("shield_") and size[p] > 0.40))
+keep = VL.own(SPEC, "lods").keep
+names = list(me["key_names"]) if "key_names" in me else []
 
 
 def run(raw, out, *extra):
@@ -129,11 +112,11 @@ def export(ob, path, rig=True):
 
 BUD = [(1.0, 0, 2048), (None, 0.0056, 1024), (None, 0.03, 512)]
 TARGET = (None, 32000, 6500)
-if WRECK:
+if "lods" in SPEC:
     BUD, TARGET = [tuple(x) for x in SPEC["lods"]["simplify"]], SPEC["lods"]["triangles"]
 only = [int(a) for a in args[1:] if a.isdigit()]
 if not only and "manifest" not in args:
-    only = [0, 1, 2]
+    only = list(range(len(BUD)))
 for lod in only:
     ob = o.copy()
     ob.data = me.copy()
@@ -141,25 +124,25 @@ for lod in only:
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.faces.ensure_lookup_table()
-    ok = {p: keep(p, lod) for p in range(len(parts))}
+    ok = {p: keep(parts[p], zones[p], size[p], lod, WRECK) for p in range(len(parts))}
     pid_of = {f: pid[f.index] for f in bm.faces}
     if lod:
-        inner = {i for i, m in enumerate(me.materials) if m.name.endswith("glass_in")} if lod == 2 else set()
+        inner = {i for i, m in enumerate(me.materials) if m.name.endswith("glass_in")} if lod >= 2 else set()
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if not ok[pid[f.index]] or f.material_index in inner], context="FACES")
     if WRECK and lod:                                                                      # the skin behind a door panel is black and would poke through once simplified: cut it out, lift the panel
-        for d in ("fl", "fr", "rl", "rr"):
-            panel = [f for f in bm.faces if parts[pid_of[f]] == f"door_{d}_plate"]
+        for d, side in WRECK.get("panels", {}).items():                                    # part name: 1 left, -1 right
+            panel = [f for f in bm.faces if parts[pid_of[f]] == f"{d}_plate"]
             vs = list({v for f in panel for v in f.verts})
             at = {v: i for i, v in enumerate(vs)}
             tree = BVHTree.FromPolygons([v.co.copy() for v in vs], [[at[v] for v in f.verts] for f in panel])
-            out = Vector((1.0 if d[1] == "l" else -1.0, 0.0, 0.0))
+            out = Vector((float(side), 0.0, 0.0))
             behind = lambda p: tree.ray_cast(p - out * 0.03, out, 0.09)[0] is not None    # noqa: E731
-            gone = [f for f in bm.faces if parts[pid_of[f]] == f"door_{d}" and f.normal.dot(out) > 0.3 and behind(f.calc_center_median()) and all(behind(v.co) for v in f.verts)]
+            gone = [f for f in bm.faces if parts[pid_of[f]] == d and f.normal.dot(out) > 0.3 and behind(f.calc_center_median()) and all(behind(v.co) for v in f.verts)]
             gone += [f for f in panel if f.normal.dot(out) < -0.3]                         # and the panel's own back
             for v in vs:
                 v.co += out * (0.012 if lod == 1 else 0.022)
             bmesh.ops.delete(bm, geom=gone, context="FACES")
-    if lod == 2:                                                                           # no tread blocks far away: grow the plain tyre to their size
+    if lod == 2 and "wheel" in SPEC:                                                       # no tread blocks far away: grow the plain tyre to their size
         fix = {bones[b]: co[[v.index for v in me.vertices if v.groups[0].group == b]].mean(0) for b in range(len(bones)) if bones[b].startswith("wheel_") or bones[b] == "spare_wheel"}
         dl = bm.verts.layers.deform.active
         R = SPEC["wheel"]["radius"]
@@ -173,17 +156,37 @@ for lod in only:
                 if r > R - 0.05:
                     for i, k in zip(ax, d * min(R - 0.004, r * 1.045) / r + c[ax]):
                         v.co[i] = k
+    if lod >= 3 and len(SHEETS) == 1 and not WRECK and "glass" in names:                    # panes in the distance take a dark glossy spot on the body sheet: one draw call less
+        uvl, at = bm.loops.layers.uv.active, names.index("glass")
+        body = next(i for i, m in enumerate(me.materials) if m is mats[SHEETS[0]])
+        for f in bm.faces:
+            if me.materials[f.material_index].name.endswith("_glass"):
+                f.material_index = body
+                for l in f.loops:
+                    l[uvl].uv = ((at + 0.5) * 16 / 2048, 1 - 8 / 2048)
     bm.to_mesh(ob.data)
     bm.free()
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-    if WRECK and lod == 2:                                                                 # sheet seams stop the optimizer early, so collapse edges here first
+    collapse = SPEC.get("lods", {}).get("collapse")
+    collapse = collapse[lod] if isinstance(collapse, list) else collapse if WRECK and lod == 2 else None
+    if collapse and tris > collapse:                                                       # sheet seams stop the optimizer early, so collapse edges here first
         bpy.context.view_layer.objects.active = ob
         mod = ob.modifiers.new("far", "DECIMATE")
-        mod.ratio = min(1.0, SPEC["lods"]["collapse"] / tris)
+        mod.ratio = min(1.0, collapse / tris)
         with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
             bpy.ops.object.modifier_move_to_index(modifier="far", index=0)
             bpy.ops.object.modifier_apply(modifier="far")
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if collapse and "part" in ob.data.attributes:                                          # merging edges bends the shading of flat panes: make them flat again
+        q = ob.data
+        nor, at = np.empty(len(q.loops) * 3, np.float32), np.empty(len(q.polygons), int)
+        q.corner_normals.foreach_get("vector", nor)
+        q.attributes["part"].data.foreach_get("value", at)
+        nor = nor.reshape(-1, 3)
+        for p in q.polygons:
+            if parts[at[p.index]].endswith("_glass"):
+                nor[p.loop_start:p.loop_start + p.loop_total] = p.normal
+        q.normals_split_custom_set(nor.tolist())
     renamed = []
     if lod:                                                                                 # own materials: smaller sheets, no normal maps
         for i, m in enumerate(ob.data.materials):
@@ -193,8 +196,8 @@ for lod in only:
             renamed.append((m, c, hold_m))
             ob.data.materials[i] = c
             if m in mats.values():
-                surface(c, "ext" if m is mats["ext"] else "int", schemes[0], normal=False)
-            elif lod == 2:
+                surface(c, next(k for k in mats if m is mats[k]), schemes[0], normal=False)
+            elif lod >= 2 and m is not blur:
                 c.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 1.0
                 c.surface_render_method = "DITHERED"
     hold = o.name
@@ -218,9 +221,11 @@ if "manifest" in args:
     tri = {int(a): int(b) for a, b in re.findall(r"_lod(\d)\.glb .*?→ (\d+)$", log, re.M)}
     base["files"] = {"lods": [{"level": 0, "file": f"{NAME}_lod0.glb", "screenHeightMin": 0.30}, {"level": 1, "file": f"{NAME}_lod1.glb", "screenHeightMin": 0.09}, {"level": 2, "file": f"{NAME}_lod2.glb"}],
                      "paintSchemes": [{"name": schemes[0], "default": True}] + [{"name": s, "baseColor": {f"M_{NAME}_{k}": f"{NAME}_{s}_{k}.ktx2" for k in mats}} for s in schemes[1:]]}
-    base["triangles"] = [tri.get(i) for i in range(3)]
+    if "screenHeightMin" in SPEC.get("lods", {}):
+        cut = SPEC["lods"]["screenHeightMin"]
+        base["files"]["lods"] = [{"level": i, "file": f"{NAME}_lod{i}.glb", **({"screenHeightMin": cut[i]} if i < len(cut) else {})} for i in range(len(BUD))]
+    base["triangles"] = [tri.get(i) for i in range(len(BUD))]
     if WRECK:
-        import wreck
-        wreck.manifest(base, SPEC, co, [bones[v.groups[0].group] for v in me.vertices], {b.name: b.head_local.copy() for b in arm.data.bones})
+        VL.own(SPEC, "wreck").manifest(base, SPEC, co, [bones[v.groups[0].group] for v in me.vertices], {b.name: b.head_local.copy() for b in arm.data.bones})
     (EXP / "manifest.json").write_text(json.dumps(base, indent=2) + "\n")
     print("[manifest]", base["version"], base["triangles"], flush=True)

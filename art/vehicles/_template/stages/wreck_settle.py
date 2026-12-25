@@ -1,6 +1,6 @@
 """How a wreck comes to rest: the drop and lean of its body, and where its loose parts lie.
 
-settle(co, bone_of, wheels, gone) works on plain numbers: vertices (fwd, up, left) with the bone of each.
+settle(co, com) works on plain numbers: vertices (fwd, up, left), and the centre of mass (fwd, left).
 The body tips until it stands on three points; no springs. Used by the renders, the ground checks and the manifest.
 """
 import numpy as np
@@ -14,11 +14,11 @@ def rot(pitch, roll):
     return P @ R
 
 
-def settle(co):
+def settle(co, com):
     """Drop (m, down), pitch and roll (rad) that stand the points on flat ground."""
-    # Walk the supporting plane of the lower hull that holds the centre of mass .
+    # Walk the supporting plane of the lower hull that holds the centre of mass.
     low = co[co[:, 1] < np.percentile(co[:, 1], 40)]
-    com = np.array([0.28, -0.15])                                                      # the engine is ahead of the middle
+    com = np.array(com)
     p = r = 0.0
     for _ in range(400):
         q = low @ rot(p, r).T

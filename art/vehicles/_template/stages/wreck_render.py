@@ -16,14 +16,8 @@ import wreck_settle as WS  # noqa: E402
 
 asset, tag, state, names = sys.argv[sys.argv.index("--") + 1:][:4]
 SPEC = VL.load_spec(Path(asset).resolve())
-VIEWS = {
-    "hero": ("persp", (0.2, 0.75, 0), (1.0, 0.24, -0.95), 9.0), "hero_l": ("persp", (0.1, 0.75, 0), (1.0, 0.24, 0.95), 9.0),
-    "rear34": ("persp", (-0.1, 0.8, 0), (-1.0, 0.32, 0.95), 9.0), "rear_r": ("persp", (-0.1, 0.8, 0), (-1.0, 0.32, -0.95), 9.0), "top": ("persp", (0, 0.7, 0), (0.25, 1.0, -0.3), 10.5),
-    "right": ("ortho", (0, 1.2, 0), (0, 0, -1), 6.4), "left": ("ortho", (0, 1.2, 0), (0, 0, 1), 6.4), "front": ("ortho", (0, 1.2, 0), (1, 0, 0), 5.2),
-    "blast": ("persp", (1.7, 0.7, -0.7), (0.75, 0.30, -0.9), 3.4), "cab": ("persp", (-0.1, 0.95, 0.2), (0.25, 0.35, 1.0), 3.0), "parts": ("persp", (0.3, 0.2, 2.6), (0.35, 0.65, 1.0), 5.2),
-    "low": ("persp", (0.4, 0.35, -0.2), (0.75, 0.035, -1.0), 7.6), "engine": ("persp", (1.6, 1.0, 0), (0.75, 0.85, -0.35), 3.2),
-    "rim": ("persp", (1.65, 0.35, 0.95), (0.45, 0.10, 1.0), 2.4), "roof": ("persp", (-0.4, 1.8, 0), (-0.7, 0.75, -0.6), 3.6),
-}
+WR = SPEC["wreck"]
+VIEWS = WR["views"]                                                                    # name: [kind, target, direction, distance or ortho width]
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 mesh = next(o for o in bpy.data.objects if o.type == "MESH")
 me = mesh.data
@@ -33,15 +27,17 @@ co = np.empty(len(me.vertices) * 3)
 me.vertices.foreach_get("co", co)
 co = co.reshape(-1, 3)
 fwd = np.stack([-co[:, 1], co[:, 2], co[:, 0]], 1)
-loose = SPEC["wreck"]["loose"] if state == "off" else {}
+loose = WR["loose"] if state == "off" else {}
 idx = {b: grp == bones.index(b) for b in bones}
 body = np.ones(len(co), bool)
+for b in WR.get("hang", []):                                                           # rests on the ground but carries nothing
+    body &= ~idx[b]
 for b in loose:
     body &= ~idx[b]
-drop, pitch, roll = WS.settle(fwd[body])
+drop, pitch, roll = WS.settle(fwd[body], WR["com"])
 print(f"[settle {state}] drop {-drop:.3f} pitch {math.degrees(pitch):.2f} roll {math.degrees(roll):.2f}", flush=True)
-if state == "off":                                                                      # ground clearance of what still hangs together
-    stands = idx["wheel_fl"] | idx["wheel_rr"] | idx["arm_lower_fr"]
+if state == "off" and "stands" in WR:                                                                      # ground clearance of what still hangs together
+    stands = np.any([idx[b] for b in WR["stands"]], axis=0)
     hull = fwd[body & ~stands] @ WS.rot(pitch, roll).T
     hull[:, 1] -= drop
     low = hull[hull[:, 1].argmin()]
@@ -65,17 +61,16 @@ def place(name, m):
 
 
 place("root", M)
-# thrown parts lie flat on their thin side: (fwd, left), heading, lean in degrees, face up or down
-LIE = {"hood": ((3.3, -2.0), 25, 4, 1), "door_fl": ((0.9, 2.7), 20, 3, 1), "door_fr": ((0.1, -2.7), -35, 3, -1), "door_rl": ((-1.5, 2.5), 70, 2, -1), "door_rr": ((-2.3, -2.4), 15, 4, 1),
-       "wheel_fr": ((2.0, -2.6), 0, 5, 1), "wheel_rl": ((-2.7, 2.0), 40, 3, -1)}
-OUT = {"hood": (0, 0, 1), "door_fl": (1, 0, 0), "door_fr": (-1, 0, 0), "door_rl": (1, 0, 0), "door_rr": (-1, 0, 0), "wheel_fr": (-1, 0, 0), "wheel_rl": (1, 0, 0)}     # outer face at rest
+# thrown parts lie flat on their thin side. lie: (fwd, left), heading, lean in degrees, face up or down, outer face at rest (Blender axes)
 for b in loose:
-    (f, l), yaw, lean, side = LIE[b]
+    (f, l), yaw, lean, side, outer, *up = WR["lie"][b]                                  # a sixth value: that direction points up instead of the thin side
     pts = co[idx[b]]
     mid = Vector(((pts.max(0) + pts.min(0)) / 2).tolist())
     thin = Vector(np.linalg.svd(pts - pts.mean(0), full_matrices=False)[2][2].tolist())
-    if thin.dot(Vector(OUT[b])) < 0:
+    if thin.dot(Vector(outer)) < 0:
         thin = -thin
+    if up:
+        thin = Vector(up[0]).normalized()
     R = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(lean), 4, "X") @ (thin * side).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
     z = min((R.to_3x3() @ (Vector(p) - mid)).z for p in pts.tolist())
     place(b, Matrix.Translation(VL.W(f, -z, l)) @ R @ Matrix.Translation(-mid))

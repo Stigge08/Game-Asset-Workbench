@@ -6,13 +6,13 @@ References: `Image Reference Library/Vehicles/Patrol 4x4/` (look only, never tra
 
 ## Build
 
-Run from `art/vehicles/patrol_generic` with `BLENDER` set to the Blender program. Every script takes the asset folder as its input.
+Run from `art/vehicles/patrol_generic` with `BLENDER` set to the Blender program. The shared scripts are in the [vehicle template](../_template/README.md); this folder keeps the truck's own shape, paint and part lists.
 
 ```sh
 "$BLENDER" -b --factory-startup --python scripts/build_vehicle.py -- .   # stages 04-06: rig and all geometry
-bash scripts/textures.sh bake     # stage 07: UVs, data bakes, both paint schemes (leave out "bake" if only colours changed)
-bash scripts/package.sh           # stage 08: LOD0-2, paint scheme files, manifest -> export/
-"$BLENDER" -b source/patrol_generic_final.blend --python scripts/render.py -- . 07_desert hero,wheel desert   # review renders
+ASSET_DIR="$PWD" bash ../_template/stages/textures.sh bake   # stage 07: UVs, data bakes, both paint schemes (leave out "bake" if only colours changed)
+ASSET_DIR="$PWD" bash ../_template/stages/package.sh         # stage 08: LOD0-2, paint scheme files, manifest -> export/
+"$BLENDER" -b source/patrol_generic_final.blend --python ../_template/stages/render.py -- . 07_desert hero,wheel desert   # review renders
 ```
 
 Checks, from the repo root:
@@ -22,21 +22,18 @@ npm run vehicle-check             # drives the course, no browser
 npm run validate                  # package against the asset contract
 npm run dev                       # then open /drive.html
 "$BLENDER" -b art/vehicles/patrol_generic/source/patrol_generic.blend --python art/vehicles/patrol_generic/scripts/clearance.py -- art/vehicles/patrol_generic   # tyres against body and arms at full lock
-bash art/vehicles/patrol_generic/scripts/seat_check.sh [render]   # the operator in every seat: overlaps, clearance, reach, view
+ASSET_DIR=art/vehicles/patrol_generic bash art/vehicles/_template/stages/seat_check.sh [render]   # the operator in every seat: overlaps, clearance, reach, view
 ```
 
 | File | Purpose |
 |---|---|
 | `vehicle.json` | Sizes, suspension geometry, colours, paint schemes, seating and tuning |
 | `scripts/build_vehicle.py` | Rig and assembly; calls `exterior.py`, `running_gear.py` (wheels, chassis, engine bay) and `interior.py` |
-| `scripts/suspension.py` | Double-wishbone kinematics table |
-| `scripts/uv_bake.py` | UVs and data bakes (position, normal, occlusion, edges) for the painter |
 | `scripts/paint.py` | Paints base colour, ORM and normal maps from the bakes: paint, camouflage, dust, wear |
-| `scripts/export.py` | Materials, LODs and manifest |
-| `scripts/wreck.py`, `wreck_settle.py`, `paint_wreck.py`, `wreck_render.py`, `wreck_views.sh` | Burnt-out version: shape, resting pose, paint, review renders. Used when `vehicle.json` has a `wreck` record |
-| `scripts/paint_lib.py` | Noise, sheets and normal maps shared by both painters |
-| `scripts/clearance.py`, `seat_check.py`, `seat_check.sh`, `unpack.mjs` | Tyre clearance; seats a shipped character and measures the fit (poses are `seating` in `vehicle.json`) |
-| `scripts/vehicle_lib.py`, `render.py` | Mesh and rig helpers; review renders |
+| `scripts/lods.py` | Which parts each detail level keeps |
+| `scripts/wreck.py`, `paint_wreck.py` | Burnt-out version: shape and paint. The shared tools and review renders are in the template. Used when `vehicle.json` has a `wreck` record |
+| `scripts/clearance.py` | Tyre clearance |
+| `../_template/stages/` | Shared: mesh and rig helpers, suspension table, UVs and bakes, export, renders, seat check (poses are `seating` in `vehicle.json`) |
 
 ## Design decisions
 
@@ -73,4 +70,3 @@ Every mesh, rig and texture is made by the scripts in this folder, with Blender 
 - The gunner is checked facing forward only.
 - Lamps do not light up yet: there is no emissive map. The game can place lights at `light_head_l/r`.
 - No gun. The only damage state is the burnt-out [wreck](../patrol_generic_wreck/README.md).
-- The scripts move to `art/vehicles/_template/` when the second vehicle starts.

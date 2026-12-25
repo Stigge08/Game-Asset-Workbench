@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helicopter test flight · Game Asset Workbench</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <aside id="panel">
+      <h1>Helicopter test flight</h1>
+      <div class="muted"><a href="./index.html" style="color: inherit">◂ Asset workbench</a></div>
+      <section>
+        <div id="info" class="muted">Loading…</div>
+        <label>Detail level <select id="lod"></select></label>
+      </section>
+      <section>
+        <h2>Fly</h2>
+        <div class="muted">Space: up · Shift: down · W/S: forward, back · A/D: turn · Q/E: slide left, right · R: reset · drag: look · scroll: zoom</div>
+        <div class="row"><button id="engine" class="primary">Start the engines</button><button id="auto">Fly a round for me</button></div>
+        <label class="check"><input id="slow" type="checkbox" /> Slow motion (¼ speed)</label>
+      </section>
+      <section>
+        <h2>Gun and sensor</h2>
+        <label>Turn <input id="gy" type="range" step="1" value="0" /></label>
+        <label>Down / up <input id="gp" type="range" step="1" value="0" /></label>
+        <div class="row"><button id="fire">Fire a burst (F)</button></div>
+      </section>
+      <section>
+        <h2>Moving parts</h2>
+        <div class="row"><button id="doors">Open the canopies (O)</button></div>
+        <label>Wheels: hanging / pressed in <input id="gear" type="range" min="-1" max="1" step="0.02" value="0" /></label>
+        <label class="check"><input id="blur" type="checkbox" checked /> Blurred rotors at full speed</label>
+        <label class="check"><input id="frames" type="checkbox" /> Seats, muzzles, smoke and entry points</label>
+        <label class="check"><input id="boxes" type="checkbox" /> Collision boxes</label>
+      </section>
+      <section>
+        <h2>Wreck</h2>
+        <div class="row"><button id="blow">Shoot it down (B)</button></div>
+        <label class="check"><input id="throw" type="checkbox" checked /> Throw the loose parts</label>
+        <div id="wreck-info" class="muted"></div>
+      </section>
+      <section><h2>Live</h2><pre id="stats"></pre></section>
+      <div id="errors"></div>
+    </aside>
+    <script type="module" src="./src/vehicle/fly.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+"""Render review views of a stage .blend. Views are independent: pass a few per process and run several.
+
+blender -b <file.blend> --python render.py -- <asset dir> <tag> <view,view,...>
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bpy  # noqa: E402
+import vehicle_lib as VL  # noqa: E402
+
+asset, tag, names = sys.argv[sys.argv.index("--") + 1:][:3]
+VIEWS = VL.load_spec(Path(asset).resolve())["views"]                                      # name: [kind, target, direction, distance or ortho width]
+if len(sys.argv) - sys.argv.index("--") > 4:                                             # paint scheme: swap the base colour sheets
+    for m in bpy.data.materials:
+        n = m.node_tree and m.node_tree.nodes.get("base")
+        if n and n.image:
+            n.image = bpy.data.images.load(str(Path(asset).resolve() / "textures_master" / f"{m.name.split('_')[-1]}_{sys.argv[-1]}.png"))
+v = VL.Vehicle.__new__(VL.Vehicle)
+v.renders = Path(asset).resolve() / "renders"
+rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+
+
+def pose(turns):
+    """turns: bone -> degrees about its own x, y, z; "lift" raises the vehicle (m). "spin" shows the blurred rotor discs instead of the blades."""
+    for b in rig.pose.bones:
+        if b.name in turns or b.name.endswith("_blur") or b.name + "_blur" in rig.pose.bones or b.name.startswith("blade_") or b.name in ("tail_rotor_blades",):
+            hidden = b.name.endswith("_blur") if not turns.get("spin") else b.name.startswith("blade_") or b.name == "tail_rotor_blades"
+            b.scale = (0.0001,) * 3 if hidden else (1, 1, 1)
+        b.rotation_mode = "XYZ"
+        b.rotation_euler = [math.radians(a) for a in turns.get(b.name, REST.get(b.name, (0, 0, 0)))]
+    rig.pose.bones["root"].location = (0, turns.get("lift", 0), 0)
+    bpy.context.view_layer.update()
+
+
+REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})
+has_poses = any(b.name.endswith("_blur") for b in rig.pose.bones)
+v.render_views(tag, {n: VIEWS[n] for n in names.split(",")}, pose=pose if has_poses else None)

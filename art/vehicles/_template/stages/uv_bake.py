@@ -21,7 +21,11 @@ import vehicle_lib as VL
 args = sys.argv[sys.argv.index("--") + 1:]
 ASSET, SIZE = Path(args[0]).resolve(), int(args[1]) if len(args) > 1 else 2048
 NAME = ASSET.name
-WRECK = "wreck" in VL.load_spec(ASSET)                                                      # one sheet for everything
+SPEC = VL.load_spec(ASSET)
+WRECK = "wreck" in SPEC
+TX = SPEC.get("texture", {})                                                               # sheets: names; mirror: parts whose right half reuses the left; apart: copies that differ in their picture; weights: more or less space by part name; bend: degrees one flat piece may cover; tiny: below this size (m) a piece gets one even colour; sight: how far a face must see to count as visible (m); reach: longest piece along the vehicle, from its middle (m)
+SHEETS = TX.get("sheets", ["ext"] if WRECK else ["ext", "int"])
+ONE = len(SHEETS) == 1                                                                     # one sheet for everything
 TEXELS = SIZE // 2 if WRECK else SIZE                                                      # a wreck is painted at twice its final size
 BAKE = ASSET / "bake"
 BAKE.mkdir(exist_ok=True)
@@ -30,7 +34,7 @@ log = lambda *a: print(f"[uv {time.time() - T0:5.1f}s]", *a, flush=True)        
 o = bpy.data.objects[NAME]
 me = o.data
 parts, zones, keys = list(me["parts"]), list(me["zones"]), list(me["keys"])                # per part: name, zone, colour key
-atlas_zones = ["ext" if WRECK else z for z in zones]
+atlas_zones = ["ext" if ONE else z for z in zones]
 KEYS = sorted(set(keys))
 nv, nf, nl = len(me.vertices), len(me.polygons), len(me.loops)
 co = np.empty(nv * 3)
@@ -61,23 +65,59 @@ for f in range(nf):
 FLAT = [n for n in parts if "bolts" in n or "nuts" in n or (WRECK and n.startswith(("cord_", "seat_wire", "radiator_fin")))]                                    # too small for texels: one swatch per colour
 leader, info = {}, {}
 groups = defaultdict(list)
-for p, fs in of.items():
+def look(n):
+    """Copies that carry a different picture must not share: tell them apart by name, whatever seat they belong to."""
+    if not n.startswith(tuple(TX.get("apart", ()))):
+        return ""
+    for s in SPEC.get("seats", {}):
+        n = n.replace(f"_{s}", "")
+    return n
+
+
+left_first = (lambda q: co[[v for f in q[1] for v in faces[f]], 0].mean() < -0.005) if "mirror" in TX else (lambda q: 0)
+for p, fs in sorted(of.items(), key=left_first):
     vs = sorted({v for f in fs for v in faces[f]})
     at = {v: i for i, v in enumerate(vs)}
     X = co[vs]
     d = np.stack([np.linalg.norm(X - X[k], axis=1) for k in (0, len(vs) // 3, 2 * len(vs) // 3)], 1)
     b = bones[vbone[vs[0]]]
-    panel = b.startswith("spare") or (keys[p] == "paint" and area[fs].sum() > 0.003 and not b.startswith("wheel_"))    # panels keep their own paint
+    panel = b.startswith("spare") or "mirror" not in TX and (keys[p] == "paint" and area[fs].sum() > 0.003 and not b.startswith("wheel_"))    # panels keep their own paint
     info[p] = (d, [tuple(sorted(at[v] for v in faces[f])) for f in fs], at)
-    for q in ([] if panel else groups[(len(vs), len(fs), keys[p], zones[p])]):
+    for q in ([] if panel else groups[(len(vs), len(fs), keys[p], zones[p], look(parts[p]))]):
         if info[q][1] == info[p][1] and np.abs(info[q][0] - d).max() < 1.5e-3:
             leader[p] = q
             break
     else:
         leader[p] = p
         if not panel:
-            groups[(len(vs), len(fs), keys[p], zones[p])].append(p)
+            groups[(len(vs), len(fs), keys[p], zones[p], look(parts[p]))].append(p)
 log(f"{len(of)} parts, {sum(1 for p in of if leader[p] == p)} unique")
+
+# ---------------------------------------------------------------- right-hand surfaces that mirror a left-hand one
+fold = {}
+if "mirror" in TX:
+    flip, points = np.array([-1.0, 1, 1]), [Vector(c) for c in co]
+    span = {p: (lambda X: (X.min(0), X.max(0)))(co[[v for f in of[p] for v in faces[f]]]) for p in of if leader[p] == p and "bolts" not in parts[p]}
+    cen = np.array([co[f].mean(0) for f in faces])
+    for p, (lo, hi) in span.items():
+        if parts[p] in TX["mirror"]:
+            q, right = p, [f for f in of[p] if cen[f][0] < 0]
+        elif hi[0] < 0 and not look(parts[p]):
+            want = (np.array([-hi[0], *lo[1:]]), np.array([-lo[0], *hi[1:]]))
+            q = next((q for q, (a, b) in span.items() if q != p and keys[q] == keys[p] and np.abs(a - want[0]).max() < 2e-3 and np.abs(b - want[1]).max() < 2e-3), None)
+            right = of[p]
+        else:
+            continue
+        if q is None:
+            continue
+        left = [f for f in of[q] if cen[f][0] >= 0]
+        tree = BVHTree.FromPolygons(points, [faces[f] for f in left])
+        for f in right:
+            hit = tree.find_nearest_range(Vector(cen[f] * flip), 0.025)
+            hit = [h for h in hit if h[1].dot(Vector(fnorm[f] * flip)) > 0.9]
+            if hit:
+                fold[f] = left[min(hit, key=lambda h: h[3])[2]]
+    log(f"{len(fold)} faces reuse the other side")
 
 # ---------------------------------------------------------------- how much of each part can be seen
 solid = BVHTree.FromPolygons([Vector(c) for c in co], [faces[f] for p in of for f in of[p]])
@@ -94,7 +134,7 @@ def seen(f):
     hit = 0
     for d in dirs:
         w = d if d @ n > 0 else -d
-        hit += solid.ray_cast(c, Vector(w), 0.6)[0] is None
+        hit += solid.ray_cast(c, Vector(w), TX.get("sight", 0.6))[0] is None
     return hit / len(dirs)
 
 
@@ -106,7 +146,8 @@ def b_in(f):
 # ---------------------------------------------------------------- charts: flat projections of smooth regions
 uv = np.zeros((nl, 2))
 uvs_of = {}
-LIMIT = math.cos(math.radians(64 if WRECK else 42))                                          # bent metal: bigger pieces, a little stretch does not show
+LIMIT = math.cos(math.radians(TX.get("bend", 64 if WRECK else 42)))                                          # bent metal: bigger pieces, a little stretch does not show
+REACH = TX.get("reach", 1e9)                                                                # one very long piece would set the scale of the whole sheet
 charts = {"ext": [], "int": []}
 edge_faces = defaultdict(list)
 for p in of:
@@ -116,6 +157,8 @@ for p in of:
             for a, b in zip(v, v[1:] + v[:1]):
                 edge_faces[(a, b) if a < b else (b, a)].append(f)
 done, stat = np.zeros(nf, bool), []
+done[list(fold)] = True
+chart_of = {}
 for p in of:
     if leader[p] != p or parts[p] in FLAT:
         continue
@@ -128,7 +171,7 @@ for p in of:
             v = faces[stack.pop()]
             for a, b in zip(v, v[1:] + v[:1]):
                 for g in edge_faces[(a, b) if a < b else (b, a)]:
-                    if not done[g] and fnorm[g] @ N > LIMIT:
+                    if not done[g] and fnorm[g] @ N > LIMIT and abs(centre[g][1] - centre[seed][1]) < REACH:
                         done[g] = True
                         chart.append(g)
                         stack.append(g)
@@ -142,19 +185,27 @@ for p in of:
         P = co[lv[ls]]
         q = np.stack([P @ x, P @ y], 1)
         big = sorted(chart, key=lambda f: -area[f])[:4]
+        if TX.get("tiny") and math.sqrt(area[chart].sum()) < TX["tiny"]:                    # slivers of a few pixels: one even colour from the swatches
+            for f in chart:
+                uv[start[f]:start[f] + total[f]] = np.nan
+            continue
         vis = float(np.average([seen(f) for f in big], weights=area[big] + 1e-9))
         u = centre[chart][:, 2].mean()
         w = 1.0 if vis > 0.12 else 0.55 if vis > 0.02 else 0.22                          # close quarters, and faces nobody sees
         if zones[p] == "ext" and u < 0.72 and keys[p] in ("dark", "steel", "shaft", "rubber") and not parts[p].startswith(("wheel", "spare", "board", "flare", "winch", "lug")):
             w *= 0.55                                                                    # underbody
-        if zones[p] == "ext" and keys[p] == "paint" and b_in(big[0]):
+        if zones[p] == "ext" and keys[p] == "paint" and "mirror" not in TX and b_in(big[0]):
             w = min(w, 0.36 if WRECK else 0.45)                                                             # the inside of the bodywork
         if WRECK and zones[p] == "int":
             w *= 0.75
         if zones[p] == "engine":
             w *= 0.6
-        if not WRECK and zones[p] == "int" and parts[p].startswith(("speedo", "revs", "gauge", "tell", "radio", "switch", "binnacle", "steering", "stalk")):
+        if ONE and not WRECK and zones[p] == "int":
+            w *= 0.45                                                                        # seen through dark glass
+        if not WRECK and zones[p] == "int" and parts[p].startswith(("speedo", "revs", "gauge", "tell", "radio", "switch", "binnacle", "steering", "stalk", "screen_", "dash_dial_face_")):
             w *= 2.0                                                                     # right in front of the driver's eyes
+        m = next((m for n, m in TX.get("weights", {}).items() if parts[p].startswith(n)), 1.0)
+        w = m if parts[p].startswith(tuple(TX.get("apart", ["\0"]))) else w * m              # pictures get their space however deep they sit
         # turn the chart so its box is smallest
         best = None
         Q = q - q.mean(0)
@@ -169,6 +220,7 @@ for p in of:
         if np.ptp(r[:, 1]) > np.ptp(r[:, 0]):
             r = np.stack([r[:, 1].max() - r[:, 1], r[:, 0]], 1)
         charts[atlas_zones[p] if atlas_zones[p] == "int" else "ext"].append((ls, r * w))
+        chart_of.update((f, ls) for f in chart)
         stat.append((atlas_zones[p] == "int", parts[p], w, area[chart].sum() * w * w, np.prod(np.ptp(r, axis=0)) * w * w))
 for z in (False, True):
     by = defaultdict(float)
@@ -219,7 +271,23 @@ for atlas, L in charts.items():
     dens = np.linalg.norm(got[0] - got[1]) / max(1e-9, np.linalg.norm(flat[0] - flat[1]) / 0.02) * SIZE
     bpy.data.objects.remove(x)
     log(f"{atlas}: {dens:.0f} texels per metre")
+maps = {}
+for f, g in fold.items():
+    if g not in chart_of:                                                                  # mirrors a sliver
+        uv[start[f]:start[f] + total[f]] = np.nan
+        continue
+    # charts are flat projections: find the projection again and use it on the mirrored points
+    ls = chart_of[g]
+    if id(ls) not in maps:
+        P = co[lv[ls]]
+        maps[id(ls)] = (P.mean(0), uv[ls].mean(0), np.linalg.lstsq(P - P.mean(0), uv[ls] - uv[ls].mean(0), rcond=1e-5)[0])
+    c, t, M = maps[id(ls)]
+    at = slice(start[f], start[f] + total[f])
+    uv[at] = (co[lv[at]] * (-1, 1, 1) - c) @ M + t
 sw = {k: ((i + 0.5) * SW / SIZE, 1 - SW / 2 / SIZE) for i, k in enumerate(KEYS)}
+for l in np.flatnonzero(np.isnan(uv[:, 0])):
+    uv[l] = sw[keys[pid[lf[l]]]]
+slivers = {f for f in range(nf) if not glass[f] and leader.get(pid[f]) == pid[f] and f not in fold and parts[pid[f]] not in FLAT and f not in chart_of}
 for p in of:
     if parts[p] in FLAT:
         for f in of[p]:
@@ -230,12 +298,23 @@ for p in of:
             at = {info[q][2][faces[g][k]]: uv[start[g] + k] for k in range(total[g])}
             for k in range(total[f]):
                 uv[start[f] + k] = at[info[p][2][faces[f][k]]]
+discs = [p for p in range(len(parts)) if keys[p] == "blur"]
+for p in discs:                                                                            # rotor discs: round pictures side by side, rim to rim, in part order
+    fs = np.flatnonzero(pid == p)
+    ls = np.concatenate([np.arange(start[f], start[f] + total[f]) for f in fs])
+    X = co[lv[ls]]
+    ax = np.argsort(-np.ptp(X, axis=0))[:2]
+    mid = (X.max(0) + X.min(0)) / 2
+    uv[ls] = (0.5 + (X - mid)[:, ax] / np.ptp(X, axis=0)[ax].max() + (discs.index(p), 0)) / (len(discs), 1)
 layer = me.uv_layers.new(name="UVMap")
 layer.data.foreach_set("uv", uv.ravel())
 
 # materials: glass stays, the body splits in two
-mats = {k: bpy.data.materials.new(f"M_{NAME}_{k}") for k in (("ext",) if WRECK else ("ext", "int"))}
-me.materials[0] = mats["ext"]
+me.materials[0].name = "build"
+mats = {k: bpy.data.materials.new(f"M_{NAME}_{k}") for k in SHEETS}
+me.materials[0] = mats[SHEETS[0]]
+if "mirror" in TX:
+    mats[SHEETS[0]].use_backface_culling = True
 if "int" in mats:
     me.materials.append(mats["int"])
 mi = np.empty(nf, int)
@@ -254,7 +333,7 @@ for i, b in enumerate(bones):
         move[vbone == i] = (0, 0, 6)
     elif b.startswith(("wheel_", "spare")):
         move[vbone == i] = (12, 0, 3)
-    elif WRECK and b.startswith("door_"):
+    elif WRECK and (b.startswith("door_") or b in SPEC["wreck"]["loose"]):
         move[vbone == i] = (0, 9 + 3 * i, 0)
 for p, n in enumerate(parts):                                                              # copies of a seat share its shading: keep the belts out of it
     if n.startswith(("belt_front", "belt_tongue", "belt_over", "belt_driver", "belt_pass", "belt_rear")):
@@ -283,11 +362,11 @@ def subset(name, keep):
 
 
 o.hide_render = True
-uniq = np.array([not glass[f] and leader.get(pid[f]) == pid[f] and parts[pid[f]] not in FLAT for f in range(nf)])
+uniq = np.array([not glass[f] and f not in fold and f not in slivers and leader.get(pid[f]) == pid[f] and parts[pid[f]] not in FLAT for f in range(nf)])
 wheel = np.array([b.startswith(("wheel_", "spare")) for b in bones])[vbone[lv[start]]]
 is_int = np.array([atlas_zones[p] == "int" for p in pid])
 subset("others", ~uniq & ~glass & ~wheel)
-targets = {"ext": subset("t_ext", uniq & ~is_int), **({} if WRECK else {"int": subset("t_int", uniq & is_int)})}
+targets = {SHEETS[0]: subset("t_ext", uniq & ~is_int), **({} if ONE else {"int": subset("t_int", uniq & is_int)})}
 
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"
@@ -318,7 +397,7 @@ for atlas, t in targets.items():
     nt.nodes.active = tex
     pos, idn, geo, ao = (nt.nodes.new(k) for k in ("ShaderNodeAttribute", "ShaderNodeAttribute", "ShaderNodeNewGeometry", "ShaderNodeAmbientOcclusion"))
     pos.attribute_name, idn.attribute_name = "opos", "ids"
-    ao.inputs["Distance"].default_value, ao.samples = 0.55 if atlas == "ext" else 0.35, 16
+    ao.inputs["Distance"].default_value, ao.samples = 0.35 if atlas == "int" else 0.55, 16
     bev, dot = nt.nodes.new("ShaderNodeBevel"), nt.nodes.new("ShaderNodeVectorMath")
     bev.samples, bev.inputs["Radius"].default_value = 8, 0.010
     dot.operation = "DOT_PRODUCT"

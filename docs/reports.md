@@ -1,5 +1,39 @@
 # Reports to the game
 
+## 2026-12-25 · Attack helicopter and its wreck · `feat/vehicle-helicopter`
+
+The commit is the newest one on the branch with this report in it. `main` is merged in. The owner approved it and it is in `main`.
+
+**Done**
+
+1. `vehicle.attack_heli_generic` 0.1.0, unchanged since the last push: four detail levels, about 3 MB.
+2. `vehicle.attack_heli_generic_wreck` 0.1.0: 42,153 / 13,998 / 3,695 triangles, one draw call, 2.3 MB. Same origin and bones as the intact one, so swap them in the same frame.
+3. Nine loose parts with mass and physics box: both canopies, two rotor blades, three rocket pods, the right wheel and the whole tail.
+4. Two resting poses, five points for fire and smoke, and its own collision boxes.
+5. `/fly.html` in the workbench: B shoots it down, on the ground or in the air.
+6. Vehicle template 1.4.0 with shared wreck tools. The truck's package did not change.
+
+**Know before you start**
+
+- The contract's vehicle section is now version 0.19. A helicopter wreck has no `wheelbase` and `track`; use its `collision` boxes.
+- The tail leaves on the `tail_rotor` bone.
+- The two blades that stay on were shaped for flat ground.
+- The game adds the fire and smoke, and the fall from the air. The workbench only shows a simple drop.
+
+**Checks**
+
+- Type check, tests, build, integration build and `vehicle-check` pass.
+- `npm run validate`: 28 packages, 0 errors, 1 warning. `--strict` fails on that warning, the known one from `sounds.radio`.
+- The swap was tested in Chrome on the ground and from 25 m, with all three levels of the wreck on the ground.
+- Reference reviewer: shape PASS in pass 3, textures PASS in pass 4. One small paint change and a missing wheel in LOD2 were fixed after that and checked by the author only.
+
+**Missing or not tested**
+
+- Not loaded in the game or in a separate scene. Nothing measured on an M1.
+- `npm run publish:packages` was not run: it stops at the strict warning.
+- One 1024 texture covers 13 m, so the wreck looks soft from close by.
+- No clips for getting in, sitting or getting out.
+
 ## 2026-12-25 · Houses · `feat/buildings`
 
 The commit is the newest one on the branch with this report in it. `main` is merged in.

@@ -12,7 +12,8 @@ export interface WreckRecord {
   loose: { bone: string; massKg: number; box: { centre: V3; size: V3; yawDeg: number } }[];
   effects: { name: string; at: V3 }[];
 }
-export interface WreckDef { wheelbase: number; track: number; bounds: { up: [number, number] } }
+/** Helicopters have no wheelbase and track: a footprint of 3 by 2 m stands in for them. */
+export interface WreckDef { wheelbase?: number; track?: number; bounds: { up: [number, number] } }
 
 const G = 9.81, STEP = 1 / 240;
 const vec = () => new THREE.Vector3();
@@ -110,7 +111,7 @@ export class WreckPreview {
   /** Where the vehicle's root would stand on the ground, before settling. */
   readonly pos = vec();
   active = false; speed = 0;
-  private yaw = 0; private time = 0; private rest = 0; private thrown = false;
+  private yaw = 0; private time = 0; private rest = 0; private thrown = false; private fall = 0.35;
   private readonly slide = vec(); private readonly from = { pos: vec(), quat: new THREE.Quaternion() };
 
   constructor(readonly scene: THREE.Object3D, readonly record: WreckRecord, readonly def: WreckDef, private ground: (x: number, z: number) => number) {
@@ -144,7 +145,7 @@ export class WreckPreview {
 
   /** The ground plane under the vehicle: height and tilt from the four wheel positions. */
   private stand(quat: THREE.Quaternion) {
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = this.def.wheelbase / 2, b = this.def.track / 2;
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = (this.def.wheelbase ?? 3) / 2, b = (this.def.track ?? 2) / 2;
     const p = [[b, a], [-b, a], [b, -a], [-b, -a]].map(([x, z]) => { const wx = this.pos.x + c * x + s * z, wz = this.pos.z - s * x + c * z; return new THREE.Vector3(wx, this.ground(wx, wz), wz); });
     const left = vec().addVectors(p[0], p[2]).sub(p[1]).sub(p[3]).normalize(), ahead = vec().addVectors(p[0], p[1]).sub(p[2]).sub(p[3]).normalize();
     const up = vec().crossVectors(ahead, left).normalize();
@@ -159,8 +160,9 @@ export class WreckPreview {
     if (this.speed > 0) { this.pos.addScaledVector(this.slide, dt); this.slide.multiplyScalar(Math.max(0, 1 - (5.5 * dt) / this.speed)); }
     const quat = new THREE.Quaternion(), pose = this.record.settle[this.thrown ? 'partsGone' : 'whole'];
     this.stand(quat);
-    // Drop onto the rims at about the speed of gravity, then stay.
-    const k = Math.min(1, (this.time / 0.35) ** 2), to = vec().fromArray(pose.position).applyQuaternion(quat).add(this.pos);
+    // Drop at about the speed of gravity, however high it was, then stay.
+    this.fall = Math.max(0.35, Math.sqrt((2 * Math.max(0, this.from.pos.y - this.pos.y)) / G));
+    const k = Math.min(1, (this.time / this.fall) ** 2), to = vec().fromArray(pose.position).applyQuaternion(quat).add(this.pos);
     quat.multiply(new THREE.Quaternion().fromArray(pose.quaternion));
     this.root.position.lerpVectors(this.from.pos, to, k).setX(to.x).setZ(to.z);
     this.root.quaternion.slerpQuaternions(this.from.quat, quat, k);
@@ -170,5 +172,5 @@ export class WreckPreview {
     this.parts.forEach((p) => p.pose());
     this.root.updateMatrixWorld(true);
   }
-  get settled() { return this.time > 0.4 && this.speed === 0 && (!this.thrown || this.parts.every((p) => p.asleep)); }
+  get settled() { return this.time > this.fall + 0.05 && this.speed === 0 && (!this.thrown || this.parts.every((p) => p.asleep)); }
 }
