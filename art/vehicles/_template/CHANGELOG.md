@@ -5,6 +5,7 @@
 - `secondary` entries may set `maxRollDeg`, a smaller limit sideways. The workbench player (`rig.ts`) follows it.
 - New `texture` settings `lift` (turrets and hatches leave no shadow behind) and `own` (look-alike parts with dirt of their own). Shape keys are baked at rest.
 - `export.py` ships tracked vehicles: on the near levels the chains are a mesh of their own (`<name>_tracks`) with the shape keys, on the far ones a plain belt. New `lods` setting `boxes`: thin parts become boxes instead of being simplified away. Parts in `hold` keep their straight edges. Far levels of tracked vehicles get stretched texture repaired, and the belt takes its two tones from places on the sheet that stay even when it is shrunk.
+- Wrecks: `carries` (parts that go along with a loose part), `rest: "stable"` (thrown parts lie on a side that can carry them, worked out from their hull) and `crushed` (thin parts that do not hold one up). `collapse` may be a list, one number per level.
 - Nothing changes for the truck and the helicopter. No rebuild needed.
 
 ## 1.5.0

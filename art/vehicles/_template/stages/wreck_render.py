@@ -61,17 +61,51 @@ def place(name, m):
     bpy.context.view_layer.update()
 
 
+def stable(pts, up):
+    """The way a part can lie on the ground: the side of its convex hull that carries its middle and faces most away from `up`."""
+    import bmesh
+    bm = bmesh.new()
+    for p in np.unique(pts.round(3), axis=0).tolist():
+        bm.verts.new(p)
+    hull = bmesh.ops.convex_hull(bm, input=bm.verts[:])["geom"]
+    faces, corners = [f for f in hull if isinstance(f, bmesh.types.BMFace)], np.array([v.co[:] for v in hull if isinstance(v, bmesh.types.BMVert)])
+    bm.normal_update()
+    mid, best = (pts.max(0) + pts.min(0)) / 2, None
+    for f in faces:
+        n = np.array(f.normal[:])
+        if n @ (np.array(f.verts[0].co[:]) - mid) < 0:
+            n = -n
+        a = np.cross(n, [1, 0, 0] if abs(n[0]) < .8 else [0, 1, 0])
+        a /= np.linalg.norm(a)
+        foot = corners[(corners - np.array(f.verts[0].co[:])) @ n > -.004]
+        flat = lambda q: np.stack([q @ a, q @ np.cross(n, a)], -1)                         # noqa: E731
+        if len(foot) > 2 and WS.inside(flat(mid), flat(foot)) and (best is None or -n @ np.array(up[:]) > best[0]):
+            best = (-n @ np.array(up[:]), -n)
+    bm.free()
+    return Vector(best[1].tolist()) if best else up
+
+
+crushed = np.zeros(len(co), bool)                                                      # thin parts give way under a thrown part: they do not carry it
+if WR.get("crushed"):
+    part = np.array([d.value for d in me.attributes["part"].data])
+    thin_ones = [i for i, n in enumerate(me["parts"]) if n.startswith(tuple(WR["crushed"]))]
+    for f in me.polygons:
+        if part[f.index] in thin_ones:
+            crushed[list(f.vertices)] = True
 place("root", M)
 # thrown parts lie flat on their thin side. lie: (fwd, left), heading, lean in degrees, face up or down, outer face at rest (Blender axes)
 for b in loose:
     (f, l), yaw, lean, side, outer, *up = WR["lie"][b]                                  # a sixth value: that direction points up instead of the thin side
-    pts = co[np.any([idx[c] for c in [b, *WR.get("carries", {}).get(b, [])]], axis=0)]
+    own = np.any([idx[c] for c in [b, *WR.get("carries", {}).get(b, [])]], axis=0)
+    pts = co[own & ~crushed] if (own & ~crushed).any() else co[own]
     mid = Vector(((pts.max(0) + pts.min(0)) / 2).tolist())
     thin = Vector(np.linalg.svd(pts - pts.mean(0), full_matrices=False)[2][2].tolist())
     if thin.dot(Vector(outer)) < 0:
         thin = -thin
     if up:
         thin = Vector(up[0]).normalized()
+    if WR.get("rest") == "stable":
+        thin, side, lean = stable(pts, thin * side), 1, 0
     R = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(lean), 4, "X") @ (thin * side).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
     z = min((R.to_3x3() @ (Vector(p) - mid)).z for p in pts.tolist())
     place(b, Matrix.Translation(VL.W(f, -z, l)) @ R @ Matrix.Translation(-mid))

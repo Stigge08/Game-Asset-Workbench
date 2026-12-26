@@ -6,8 +6,8 @@
   "comment": "Burnt-out tank_generic. Built from the intact tank's scripts, then changed by scripts/wreck.py. Metres and degrees, points are (fwd, up, left).",
   "schemes": { "burnt": {} },
   "breakable": {},
-  "texture": {},
-  "lods": { "collapse": 8000, "triangles": [null, 14500, 3800], "simplify": [[1.0, 0, 1024], [null, 0.012, 1024], [null, 0.05, 512]] },
+  "texture": { "weights": { "belt_": 0.3, "ring_hull": 0.45, "ring_turret": 0.45, "floor": 0.5, "bulkhead": 0.5, "engine_": 0.5, "rack_": 0.5, "belly_": 0.3, "basket_rail": 0.5, "skirt_rail": 0.5, "mg_race": 0.4 } },
+  "lods": { "collapse": [null, 19000, 5600], "triangles": [null, 14500, 3800], "simplify": [[1.0, 0, 1024], [null, 0.012, 1024], [null, 0.05, 512]] },
   "collision": [
     { "name": "hull", "bone": "body", "centre": [0.0, 1.05, 0], "size": [7.0, 1.05, 3.40] },
     { "name": "turret", "bone": "turret", "centre": [-0.55, 2.00, 0.20], "size": [2.90, 0.80, 3.60] },
@@ -24,16 +24,17 @@
     "loose": { "turret": 11000, "hatch_loader": 60, "hatch_driver": 70, "plate_r1": 300, "plate_r4": 90, "plate_l0": 330, "wheel_r1": 160, "wheel_r2": 160 },
     "carries": { "turret": ["gun", "hatch_loader"] },
     "hang": ["track_r1", "track_r6"],
+    "rest": "stable", "crushed": ["mg_", "pano", "flap_", "basket", "commander_", "loader_", "aerial", "radar", "smoke", "roof_vent", "cupola"],
     "heading": { "turret": -62 },
     "lie": {
-      "turret": [[-0.6, 5.2], 30, 0, 1, [0, 0, 1], [0.0, 0.0, 1.0]], "hatch_loader": [[2.6, 3.4], 30, 0, 1, [0, 0, 1]], "hatch_driver": [[4.4, 1.6], 70, 0, -1, [0, 0, 1]],
-      "plate_r1": [[2.0, -3.2], 15, 0, 1, [-1, 0, 0]], "plate_r4": [[-1.6, -3.4], 70, 0, 1, [-1, 0, 0]], "plate_l0": [[3.6, 3.0], 40, 0, 1, [1, 0, 0]], "wheel_r1": [[4.6, -2.4], 0, 0, 1, [-1, 0, 0]], "wheel_r2": [[3.0, -4.4], 0, 0, 1, [-1, 0, 0]]
+      "turret": [[-0.9, 5.4], 30, 0, 1, [0, 0, 1], [0.0, 0.0, -1.0]], "hatch_loader": [[2.6, 3.4], 30, 0, 1, [0, 0, 1]], "hatch_driver": [[4.4, 1.6], 70, 0, -1, [0, 0, 1]],
+      "plate_r1": [[2.0, -3.2], 15, 0, 1, [-1, 0, 0]], "plate_r4": [[-1.6, -3.4], 70, 0, 1, [-1, 0, 0]], "plate_l0": [[2.0, 3.0], 40, 0, 1, [1, 0, 0]], "wheel_r1": [[4.2, -4.2], 0, 0, 1, [-1, 0, 0]], "wheel_r2": [[2.3, -4.9], 0, 0, -1, [-1, 0, 0]]
     },
-    "shots": [["on", "hero,right,top,ring"], ["on", "hero_l,rear34,deck,front"], ["off", "hero,rear34"]],
+    "shots": [["on", "hero,right,top,ring"], ["on", "hero_l,rear34,deck,front"], ["off", "hero,rear34,ring"]],
     "views": {
       "hero": ["persp", [0.3, 0.9, -0.5], [1.0, 0.34, -0.95], 14.5], "hero_l": ["persp", [0.2, 1.0, 0], [0.9, 0.30, 1.0], 13.5], "rear34": ["persp", [-1.2, 0.9, -0.2], [-1.0, 0.36, -0.85], 14.5], "top": ["persp", [-0.6, 0.6, -0.4], [0.1, 1.0, -0.25], 16.0],
       "right": ["ortho", [-1.0, 1.3, 0], [0, 0, -1], 11.5], "left": ["ortho", [0, 1.3, 0], [0, 0, 1], 9.0], "front": ["persp", [2.0, 1.0, -0.3], [1.0, 0.18, -0.15], 8.5],
-      "ring": ["persp", [0.7, 1.7, 0.1], [0.9, 0.9, 0.5], 5.0], "deck": ["persp", [-2.2, 1.7, 0.3], [-0.8, 0.85, 0.35], 5.2], "gear": ["persp", [1.4, 0.6, -1.5], [0.35, 0.10, -1.0], 5.2]
+      "ring": ["persp", [0.2, 1.4, 0.0], [0.75, 0.9, -0.55], 7.5], "deck": ["persp", [-2.2, 1.7, 0.3], [-0.8, 0.85, 0.35], 5.2], "gear": ["persp", [1.4, 0.6, -1.5], [0.35, 0.10, -1.0], 5.2]
     }
   }
 }

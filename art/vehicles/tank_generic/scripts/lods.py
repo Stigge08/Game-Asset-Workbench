@@ -6,14 +6,18 @@ FAR = ("hull_", "fender_", "mud_flap", "lamp_base", "skirt_", "wheel_tyre_out", 
 OUTLINE = ("glacis_plate", "hull_core", "hull_upper", "fender_l_", "fender_r_", "skirt_l", "skirt_r", "wheel_tyre_out", "wheel_rim_out", "track_", "turret_body", "turret_bustle", "side_bin_l", "side_bin_r", "mantlet", "barrel", "cupola_ring", "gunner_sight", "pano_head", "mg_receiver", "mg_post", "mg_fork", "mg_cradle", "radar_drive", "radar_electronics", "radar_neck", "radar_stub", "radar_mast", "radar_bowl", "basket_roll", "exhaust_dark", "mud_flap", "deck_box")
 FINE = ("bolts", "_band", "_strap", "_bore", "_collar", "_lid", "_latch", "_grip", "_arm", "_pin", "_lens", "_door", "_mouth", "_bar", "_glass", "_white", "_tip", "_ring_", "_pad", "_rib", "_slat", "_end", "_foot", "_post", "_floor")
 
+WRECK_THIN = ("wire", "engine_pipe", "basket_post", "basket_floor", "basket_slat", "grille_slat", "intake_slat", "cable", "aerial", "lift_eye", "step_", "flap_hinge", "floor_post", "smoke_socket", "damper", "arm_pivot", "arm_axle", "roller", "idler_nuts", "skirt_strap", "tow_", "track_horn")
+WRECK_FAR = ("hull_", "ring_hull", "fender_", "skirt_", "glacis_plate", "wheel_rim_out", "wheel_hub", "idler_rim_out", "sprocket_ring_out", "sprocket_disc_out", "belt_", "turret_body", "turret_bustle", "ring_turret", "cheek_", "side_bin", "mantlet", "barrel", "gunner_sight", "pano_head", "pano_base", "cupola_ring", "commander_hatch_m", "loader_hatch_m", "driver_hatch_m",
+             "mg_receiver", "mg_barrel", "mg_cradle", "mg_post", "mg_fork", "deck_", "floor", "engine_block", "engine_head", "bulkhead", "grille_frame", "exhaust_frame", "flap_panel", "smoke_base", "basket_box", "basket_rail_2", "breech")
+
 
 def keep(n, zone, size, lod, wreck):
     if lod == 0:
         return True
     if not wreck and n.startswith(("radar_foot", "radar_stub", "radar_collar", "radar_neck", "radar_arm")) and "bolts" not in n:      # nothing may float
         return lod < 3 or n.startswith(("radar_stub", "radar_neck"))
-    if wreck:
-        return (size > 0.16 and not any(k in n for k in SMALL)) if lod == 1 else n.startswith(FAR) and not any(k in n for k in FINE)
+    if wreck:                                                                              # its links turn into the thin belt inside them on the far level
+        return n.startswith(WRECK_FAR) if lod == 2 else size > 0.16 and not n.startswith(WRECK_THIN)
     if n.startswith("track_"):                                                             # the export swaps the chain for a belt on far levels
         return lod != 1 or not n.startswith("track_horn")
     if lod == 1:

@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { packages } from '../packages';
 import { VehicleRig, type Secondary, type VehicleDef } from './rig';
-import { Part, STEP, type WreckRecord } from './wreck';
+import { Part, STEP, WreckPreview, type WreckDef, type WreckRecord } from './wreck';
 import { FEATURES, LENGTH, buildTrack, height } from './track';
 
 declare const __REPO__: string;
@@ -116,6 +116,16 @@ async function load() {
     target = new THREE.Mesh(new THREE.BoxGeometry(...s.size)); target.visible = false;
     target.position.fromArray(s.centre); bone(def.breakable[0].bone).add(target);
   }
+  const w = packages.find((x) => (x.manifest as { wreck?: WreckRecord }).wreck?.of === m.id), levels = w?.manifest.files.lods;
+  const file = w?.url(levels?.[Math.min(lod, levels.length - 1)]?.file);                      // the wreck has fewer levels than the tank
+  if (w && file) {
+    const burnt = (await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).loadAsync(file)).scene, r = w.manifest as unknown as { wreck: WreckRecord; vehicle: WreckDef };
+    let n = 0;
+    burnt.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) { k.castShadow = k.receiveShadow = true; k.frustumCulled = false; n += k.geometry.index!.count / 3; } });
+    wreck = new WreckPreview(burnt, r.wreck, r.vehicle, height);
+    scene.add(burnt);
+    $('wreck-info').textContent = `${w.manifest.id} ${w.manifest.version} · ${n.toLocaleString('en')} triangles · ${r.wreck.loose.length} loose parts`;
+  } else { $('wreck-info').textContent = 'No wreck package yet.'; $<HTMLButtonElement>('blow').disabled = true; }
   const g = def.joints.find((j) => j.bone === 'gun')!;
   input('gp').min = String(-g.maxDeg!); input('gp').max = String(-g.minDeg!); input('gp').value = '0';   // right on the slider = up
   $('info').textContent = `${m.id} ${m.version} · ${[m.triangles].flat()[lod].toLocaleString('en')} triangles${p ? '' : ' · work in progress'}`;
@@ -175,8 +185,19 @@ const S = { x: 0, z: 0, yaw: 0, v: 0, w: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 
 const rolled = [0, 0], travel: number[][] = [[], []];
 let auto = false, open = false, ty = 0, gp = 0;
 const at = new THREE.Vector3(), hull = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), euler = new THREE.Euler(0, 0, 0, 'YXZ');
-function reset() { Object.assign(S, { x: 0, z: 0, yaw: 0, v: 0, w: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0 }); auto = false; G3.vel.set(0, 0, 0); for (const s of sways) s.rig.resetSecondary(); shootRadar(false); }
-function fire() { if (S.recoil > 0.02) return; S.recoil = 1; const a = S.turret; S.vp -= 0.32 * Math.cos(a); S.vr -= 0.28 * Math.sin(a); }
+let wreck: WreckPreview | null = null;
+function repair() { wreck?.stop(); model.visible = true; $('blow').textContent = 'Blow it up (B)'; }
+/** Swap the tank for its wreck where it is, or bring it back there. */
+function blow() {
+  if (!wreck) return;
+  if (wreck.active) { repair(); return; }
+  auto = false;
+  wreck.start(model, v1.set(Math.sin(S.yaw) * S.v, 0, Math.cos(S.yaw) * S.v), input('throw').checked);
+  S.v = S.w = 0; model.visible = helpers.visible = false;
+  $('blow').textContent = 'Repair it (B)';
+}
+function reset() { repair(); Object.assign(S, { x: 0, z: 0, yaw: 0, v: 0, w: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0 }); auto = false; G3.vel.set(0, 0, 0); for (const s of sways) s.rig.resetSecondary(); shootRadar(false); }
+function fire() { if (wreck?.active || S.recoil > 0.02) return; S.recoil = 1; const a = S.turret; S.vp -= 0.32 * Math.cos(a); S.vr -= 0.28 * Math.sin(a); }
 
 /** Springs over the road wheels: every wheel pushes the hull up, sideways differences lean it. */
 function step(dt: number) {
@@ -255,6 +276,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') reset();
   if (e.code === 'KeyG') shootRadar();
   if (e.code === 'KeyF') fire();
+  if (e.code === 'KeyB') blow();
   if (e.code === 'KeyO') $('hatches').click();
   if (/^Key[WASD]$/.test(e.code)) auto = false;
 });
@@ -262,6 +284,7 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 $('auto').onclick = () => { reset(); auto = true; };
 $('fire').onclick = fire;
+$('blow').onclick = blow;
 $('radar').onclick = () => shootRadar();
 input('ty').oninput = () => { ty = Number(input('ty').value); };
 input('gp').oninput = () => { gp = Number(input('gp').value); };
@@ -279,8 +302,9 @@ let last = performance.now(), fps = 60, shown = 0;
 const focus = new THREE.Vector3(), before = new THREE.Vector3(0, 1.3, 0);
 orbit.target.copy(before);
 function advance(dt: number) {
-  for (let t = Math.min(dt, 0.1) * (input('slow').checked ? 0.25 : 1); t > 1e-6; t -= 1 / 120) step(Math.min(t, 1 / 120));
-  pose();
+  const span = Math.min(dt, 0.1) * (input('slow').checked ? 0.25 : 1);
+  if (wreck?.active) { wreck.update(span); Object.assign(S, { x: wreck.pos.x, y: wreck.pos.y, z: wreck.pos.z }); }         // the wreck leads, the camera follows it
+  else { for (let t = span; t > 1e-6; t -= 1 / 120) step(Math.min(t, 1 / 120)); pose(); }
   focus.set(S.x, S.y + 1.3, S.z);
   camera.position.add(v1.subVectors(focus, before)); orbit.target.copy(focus); before.copy(focus);
   sun.target.position.copy(focus); sun.position.copy(focus).add(v1.set(-9, 19, 12));
@@ -295,4 +319,4 @@ function frame(now: number) {
     $('stats').textContent = `Speed    ${(S.v * 3.6).toFixed(0)} km/h\nNow on   ${f?.name ?? 'flat ground'}\nTurret   ${(-(S.turret * 180) / Math.PI).toFixed(0)}° right  gun ${((-S.gun * 180) / Math.PI).toFixed(1)}° up\nDraws    ${renderer.info.render.calls} (with shadows)\nTriangles ${renderer.info.render.triangles.toLocaleString('en')} (with shadows)\n${fps.toFixed(0)} frames/s`;
   }
 }
-load().then(() => { reset(); renderer.setAnimationLoop(frame); Object.assign(window, { tank: { S, camera, orbit, advance, input, keys, renderer, bones, shootRadar } }); }).catch(fail);
+load().then(() => { reset(); renderer.setAnimationLoop(frame); Object.assign(window, { tank: { S, camera, orbit, advance, input, keys, renderer, bones, shootRadar, blow, wreck: () => wreck } }); }).catch(fail);

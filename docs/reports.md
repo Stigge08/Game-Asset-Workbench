@@ -1,5 +1,28 @@
 # Reports to the game
 
+## 2026-12-26 · Tank wreck · `feat/vehicle-tank`
+
+`vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck wait for the owner's yes before they go to `main`. The commit the game is pinned to is untouched.
+
+![The tank, its wreck, and the wreck with its parts thrown off](images/tank_and_wreck.jpg)
+
+| Level | Triangles | File | Use while its share of the screen height is over |
+|---|---|---|---|
+| 0 | 43,691 | 1.7 MB | 0.30 |
+| 1 | 14,642 | 0.6 MB | 0.09 |
+| 2 | 3,799 | 0.2 MB | below that |
+
+- One material and one mesh. Textures 1024, on the last level 512.
+- Same origin, scale and bones as the tank: hide one, show the other in the same frame.
+- The turret is off its ring and lies across the hull. The right track is snapped and lies on the ground.
+- Eight loose parts with mass and box in the manifest: `turret` (11 t; the gun and the loader's hatch go with it), `hatch_loader`, `hatch_driver`, `plate_r1`, `plate_r4`, `plate_l0`, `wheel_r1`, `wheel_r2`. You choose whether the turret flies off.
+- The wreck has its own `collision` boxes for hull, turret and gun, since the turret has moved. Leave out `turret` and `gun` once the turret is thrown.
+- `effects` gives five places for fire and smoke.
+- The snapped track is shaped for flat ground. It sinks in or hangs a little on uneven ground.
+- To try it: `/tank.html`, key B.
+
+**Checks:** 36 packages with 0 errors and 1 warning (the radio voices' length, known before), type check, tests and build pass. Blown up in Chrome at levels 0 and 2, with and without thrown parts. Frame rate not measured.
+
 ## 2026-12-26 · Tank: notes for the game · `feat/vehicle-tank`
 
 The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is not in `main`: the wreck comes first, then the owner's yes.

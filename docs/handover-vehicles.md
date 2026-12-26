@@ -9,7 +9,8 @@ State on 2026-12-25, branch `feat/vehicle-helicopter` (worktree `C:\GitClones\Ga
 | Patrol truck 0.2.0 and its wreck 0.1.0 | in `main` |
 | Attack helicopter 0.1.0 | in `main`: shape, seats, exterior, cockpits, textures, four detail levels, about 3 MB |
 | Its burnt-out wreck 0.1.0 | in `main`: nine loose parts, three detail levels, 2.3 MB |
-| Vehicle template 1.4.0 | in `main`; optional `texture` and `lods` settings, shared wreck tools |
+| Tank 0.1.0 and its wreck 0.1.0 | on `feat/vehicle-tank`, waiting for the owner's yes to merge. The game is pinned to commit 8214da6 of that branch: add commits, never rewrite or delete it |
+| Vehicle template 1.6.0 | in `main`; optional `texture` and `lods` settings, shared wreck tools |
 | Test flight page, `/fly.html` | in `main`, with a detail level picker and a button that shoots the helicopter down |
 
 The owner has approved the whole helicopter and its wreck.
