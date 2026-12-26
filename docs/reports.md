@@ -14,7 +14,7 @@
 
 **Weak spot:** without a hat the Iron Recon is hard to tell from the Iron Assault at 50 m; only the netting on the shoulders differs.
 
-**Checks:** outline test at the size of 50 m, judged by the one who drew it. The rebels' cigarette brand was not searched for as a real name.
+**Checks:** outline test at the size of 50 m, judged by the one who drew it. A web search found no real cigarette brand with the name on the rebels' packet.
 
 **Waiting for:** a yes to the seven looks not yet approved: rebel Assault, rebel Medic, both Supports, Iron Recon, both Engineers. The Iron Medic is being built meanwhile.
 
