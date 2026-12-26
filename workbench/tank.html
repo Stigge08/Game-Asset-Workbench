@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tank test drive · Game Asset Workbench</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <aside id="panel">
+      <h1>Tank test drive</h1>
+      <div class="muted"><a href="./index.html" style="color: inherit">◂ Asset workbench</a></div>
+      <section>
+        <div id="info" class="muted">Loading…</div>
+        <label>Detail level <select id="lod"></select></label>
+      </section>
+      <section>
+        <h2>Drive</h2>
+        <div class="muted">W/S: forward, back · A/D: turn, also on the spot · Space: brake · R: reset · drag: look · scroll: zoom</div>
+        <div class="row"><button id="auto" class="primary">Drive the course for me</button></div>
+        <label class="check"><input id="slow" type="checkbox" /> Slow motion (¼ speed)</label>
+      </section>
+      <section>
+        <h2>Turret and gun</h2>
+        <label>Turret <input id="ty" type="range" min="-180" max="180" step="1" value="0" /></label>
+        <label>Gun up / down <input id="gp" type="range" step="0.5" value="0" /></label>
+        <label>Machine gun <input id="my" type="range" min="-180" max="180" step="1" value="0" /></label>
+        <div class="row"><button id="fire">Fire the gun (F)</button><button id="hatches">Open the hatches (O)</button></div>
+      </section>
+      <section>
+        <h2>Show</h2>
+        <label class="check"><input id="frames" type="checkbox" /> Seats, muzzles, smoke and entry points</label>
+        <label class="check"><input id="boxes" type="checkbox" /> Collision boxes</label>
+      </section>
+      <section><h2>Live</h2><pre id="stats"></pre></section>
+      <div id="errors"></div>
+    </aside>
+    <script type="module" src="./src/vehicle/tank.ts"></script>
+  </body>
+</html>

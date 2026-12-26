@@ -50,8 +50,9 @@ for j in m["vehicle"]["joints"]:
     M3 = B[j["bone"]].matrix_local.to_3x3()
     axis, at = (M3 @ Vector(j["axis"])).normalized(), np.array(B[j["bone"]].head_local)
     rest, found, lowest = touching(move, fixed, co), {}, 9.0
-    for k in range(9):
-        d = j["minDeg"] + (j["maxDeg"] - j["minDeg"]) * k / 8
+    lo, hi, steps = (0, 345, 24) if j.get("continuous") else (j["minDeg"], j["maxDeg"], 9)      # parts that turn all the way round
+    for k in range(steps):
+        d = lo + (hi - lo) * k / (steps - 1)
         R = np.array(Quaternion(axis, math.radians(d)).to_matrix())
         moved = co.copy()
         v = sel[bone]
@@ -60,7 +61,24 @@ for j in m["vehicle"]["joints"]:
         for pair in touching(move, fixed, moved) - rest:
             found.setdefault(pair, []).append(round(d))
     bad += len(found)
-    print(f"[motion] {j['bone']} {j['minDeg']}..{j['maxDeg']}: " + (", ".join(f"{a} hits {b} at {d}" for (a, b), d in list(found.items())[:6]) if found else "clear") + f", lowest point {lowest:.2f} m", flush=True)
+    print(f"[motion] {j['bone']} {lo}..{hi}: " + (", ".join(f"{a} hits {b} at {d}" for (a, b), d in list(found.items())[:6]) if found else "clear") + f", lowest point {lowest:.2f} m", flush=True)
+
+if m["vehicle"].get("tracks"):                                                            # tank: how far the gun may point down, all round the hull
+    g = next(j for j in m["vehicle"]["joints"] if j["bone"] == "gun")
+    up, inner = under("turret"), under("gun")
+    move = np.flatnonzero(np.array([n in inner for n in groups])[fb])
+    fixed = BVHTree.FromPolygons([tuple(c) for c in co], [faces[f] for f in np.flatnonzero(np.array([n not in up for n in groups])[fb])])
+    pg, pt, ax = np.array(B["gun"].head_local), np.array(B["turret"].head_local), B["gun"].matrix_local.to_3x3() @ Vector((1, 0, 0))
+    limits = {}
+    for yaw in range(0, 360, 10):
+        for d in range(int(g["maxDeg"]), -8, -1):
+            R = np.array(Quaternion(ax, math.radians(d)).to_matrix())
+            Y = np.array(Quaternion((0, 0, 1), math.radians(yaw)).to_matrix())
+            moved = (((co - pg) @ R.T + pg) - pt) @ Y.T + pt
+            if not BVHTree.FromPolygons([tuple(c) for c in moved], [faces[f] for f in move]).overlap(fixed):
+                break
+        limits[yaw] = d
+    print("[motion] lowest gun angle by turret angle:", {k: d for k, d in limits.items() if d < g["maxDeg"]} or "full range everywhere", flush=True)
 
 for r in m["vehicle"].get("rotors", []):                                                 # the swept disc: blades drooping when still, disc leaning when it turns
     own = under(r["bone"]) | {r["blur"]} | ({r["tilt"]} | under(r["tilt"]) if r.get("tilt") else set())

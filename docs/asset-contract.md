@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.20 (draft) · Manifest version: 1**
+**Contract version: 0.22 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -21,6 +21,7 @@
 0.18: building kits (section 11): type `building`, one GLB with near and far blocks, shared surfaces, and a table from the game's block names to nodes.
 0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
+0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, and `overHull`. Version 0.21 is on the branch `feat/class-guns`.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -416,6 +417,20 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 **Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; its texture holds the transparency, so fade the material's `opacity` from 0 to 1 and turn depth writing off.
 
 **Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
+
+**Tanks (draft until the first package ships).** `vehicleClass` is `tank`. The origin is on the ground halfway between the first and last road wheel. There is no `wheels` list; instead:
+
+| Field | Meaning |
+|---|---|
+| `tracks[]` | One per side (`side` +1 left, −1 right). `roll` names the shape key, `pitch` is the length of one link in metres, `links` their number. `sprocket` with its `teeth`, `idler` with `idlerRadius`, and `wheels[]` from front to rear: `wheel`, its swing `arm`, the `track` bone below it, `centre` and `radius` |
+| `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `armLength` (how far the arm's pivot is ahead of the wheel) and `armRise` (how far above it) |
+| `gun` | `bone` to slide back along −Z when firing, at most `recoil` metres; `muzzle` |
+| `joints[]` | `continuous: true` marks a joint without limits. On the `gun` joint, `overHull` gives a smaller `maxDeg` (down) while the turret points between `fromDeg` and `toDeg`, counted from the front |
+| `seats[]` | `hidden: true`: the crew member is inside and is not drawn |
+
+**Rolling the tracks.** Let *d* be the distance one track has run. Set the shape key to the fraction of *d* / `pitch` (0 to 1, then over again), turn the sprocket about +X by *d* / `pitch` × 360° / `teeth`, each road wheel by *d* / `radius` and the idler by *d* / `idlerRadius`. In a turn at yaw rate *w*, a track at sideways distance *x* (+ left) runs at *v* − *w·x*.
+
+**Road wheels.** For wheel travel *t*, turn the arm about +X by asin(`armRise` / *r*) − asin((`armRise` − *t*) / *r*), with *r* = √(`armLength`² + `armRise`²), take the same angle off the wheel's roll, and move the `track` bone up by *t*. The links between two wheels follow both. `workbench/src/vehicle/tank.ts` is a reference player.
 
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 

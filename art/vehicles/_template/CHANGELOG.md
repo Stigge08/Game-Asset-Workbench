@@ -1,5 +1,12 @@
 # Vehicle template changelog
 
+## 1.5.0
+- New `tracks.py` for tracked vehicles: a chain of separate links around idler, road wheels and sprocket, rolled by one shape key per side and following the road wheels. The sprocket's size is worked out so that its teeth always meet a link.
+- `vehicle_lib.py`: `solid` makes a part from plain points and faces.
+- `motion_check.py`: joints with `continuous` are turned all the way round, and for a tank it lists how far down the gun may point at each turret angle.
+- `render.py`: `track_travel` in a view's pose sets the travel of each road wheel.
+- Nothing changes for the truck and the helicopter. No rebuild needed.
+
 ## 1.4.0
 - Wrecks work for any vehicle. `wreck_lib.py` holds the shared tools (strip, cut, tear, bend, thin, manifest record), taken out of the truck's `wreck.py`. `wreck_render.py` and `wreck_views.sh` moved here from the truck.
 - New `wreck` settings: `com` (centre of mass), `hang` (parts that rest on the ground but carry nothing), `heading` (direction of long loose parts), `panels`, `stands`, and the review pictures as `views`, `shots` and `lie`. The bake keeps every loose part out of the shading.

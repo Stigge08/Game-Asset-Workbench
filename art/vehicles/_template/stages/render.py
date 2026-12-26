@@ -31,9 +31,21 @@ def pose(turns):
         b.rotation_mode = "XYZ"
         b.rotation_euler = [math.radians(a) for a in turns.get(b.name, REST.get(b.name, (0, 0, 0)))]
     rig.pose.bones["root"].location = (0, turns.get("lift", 0), 0)
+    travel = turns.get("track_travel", ())                                                # tracked vehicles: wheel travel in metres, front to rear
+    if travel or TRACKED:
+        R = TRACKED
+        up = R["pinUp"] + R["inner"] + R["wheelRadius"]
+        rise = R["arm"]["pivotUp"] - up
+        reach = math.hypot(R["arm"]["ahead"], rise)
+        for k in "lr":
+            for i in range(len(R["wheels"])):
+                z = travel[i] if travel else 0
+                rig.pose.bones[f"arm_{k}{i + 1}"].rotation_euler[0] = math.asin(rise / reach) - math.asin((rise - z) / reach)
+                rig.pose.bones[f"track_{k}{i + 1}"].location = (0, z, 0)
     bpy.context.view_layer.update()
 
 
+TRACKED = VL.load_spec(Path(asset).resolve()).get("running")
 REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})
-has_poses = any(b.name.endswith("_blur") for b in rig.pose.bones)
+has_poses = bool(TRACKED) or any(b.name.endswith("_blur") for b in rig.pose.bones)
 v.render_views(tag, {n: VIEWS[n] for n in names.split(",")}, pose=pose if has_poses else None)

@@ -154,6 +154,14 @@ class Vehicle:
         bmesh.ops.transform(bm, matrix=Matrix.Translation(W(*c)) @ R, verts=bm.verts)
         return self._add(name, bm, bone, colour, bevel)
 
+    def solid(self, name, verts, faces, bone="body", colour="dark", smooth=30):
+        """Part from points (vehicle space) and faces."""
+        bm = bmesh.new()
+        vs = [bm.verts.new(W(*p)) for p in verts]
+        for f in faces:
+            bm.faces.new([vs[i] for i in f])
+        return self._add(name, bm, bone, colour, 0, smooth)
+
     def cyl(self, name, a, b, r, bone="body", colour="dark", segs=16, r2=None, bevel=0.0, smooth=50):
         A, B = W(*a), W(*b)
         d = B - A
