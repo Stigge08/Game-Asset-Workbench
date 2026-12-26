@@ -147,13 +147,14 @@ def uv_flat(o):
 def uv_axes(o):
     """Flat projection along the nearest main axis, a separate island for each side. Straight, where smart_project folds a part over itself."""
     me, uv = o.data, o.data.uv_layers[0].data
+    step = 1.2 * max(o.dimensions)                                          # the six sides next to each other, clear of one another
     for f in me.polygons:
         n = f.normal
         i = max(range(3), key=lambda x: abs(n[x]) + (0.02 if x == 0 else 0))
         s, (a, b) = (1 if n[i] > 0 else -1), ((1, 2), (0, 2), (0, 1))[i]
         for li, vi in zip(f.loop_indices, f.vertices):
             p = me.vertices[vi].co
-            uv[li].uv = (p[a] * s * (-1 if i == 1 else 1) + 2 * i + (0 if s > 0 else 1), p[b])
+            uv[li].uv = (p[a] * s * (-1 if i == 1 else 1) + (2 * i + (0 if s > 0 else 1)) * step, p[b])
 
 
 def overlap(objs, N=1024, fit=False):
@@ -216,7 +217,8 @@ for g, objs in groups.items():
             uv_flat(o)
             if overlap([o], 512, True) > 20:
                 uv_axes(o)
-                print(f"[02] {o.name}: folded over itself, laid out along the main axes", flush=True)
+                n = overlap([o], 512, True)
+                print(f"[02] {o.name}: folded over itself, laid out along the main axes" + (f"; {n} texels still used twice: simplify the part" if n > 20 else ""), flush=True)
         true_scale(o)
         a = o.data.attributes.new("part", "INT", "FACE")
         for d in a.data:
@@ -250,6 +252,10 @@ for g, objs in groups.items():
         bpy.context.view_layer.update()
     meshes[g] = o
 
+for o in [o for o in bpy.data.objects if o.type == "MESH" and not len(o.data.polygons)]:      # a part nobody can see at all
+    print(f"[02] {o.name}: hidden completely, left out", flush=True)
+    bpy.data.objects.remove(o, do_unlink=True)
+
 # ---------------------------------------------------------------- one atlas
 atlas = [o for g, o in meshes.items() if g not in GLASS]
 bpy.ops.object.select_all(action="DESELECT")
@@ -261,7 +267,14 @@ bpy.context.scene.tool_settings.use_uv_select_sync = True
 # The gap is 4.5 texels at 2048. "FRACTION" would take it as is, but its search can hang; "ADD" wants it in the scale before packing.
 area = sum(p.area for o in atlas for p in o.data.polygons) * 400
 gap = 0.0022 * math.sqrt(area / 0.65)
-for method, margin in (("CONCAVE", gap), ("CONCAVE", gap * 1.15), ("CONCAVE", gap * 1.35), ("CONVEX", gap)):
+start = []
+for o in atlas:
+    a = np.empty(len(o.data.loops) * 2, np.float32)
+    o.data.uv_layers[0].data.foreach_get("uv", a)
+    start.append(a)
+for method, margin in (("CONCAVE", gap), ("CONCAVE", gap * 1.15), ("CONCAVE", gap * 1.35), ("CONVEX", gap), ("CONVEX", gap * 1.2)):
+    for o, a in zip(atlas, start):                                          # from the unpacked layout: the margin counts in its scale
+        o.data.uv_layers[0].data.foreach_set("uv", a)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", scale=True, margin_method="ADD", margin=margin, shape_method=method)

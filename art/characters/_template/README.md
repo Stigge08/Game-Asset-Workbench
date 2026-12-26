@@ -51,6 +51,9 @@ reference character's manifest.
 `<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
 stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
 
+After stage 09 run `npm run stow:fit -- --write <character>`: it lays the stowed guns against this character's
+back and writes `stowFit` into the manifest (asset contract, section 3). Stage 09 writes the manifest anew without it.
+
 Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 08e → 08f → 08g → 05 → 09 → 10. Stage 05 makes
 the textures and renders them on the animated character, so it runs after the 08 stages.
 

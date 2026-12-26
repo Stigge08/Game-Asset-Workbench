@@ -1,0 +1,266 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.lmg_generic",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "medium",
+  "template": "weapon_base@1.2.0",
+  "files": {
+    "model": "lmg_generic.glb",
+    "closeUp": "lmg_generic_close.glb"
+  },
+  "nodes": [
+    "bipod",
+    "charging_handle",
+    "eject",
+    "lens_front",
+    "lens_rear",
+    "magazine",
+    "muzzle",
+    "optic",
+    "sight",
+    "stock_butt",
+    "support_hand"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.301,
+      0.7
+    ],
+    "up_m": [
+      -0.093,
+      0.21
+    ],
+    "left_m": [
+      -0.051,
+      0.05
+    ],
+    "length_m": 1.001,
+    "height_m": 0.303,
+    "width_m": 0.101
+  },
+  "class": "support",
+  "referenceDimensions": {
+    "gripAngleDeg": 18,
+    "boreAboveGripM": 0.092,
+    "sightAboveGripM": 0.18,
+    "lengthOfPullM": 0.332,
+    "magazineRounds": 100,
+    "magazineTravel": "out along -up",
+    "chargingHandleTravelM": 0.12,
+    "bipodStandDeg": 100
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "muzzle": {
+      "origin_fwd_up_left_m": [
+        0.7,
+        0.092,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "support_hand": {
+      "origin_fwd_up_left_m": [
+        0.24,
+        0.066,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "stock_butt": {
+      "origin_fwd_up_left_m": [
+        -0.296,
+        0.074,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "sight": {
+      "origin_fwd_up_left_m": [
+        0.1,
+        0.18,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "magazine": {
+      "origin_fwd_up_left_m": [
+        0.108,
+        0.02,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "charging_handle": {
+      "origin_fwd_up_left_m": [
+        0.16,
+        0.091,
+        -0.018
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "eject": {
+      "origin_fwd_up_left_m": [
+        0.119,
+        0.068,
+        -0.019
+      ],
+      "forward": [
+        -0.23,
+        0.322,
+        -0.919
+      ],
+      "up": [
+        0.078,
+        0.947,
+        0.312
+      ]
+    },
+    "optic": {
+      "origin_fwd_up_left_m": [
+        0.092,
+        0.142,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lens_front": {
+      "origin_fwd_up_left_m": [
+        0.146,
+        0.18,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lens_rear": {
+      "origin_fwd_up_left_m": [
+        0.0415,
+        0.18,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "bipod": {
+      "origin_fwd_up_left_m": [
+        0.448,
+        0.068,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/lmg_generic, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

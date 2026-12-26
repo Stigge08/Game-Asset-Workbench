@@ -19,6 +19,7 @@
     "effect:encode": "tsx scripts/effect-encode.ts",
     "tree:export": "tsx scripts/tree-export.ts",
     "optimize": "tsx scripts/optimize.ts",
+    "stow:fit": "tsx scripts/stow-fit.ts",
     "blender": "tsx scripts/blender.ts",
     "char": "tsx scripts/char.ts",
     "char:new": "tsx scripts/char-new.ts",

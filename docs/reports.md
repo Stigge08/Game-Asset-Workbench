@@ -1,5 +1,41 @@
 # Reports to the game
 
+## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
+
+The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
+
+**Done**
+
+1. `weapon.smg_generic` (medic), `weapon.lmg_generic` (support) and `weapon.marksman_generic` (recon), all 0.1.0, medium slot.
+   Under 8,000 triangles for other players, under 16,000 in first person, about 5 MB each with both levels.
+2. Grip, support hand, magazine, stock and sight line are where the carbine has them, so the carbine's pairing and clips serve
+   all of them. No new clips to load.
+3. Every gun has its sight on the node `optic`; the machine gun has folded legs on `bipod`.
+4. `stowFit` in every character's manifest: a small transform per gun that lays it against that character's back, and the
+   pistol inside its holster. `character.rugged_operator` 0.8.2 and the rebels 0.1.1 differ from before only in the manifest.
+
+**Know before you start**
+
+- To use `stowFit`, set it as the local transform of the stowed gun. Fade it out in a draw clip before the first `attach_hand*`
+  marker, and in for 0.3 s after `attach_stow` (contract 0.21, section 3). Without it everything works as before.
+- The machine gun has no reload of its own yet: in `reload_medium` the left hand sinks into the box.
+- The recon's rifle fires single shots and loads itself: no bolt clip.
+- The game decides zoom, reticle, damage and rate of fire.
+
+**Checks**
+
+- Type check, tests, build and integration build pass.
+- `npm run validate`: 34 packages, 0 errors, 1 warning. `--strict` fails on that warning, the known one from `sounds.radio`.
+- In the workbench: all three guns aimed, reloaded and stowed on the operator and the jacket rebel; draws of the carbine and the launcher
+  on the jacket rebel; the pistol in the holster on all four characters.
+- Reference reviewer: all three guns pass in shape and textures, no high or medium finding.
+
+**Missing or not tested**
+
+- Not loaded in the game or in a separate scene. Nothing measured on an M1.
+- Prone, vehicles and the first-person view were not checked with the new guns. The long ones reach low on the leg when stowed.
+- Low findings are in each gun's `reviews/` folder.
+
 ## 2026-12-25 · The three rebels · `feat/rebels`
 
 The commit is the newest one on the branch with this report in it. `main` is merged in. The owner approved it and it is in

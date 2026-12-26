@@ -7,6 +7,8 @@ Shared scripts for every weapon (`template.json` holds the version). An asset fo
 | `<weapon>/weapon.json` | id, version, slot, materials and their surface, sizes for small weapons (`wear_mm`, `mottle_mm`, `cage_mm`), node frames (mm from the grip), texel factors, close-up views, manifest fields |
 | `<weapon>/model.py` | `build(k)`: the weapon's parts, made with the kit |
 | `_template/stages/kit.py` | modelling kit: turned, extruded and swept parts, printed text, cuts, chamfers, nodes |
+| `_template/stages/parts.py` | parts shared by the long guns, on the medium slot's bore and sight line |
+| `_template/outlines/` | side-view drawings of new weapons (`node art/weapons/_template/outlines/class_guns.mjs <out.png>`) |
 | `_template/stages/common.py` | paths, model build and the review renders |
 
 `model.py` is built twice: `hi` with every small part and round edges, for the bake, and `lo` for the runtime mesh. Give a part that only the bake needs an `if k.hi:`, and set round counts with `k.seg(hi, lo)`.
@@ -34,4 +36,4 @@ Run them in order. `VIEWS=ref,right` limits the renders and `NO_RENDER=1` skips 
 - **Lenses.** Nodes listed in `glass` get their own small meshes with the glass material.
 - **Detail levels.** `<name>_close.glb` is for first person, `<name>.glb` for everyone else. Both share the atlas layout; the second is simplified to the budget.
 
-Status: the carbine and the pistol are built with this template. The launcher and grenade still come from the blockout scripts (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
+Status: the carbine, the pistol and the three class guns (medic, support, recon) are built with this template. The launcher and grenade still come from the blockout scripts (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
