@@ -47,8 +47,12 @@ turret.build(v, T)
 
 # ---------------------------------------------------------------- output
 v.mats["body"].use_backface_culling = True                                                # closed parts: no back faces to draw
+if "wreck" in SPEC:                                                                      # burnt-out variant: strip, tear and bend the parts
+    import wreck
+    wreck.apply(v, SPEC)
 v.assemble()
-TK.shape_keys(v)
+if "wreck" not in SPEC:
+    TK.shape_keys(v)
 tris, bounds = v.triangles(), v.bounds()
 deg = lambda b, axis, lo, hi, kind: {"bone": b, "axis": axis, "minDeg": lo, "maxDeg": hi, "kind": kind}            # noqa: E731
 box = lambda q: {**q, "centre": VL.gltf(q["centre"]), "size": [q["size"][2], q["size"][1], q["size"][0]]}            # noqa: E731

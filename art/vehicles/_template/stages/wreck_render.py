@@ -33,7 +33,8 @@ body = np.ones(len(co), bool)
 for b in WR.get("hang", []):                                                           # rests on the ground but carries nothing
     body &= ~idx[b]
 for b in loose:
-    body &= ~idx[b]
+    for c in [b, *WR.get("carries", {}).get(b, [])]:                                     # what hangs on a loose part goes with it
+        body &= ~idx[c]
 drop, pitch, roll = WS.settle(fwd[body], WR["com"])
 print(f"[settle {state}] drop {-drop:.3f} pitch {math.degrees(pitch):.2f} roll {math.degrees(roll):.2f}", flush=True)
 if state == "off" and "stands" in WR:                                                                      # ground clearance of what still hangs together
@@ -64,7 +65,7 @@ place("root", M)
 # thrown parts lie flat on their thin side. lie: (fwd, left), heading, lean in degrees, face up or down, outer face at rest (Blender axes)
 for b in loose:
     (f, l), yaw, lean, side, outer, *up = WR["lie"][b]                                  # a sixth value: that direction points up instead of the thin side
-    pts = co[idx[b]]
+    pts = co[np.any([idx[c] for c in [b, *WR.get("carries", {}).get(b, [])]], axis=0)]
     mid = Vector(((pts.max(0) + pts.min(0)) / 2).tolist())
     thin = Vector(np.linalg.svd(pts - pts.mean(0), full_matrices=False)[2][2].tolist())
     if thin.dot(Vector(outer)) < 0:
