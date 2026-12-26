@@ -1,5 +1,57 @@
 # Reports to the game
 
+## 2026-12-26 · Tank: notes for the game · `feat/vehicle-tank`
+
+The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is not in `main`: the wreck comes first, then the owner's yes.
+
+**Package** (`art/vehicles/tank_generic/export/`; the manifest has every number below)
+
+| Level | Triangles | File | Texture memory, compressed | Use while its share of the screen height is over |
+|---|---|---|---|---|
+| 0 | 99,196 | 2.6 MB | 8.4 MB | 0.30 |
+| 1 | 34,986 | 0.8 MB | 1.7 MB | 0.09 |
+| 2 | 7,898 | 0.3 MB | 0.4 MB | 0.03 |
+| 3 | 1,479 | 0.1 MB | 0.1 MB | below that |
+
+- One material. Levels 0 and 1 have two meshes, since the tracks have shape keys; levels 2 and 3 have one. Colour is 2048, normal and the shared
+  roughness/metal map 1024. The memory figures assume BC7 or ASTC 4x4 with mipmaps, and are calculated, not measured.
+- Size: 9.69 m long with the gun, 3.68 m wide, 4.19 m high with the aerials. The hull box is 7.0 x 3.5 m.
+- Origin on the ground, halfway between the first and last road wheel. Ahead is +z, left is +x. 104 bones.
+
+**Moving parts**
+
+| Part | Bone | Limits |
+|---|---|---|
+| Turret | `turret` | all round, 40 degrees a second suggested |
+| Gun | `gun` | -18 (muzzle up) to 8 (down); down only to 4 while the turret points between 145 and 215 |
+| Recoil | `gun_barrel` | 0.38 m back |
+| Machine gun | `mg_yaw`, `mg_pitch` | all round; -35 (up) to 10 |
+| Commander's sight | `sight_commander` | all round |
+| Radar | `radar_dish` | all round, 12 turns a minute |
+| Hatches | `hatch_driver`, `hatch_loader`, `hatch_commander` | driver's swings sideways to -105; the others lift to -100 and -92 |
+
+- **Muzzles:** `socket_muzzle` (main gun), `socket_coax` (gun beside it), `socket_mg_muzzle`. Smoke launchers: `socket_smoke_l`, `socket_smoke_r`.
+- **Seats:** `seat_driver` drives and is hidden inside; `seat_gunner` is hidden; `seat_commander` is seen in the hatch. Each has an `entry_*` node on the ground
+  and a hatch. The gunner uses the loader's hatch.
+- **Tracks:** `vehicle.tracks[]`, 87 links a side, pitch 0.162 m, six road wheels a side with 0.22 m up and 0.10 m down. The links roll with shape keys on levels
+  0 and 1. `workbench/src/vehicle/tank.ts` shows how to play them.
+- **Radar mast:** `radar` is the part that can be shot off: 26 kg, with its own box in `breakable[]`.
+- **Collision:** three boxes, on `body`, `turret` and `gun`. The last two follow their bones.
+- **Swaying parts:** aerials, flaps, boxes and the radar mast are in `secondary[]`.
+- **Fire and dust:** `socket_fire_engine`, `socket_exhaust`, `socket_dust_l`, `socket_dust_r`.
+
+**Known faults**
+
+- The aerials are gone at about 100 m, where they are thinner than a pixel. The running gear looks a little harsher there.
+- A faint pale line on the turret roof.
+- No clips for getting in, sitting or getting out, and the commander's sitting pose is not tried with a character.
+
+**What may still change:** textures, small details, triangle counts and the suggested driving numbers. Bone names, origin and collision are meant to stay.
+
+**Checks:** on 8214da6: 35 packages, 0 errors, 1 warning (the known one from `sounds.radio`); type check, tests and build pass.
+
+**Not tested:** in the game, on an M1, or with crew in the seats. The last changes to the detail levels were compared by the author, not by the reviewer.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
