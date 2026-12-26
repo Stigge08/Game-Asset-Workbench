@@ -11,7 +11,7 @@ export interface WheelDef {
   name: string; wheel: string; upright: string; armLower: string; armUpper: string;
   side: 1 | -1; steer: boolean; drive: boolean; handbrake: boolean; centre: [number, number, number]; radius: number; width: number;
 }
-export interface Secondary { bones: string[]; weights?: number[]; kind: 'whip' | 'mount' | 'hang'; hz: number; damping: number; leverM: number; maxDeg: number }
+export interface Secondary { bones: string[]; weights?: number[]; kind: 'whip' | 'mount' | 'hang'; hz: number; damping: number; leverM: number; maxDeg: number; maxRollDeg?: number }
 export interface Joint { bone: string; axis: [number, number, number]; minDeg: number; maxDeg: number; kind: string; continuous?: boolean }
 export interface Tuning {
   massKg: number; cogUp: number; unsprungKgPerWheel: number; rideHz: number; dampingBump: number; dampingRebound: number;
@@ -129,7 +129,7 @@ export class VehicleRig {
     const f = new THREE.Vector3();
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
     for (const s of this.swings) {
-      const w = 2 * Math.PI * s.def.hz, lim = rad(s.def.maxDeg), sg = s.def.kind === 'hang' ? 1 : -1;
+      const w = 2 * Math.PI * s.def.hz, lim = rad(s.def.maxDeg), limR = rad(s.def.maxRollDeg ?? s.def.maxDeg), sg = s.def.kind === 'hang' ? 1 : -1;
       force(s.at, f);
       for (let i = 0; i < n; i++) {
         // +pitch (about +X) moves the top forward; +roll (about +Z) moves the top to the right.
@@ -139,7 +139,7 @@ export class VehicleRig {
         s.roll += s.vr * h;
         // Soft stop: past the limit the part loses its speed instead of jumping back.
         if (Math.abs(s.pitch) > lim) { s.pitch = Math.sign(s.pitch) * lim; s.vp *= -0.2; }
-        if (Math.abs(s.roll) > lim) { s.roll = Math.sign(s.roll) * lim; s.vr *= -0.2; }
+        if (Math.abs(s.roll) > limR) { s.roll = Math.sign(s.roll) * limR; s.vr *= -0.2; }
       }
     }
     // Several modes may share bones (the antenna): add their angles, then write each bone once.

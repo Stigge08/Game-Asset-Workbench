@@ -29,7 +29,8 @@ def build(v):
         for a, b in (((2.77, glacis(2.78) - .002), (3.34, 1.128)), ((3.34, 1.128), (3.56, 1.01))):
             v.part(f"fender_{k}_{a[0]}", v.hull([L(p[0], p[1] - d, l) for p in (a, b) for d in (0, .016) for l in (1.045, 1.735)]), bevel=.003)
         v.part(f"fender_side_{k}", v.hull([L(f, u, l) for f, u in ((2.79, glacis(2.78) - .01), (3.34, 1.12), (3.56, 1.00), (3.50, .985), (2.79, 1.15)) for l in (1.722, 1.736)]), bevel=0)
-        v.box(f"fender_flap_{k}", (3.555, .90, s * 1.395), (.026, .20, .62), colour="rubber", bevel=.003)
+        v.bone(f"flap_front_{k}", (3.555, .985, s * 1.395))                                      # rubber flaps swing below their bars
+        v.box(f"fender_flap_{k}", (3.555, .90, s * 1.395), (.026, .20, .62), f"flap_front_{k}", "rubber", .003)
         v.box(f"fender_flap_bar_{k}", (3.574, .985, s * 1.395), (.012, .035, .62), colour="paint", bevel=.003)
         v.bolts(f"fender_flap_bolts_{k}", [(L(3.580, .985, l), (1, 0, 0)) for l in (1.14, 1.31, 1.48, 1.65)], .010, .009)
         # headlamp cluster behind a guard
@@ -49,7 +50,8 @@ def build(v):
             for q in (.62, .70):
                 v.part(f"tow_lug_{e}_{k}{q}", v.hull([L(f + d * a, u + b, l) for a, b in ((-.04, .10), (.06, .09), (.13, .03), (.13, -.04), (.07, -.09), (-.04, -.12)) for l in (q, q + .028)]), colour="paint", bevel=.005)
             v.cyl(f"tow_pin_{e}_{k}", L(f + d * .075, u, .60), L(f + d * .075, u, .75), .022, colour="steel", segs=14)
-            v.ring(f"tow_shackle_{e}_{k}", L(f + d * .115, u - .055, .674), .068, .016, "left", "body", "steel", 20, 8)
+            v.bone(f"shackle_{e}_{k}", L(f + d * .075, u, .674))
+            v.ring(f"tow_shackle_{e}_{k}", L(f + d * .115, u - .055, .674), .068, .016, "left", f"shackle_{e}_{k}", "steel", 20, 8)
         # spare track shoes across the lower front plate are in build_front(); lifting eyes on the deck corners
         for f in (2.10, -3.25):
             v.pipe(f"lift_eye_{k}{f}", [L(f - .07, DECK - .01, 1.53), L(f - .055, DECK + .05, 1.53), L(f + .055, DECK + .05, 1.53), L(f + .07, DECK - .01, 1.53)], .014, colour="paint", segs=8)
@@ -138,13 +140,15 @@ def rear(v):
     for i in range(5):
         v.box(f"exhaust_rib_{i}", (f - .060, 1.375, -.52 + i * .26), (.034, .20, .014), colour="paint", bevel=.002)
     for k, s in SIDES:
-        v.box(f"mud_flap_{k}", (-3.46, .93, s * 1.42), (.028, .44, .60), colour="rubber", bevel=.003)
-        v.box(f"mud_flap_bar_{k}", (-3.482, 1.13, s * 1.42), (.016, .05, .60), bevel=.003)
+        v.bone(f"flap_rear_{k}", (-3.46, 1.108, s * 1.42))
+        v.bone(f"bin_rear_{k}", (f - .02, 1.27, s * 1.09))
+        v.box(f"mud_flap_{k}", (-3.46, .908, s * 1.42), (.028, .396, .60), f"flap_rear_{k}", "rubber", .003)
+        v.box(f"mud_flap_bar_{k}", (-3.4865, 1.13, s * 1.42), (.021, .05, .60), bevel=.003)
         v.box(f"tail_lamp_{k}", (f - .02, 1.30, s * 1.52), (.05, .10, .17), colour="dark", bevel=.008)
         v.box(f"tail_lamp_glass_{k}", (f - .046, 1.30, s * 1.555), (.008, .06, .06), colour="red", bevel=.002)
         v.box(f"tail_lamp_white_{k}", (f - .046, 1.30, s * 1.480), (.008, .06, .05), colour="lamp", bevel=.002)
-        v.box(f"rear_can_{k}", (f - .10, 1.39, s * 1.09), (.17, .27, .36), bevel=.022)              # stowage bins either side of the exhaust
-        v.box(f"rear_can_strap_{k}", (f - .10, 1.39, s * 1.09), (.182, .282, .035), colour="strap", bevel=.004)
+        v.box(f"rear_can_{k}", (f - .10, 1.39, s * 1.09), (.17, .27, .36), f"bin_rear_{k}", bevel=.022)              # stowage bins either side of the exhaust
+        v.box(f"rear_can_strap_{k}", (f - .10, 1.39, s * 1.09), (.182, .282, .035), f"bin_rear_{k}", "strap", .004)
     v.turned("hitch_ring", (-3.47, .92, 0), [(0, 0), (.10, 0), (.10, .03), (.055, .045), (.055, .13), (0, .13)], (-1, 0, 0), colour="paint", segs=24)
     v.pipe("hitch_hook", [(-3.60, .92, 0), (-3.68, .90, 0), (-3.71, .95, 0), (-3.67, 1.00, 0)], .022, colour="steel", segs=10)
     for k, s in SIDES:

@@ -21,7 +21,7 @@
 0.18: building kits (section 11): type `building`, one GLB with near and far blocks, shared surfaces, and a table from the game's block names to nodes.
 0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
-0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, and `overHull`. Version 0.21 is on the branch `feat/class-guns`.
+0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, `overHull`, a turning `radar`, `breakable[]` parts and `secondary[].maxRollDeg`. Version 0.21 is on the branch `feat/class-guns`.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -395,7 +395,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Landings.** A plain spring and damper throws a heavy vehicle back into the air after a jump, because the bump stops and tyres return the energy they took. In the game's physics, let both push back with only a small part of their force on the way out (the workbench uses 12 to 15 %), and let the damper resist a fast rebound more than a slow one. `workbench/src/vehicle/sim.ts` shows it; the workbench truck is still about 1 s after a 0.8 m drop.
 
-**Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`. It is presentation only and can be skipped for far vehicles.
+**Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`; sideways at `maxRollDeg` when an entry has it. For a part on a turret, take *a* in the turret's axes, with the turret's own turning included. It is presentation only and can be skipped for far vehicles.
 
 **Interaction nodes.** `seat_<name>`, `entry_<door>`, `handle_<door>` (moves with the door), `grab_<door>`, `step_<door>`, `hand_wheel_l/r` (turn with the steering wheel), `foot_throttle`, `foot_brake`, `light_head_l/r`, `socket_turret_weapon`. They are the contact targets for the enter, seated and exit clips. `seat_gunner` is a child of the turret and turns with it. Seat, wheel and pedal positions are confirmed with a seated character (`seat_check.py`). **Draft:** the entry, handle, step and grab points until the enter and exit clips exist.
 
@@ -426,6 +426,8 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `armLength` (how far the arm's pivot is ahead of the wheel) and `armRise` (how far above it) |
 | `gun` | `bone` to slide back along −Z when firing, at most `recoil` metres; `muzzle` |
 | `joints[]` | `continuous: true` marks a joint without limits. On the `gun` joint, `overHull` gives a smaller `maxDeg` (down) while the turret points between `fromDeg` and `toDeg`, counted from the front |
+| `joints[]` of kind `radar` | Turns all the time at `rpm` about `axis`, until it is shot off |
+| `breakable[]` | Parts that can be shot off: `bone`, `massKg` and `box`, in the same form as a wreck's `loose[]`. Everything below the bone goes with it; the torn foot stays on the vehicle. Hit points and effects are the game's decision |
 | `seats[]` | `hidden: true`: the crew member is inside and is not drawn |
 
 **Rolling the tracks.** Let *d* be the distance one track has run. Set the shape key to the fraction of *d* / `pitch` (0 to 1, then over again), turn the sprocket about +X by *d* / `pitch` × 360° / `teeth`, each road wheel by *d* / `radius` and the idler by *d* / `idlerRadius`. In a turn at yaw rate *w*, a track at sideways distance *x* (+ left) runs at *v* − *w·x*.

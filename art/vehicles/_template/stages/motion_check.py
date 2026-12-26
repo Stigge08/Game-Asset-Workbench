@@ -39,7 +39,8 @@ def touching(a, b, moved):
     return {(parts[pid[a[i]]], parts[pid[still[j]]]) for i, j in ta.overlap(tb)}
 
 
-for j in m["vehicle"]["joints"]:
+sway = [{"bone": s["bones"][0], "axis": a, "minDeg": -lim, "maxDeg": lim} for s in m["vehicle"].get("secondary", []) if len(s["bones"]) == 1 for a, lim in (([1, 0, 0], s["maxDeg"]), ([0, 0, 1], s.get("maxRollDeg", s["maxDeg"])))] if m["vehicle"].get("tracks") else []
+for j in m["vehicle"]["joints"] + sway:                                                    # a tank's swaying parts are tested to their limits too
     own = under(j["bone"])
     sel = np.array([groups[g] in own for g in range(len(groups))])
     skip = np.array([groups[g] in hidden for g in range(len(groups))])

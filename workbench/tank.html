@@ -23,10 +23,12 @@
       </section>
       <section>
         <h2>Turret and gun</h2>
-        <label>Turret <input id="ty" type="range" min="-180" max="180" step="1" value="0" /></label>
-        <label>Gun up / down <input id="gp" type="range" step="0.5" value="0" /></label>
+        <div class="muted">Q/E: turn the turret · arrow up/down: gun · click the radar to shoot it off</div>
+        <label>Turret <input id="ty" type="range" min="-180" max="180" step="any" value="0" /></label>
+        <label>Gun down / up <input id="gp" type="range" step="any" value="0" /></label>
         <label>Machine gun <input id="my" type="range" min="-180" max="180" step="1" value="0" /></label>
         <div class="row"><button id="fire">Fire the gun (F)</button><button id="hatches">Open the hatches (O)</button></div>
+        <div class="row"><button id="radar">Shoot off the radar (G)</button></div>
       </section>
       <section>
         <h2>Show</h2>

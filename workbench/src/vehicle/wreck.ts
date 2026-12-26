@@ -15,11 +15,12 @@ export interface WreckRecord {
 /** Helicopters have no wheelbase and track: a footprint of 3 by 2 m stands in for them. */
 export interface WreckDef { wheelbase?: number; track?: number; bounds: { up: [number, number] } }
 
-const G = 9.81, STEP = 1 / 240;
+const G = 9.81;
+export const STEP = 1 / 240;
 const vec = () => new THREE.Vector3();
 
 /** One loose part: a box moving about its centre of mass, and how its bone sits in that box. */
-class Part {
+export class Part {
   readonly pos = vec(); readonly vel = vec(); readonly spin = vec(); readonly quat = new THREE.Quaternion();
   asleep = false;
   private still = 0;

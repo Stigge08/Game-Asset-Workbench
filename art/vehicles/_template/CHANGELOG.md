@@ -1,5 +1,10 @@
 # Vehicle template changelog
 
+## 1.6.0
+- `motion_check.py`: a tank's swaying parts (`secondary`) are turned to their limits as well.
+- `secondary` entries may set `maxRollDeg`, a smaller limit sideways. The workbench player (`rig.ts`) follows it.
+- Nothing changes for the truck and the helicopter. No rebuild needed.
+
 ## 1.5.0
 - New `tracks.py` for tracked vehicles: a chain of separate links around idler, road wheels and sprocket, rolled by one shape key per side and following the road wheels. The sprocket's size is worked out so that its teeth always meet a link.
 - `vehicle_lib.py`: `solid` makes a part from plain points and faces.

@@ -7,6 +7,8 @@ SIDES = (("l", 1), ("r", -1))
 BASE, ROOF = 1.625, 2.42
 CUP = (-.32, -.50)                                                                        # commander's cupola (fwd, left)
 LOAD = (-.42, .52)                                                                        # second roof hatch
+WHIP = [2.40, 2.74, 3.10, 3.46, 3.82, 4.18]                                              # joints of a whip aerial, going up
+RADAR = (-2.08, .46)                                                                      # the turning dish stays outside the machine gun's reach (1.75 m)
 SIGHT = (.42, .17)                                                                        # commander's own turning sight
 
 
@@ -26,8 +28,13 @@ def rig(v, T):
     v.bone("mg_yaw", (CUP[0], ROOF + .10, CUP[1]), "turret")                                     # runs round the cupola
     v.bone("mg_pitch", (CUP[0] + .62, ROOF + .43, CUP[1]), "mg_yaw")
     v.bone("socket_mg_muzzle", (CUP[0] + 1.75, ROOF + .47, CUP[1]), "mg_pitch")
-    for i, l in enumerate((.92, -.92), 1):
-        v.bone(f"antenna_{i}", (-2.02, ROOF - .02, l), "turret")
+    for i, l in enumerate((.92, -.92), 1):                                                   # whip aerials: a chain of bones that bends
+        for q, u in enumerate(WHIP[:-1]):
+            v.bone(f"antenna_{i}" + (f"_{q + 1}" if q else ""), (-2.02, u, l), "turret" if q == 0 else f"antenna_{i}" + (f"_{q}" if q > 1 else ""))
+    for n, l in (("roll", -.42), ("box", .42), ("bag", .85)):                                 # stowage in the basket shifts on its floor
+        v.bone(f"gear_{n}", (-2.41, 1.845, l), "turret")
+    v.bone("radar", (RADAR[0], ROOF + .10, RADAR[1]), "turret")                                # breaks off here
+    v.bone("radar_dish", (RADAR[0], ROOF + .60, RADAR[1]), "radar")                            # keeps turning
     for k, s in SIDES:
         v.bone(f"socket_smoke_{k}", (.42, 2.18, s * 1.62), "turret")
 
@@ -83,13 +90,16 @@ def build(v, T):
         l = s * .92
         i = 1 if s > 0 else 2
         v.turned(f"aerial_base_{k}", (-2.02, ROOF - .045, l), [(0, .07), (.030, .07), (.046, .045), (.060, .02), (.060, 0), (0, 0)], (0, 1, 0), B, "dark", 18)
-        v.cyl(f"aerial_{k}", (-2.02, ROOF + .02, l), (-2.02, ROOF + 1.45, l), .011, f"antenna_{i}", "dark", 7, r2=.005)
+        for q in range(5):
+            v.cyl(f"aerial_{k}{q}", (-2.02, WHIP[q] if q else ROOF + .02, l), (-2.02, WHIP[q + 1], l), .0115 - .0016 * q, f"antenna_{i}" + (f"_{q + 1}" if q else ""), "dark", 7, r2=.0099 - .0016 * q)
+        v.cyl(f"aerial_tip_{k}", (-2.02, WHIP[-1] - .012, l), (-2.02, WHIP[-1] + .012, l), .009, f"antenna_{i}_5", "dark", 8)
         v.cyl(f"aerial_spring_{k}", (-2.02, ROOF + .02, l), (-2.02, ROOF + .15, l), .022, f"antenna_{i}", "dark", 12)
     basket(v, B)
     gun(v, T, gf, gu)
     cupola(v, B)
     loader(v, B)
     sights(v, B)
+    radar(v, B)
 
 
 def basket(v, B):
@@ -102,14 +112,43 @@ def basket(v, B):
     for s in (1, -1):
         v.pipe(f"basket_side_{s}", [(-2.42, u0, s * w), (-2.42, u1, s * w)], .009, B, "paint", 6)
     ring = lambda l, r, sq: [(-2.42 + r * math.cos(a) * 1.02, u0 + .015 + r * sq + r * sq * math.sin(a), l) for a in [2 * math.pi * i / 16 for i in range(16)]]      # noqa: E731
-    v.part("basket_roll", v.loft([ring(-.98, .10, .85), ring(-.95, .135, .92), ring(-.55, .15, .92), ring(-.12, .145, .92), ring(.10, .135, .90), ring(.13, .10, .85)]), B, "fabric", 0, 60)     # rolled tarpaulin
+    v.part("basket_roll", v.loft([ring(-.98, .10, .85), ring(-.95, .135, .92), ring(-.55, .15, .92), ring(-.12, .145, .92), ring(.10, .135, .90), ring(.13, .10, .85)]), "gear_roll", "fabric", 0, 60)     # rolled tarpaulin
     for i, l in enumerate((-.80, -.42, -.02)):
-        v.ring(f"basket_roll_strap_{i}", (-2.42, u0 + .015 + .138, l), .150, .008, "left", B, "strap", 18, 6)
+        v.ring(f"basket_roll_strap_{i}", (-2.42, u0 + .015 + .138, l), .150, .008, "left", "gear_roll", "strap", 18, 6)
     for i in range(9):
         v.box(f"basket_slat_{i}", (f0 - .05 - i * .050, u0 - .004, 0), (.024, .006, 2 * w - .10), B, "paint", 0)
-    v.box("basket_box_a", (-2.41, u0 + .165, .42), (.34, .30, .42), B, "paint", .014)
-    v.box("basket_box_lid", (-2.41, u0 + .322, .42), (.352, .016, .432), B, "paint", .004)
-    v.box("basket_bag", (-2.41, u0 + .13, .85), (.32, .24, .36), B, "fabric", .06)
+    v.box("basket_box_a", (-2.41, u0 + .165, .42), (.34, .30, .42), "gear_box", "paint", .014)
+    v.box("basket_box_lid", (-2.41, u0 + .322, .42), (.352, .016, .432), "gear_box", "paint", .004)
+    v.box("basket_bag", (-2.41, u0 + .136, .85), (.32, .24, .36), "gear_bag", "fabric", .06)
+
+
+def radar(v, B):
+    """Small search radar at the rear of the roof. Its mast breaks above the foot; foot and torn cable stay on the tank."""
+    f, l = RADAR
+    M, D = "radar", "radar_dish"
+    v.turned("radar_foot", (f, ROOF - .05, l), [(0, .075), (.075, .075), (.085, .065), (.085, 0), (0, 0)], (0, 1, 0), B, "paint", 24)
+    v.bolts("radar_foot_bolts", [((f + .064 * math.cos(a), ROOF + .025, l + .064 * math.sin(a)), (0, 1, 0)) for a in [2 * math.pi * i / 6 for i in range(6)]], .009, .008, B, "paint")
+    v.cyl("radar_stub", (f, ROOF + .02, l), (f, ROOF + .098, l), .030, B, "dark", 16)
+    v.pipe("radar_cable_low", [(f - .10, ROOF - .02, l), (f - .10, ROOF + .02, l), (f - .070, ROOF + .055, l), (f - .040, ROOF + .092, l)], .008, B, "rubber", 6)
+    v.turned("radar_collar", (f, ROOF + .102, l), [(0, 0), (.043, 0), (.043, .030), (.028, .042), (0, .042)], (0, 1, 0), M, "steel", 18)
+    v.cyl("radar_mast", (f, ROOF + .135, l), (f, ROOF + .50, l), .026, M, "paint", 16)
+    v.pipe("radar_cable", [(f - .040, ROOF + .104, l), (f - .036, ROOF + .16, l), (f - .034, ROOF + .42, l), (f - .045, ROOF + .50, l)], .008, M, "rubber", 6)
+    for i, u in enumerate((.22, .38)):
+        v.turned(f"radar_clip_{i}", (f, ROOF + u, l), [(.025, 0), (.031, 0), (.031, .018), (.025, .018)], (0, 1, 0), M, "dark", 16, closed=True)
+    v.box("radar_drive", (f - .01, ROOF + .535, l), (.13, .09, .12), M, "paint", .012)
+    v.turned("radar_drive_ring", (f, ROOF + .578, l), [(0, 0), (.050, 0), (.050, .018), (0, .018)], (0, 1, 0), M, "steel", 20)
+    c = ROOF + .840
+    v.turned("radar_neck", (f, ROOF + .600, l), [(0, 0), (.040, 0), (.034, .05), (0, .05)], (0, 1, 0), D, "dark", 18)
+    v.box("radar_electronics", (f - .085, c - .02, l), (.12, .15, .15), D, "paint", .014)
+    v.part("radar_arm", v.hull([(f + a, ROOF + u, l + q * .030) for q in (1, -1) for a, u in ((-.035, .63), (.035, .63), (-.10, .78), (-.022, .83))]), D, "paint", .006)
+    t = math.radians(8)                                                                       # looks a little upwards
+    d = (math.cos(t), math.sin(t), 0)
+    p = lambda a, b=0.0, s=0.0: (f + a * d[0] - b * d[1], c + a * d[1] + b * d[0], l + s)       # noqa: E731
+    v.turned("radar_bowl", p(-.005), [(0, -.016), (.080, -.008), (.155, .018), (.215, .056), (.224, .064), (.217, .068), (.152, .030), (.078, .006), (0, 0)], d, D, "paint", 30)
+    v.turned("radar_horn", p(.150), [(0, 0), (.020, .004), (.026, .030), (.016, .050), (0, .050)], d, D, "dark", 14)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + math.pi / 2
+        v.pipe(f"radar_strut_{i}", [p(.030, .175 * math.sin(a), .175 * math.cos(a)), p(.175, .014 * math.sin(a), .014 * math.cos(a))], .0055, D, "dark", 6)
 
 
 def gun(v, T, f, u):
@@ -231,9 +270,9 @@ def sights(v, B):
     v.cyl("pano_lens_b", (f + .155, ROOF + .262, l - .072), (f + .170, ROOF + .262, l - .072), .036, S, "lens", 20)
     v.box("pano_visor", (f + .185, ROOF + .346, l), (.09, .012, .27), S, "paint", .003)
     # weather mast at the rear of the roof
-    v.turned("mast_base", (-1.75, ROOF - .05, .25), [(0, .06), (.035, .06), (.050, .03), (.050, 0), (0, 0)], (0, 1, 0), B, "dark", 18)
-    v.cyl("mast_rod", (-1.75, ROOF, .25), (-1.75, ROOF + .36, .25), .014, B, "dark", 10)
-    v.cyl("mast_head", (-1.75, ROOF + .36, .25), (-1.75, ROOF + .43, .25), .030, B, "dark", 16)
+    v.turned("mast_base", (-1.55, ROOF - .05, .78), [(0, .06), (.035, .06), (.050, .03), (.050, 0), (0, 0)], (0, 1, 0), B, "dark", 18)
+    v.cyl("mast_rod", (-1.55, ROOF, .78), (-1.55, ROOF + .30, .78), .014, B, "dark", 10)
+    v.cyl("mast_head", (-1.55, ROOF + .30, .78), (-1.55, ROOF + .37, .78), .030, B, "dark", 16)
     for k, s in SIDES:                                                                       # plates on the plain rear sides
         v.part(f"bustle_plate_{k}", v.hull([(a, u, s * (1.02 + (ROOF - .012 - u) * .43 - .026 * (-a - 1) / 1.18 + d)) for a in (-1.80, -2.13) for u in (ROOF - .10, ROOF - .36) for d in (-.03, .010)]), B, "paint", .004)
     v.box("roof_vent", (-1.35, ROOF + .035, -.05), (.34, .08, .34), B, "paint", .018)
