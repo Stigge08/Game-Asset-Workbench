@@ -1,5 +1,5 @@
 {
-  "id": "sounds.radio", "version": "1.0.0",
+  "id": "sounds.radio", "version": "1.1.0",
   "voices": {
     "command": { "voice": "am_michael", "speed": 1.12, "who": "the command: how the battle goes" },
     "fenrir": { "voice": "am_fenrir", "speed": 1.12, "who": "a squad mate" },
@@ -15,7 +15,15 @@
       "begins": ["All units, this is command. The battle has begun. Take those objectives!", "All units, move out! Capture the objectives and hold them!"],
       "tickets": ["We are running out of reinforcements! Hold the line!", "Reinforcements are almost gone! Make every man count!"],
       "won": ["The enemy is falling back! Victory is ours!", "That's it, they are finished! Outstanding work, everyone!"],
-      "defeat": ["We have lost this one. All units, fall back!", "It's over. All units, retreat, retreat!"]
+      "defeat": ["We have lost this one. All units, fall back!", "It's over. All units, retreat, retreat!"],
+      "base_attack": ["Warning! Our home base is under attack!"],
+      "base_half": ["Home base defences are at fifty percent."],
+      "base_low": ["Warning! Home base defences are critically low!"],
+      "base_lost": ["Home base defences are offline! Enemy armoured vehicles can now approach."],
+      "heli_fuel_lost": ["Helicopter fuel depot destroyed! Helicopter refuelling is offline."],
+      "vehicle_fuel_lost": ["Vehicle fuel depot destroyed! Vehicle refuelling is offline."],
+      "heli_fuel_back": ["Helicopter fuel depot is operational again."],
+      "vehicle_fuel_back": ["Vehicle fuel depot is operational again."]
     },
     "fenrir": {
       "attack": ["All units, attack objective {flag}!"], "defend": ["All units, defend objective {flag}!"],

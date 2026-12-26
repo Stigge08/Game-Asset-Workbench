@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "sounds.radio",
   "type": "sounds",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "files": {},
   "formats": [
     "ogg",
@@ -462,6 +462,150 @@
         },
         {
           "prompt": "It's over. All units, retreat, retreat!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_base_attack": {
+      "files": [
+        "command_base_attack_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.67,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Warning! Our home base is under attack!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_base_half": {
+      "files": [
+        "command_base_half_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 2.91,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Home base defences are at fifty percent.",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_base_low": {
+      "files": [
+        "command_base_low_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.18,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Warning! Home base defences are critically low!",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_base_lost": {
+      "files": [
+        "command_base_lost_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 5.15,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Home base defences are offline! Enemy armoured vehicles can now approach.",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_heli_fuel_lost": {
+      "files": [
+        "command_heli_fuel_lost_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.89,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Helicopter fuel depot destroyed! Helicopter refuelling is offline.",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_vehicle_fuel_lost": {
+      "files": [
+        "command_vehicle_fuel_lost_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 4.4,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Vehicle fuel depot destroyed! Vehicle refuelling is offline.",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_heli_fuel_back": {
+      "files": [
+        "command_heli_fuel_back_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.48,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Helicopter fuel depot is operational again.",
+          "voice": "am_michael",
+          "speed": 1.12
+        }
+      ]
+    },
+    "command_vehicle_fuel_back": {
+      "files": [
+        "command_vehicle_fuel_back_1"
+      ],
+      "gain": 1,
+      "offset": 0,
+      "rate": 0,
+      "spread": 0,
+      "seconds": 3.23,
+      "use": "radio, the command: how the battle goes",
+      "source": [
+        {
+          "prompt": "Vehicle fuel depot is operational again.",
           "voice": "am_michael",
           "speed": 1.12
         }
@@ -1718,6 +1862,6 @@
     "licenseUrl": "https://huggingface.co/hexgrad/Kokoro-82M",
     "credit": "Voices: Kokoro 82M by hexgrad",
     "aiGenerated": true,
-    "date": "2026-12-24"
+    "date": "2026-12-26"
   }
 }

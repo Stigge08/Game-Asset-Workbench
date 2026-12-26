@@ -1,5 +1,36 @@
 # Reports to the game
 
+## 2026-12-26 · Radio voices for the bases · `feat/base-voices`
+
+The commit is the newest one on the branch with this report in it. Waiting for the owner's yes to merge.
+
+**Done:** `sounds.radio` 1.1.0 has eight new lines, all in the voice of the command, with the words from the order.
+
+| Sound | When | Seconds |
+|---|---|---|
+| `command_base_attack` | The base is attacked | 2.7 |
+| `command_base_half` | Half of the guns are left | 2.9 |
+| `command_base_low` | Few guns left | 3.2 |
+| `command_base_lost` | All guns gone | 5.2 |
+| `command_heli_fuel_lost` | Helicopters' depot destroyed | 4.9 |
+| `command_vehicle_fuel_lost` | Vehicles' depot destroyed | 4.4 |
+| `command_heli_fuel_back` | Helicopters' depot repaired | 3.5 |
+| `command_vehicle_fuel_back` | Vehicles' depot repaired | 3.2 |
+
+**Know before you start**
+
+- One wording each. The files of the older lines are untouched.
+- The game needs a line for each in `LINES` and `SPOKEN` in `public/js/radio.js`.
+- The radio voices are now 353 s by the validator's count, over the budget of 300 s (323 s before). They take 2.9 MB of ogg, just under the 3 MB budget.
+
+**Checks**
+
+- `make.py - check`: 121 files, all pass (loudness, clipping, start, end, length).
+- An approved older line, spoken again with this installation, came out the same length and nearly identical, so the voice is the same.
+- Type check and tests pass. `npm run validate`: 34 packages, 0 errors, 1 warning (the length above).
+
+**Not tested:** nobody has listened to the new lines yet, and they have not been played in the game.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
