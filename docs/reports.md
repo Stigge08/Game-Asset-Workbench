@@ -1,5 +1,23 @@
 # Reports to the game
 
+## 2026-12-26 · Class drawings, second round · `feat/class-looks`
+
+**Show the owner:** [Iron Division](class-looks/iron.jpg) · [Rebels](class-looks/rebels.jpg) · [outlines](class-looks/outlines.jpg). The words are in [class-looks.md](class-looks.md).
+
+**Done:** all changes from the owner's decisions are drawn. Nothing hangs on any back but the Engineers' wrench. Bags hang on the left, the pistol on the right.
+
+**Chosen by us, for the owner to say no to**
+
+- The Iron Recon's scope case is gone, since it hung on the back.
+- The cigarettes are called "Vostrel", a brand we made up.
+- The Medics' cross is white on green.
+
+**Weak spot:** without a hat the Iron Recon is hard to tell from the Iron Assault at 50 m; only the netting on the shoulders differs.
+
+**Checks:** outline test at the size of 50 m, judged by the one who drew it. The rebels' cigarette brand was not searched for as a real name.
+
+**Waiting for:** a yes to the seven looks not yet approved: rebel Assault, rebel Medic, both Supports, Iron Recon, both Engineers. The Iron Medic is being built meanwhile.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
