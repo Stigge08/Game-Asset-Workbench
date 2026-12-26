@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.21 (draft) · Manifest version: 1**
+**Contract version: 0.23 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -22,6 +22,7 @@
 0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
+0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once. (0.22 is on the tank's branch.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -106,6 +107,7 @@ Some gear can be removed in play, for example a helmet that is shot off.
 - **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
 - **Baked shading:** removable items never occlude in the baked maps of the parts that stay (skin, hair, clothing). Their AO would stay behind as dark shapes once they are removed. The worn item's own contact shadow comes from real-time lighting.
 - **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
+- **Shared skin images:** the class outfits of one soldier (`character.rugged_operator`, `character.iron_medic`) have the same head and hands, with the same UVs. The images of their material `M_<name>_skin` are the same bytes in every GLB of the same level. Compare the embedded images (length and content, or a hash) when loading and keep one texture for all.
 - **Fewer nodes:** a character ships only the nodes it needs. One whose hair is always covered has no `hair` or `hair_helmet`, and a uniform with one material for all that is worn has `clothing` and no `gear`. Read `meshNodes`; do not expect the full list.
 - **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
 - **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.

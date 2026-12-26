@@ -54,7 +54,10 @@ CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "headset", "hols
             "shoulder_strap")       # review 04-1: straps were 2x coarser than the shirt beside them
 if C.REBEL:
     CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "rag_wrist", "rag_scarf")
-CLOSE_UP_SCALE = 1.25 if C.REBEL else 1.6                # linear UV scale before packing (2.6x the texels)
+if C.IRON:
+    CLOSE_UP = ("gloves", "knuckle_guard", "glove_strap", "helmet", "kit_", "bag_front")
+IRON_LONG = ("bag_strap", "shoulder_strap", "helmet_band", "helmet_chinstrap", "helmet_shell")   # long pieces: few low segments lie further from the fine ones
+CLOSE_UP_SCALE = 1.25 if C.TWO_SETS else 1.6                # linear UV scale before packing (2.6x the texels)
 
 # Ray settings per set (metres): extrusion pushes the low surface out, max distance limits reach.
 RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
@@ -67,13 +70,15 @@ def sets():
     skin = [bpy.data.objects[n] for n in SKIN_PARTS]
     cloth = [o for o in game_low if o.name != "body_game"]
     gear = [o for o in gear_low if o.name != "hair_helmet"]
-    if C.REBEL:                                      # one set for everything worn
+    if C.TWO_SETS:                                   # one set for everything worn
         return {"skin": skin, "gear": cloth + gear}
     return {"skin": skin, "cloth": cloth, "gear": gear}
 
 
 def soft(o):
     """Cloth: low and high lie further apart than on hard gear, so its rays reach further."""
+    if C.IRON and o.name.startswith(IRON_LONG):
+        return True
     return o.name.startswith(("shirt_", "pants_", "cuffs_", "pocket_", "rag_", "rig_belt", "rig_strap", "rig_bandolier"))
 
 
@@ -570,7 +575,7 @@ def main():
 
     # --- UVs
     layout_skin(S["skin"])
-    if C.REBEL:
+    if C.TWO_SETS:
         layout_unwrapped(S["gear"], keep_seams=("shirt_low", "pants_low"), boost=CLOSE_UP)
     else:
         layout_unwrapped(S["cloth"], keep_seams=("shirt_low", "pants_low"))
@@ -585,6 +590,9 @@ def main():
     images = {}
     timings = {}
     for set_name, objs in S.items():
+        if C.IRON and set_name == "skin":                # the reference character's files, copied as they are
+            images[set_name] = C.shared_skin()
+            continue
         imgs = {}
         lows = [o for o in objs if o.name not in NO_BAKE]
         pairs = [(o, high_of(o)) for o in lows if high_of(o) is not None]
@@ -606,9 +614,11 @@ def main():
                 imgs["detailid"] = new_image("gear_detailid", (0.0, 0.0, 0.0, 1.0))
                 m_id = bake_material("_bake_id_t", imgs["detailid"])
             t0 = time.time()
-            if C.REBEL and set_name == "gear":
+            if C.TWO_SETS and set_name == "gear":
                 e2, r2 = RAYS["cloth"]
-                batches = [(b, e2, r2) for b in far_apart([p for p in pairs if soft(p[0])], e2 + r2)]
+                long_ = [p for p in pairs if C.IRON and p[0].name.startswith(IRON_LONG)]      # apart from the cloth, which is smoothed
+                batches = [(b, e2, r2) for b in far_apart([p for p in pairs if soft(p[0]) and p not in long_], e2 + r2)]
+                batches += [(b, e2, r2) for b in far_apart(long_, e2 + r2)] if long_ else []
                 batches += [(b, ext, ray) for b in far_apart([p for p in pairs if not soft(p[0])], ext + ray)]
             else:
                 batches = [(b, ext, ray) for b in (far_apart(pairs, ext + ray) if set_name == "gear" else [[p] for p in pairs])]
@@ -617,7 +627,7 @@ def main():
                 C.log(f"baking {set_name} {k + 1}/{len(batches)}", len(batch), "parts", round(time.time() - t0), "s")
                 lo_c = merged([evaluated_copy(lo, f"_bl_{lo.name}") for lo, _ in batch])
                 hi_c = merged([evaluated_copy(hi, f"_bh_{hi.name}") for _, hi in batch])
-                if set_name == "cloth":
+                if set_name == "cloth" or C.IRON and (ext, ray) == RAYS["cloth"] and not batch[0][0].name.startswith(IRON_LONG):
                     # Review 04-1: the sim left fine ripples and pole pinches; bake broad folds only.
                     sm = hi_c.modifiers.new("smooth", "SMOOTH")
                     sm.factor, sm.iterations = 0.5, 2        # template 1.5: 4 erased the folds of cloth_detail

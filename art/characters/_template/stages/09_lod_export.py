@@ -77,7 +77,7 @@ SURFACE = {"skin": (0.55, 0.0), "cloth": (0.85, 0.0), "gear": (0.65, 0.0)}   # r
 
 
 def tex_set(n):
-    if C.REBEL:
+    if C.TWO_SETS:
         return "skin" if n in SKIN else "gear"
     return "skin" if n in SKIN else "cloth" if CLOTH_RE.match(n) else "gear"
 
@@ -86,7 +86,7 @@ def node_of(n):
     for node, rule in NODES.items():
         if rule(n):
             return node
-    return "clothing" if C.REBEL else "gear"        # rebels: one mesh for all they wear, the helmet apart
+    return "clothing" if C.TWO_SETS else "gear"     # rebel and iron: one mesh for all they wear, the helmet apart
 
 
 def shipped():
@@ -256,7 +256,7 @@ def export_material(name, base, orm=None):
     grp = nt.nodes.new("ShaderNodeGroup")
     grp.node_tree = gltf_output_group()
     nt.links.new(sep.outputs[0], grp.inputs["Occlusion"])
-    m.use_backface_culling = name == "gear" and not C.REBEL
+    m.use_backface_culling = name == "gear" and not C.TWO_SETS
     return m
 
 
@@ -511,7 +511,7 @@ def optimize_all(report):
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "cloth=1024,gear=1024")),   # a covered face
+                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "gear=1024" if C.IRON else "cloth=1024,gear=1024")),   # a covered face
                  
                   "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
