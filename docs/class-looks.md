@@ -15,9 +15,9 @@ The side is known by colour, the class by shape. Each class has one big sign, it
 | Medic | Large square bag, white cross on green |
 | Support | The widest; thick collar, heavy side bag with a belt hanging far down |
 | Recon | Slim, soft outline, no helmet |
-| Engineer | One big wrench above the left shoulder, low tool bag with handles |
+| Engineer | Low, wide tool bag with handles on the left hip |
 
-**Nothing on the back** but the Engineer's wrench: it spoils the weapon animations. All bags hang on the left; the pistol is on the right.
+**Nothing on the back**: it spoils the weapon animations. All bags hang on the left; the pistol is on the right.
 
 ## Rebels: homemade, worn, mixed gear. Slate blue, orange-red markers
 
@@ -27,7 +27,7 @@ Only Recon has a scarf; the others show their faces.
 - **Medic:** dirty white helmet with a cloth patch and a dent, no visor; long jacket with patches and dirt, pouches that do not match, bandage bag, rolled bandages, red armband.
 - **Support:** heavy wide helmet with neck guard and ear protection; thick padded collar and shoulders, ammo belt across the chest, green side bag with a belt hanging out.
 - **Recon:** as today (`rebel_recon`).
-- **Engineer:** black helmet with goggles, as on today's `rebel_jacket`; leather vest, tool belt and tool bag, red cloth on the belt, rusty wrench.
+- **Engineer:** black helmet with goggles, as on today's `rebel_jacket`; leather vest, tool belt and tool bag, red cloth on the belt. No big wrench (the owner, 2026-12-26).
 
 ## Iron Division: issued, professional, straight lines. Brown camouflage, small blue markers
 
@@ -37,7 +37,7 @@ Our side's name, chosen by the owner. The tactical helmet we have is the quality
 - **Medic:** smooth light helmet with headlamp and cross; slim vest, medical bag, scissors and tourniquets on the chest.
 - **Support:** heavy helmet with face shield and side plates; thick armour with a collar and shoulder guards, side bag with a belt hanging out.
 - **Recon:** bare head; light vest, netting over the shoulders, binoculars. The scope case is gone, since it hung on the back.
-- **Engineer:** open work helmet, goggles, ear protection; tool vest, kneepads, tool belt and bag, tablet on the arm, steel wrench.
+- **Engineer:** open work helmet, goggles, ear protection; tool vest, kneepads, tool belt and bag, tablet on the arm. No big wrench (the owner, 2026-12-26).
 
 ## Rules
 
@@ -55,13 +55,13 @@ Our side's name, chosen by the owner. The tactical helmet we have is the quality
 | Medic | The bag must swing clear of the left leg when running, sitting and crawling | The same bag. The jacket builds on the rebel Recon's tunic |
 | Support | The dearest: collar against a turning head. The hanging belt needs a little sway beside the leg | The belts become strips with a drawn picture instead of real rounds |
 | Recon | Netting is cheap as cut-out strips, but needs cloth motion | Nothing to build |
-| Engineer | The wrench must sink or lean when lying down, sitting in a vehicle or carrying the rocket launcher | The same wrench |
+| Engineer | The tool bag must swing clear of the left leg | The same bag |
 
 ## What the outline test shows
 
 At 50 m a soldier is about 35 pixels high on a 1920 x 1080 screen (60 degree view). Judged by the one who drew them, not by a test with players:
 
-- Clear in black alone: Medic (square bag), Support (width, hanging belt), rebel Recon (hood), Engineer (wrench).
+- Clear in black alone: Medic (square bag), Support (width, hanging belt), rebel Recon (hood), Engineer (low bag with handles; weaker without the wrench).
 - Clear from near, weak at 50 m: rebel Assault (shoulders), Iron Recon (without a hat only the netting tells him from the Assault).
 - Medic's and Support's bags differ close up. At 50 m the hanging belt and the wide shoulders tell them apart.
 - The two sides differ clearly by colour, not by outline.

@@ -93,12 +93,12 @@ export const CLASSES = {
             + net([[846, 320], [760, 340], [640, 440], [560, 560], [640, 610], [730, 560], [790, 600], [850, 540], [910, 590], [950, 520], [990, 590], [1050, 540], [1110, 600], [1170, 560], [1260, 610], [1340, 560], [1260, 440], [1140, 340], [1054, 320], [950, 372]], 1)
             + both((m) => band(side(m, [[880, 330], [908, 480], [926, 560]]), 14, DARK)) + both((m) => poly(side(m, [[902, 540], [944, 540], [946, 640], [896, 648]]), '#34322d', 12) + oval(...m([920, 646]), 29, 15, GLASS, { k: 'thin' })) + box(950, 578, 26, 44, '#34322d', { r: 6 }) + holster() + box(1130, 470, 40, 34, BLUE, { a: 30, r: 5, k: 'thin' }) },
         back: { over: belt(WEB, null) + poly([[850, 520], [1050, 520], [1056, 720], [844, 720]], COY, 18) + net([[846, 300], [760, 336], [640, 440], [560, 560], [640, 610], [730, 580], [780, 660], [850, 620], [910, 700], [960, 630], [1010, 700], [1060, 620], [1130, 660], [1170, 580], [1260, 610], [1340, 560], [1260, 440], [1140, 336], [1054, 300]], 2) + pouch(1070, 926, 92, 106, DCOY) + holster(1) } },
-      { name: 'Engineer', base: 'iron', head: H.work, sign: 'One big wrench above the left shoulder, low tool bag with handles', hard: 'The wrench stands beside the head: it must sink or lean when he lies down, sits, or carries the rocket launcher.',
-        front: { behind: wrench(1) + toolBag(1196, 962, '#7a5f3d', '#5f4a30'),
+      { name: 'Engineer', base: 'iron', head: H.work, sign: 'Low tool bag with handles', hard: 'The tool bag hangs on the left hip: it must swing clear of the leg, like the Medic\'s bag.',
+        front: { behind: toolBag(1196, 962, '#7a5f3d', '#5f4a30'),
           over: both((m) => ironMark(m)) + belt('#7a5f3d', DARK) + straps(DCOY, 56) + poly([[836, 420], [872, 380], [1028, 380], [1064, 420], [1076, 770], [824, 770]], COY, 24) + line([[950, 390], [950, 765]], 7, '#00000088') + molle(842, 936, [430]) + molle(964, 1058, [430]) + pouch(890, 540, 96, 100, DCOY) + pouch(1010, 540, 96, 100, DCOY) + pouch(890, 690, 96, 120, DCOY) + pouch(1010, 690, 96, 120, DCOY) + [858, 878].map((x, i) => box(x, 470, 12, 74, i ? BLUE : STEEL, { r: 4, k: 'thin' })).join('')
             + pouch(800, 940, 96, 124, '#7a5f3d') + band([[1040, 880], [1044, 1060]], 24, '#8b8780', 'mid', 'round') + box(1040, 890, 84, 40, '#4a4844', { r: 8 }) + band([[884, 890], [878, 1030]], 20, BLUE, 'mid', 'round') + both((m) => kneepad(m, '#3f3c37', WEB)) + holster()
             + box(1392, 672, 116, 176, '#262523', { a: -39, r: 14 }) + box(1392, 672, 90, 142, '#2d5a78', { a: -39, r: 6, k: 'glass' }) },
-        back: { over: both((m) => kneeback(m, WEB)) + belt('#7a5f3d', null) + backStraps(DCOY, 56) + poly([[836, 420], [872, 380], [1028, 380], [1064, 420], [1076, 770], [824, 770]], COY, 24) + molle(842, 1058, [600, 644, 688]) + box(1000, 470, 110, 34, BLUE, { r: 5, k: 'thin' }) + wrench(-1) + toolBag(720, 962, '#7a5f3d', '#5f4a30') + pouch(1076, 940, 110, 124, '#7a5f3d') + holster(1) } },
+        back: { over: both((m) => kneeback(m, WEB)) + belt('#7a5f3d', null) + backStraps(DCOY, 56) + poly([[836, 420], [872, 380], [1028, 380], [1064, 420], [1076, 770], [824, 770]], COY, 24) + molle(842, 1058, [600, 644, 688]) + box(1000, 470, 110, 34, BLUE, { r: 5, k: 'thin' }) + toolBag(720, 962, '#7a5f3d', '#5f4a30') + pouch(1076, 940, 110, 124, '#7a5f3d') + holster(1) } },
     ],
   },
   rebels: {
@@ -115,11 +115,11 @@ export const CLASSES = {
           over: both((m) => padded(m)) + poly([[826, 420], [866, 380], [1034, 380], [1074, 420], [1082, 770], [818, 770]], LEATHER, 26, 'soft') + belt(DLEATHER, STEEL) + collar(0) + [866, 950, 1034].map((x) => pouch(x, 690, 78, 136, CANVAS)).join('') + rounds([[812, 420], [900, 520], [1010, 660], [1110, 850]], BRASS, 25, 76) + box(...[1268, 490], 74, 84, RED, { a: 39, r: 8, k: 'thin' }) + holster() },
         back: { over: both((m) => padded(m)) + belt(DLEATHER, null) + poly([[826, 420], [866, 380], [1034, 380], [1074, 420], [1082, 770], [818, 770]], LEATHER, 26, 'soft') + line([[950, 440], [950, 760]], 6, '#00000066') + collar(1) + band([[1088, 420], [990, 600], [860, 770], [790, 860]], 50, DLEATHER, 'mid') + box(632, 490, 74, 84, RED, { a: -39, r: 8, k: 'thin' }) + ammoBag(712, 990, '#5a5f4c', '#6a6f59', -1) + pouch(1060, 930, 100, 108, CANVAS) + holster(1) } },
       { name: 'Recon', base: 'rrecon', head: { front: '', back: flat(curve([[908, 76], [950, 62], [992, 76], [996, 108], [950, 124], [904, 108]], true), '#7a96af') }, sign: 'Slim, soft outline, hood and scarf (as today)', hard: 'Already in the game: nothing to build.', front: { over: '' }, back: { over: '' } },
-      { name: 'Engineer', base: 'rjacket', head: H.goggles, sign: 'One big wrench above the left shoulder, low tool bag with handles, leather vest', hard: 'The wrench stands beside the head: it must sink or lean when he lies down, sits, or carries the rocket launcher.',
-        front: { behind: wrench(1, true) + toolBag(1196, 962, '#5c5140', LEATHER),
+      { name: 'Engineer', base: 'rjacket', head: H.goggles, sign: 'Low tool bag with handles, leather vest', hard: 'The tool bag hangs on the left hip: it must swing clear of the leg, like the Medic\'s bag.',
+        front: { behind: toolBag(1196, 962, '#5c5140', LEATHER),
           over: armband((p) => flip(p), RED, 0.3, 40) + both((m) => poly([[866, 330], [900, 420], [934, 500], [938, 800], [812, 800], [806, 620], [826, 470], [806, 380]].map(m), LEATHER, 22, 'soft') + band([[868, 336], [902, 424], [932, 504], [934, 796]].map(m), 9, DLEATHER, 'thin')) + pouch(874, 700, 88, 104, DLEATHER) + box(1022, 560, 74, 84, DLEATHER, { r: 8 }) + [1004, 1024, 1042].map((x, i) => box(x, 510, 12, 74, [STEEL, RED, STEEL][i], { r: 4, k: 'thin' })).join('')
             + belt(DLEATHER, STEEL) + pouch(800, 940, 104, 124, CANVAS) + band([[884, 870], [878, 1040]], 24, STEEL, 'mid', 'round') + blob([[1000, 880], [1052, 880], [1062, 990], [1044, 1080], [1024, 1020], [1006, 1070], [994, 980]], RED) + holster() },
-        back: { over: armband((p) => p, RED, 0.3, 40) + belt(DLEATHER, null) + poly([[838, 340], [1062, 340], [1090, 400], [1072, 480], [1094, 640], [1086, 806], [814, 806], [806, 640], [828, 480], [810, 400]], LEATHER, 24, 'soft') + band([[826, 720], [950, 736], [1074, 720]], 14, DLEATHER, 'thin') + box(1010, 600, 100, 92, SLATE, { a: 6, r: 6, k: 'thin' }) + wrench(-1, true) + toolBag(720, 962, '#5c5140', LEATHER) + pouch(1076, 940, 104, 124, CANVAS) + holster(1) } },
+        back: { over: armband((p) => p, RED, 0.3, 40) + belt(DLEATHER, null) + poly([[838, 340], [1062, 340], [1090, 400], [1072, 480], [1094, 640], [1086, 806], [814, 806], [806, 640], [828, 480], [810, 400]], LEATHER, 24, 'soft') + band([[826, 720], [950, 736], [1074, 720]], 14, DLEATHER, 'thin') + box(1010, 600, 100, 92, SLATE, { a: 6, r: 6, k: 'thin' }) + toolBag(720, 962, '#5c5140', LEATHER) + pouch(1076, 940, 104, 124, CANVAS) + holster(1) } },
     ],
   },
 };
@@ -129,12 +129,6 @@ function net(pts, seed) {
   const tones = ['#7c6b45', '#5d5a35', '#8b7a50', '#4c4028']; let s = path(curve(pts, true), CAMO, 'soft') + flat(curve(pts, true), 'url(#net)', 'opacity="0.6"');
   pts.forEach(([x, y], i) => { if (y < 380) return; for (let j = 0; j < 3; j++) { const a = ((i * 37 + j * 53 + seed * 19) % 50) - 25, l = 60 + ((i * 29 + j * 41) % 60), X = x + (j - 1) * 30, Y = y - 26 - j * 8; s += blob([[X - 14, Y], [X + 14, Y - 4], [X + 15 + a * 0.4, Y + l * 0.5], [X + a, Y + l], [X - 13 + a * 0.6, Y + l * 0.55]], tones[(i + j) % 4], 'thin'); } });
   return s;
-}
-function wrench(d, home = false) { // open spanner beside the head; d: 1 from the front, -1 from the back
-  const x = (v) => 950 + d * v, col = home ? '#8a6a52' : '#8d8f91', tape = home ? RED : BLUE;
-  return band([[x(112), 770], [x(168), 110]], 50, col, 'mid', 'round') + line([[x(118), 740], [x(160), 210]], 12, '#00000055')
-    + poly([[136, 140], [104, 70], [116, -20], [158, -62], [166, 6], [196, 22], [220, -2], [222, -70], [256, -20], [252, 74], [206, 138]].map(([a, b]) => [x(a), b]), col, 14, 'mid') + box(x(154), 270, 60, 44, tape, { a: d * 5, r: 5, k: 'thin' })
-    + (d < 0 ? [430, 660].map((y) => box(x(112 + (770 - y) * 0.085), y, 96, 40, home ? DLEATHER : WEB, { a: d * 5, r: 6, k: 'thin' })).join('') : '');
 }
 function toolBag(cx, cy, col, trim) { // low roll with two handles and tool ends
   return band([[cx - 95, cy - 50], [cx - 66, cy - 130], [cx, cy - 146], [cx + 66, cy - 130], [cx + 95, cy - 50]], 18, trim, 'mid')

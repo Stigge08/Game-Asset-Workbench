@@ -4,7 +4,7 @@
 
 **Show the owner:** [Iron Division](class-looks/iron.jpg) · [Rebels](class-looks/rebels.jpg) · [outlines](class-looks/outlines.jpg). The words are in [class-looks.md](class-looks.md).
 
-**Done:** all changes from the owner's decisions are drawn. Nothing hangs on any back but the Engineers' wrench. Bags hang on the left, the pistol on the right.
+**Done:** all changes from the owner's decisions are drawn. Nothing hangs on any back. The Engineers have no big wrench: the owner took it away after seeing the drawings (2026-12-26), which overrides the line in `orders.md`. Bags hang on the left, the pistol on the right.
 
 **Chosen by us, for the owner to say no to**
 
