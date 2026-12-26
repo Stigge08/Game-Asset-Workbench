@@ -19,6 +19,10 @@
     "interior": [0.20, 0.21, 0.19], "fabric": [0.17, 0.155, 0.095], "lens": [0.02, 0.05, 0.07], "lamp": [0.8, 0.8, 0.75], "red": [0.5, 0.03, 0.02], "strap": [0.10, 0.10, 0.07]
   },
   "schemes": { "olive": { "paint": [0.105, 0.112, 0.056], "dust": [0.23, 0.185, 0.125], "canvas": [0.17, 0.155, 0.095] } },
+  "texture": { "sheets": ["body"], "bend": 58, "tiny": 0.022, "reach": 1.6, "sight": 1.8, "own": ["skirt_l", "skirt_r"], "mirror": ["hull_core", "hull_upper", "turret_body", "turret_bustle", "mantlet"],
+    "lift": ["turret", "radar_dish", "mg_yaw", "sight_commander", "hatch_commander", "hatch_loader", "hatch_driver"],
+    "weights": { "hull_core": 0.6, "belly_": 0.4, "arm_": 0.5, "damper": 0.4, "roller": 0.4, "slot_": 0.5, "turret_ring": 0.3, "grille_slat": 0.5, "intake_slat": 0.5, "grille_dark": 0.3, "intake_dark": 0.3, "exhaust_dark": 0.4, "commander_well": 0.4, "cupola_well": 0.4, "loader_well": 0.4, "driver_well": 0.4, "wheel_rim_in": 0.5, "wheel_tyre_in": 0.4, "final_drive": 0.5, "mg_": 1.3, "radar_": 1.15, "spare_": 0.8 } },
+  "lods": { "triangles": [null, 32000, 7000, 1400], "collapse": [null, null, 7000, 1400], "boxes": ["skirt_l", "skirt_r", "mg_post", "mg_fork", "mg_cradle", "mg_receiver", "mg_barrel", "mg_ammo", "radar_mast", "radar_foot", "radar_stub", "radar_drive", "radar_electronics", "radar_neck", "aerial_l", "aerial_r"], "simplify": [[1.0, 0, 2048], [null, 0.0056, 1024], [null, 0.03, 512], [null, 0.08, 256]], "screenHeightMin": [0.30, 0.09, 0.03] },
   "views": {
     "right": ["ortho", [1.1, 1.4, 0], [0, 0, -1], 10.4], "left": ["ortho", [1.1, 1.4, 0], [0, 0, 1], 10.4], "front": ["ortho", [0, 1.5, 0], [1, 0, 0], 6.2], "rear": ["ortho", [0, 1.5, 0], [-1, 0, 0], 6.2], "top": ["ortho", [1.1, 0, 0], [0, 1, 0], 10.4],
     "hero": ["persp", [0.7, 1.25, 0], [1, 0.26, -0.85], 13.5], "rear34": ["persp", [-0.2, 1.25, 0], [-1, 0.40, 0.90], 12.0], "low": ["persp", [0.6, 1.3, 0], [0.9, 0.02, 1.0], 12.5],

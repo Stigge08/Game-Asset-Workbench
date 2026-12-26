@@ -16,6 +16,7 @@ import bpy
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 import numpy as np
+import tracks as TK
 import vehicle_lib as VL
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -64,7 +65,7 @@ def surface(m, atlas, scheme, normal=True):
 WRECK = SPEC.get("wreck")
 while WRECK and len(me.materials) > 1:                                                     # empty slots where the glass was
     me.materials.pop(index=len(me.materials) - 1)
-if not WRECK:
+if not WRECK and "glass" in keys:
     bpy.data.materials[f"M_{NAME}_glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.95
 SHEETS = SPEC.get("texture", {}).get("sheets", ["ext"] if WRECK else ["ext", "int"])
 mats = {k: bpy.data.materials[f"M_{NAME}_{k}"] for k in SHEETS}
@@ -101,13 +102,79 @@ def run(raw, out, *extra):
     assert r.returncode == 0
 
 
-def export(ob, path, rig=True):
+def export(ob, path, rig=True, also=None):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
+    if also:
+        also.select_set(True)
     if rig:
         arm.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_animations=False, export_def_bones=False,
                               export_influence_nb=4, export_vertex_color="NONE", export_image_format="AUTO")
+
+
+def boxed(bm, part):
+    """Swap a thin or small part for its bounding box, with the texture of its largest face. Returns the new corners."""
+    pl, dl, uvl = bm.faces.layers.int["part"], bm.verts.layers.deform.active, bm.loops.layers.uv.active
+    fs = [f for f in bm.faces if f[pl] == part]
+    most, side = max(f.calc_area() for f in fs), np.sign(np.mean([v.co.x for f in fs for v in f.verts]))
+    big = max((f for f in fs if f.calc_area() > 0.6 * most), key=lambda f: round(f.normal.x * side, 2) + 0.01 * f.calc_area() / most)      # the side that faces outwards
+    n, w, mat = big.normal.copy(), dict(big.verts[0][dl].items()), big.material_index
+    loops = [l for f in fs if f.normal.dot(n) > 0.95 for l in f.loops]
+    P, T = np.array([l.vert.co for l in loops]), np.array([l[uvl].uv for l in loops])
+    M = np.linalg.lstsq(P - P.mean(0), T - T.mean(0), rcond=1e-4)[0]
+    lo, hi = T.min(0), T.max(0)
+    X = np.array([v.co for f in fs for v in f.verts])
+    a, b = X.min(0), X.max(0)
+    bmesh.ops.delete(bm, geom=fs, context="FACES")
+    vs = [bm.verts.new([(a, b)[i >> k & 1][k] for k in range(3)]) for i in range(8)]
+    for v in vs:
+        for g, x in w.items():
+            v[dl][g] = x
+    for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)):
+        f = bm.faces.new([vs[i] for i in q])
+        f[pl], f.smooth, f.material_index = part, False, mat
+        for l in f.loops:
+            l[uvl].uv = np.clip((np.array(l.vert.co) - P.mean(0)) @ M + T.mean(0), lo, hi)
+    return vs
+
+
+def heal(data):
+    """Merging edges drags the texture across seams. Give every stretched face the picture of the nearest original surface again."""
+    uvs = np.empty(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uvs)
+    uvs = uvs.reshape(-1, 2)
+    top = uvs[:, 1]
+    good = [p for p in me.polygons if p.area > 4e-4 and top[p.loop_start] < 1 - 17 / 2048 and p.material_index == 0]
+    own, now, mine, trees = np.empty(len(me.polygons), int), np.empty(len(data.polygons), int), {}, {}
+    me.attributes["part"].data.foreach_get("value", own)
+    data.attributes["part"].data.foreach_get("value", now)
+    for p in good:
+        mine.setdefault(own[p.index], []).append(p)
+    points = [v.co.copy() for v in me.vertices]
+    size = lambda p, uv: max(np.linalg.norm(uv[a] - uv[p.loop_start]) for a in range(p.loop_start + 1, p.loop_start + p.loop_total)) / max(1e-4, max((data.vertices[a].co - data.vertices[p.vertices[0]].co).length for a in p.vertices[1:]))     # noqa: E731
+    usual = np.median([np.linalg.norm(uvs[p.loop_start + 1] - uvs[p.loop_start]) / max(1e-4, (me.vertices[p.vertices[1]].co - me.vertices[p.vertices[0]].co).length) for p in good])
+    new = np.empty(len(data.loops) * 2)
+    data.uv_layers.active.data.foreach_get("uv", new)
+    new, fixed = new.reshape(-1, 2), 0
+    for p in data.polygons:
+        ls = range(p.loop_start, p.loop_start + p.loop_total)
+        if p.material_index or p.area < 1e-6 or all(new[a][1] > 1 - 17 / 2048 for a in ls) or size(p, new) < 1.7 * usual:
+            continue
+        k = now[p.index]
+        if k not in mine:
+            continue
+        if k not in trees:
+            trees[k] = BVHTree.FromPolygons(points, [tuple(q.vertices) for q in mine[k]])
+        hits = [h for h in trees[k].find_nearest_range(p.center, 0.15) if h[1].dot(p.normal) > 0.8] or [trees[k].find_nearest(p.center)]
+        g = mine[k][max(hits, key=lambda h: mine[k][h[2]].area / (0.02 + h[3]))[2]]
+        P, T = np.array([me.vertices[i].co for i in g.vertices]), uvs[g.loop_start:g.loop_start + g.loop_total]
+        M = np.linalg.lstsq(P - P.mean(0), T - T.mean(0), rcond=1e-3)[0]
+        for a in ls:
+            new[a] = (np.array(data.vertices[data.loops[a].vertex_index].co) - P.mean(0)) @ M + T.mean(0)
+        fixed += 1
+    data.uv_layers.active.data.foreach_set("uv", np.clip(new, 0, 1).ravel())
+    print(f"[heal] {fixed} of {len(data.polygons)} faces", flush=True)
 
 
 BUD = [(1.0, 0, 2048), (None, 0.0056, 1024), (None, 0.03, 512)]
@@ -121,6 +188,9 @@ for lod in only:
     ob = o.copy()
     ob.data = me.copy()
     bpy.context.scene.collection.objects.link(ob)
+    tracked, chain = bool(me.shape_keys), None
+    if tracked and lod >= 2:                                                               # a plain belt does not show that it rolls
+        ob.shape_key_clear()
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.faces.ensure_lookup_table()
@@ -164,18 +234,42 @@ for lod in only:
                 f.material_index = body
                 for l in f.loops:
                     l[uvl].uv = ((at + 0.5) * 16 / 2048, 1 - 8 / 2048)
+    held = []
+    for p in range(len(parts)) if lod >= 2 else ():
+        if ok[p] and parts[p].startswith(tuple(SPEC.get("lods", {}).get("boxes", ["\0"]))) and "bolts" not in parts[p]:
+            held += boxed(bm, p)
+    if tracked and lod == 1:
+        TK.thin(bm, parts)
+    elif tracked and lod >= 2:
+        TK.belt(bm, parts, 2 if lod == 2 else 6, ((names.index("track") + 0.5) * 16 / 2048, 1 - 8 / 2048))
+    bm.verts.index_update()
+    held = {v.index for v in held if v.is_valid}
+    if tracked and lod >= 2:
+        held |= {v.index for f in bm.faces if parts[f[bm.faces.layers.int["part"]]].startswith("track_") for v in f.verts}
     bm.to_mesh(ob.data)
     bm.free()
-    tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if tracked and lod < 2:
+        chain = TK.split(ob, parts)
+    tris = sum(len(p.vertices) - 2 for x in (ob, chain) if x for p in x.data.polygons)
     collapse = SPEC.get("lods", {}).get("collapse")
     collapse = collapse[lod] if isinstance(collapse, list) else collapse if WRECK and lod == 2 else None
     if collapse and tris > collapse:                                                       # sheet seams stop the optimizer early, so collapse edges here first
         bpy.context.view_layer.objects.active = ob
         mod = ob.modifiers.new("far", "DECIMATE")
         mod.ratio = min(1.0, collapse / tris)
+        if held:                                                                           # boxes and belts are as simple as they get
+            fixed = sum(1 for p in ob.data.polygons for _ in range(len(p.vertices) - 2) if p.vertices[0] in held)
+            mod.ratio = min(1.0, collapse / tris)
+            ob.vertex_groups.new(name="soft").add([i for i in range(len(ob.data.vertices)) if i not in held], 1.0, "REPLACE")
+            mod.vertex_group = "soft"
+            print(f"[lod{lod}] {fixed} triangles held", flush=True)
         with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
             bpy.ops.object.modifier_move_to_index(modifier="far", index=0)
             bpy.ops.object.modifier_apply(modifier="far")
+        if "soft" in ob.vertex_groups:
+            ob.vertex_groups.remove(ob.vertex_groups["soft"])
+        if tracked:
+            heal(ob.data)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if collapse and "part" in ob.data.attributes:                                          # merging edges bends the shading of flat panes: make them flat again
         q = ob.data
@@ -195,6 +289,8 @@ for lod in only:
             c.name = hold_m                                                                 # same material names in every LOD
             renamed.append((m, c, hold_m))
             ob.data.materials[i] = c
+            if chain:
+                chain.data.materials[i] = c
             if m in mats.values():
                 surface(c, next(k for k in mats if m is mats[k]), schemes[0], normal=False)
             elif lod >= 2 and m is not blur:
@@ -203,12 +299,16 @@ for lod in only:
     hold = o.name
     o.name, ob.name = "hidden", NAME
     raw = SRC / f"{NAME}_lod{lod}_raw.glb"
-    export(ob, raw)
+    if chain:
+        chain.name = f"{NAME}_tracks"
+    export(ob, raw, also=chain)
     ob.name, o.name = "used", hold
     ratio = 1.0 if not lod else min(1.0, TARGET[lod] / tris)
     print(f"[lod{lod}] {tris} triangles before simplifying", flush=True)
     run(raw, EXP / f"{NAME}_lod{lod}.glb", "--tex", BUD[lod][2], "--ao-tex", BUD[lod][2] // 2, "--normal-rdo", 2, *(["--color-quality", 240, "--orm-quality", 230] if not lod else []), *(["--simplify", f"{ratio:.4f}", "--simplify-error", BUD[lod][1]] if ratio < 1 else []))
     bpy.data.objects.remove(ob)
+    if chain:
+        bpy.data.objects.remove(chain)
     for m, c, n in renamed:
         c.name = f"done{lod}"
         m.name = n

@@ -3,6 +3,8 @@
 ## 1.6.0
 - `motion_check.py`: a tank's swaying parts (`secondary`) are turned to their limits as well.
 - `secondary` entries may set `maxRollDeg`, a smaller limit sideways. The workbench player (`rig.ts`) follows it.
+- New `texture` settings `lift` (turrets and hatches leave no shadow behind) and `own` (look-alike parts with dirt of their own). Shape keys are baked at rest.
+- `export.py` ships tracked vehicles: on the near levels the chains are a mesh of their own (`<name>_tracks`) with the shape keys, on the far ones a plain belt. New `lods` setting `boxes`: thin parts become boxes instead of being simplified away. Far levels of tracked vehicles get stretched texture repaired.
 - Nothing changes for the truck and the helicopter. No rebuild needed.
 
 ## 1.5.0

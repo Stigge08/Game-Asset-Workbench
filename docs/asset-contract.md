@@ -432,6 +432,8 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Rolling the tracks.** Let *d* be the distance one track has run. Set the shape key to the fraction of *d* / `pitch` (0 to 1, then over again), turn the sprocket about +X by *d* / `pitch` × 360° / `teeth`, each road wheel by *d* / `radius` and the idler by *d* / `idlerRadius`. In a turn at yaw rate *w*, a track at sideways distance *x* (+ left) runs at *v* − *w·x*.
 
+**Tank materials and levels.** One material, `M_<name>_body`, one-sided. Four levels, up to 100,000, 35,000, 8,000 and 1,500 triangles, switch heights 0.30, 0.09 and 0.03. LOD0 and LOD1 have two skinned meshes on the same skeleton: the body, and `<name>_tracks`, the only one with the shape keys. LOD2 and LOD3 are one mesh with a plain belt that follows the road wheels but has no shape keys, so skip the rolling there. Every level keeps every bone.
+
 **Road wheels.** For wheel travel *t*, turn the arm about +X by asin(`armRise` / *r*) − asin((`armRise` − *t*) / *r*), with *r* = √(`armLength`² + `armRise`²), take the same angle off the wheel's roll, and move the `track` bone up by *t*. The links between two wheels follow both. `workbench/src/vehicle/tank.ts` is a reference player.
 
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.

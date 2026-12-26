@@ -23,12 +23,13 @@ function ktx2(path: string, w: number, h: number, levels: number) {
 }
 
 /** A skinned-free stand-in: a node hierarchy with the given names and one animation. */
-async function glb(path: string, nodes: string[], anim?: { name: string; duration: number }) {
+async function glb(path: string, nodes: string[], anim?: { name: string; duration: number }, morphs?: string[]) {
   const doc = new Document();
   const buf = doc.createBuffer();
   const scene = doc.createScene();
   const created = nodes.map((n) => doc.createNode(n));
   created.forEach((n, i) => (i === 0 ? scene.addChild(n) : created[0].addChild(n)));
+  if (morphs) created[0].setMesh(doc.createMesh('m').setExtras({ targetNames: morphs }));
   if (anim) {
     const input = doc.createAccessor().setType('SCALAR').setArray(new Float32Array([0, anim.duration])).setBuffer(buf);
     const output = doc.createAccessor().setType('VEC3').setArray(new Float32Array([0, 0, 0, 0, 0.1, 0])).setBuffer(buf);
@@ -96,6 +97,13 @@ async function main() {
     });
     const heliBones = [...carBones, 'main_rotor', 'blade_1', 'main_rotor_blur'];
     await glb(join(heliPkg('heli', rotor), 'h.glb'), heliBones);
+    const side = (k: string) => ({ side: 1, roll: `track_${k}`, pitch: 0.16, links: 87, sprocket: 'wheel_fl', teeth: 12, idler: 'wheel_fl', idlerRadius: 0.3, wheels: [{ wheel: 'wheel_fl', arm: 'upright_fl', track: 'body', centre: [1, 0.4, 2], radius: 0.36 }] });
+    const { wheels: _w, ...noWheels } = noSuspension;
+    const tankPkg = (n: string, more: object) => pkg(root, 'vehicles', n, {
+      manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'tank', files: { lods: [{ level: 0, file: 't.glb' }] }, provenance: { sources: ['test'] },
+      vehicle: { ...noWheels, seats: pilot, tracks: [side('l'), side('r')], suspension: { bump: 0.2, droop: 0.1, armLength: 0.4, armRise: 0.2 }, gun: { bone: 'body', recoil: 0.3, muzzle: 'body' }, joints: [{ bone: 'body', axis: [0, 1, 0], kind: 'turret', continuous: true }], ...more },
+    });
+    await glb(join(tankPkg('tank', {}), 't.glb'), carBones, undefined, ['track_l', 'track_r']);
     const loosePart = { bone: 'door_fl', massKg: 48, box: { centre: [0, 0, 0], size: [0.1, 1, 1], yawDeg: 0 } };
     const pose = { position: [0, -0.2, 0], quaternion: [0, 0, 0, 1] };
     const burntPkg = (id: string, wreck: object) => ({
@@ -158,6 +166,7 @@ async function main() {
     } else console.log('✓ valid fixtures pass');
 
     await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
+    await glb(join(tankPkg('bad_tank', { tracks: [side('l')], gun: undefined, breakable: [{ bone: 'dish', massKg: 0 }] }), 't.glb'), carBones);
     await glb(join(heliPkg('no_pilot', rotor, { collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
@@ -252,6 +261,10 @@ async function main() {
       ['vehicle joint limits', /vehicle\.wreck: joint 'door_fl' has limits 10\.\.68/],
       ['vehicle joint axis', /vehicle\.wreck: joint 'door_fl' axis is not a unit vector/],
       ['vehicle secondary weights', /vehicle\.wreck: secondary 'antenna_01' has 2 weights for 1 bones/],
+      ['tank with one track', /vehicle\.bad_tank: a tank needs two tracks/],
+      ['tank without shape keys', /vehicle\.bad_tank LOD0: shape key 'track_l' is missing/],
+      ['tank without a gun', /vehicle\.bad_tank: vehicle\.gun needs/],
+      ['breakable part', /vehicle\.bad_tank: breakable part 'dish' needs massKg and a box/],
       ['rotor blade missing', /vehicle\.bad_heli LOD0: rotors names missing node 'blade_9'/],
       ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
       ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],

@@ -1,0 +1,708 @@
+{
+  "manifestVersion": 1,
+  "id": "vehicle.tank_generic",
+  "type": "vehicle",
+  "version": "0.1.0",
+  "vehicleClass": "tank",
+  "skeleton": {
+    "root": "root",
+    "boneCount": 104
+  },
+  "nodes": [
+    "entry_commander",
+    "entry_driver",
+    "entry_gunner",
+    "hand_mg_l",
+    "hand_mg_r",
+    "handle_commander",
+    "handle_driver",
+    "light_head_l",
+    "light_head_r",
+    "light_tail_l",
+    "light_tail_r",
+    "seat_commander",
+    "seat_driver",
+    "seat_gunner",
+    "socket_coax",
+    "socket_dust_l",
+    "socket_dust_r",
+    "socket_exhaust",
+    "socket_fire_engine",
+    "socket_mg_muzzle",
+    "socket_muzzle",
+    "socket_sight",
+    "socket_smoke_l",
+    "socket_smoke_r",
+    "step_l1",
+    "step_l2",
+    "step_r1",
+    "step_r2"
+  ],
+  "vehicle": {
+    "body": "body",
+    "bounds": {
+      "fwd": [
+        -3.735,
+        5.95
+      ],
+      "up": [
+        -0.001,
+        4.192
+      ],
+      "left": [
+        -1.839,
+        1.839
+      ]
+    },
+    "tracks": [
+      {
+        "side": 1,
+        "roll": "track_l",
+        "pitch": 0.16206,
+        "links": 87,
+        "sprocket": "sprocket_l",
+        "teeth": 12,
+        "idler": "idler_l",
+        "idlerRadius": 0.335,
+        "wheels": [
+          {
+            "wheel": "wheel_l1",
+            "arm": "arm_l1",
+            "track": "track_l1",
+            "centre": [
+              1.42,
+              0.45,
+              2.1
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_l2",
+            "arm": "arm_l2",
+            "track": "track_l2",
+            "centre": [
+              1.42,
+              0.45,
+              1.26
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_l3",
+            "arm": "arm_l3",
+            "track": "track_l3",
+            "centre": [
+              1.42,
+              0.45,
+              0.42
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_l4",
+            "arm": "arm_l4",
+            "track": "track_l4",
+            "centre": [
+              1.42,
+              0.45,
+              -0.42
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_l5",
+            "arm": "arm_l5",
+            "track": "track_l5",
+            "centre": [
+              1.42,
+              0.45,
+              -1.26
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_l6",
+            "arm": "arm_l6",
+            "track": "track_l6",
+            "centre": [
+              1.42,
+              0.45,
+              -2.1
+            ],
+            "radius": 0.36
+          }
+        ]
+      },
+      {
+        "side": -1,
+        "roll": "track_r",
+        "pitch": 0.16206,
+        "links": 87,
+        "sprocket": "sprocket_r",
+        "teeth": 12,
+        "idler": "idler_r",
+        "idlerRadius": 0.335,
+        "wheels": [
+          {
+            "wheel": "wheel_r1",
+            "arm": "arm_r1",
+            "track": "track_r1",
+            "centre": [
+              -1.42,
+              0.45,
+              2.1
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_r2",
+            "arm": "arm_r2",
+            "track": "track_r2",
+            "centre": [
+              -1.42,
+              0.45,
+              1.26
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_r3",
+            "arm": "arm_r3",
+            "track": "track_r3",
+            "centre": [
+              -1.42,
+              0.45,
+              0.42
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_r4",
+            "arm": "arm_r4",
+            "track": "track_r4",
+            "centre": [
+              -1.42,
+              0.45,
+              -0.42
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_r5",
+            "arm": "arm_r5",
+            "track": "track_r5",
+            "centre": [
+              -1.42,
+              0.45,
+              -1.26
+            ],
+            "radius": 0.36
+          },
+          {
+            "wheel": "wheel_r6",
+            "arm": "arm_r6",
+            "track": "track_r6",
+            "centre": [
+              -1.42,
+              0.45,
+              -2.1
+            ],
+            "radius": 0.36
+          }
+        ]
+      }
+    ],
+    "suspension": {
+      "bump": 0.22,
+      "droop": 0.1,
+      "armLength": 0.42,
+      "armRise": 0.18
+    },
+    "gun": {
+      "bone": "gun_barrel",
+      "recoil": 0.38,
+      "muzzle": "socket_muzzle"
+    },
+    "joints": [
+      {
+        "bone": "turret",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "turret",
+        "continuous": true
+      },
+      {
+        "bone": "gun",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -18,
+        "maxDeg": 8,
+        "kind": "gun",
+        "overHull": {
+          "fromDeg": 145,
+          "toDeg": 215,
+          "maxDeg": 4
+        }
+      },
+      {
+        "bone": "sight_commander",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "sensor",
+        "continuous": true
+      },
+      {
+        "bone": "mg_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "turret",
+        "continuous": true
+      },
+      {
+        "bone": "mg_pitch",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -35,
+        "maxDeg": 10,
+        "kind": "gun"
+      },
+      {
+        "bone": "hatch_commander",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -92,
+        "maxDeg": 0,
+        "kind": "door"
+      },
+      {
+        "bone": "hatch_loader",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -100,
+        "maxDeg": 0,
+        "kind": "door"
+      },
+      {
+        "bone": "hatch_driver",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -105,
+        "maxDeg": 0,
+        "kind": "door"
+      },
+      {
+        "bone": "radar_dish",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "radar",
+        "continuous": true,
+        "rpm": 12
+      }
+    ],
+    "secondary": [
+      {
+        "bones": [
+          "antenna_1",
+          "antenna_1_2",
+          "antenna_1_3",
+          "antenna_1_4",
+          "antenna_1_5"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.35,
+        "damping": 0.07,
+        "leverM": 0.75,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "antenna_1",
+          "antenna_1_2",
+          "antenna_1_3",
+          "antenna_1_4",
+          "antenna_1_5"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 4.995000000000001,
+        "damping": 0.06,
+        "leverM": 0.4,
+        "maxDeg": 12
+      },
+      {
+        "bones": [
+          "antenna_2",
+          "antenna_2_2",
+          "antenna_2_3",
+          "antenna_2_4",
+          "antenna_2_5"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.5,
+        "damping": 0.07,
+        "leverM": 0.75,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "antenna_2",
+          "antenna_2_2",
+          "antenna_2_3",
+          "antenna_2_4",
+          "antenna_2_5"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 5.550000000000001,
+        "damping": 0.06,
+        "leverM": 0.4,
+        "maxDeg": 12
+      },
+      {
+        "bones": [
+          "gear_roll"
+        ],
+        "kind": "mount",
+        "hz": 4.2,
+        "damping": 0.22,
+        "leverM": 0.1,
+        "maxDeg": 1.6,
+        "maxRollDeg": 0.3
+      },
+      {
+        "bones": [
+          "gear_box"
+        ],
+        "kind": "mount",
+        "hz": 5.0,
+        "damping": 0.22,
+        "leverM": 0.12,
+        "maxDeg": 2.0
+      },
+      {
+        "bones": [
+          "gear_bag"
+        ],
+        "kind": "mount",
+        "hz": 3.2,
+        "damping": 0.22,
+        "leverM": 0.1,
+        "maxDeg": 4.0
+      },
+      {
+        "bones": [
+          "radar"
+        ],
+        "kind": "mount",
+        "hz": 4.5,
+        "damping": 0.08,
+        "leverM": 0.25,
+        "maxDeg": 3.0
+      },
+      {
+        "bones": [
+          "flap_front_l"
+        ],
+        "kind": "hang",
+        "hz": 2.4,
+        "damping": 0.18,
+        "leverM": 0.13,
+        "maxDeg": 14,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "flap_rear_l"
+        ],
+        "kind": "hang",
+        "hz": 1.7,
+        "damping": 0.16,
+        "leverM": 0.27,
+        "maxDeg": 11,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "bin_rear_l"
+        ],
+        "kind": "mount",
+        "hz": 6.0,
+        "damping": 0.18,
+        "leverM": 0.2,
+        "maxDeg": 1.5
+      },
+      {
+        "bones": [
+          "shackle_front_l"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 30,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "shackle_rear_l"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 14,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "flap_front_r"
+        ],
+        "kind": "hang",
+        "hz": 2.4,
+        "damping": 0.18,
+        "leverM": 0.13,
+        "maxDeg": 14,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "flap_rear_r"
+        ],
+        "kind": "hang",
+        "hz": 1.7,
+        "damping": 0.16,
+        "leverM": 0.27,
+        "maxDeg": 11,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "bin_rear_r"
+        ],
+        "kind": "mount",
+        "hz": 6.0,
+        "damping": 0.18,
+        "leverM": 0.2,
+        "maxDeg": 1.5
+      },
+      {
+        "bones": [
+          "shackle_front_r"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 30,
+        "maxRollDeg": 2
+      },
+      {
+        "bones": [
+          "shackle_rear_r"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.056,
+        "maxDeg": 14,
+        "maxRollDeg": 2
+      }
+    ],
+    "breakable": [
+      {
+        "bone": "radar",
+        "massKg": 26,
+        "box": {
+          "centre": [
+            -0.0,
+            0.4857,
+            0.0276
+          ],
+          "size": [
+            0.4477,
+            0.9675,
+            0.3453
+          ],
+          "yawDeg": 0
+        }
+      }
+    ],
+    "seats": [
+      {
+        "name": "driver",
+        "node": "seat_driver",
+        "door": "hatch_driver",
+        "entry": "entry_driver",
+        "controls": true,
+        "hidden": true
+      },
+      {
+        "name": "gunner",
+        "node": "seat_gunner",
+        "door": "hatch_loader",
+        "entry": "entry_gunner",
+        "controls": false,
+        "hidden": true
+      },
+      {
+        "name": "commander",
+        "node": "seat_commander",
+        "door": "hatch_commander",
+        "entry": "entry_commander",
+        "controls": false,
+        "hidden": false
+      }
+    ],
+    "collision": [
+      {
+        "name": "hull",
+        "bone": "body",
+        "centre": [
+          0,
+          1.05,
+          0.0
+        ],
+        "size": [
+          3.5,
+          1.05,
+          7.0
+        ]
+      },
+      {
+        "name": "turret",
+        "bone": "turret",
+        "centre": [
+          0,
+          2.0,
+          -0.4
+        ],
+        "size": [
+          2.7,
+          0.8,
+          3.6
+        ]
+      },
+      {
+        "name": "gun",
+        "bone": "gun",
+        "centre": [
+          0,
+          2.0,
+          3.7
+        ],
+        "size": [
+          0.24,
+          0.24,
+          4.4
+        ]
+      }
+    ],
+    "tuning": {
+      "massKg": 54000,
+      "cogUp": 1.05,
+      "topSpeed": 18,
+      "reverseSpeed": 8,
+      "powerW": 1100000,
+      "turretDegPerS": 40,
+      "gunDegPerS": 20
+    }
+  },
+  "triangles": [
+    99196,
+    34986,
+    6998,
+    1397
+  ],
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/vehicles/tank_generic/scripts)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Our own fictional design; geometry, textures and paint patterns are generated by our own scripts."
+    ]
+  },
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "tank_generic_lod0.glb",
+        "screenHeightMin": 0.3
+      },
+      {
+        "level": 1,
+        "file": "tank_generic_lod1.glb",
+        "screenHeightMin": 0.09
+      },
+      {
+        "level": 2,
+        "file": "tank_generic_lod2.glb",
+        "screenHeightMin": 0.03
+      },
+      {
+        "level": 3,
+        "file": "tank_generic_lod3.glb"
+      }
+    ],
+    "paintSchemes": [
+      {
+        "name": "olive",
+        "default": true
+      }
+    ]
+  }
+}

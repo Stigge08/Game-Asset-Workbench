@@ -32,6 +32,7 @@ const BUDGET = {
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   attack_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 4, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
+  tank: { tris: [100_000, 35_000, 8_000, 1_500], materials: 1, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
   wreck: { tris: [45_000, 15_000, 4_000], materials: 1, joints: 128, tex: [1024, 1024, 512], packageBytes: 3 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
   rock: { lodTris: { boulder: [3_000, 800, 100], cliff: [3_000, 800, 100], stone: [600, 100] } as Record<string, number[]>, hullPoints: 32, packageBytes: 1024 * 1024 },
@@ -91,10 +92,15 @@ interface Clip {
 interface VehicleRecord {
   body?: string;
   wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; radius: number; centre: number[] }[];
-  suspension?: { bump: number; droop: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
+  suspension?: { bump: number; droop: number; armLength?: number; armRise?: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
   links?: { bone: string; target: string }[];
   propshafts?: { bone: string }[];
-  joints?: { bone: string; axis: number[]; minDeg: number; maxDeg: number }[];
+  joints?: { bone: string; axis: number[]; minDeg?: number; maxDeg?: number; continuous?: boolean; kind?: string; rpm?: number }[];
+  /** Tanks: take the place of `wheels`. */
+  tracks?: { side: number; roll: string; pitch: number; links: number; sprocket: string; teeth: number; idler: string; idlerRadius: number; wheels: { wheel: string; arm: string; track: string; centre: number[]; radius: number }[] }[];
+  gun?: { bone: string; recoil: number; muzzle: string };
+  /** Parts that can be shot off, written like a wreck's loose parts. */
+  breakable?: WreckRecord['loose'];
   /** Aircraft: takes the place of `suspension`. */
   rotors?: { bone: string; axis: number[]; rpm: number; radius: number; blades: string[]; blur: string; tilt?: string }[];
   secondary?: { bones: string[]; weights?: number[]; hz: number; damping: number; leverM: number }[];
@@ -174,6 +180,7 @@ interface GlbStats {
   maxJoints: number;
   hasJoints1: boolean;
   morphTargets: number;
+  morphs: Set<string>;
   maxTexture: number;
   materialNames: Set<string>;
 }
@@ -185,7 +192,7 @@ function stats(doc: Document): GlbStats {
     animations: new Map(),
     tris: 0,
     materials: r.listMaterials().length,
-    maxJoints: 0,
+    maxJoints: 0, morphs: new Set(r.listMeshes().flatMap((x) => (x.getExtras().targetNames as string[] | undefined) ?? [])),
     hasJoints1: false,
     morphTargets: 0,
     maxTexture: 0,
@@ -692,7 +699,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : BUDGET.vehicle, found: GlbStats[] = [];
+    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : BUDGET.vehicle, found: GlbStats[] = [];
     if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
     for (const lod of m.files.lods ?? []) {
       const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
@@ -750,7 +757,23 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   const s = v.suspension, bones = new Map<string, string>();
   const name = (n: string | null | undefined, from: string) => { if (n) bones.set(n, from); };
   name(v.body ?? 'body', 'body');
-  if (!v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
+  const tank = m.vehicleClass === 'tank';
+  if (tank) {
+    if (v.tracks?.length !== 2) report('error', where, 'a tank needs two tracks', 'asset-contract §10, Tanks.');
+    for (const t of v.tracks ?? []) {
+      for (const b of [t.sprocket, t.idler, ...(t.wheels ?? []).flatMap((w) => [w.wheel, w.arm, w.track])]) name(b, `tracks.${t.roll}`);
+      if (!(t.pitch > 0 && t.links > 0 && t.teeth > 0 && t.idlerRadius > 0) || !t.wheels?.length || t.wheels.some((w) => !(w.radius > 0) || w.centre?.length !== 3)) report('error', where, `track '${t.roll}' needs pitch, links, teeth, idlerRadius and wheels with radius and centre`, 'asset-contract §10, Tanks.');
+      if (lods[0] && !lods[0].morphs.has(t.roll)) report('error', `${where} LOD0`, `shape key '${t.roll}' is missing`, 'Export the tracks with their shape keys.');
+    }
+    name(v.gun?.bone, 'gun'); name(v.gun?.muzzle, 'gun');
+    if (!(v.gun && v.gun.recoil > 0)) report('error', where, 'vehicle.gun needs a bone, a muzzle and a recoil above 0', 'asset-contract §10, Tanks.');
+    if (v.seats?.filter((x) => x.controls).length !== 1) report('error', where, 'exactly one seat must have controls: true', 'Mark the seat that drives.');
+  }
+  for (const b of v.breakable ?? []) {
+    name(b.bone, 'breakable');
+    if (!(b.massKg > 0) || b.box?.centre?.length !== 3 || b.box?.size?.length !== 3) report('error', where, `breakable part '${b.bone}' needs massKg and a box`, 'asset-contract §10.');
+  }
+  if (!tank && !v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
   for (const w of v.wheels ?? []) {
     for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster]) name(b, `wheels.${w.name}`);
     if (!(w.radius > 0) || w.centre?.length !== 3) report('error', where, `wheel '${w.name}' needs a radius and a centre`, 'Metres, glTF axes.');
@@ -760,7 +783,7 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   for (const p of v.propshafts ?? []) name(p.bone, 'propshafts');
   for (const j of v.joints ?? []) {
     name(j.bone, 'joints');
-    if (!(j.minDeg <= 0 && j.maxDeg >= 0 && j.minDeg < j.maxDeg)) report('error', where, `joint '${j.bone}' has limits ${j.minDeg}..${j.maxDeg}`, 'Limits enclose the rest angle 0.');
+    if (!j.continuous && !(j.minDeg! <= 0 && j.maxDeg! >= 0 && j.minDeg! < j.maxDeg!)) report('error', where, `joint '${j.bone}' has limits ${j.minDeg}..${j.maxDeg}`, 'Limits enclose the rest angle 0.');
     if (Math.abs(Math.hypot(...(j.axis ?? [])) - 1) > 1e-3) report('error', where, `joint '${j.bone}' axis is not a unit vector`, 'Use e.g. [0, 1, 0].');
   }
   for (const x of v.secondary ?? []) {
@@ -782,6 +805,7 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   }
   if (!s && v.rotors?.length) { /* aircraft: the landing gear are plain joints */ }
   else if (!s) report('error', where, 'vehicle.suspension is missing', 'asset-contract §10.');
+  else if (tank) { if (!(s.bump > 0 && s.droop > 0 && s.armLength! > 0)) report('error', where, 'a tank\'s suspension needs bump, droop and armLength', 'asset-contract §10, Tanks.'); }
   else {
     name(s.steering?.rack, 'steering'); name(s.steering?.wheel, 'steering');
     const t = s.kinematics?.travel ?? [];

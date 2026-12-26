@@ -158,3 +158,76 @@ def toothed(teeth, root, tip, width_root, width_tip, start):
         for r, d in ((root, -width_root / root), (tip, -width_tip / tip), (tip, width_tip / tip), (root, width_root / root)):
             out.append((r * math.cos(a + d), r * math.sin(a + d)))
     return out
+
+
+# ---------------------------------------------------------------- detail levels (used by export.py)
+
+
+def thin(bm, parts):
+    """LOD1: of each link only the two shoes stay; their ends and the hinge are too small to see."""
+    pl, count = bm.faces.layers.int["part"], {}
+    gone = []
+    for f in bm.faces:
+        p = f[pl]
+        if parts[p].startswith("track_link"):
+            count[p] = count.get(p, 0) + 1
+            if count[p] > 12:                                                              # six faces per box, shoes first
+                gone.append(f)
+        elif parts[p].startswith("track_pad"):                                             # the side of a pad that lies on its shoe
+            count[p] = count.get(p, 0) + 1
+            if count[p] % 6 == 1:
+                gone.append(f)
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+
+
+def belt(bm, parts, every, spot):
+    """Far levels: a closed belt through every n-th link in place of the chain. spot: its place on the texture sheet."""
+    pl, dl, uvl = bm.faces.layers.int["part"], bm.verts.layers.deform.active, bm.loops.layers.uv.active
+    rings, chain = {}, [f for f in bm.faces if parts[f[pl]].startswith("track_")]
+    links = {}
+    for f in chain:
+        if parts[f[pl]].startswith("track_link"):
+            links.setdefault(f[pl], set()).update(v.index for v in f.verts)
+    bm.verts.ensure_lookup_table()
+    for p, vs in links.items():
+        side, i = parts[p].split("_")[2:4]
+        a, b, c, d = (bm.verts[sorted(vs)[k]] for k in (3, 7, 12, 8))                       # inner left, outer left, outer right, inner right
+        if int(i) % every == 0:
+            pts = [a.co + (a.co - d.co) * .09, b.co + (b.co - c.co) * .09 + (b.co - a.co) * .65, c.co + (c.co - b.co) * .09 + (c.co - d.co) * .65, d.co + (d.co - a.co) * .09]
+            rings.setdefault(side, []).append((int(i), p, pts, [dict(q[dl].items()) for q in (a, b, c, d)]))
+    new = []
+    for side, rs in rings.items():
+        rs.sort(key=lambda r: r[0])
+        vs = []
+        for _, p, pts, weights in rs:
+            row = [bm.verts.new(q) for q in pts]
+            for q, w in zip(row, weights):
+                for g, x in w.items():
+                    q[dl][g] = x
+            vs.append((p, row))
+        for (p, r), (_, s) in zip(vs, vs[1:] + vs[:1]):
+            for k in range(4):
+                f = bm.faces.new((r[k], r[(k + 1) % 4], s[(k + 1) % 4], s[k]))
+                f[pl], f.smooth = p, False
+                for l in f.loops:
+                    l[uvl].uv = spot
+                new.append(f)
+    bmesh.ops.delete(bm, geom=chain, context="FACES")
+    bmesh.ops.recalc_face_normals(bm, faces=[f for f in new if f.is_valid])
+
+
+def split(ob, parts):
+    """Near levels: the chains become a mesh of their own, so that only they carry the shape keys. Returns it."""
+    import bpy
+    out = ob.copy()
+    out.data = ob.data.copy()
+    bpy.context.scene.collection.objects.link(out)
+    for x, mine in ((ob, False), (out, True)):
+        bm = bmesh.new()
+        bm.from_mesh(x.data)
+        pl = bm.faces.layers.int["part"]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if parts[f[pl]].startswith("track_") != mine], context="FACES")
+        bm.to_mesh(x.data)
+        bm.free()
+    ob.shape_key_clear()
+    return out

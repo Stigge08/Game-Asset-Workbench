@@ -90,6 +90,8 @@ def driver(v):
     v.bone("hatch_driver", (f - .06, DECK + .03, l + .315))                                   # swings out sideways: the turret hangs over it
     v.bone("handle_driver", (f, DECK + .06, l - .15), "hatch_driver")
     v.turned("driver_ring", (f, DECK - .01, l), [(.232, 0), (.292, 0), (.286, .026), (.232, .026)], (0, 1, 0), colour="paint", segs=36, closed=True)
+    v.turned("deck_cover", (f, DECK - .008, -l), [(0, .030), (.262, .030), (.285, .020), (.292, .008), (.292, 0), (0, 0)], (0, 1, 0), colour="paint", segs=36)      # blank round cover on the other side
+    v.bolts("deck_cover_bolts", [((f + .245 * math.cos(a), DECK + .022, -l + .245 * math.sin(a)), (0, 1, 0)) for a in [2 * math.pi * i / 10 for i in range(10)]], .012, .009, colour="paint", segs=6)
     v.turned("driver_well", (f, 1.19, l), [(.234, .37), (.234, 0), (0, 0)], (0, 1, 0), colour="interior", segs=32).data.flip_normals()
     v.turned("driver_hatch_m", (f, DECK + .017, l), [(0, .036), (.232, .034), (.268, .016), (.268, 0), (0, 0)], (0, 1, 0), "hatch_driver", "paint", 36)
     v.box("driver_hatch_arm", (f - .06, DECK + .035, l + .245), (.10, .026, .16), "hatch_driver", "paint", .006)
