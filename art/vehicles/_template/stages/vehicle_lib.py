@@ -326,7 +326,8 @@ class Vehicle:
         return out
 
     def render_views(self, tag, views, size=(1600, 1000), hood=True, pose=None):
-        """views: name -> (kind, target, direction, distance or ortho width[, turns]). pose(turns) sets the rig before each view."""
+        """views: name -> (kind, target, direction, distance or ortho width[, turns]). pose(turns) sets the rig before each view.
+        Kind "eye" looks from a point at a point: ("eye", from, to, view angle in degrees[, turns])."""
         sc = bpy.context.scene
         sc.render.engine = "BLENDER_EEVEE"
         sc.eevee.taa_render_samples = 24                                                 # plenty for review views, and much faster than the default
@@ -360,7 +361,7 @@ class Vehicle:
         for n, (kind, tgt, d, dist, *turns) in views.items():
             if pose:
                 pose(turns[0] if turns else {})
-            z = W(*d).normalized()
+            z = (W(*tgt) - W(*d) if kind == "eye" else W(*d)).normalized()
             hint = Vector((0, 0, 1)) if abs(z.z) < 0.95 else Vector((1, 0, 0))
             x = hint.cross(z).normalized()
             cam.matrix_world = Matrix((x, z.cross(x), z)).transposed().to_4x4()
@@ -370,7 +371,10 @@ class Vehicle:
                 pb = rig.pose.bones["hood"]
                 pb.rotation_mode = "XYZ"
                 pb.rotation_euler[0] = math.radians(-55 if kind == "hood" else 0)
-            if kind == "ortho":
+            if kind == "eye":
+                cam.data.type, cam.data.angle, cam.data.clip_start = "PERSP", math.radians(dist), 0.02
+                cam.location = W(*tgt)
+            elif kind == "ortho":
                 cam.data.type, cam.data.ortho_scale = "ORTHO", dist
                 cam.location = W(*tgt) + z * 20
             else:

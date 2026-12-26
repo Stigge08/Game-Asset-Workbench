@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402
 import vehicle_lib as VL  # noqa: E402
+from mathutils import Quaternion, Vector  # noqa: E402
 
 asset, tag, names = sys.argv[sys.argv.index("--") + 1:][:3]
 VIEWS = VL.load_spec(Path(asset).resolve())["views"]                                      # name: [kind, target, direction, distance or ortho width]
@@ -30,10 +31,16 @@ def pose(turns):
             b.scale = (0.0001,) * 3 if hidden else (1, 1, 1)
         b.rotation_mode = "XYZ"
         b.rotation_euler = [math.radians(a) for a in turns.get(b.name, REST.get(b.name, (0, 0, 0)))]
+    for b in rig.pose.bones:                                                               # blades at rest hang by the rotor's droop
+        if b.name.startswith("blade_") and DROOP:
+            y = b.bone.matrix_local.to_3x3().col[1]
+            b.rotation_mode = "QUATERNION"
+            b.rotation_quaternion = Quaternion(b.bone.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1)).cross(y), 0 if turns.get("spin") else math.radians(DROOP))
     rig.pose.bones["root"].location = (0, turns.get("lift", 0), 0)
     bpy.context.view_layer.update()
 
 
+DROOP = VL.load_spec(Path(asset).resolve()).get("rotor", {}).get("droopDeg", 0)
 REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})
 has_poses = any(b.name.endswith("_blur") for b in rig.pose.bones)
 v.render_views(tag, {n: VIEWS[n] for n in names.split(",")}, pose=pose if has_poses else None)

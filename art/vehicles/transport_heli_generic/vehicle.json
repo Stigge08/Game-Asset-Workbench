@@ -1,0 +1,28 @@
+{
+  "name": "transport_heli_generic",
+  "id": "vehicle.transport_heli_generic",
+  "version": "0.1.0",
+  "vehicleClass": "transport_helicopter",
+  "comment": "Metres, kg, degrees. Points are (fwd, up, left) from the ground between the wheels, straight below the rotor. Hold, ramp, doors, wheels and rotor are the game's measures (shared/transport.js); the rest is our own fictional design.",
+  "rotor": { "up": 4.75, "radius": 7.6, "blades": 5, "chord": 0.46, "root": 0.55, "rpm": 220, "droopDeg": 3.0, "coneDeg": 3.5, "tiltDeg": 6 },
+  "tailRotor": { "centre": [-9.35, 4.62, 0.34], "radius": 1.30, "blades": 4, "rpm": 1200 },
+  "hold": { "floor": 0.72, "ceiling": 2.77, "wall": 1.33, "free": 1.1, "front": 2.35, "hinge": -2.9, "edge": -5.3, "rampHalf": 1.2, "shutSlope": 0.95 },
+  "door": { "fwd": [0.70, 2.00], "sill": 1.47, "top": 2.60 },
+  "doorGun": { "pivot": [1.35, 1.84, 1.42], "muzzle": 1.05, "yawDeg": [-62, 62], "pitchDeg": [-58, 22] },
+  "gear": { "main": { "at": [-1.5, 1.5], "radius": 0.42, "width": 0.26, "pivot": [-0.75, 0.86] }, "nose": { "at": [3.9, 0], "radius": 0.29, "width": 0.17, "pivot": [3.45, 0.72] }, "bump": 0.16, "droop": 0.14 },
+  "seats": { "pilot": [3.55, 1.50, 0.48], "gunner_l": [1.35, 1.30, 0.62], "gunner_r": [1.35, 1.30, -0.62] },
+  "controls": "pilot",
+  "colours": {
+    "paint": [0.085, 0.092, 0.062], "dark": [0.030, 0.032, 0.031], "rubber": [0.020, 0.020, 0.019], "steel": [0.15, 0.15, 0.15], "interior": [0.13, 0.145, 0.125], "floor": [0.060, 0.063, 0.060],
+    "fabric": [0.16, 0.065, 0.036], "webbing": [0.16, 0.15, 0.10], "lens": [0.02, 0.05, 0.07], "lamp": [0.8, 0.8, 0.75], "red": [0.5, 0.03, 0.02], "green": [0.02, 0.30, 0.08], "blur": [0.05, 0.05, 0.05], "strip": [0.24, 0.30, 0.13], "screen": [0.02, 0.06, 0.05]
+  },
+  "views": {
+    "right": ["ortho", [-1.6, 2.7, 0], [0, 0, -1], 17.5], "left": ["ortho", [-1.6, 2.7, 0], [0, 0, 1], 17.5], "front": ["ortho", [0, 2.7, 0], [1, 0, 0], 11.0], "rear": ["ortho", [0, 2.7, 0], [-1, 0, 0], 11.0], "top": ["ortho", [-1.6, 0, 0], [0, 1, 0], 18.5],
+    "hero": ["persp", [-0.8, 2.2, 0], [1.0, 0.22, 0.95], 22.0], "rear34": ["persp", [-1.6, 2.2, 0], [-1.0, 0.25, 0.75], 21.0, { "ramp": [-59.3, 0, 0] }],
+    "ramp": ["persp", [-3.2, 1.7, 0], [-1.0, 0.16, 0.22], 7.5, { "ramp": [-59.3, 0, 0] }], "door": ["persp", [1.2, 1.9, 1.2], [0.45, 0.12, 1.0], 6.0], "nose": ["persp", [3.6, 1.7, 0], [1.0, 0.25, 0.7], 7.0],
+    "hold_fwd": ["eye", [-2.6, 2.30, 0.15], [2.4, 1.75, 0], 74, { "ramp": [-59.3, 0, 0] }], "hold_aft": ["eye", [2.1, 2.30, -0.15], [-4.0, 1.35, 0], 74, { "ramp": [-59.3, 0, 0] }], "pilot": ["eye", [3.62, 2.26, 0.48], [4.9, 1.98, 0.25], 95],
+    "flying": ["persp", [-1.2, 8.4, 0], [1.0, -0.12, -0.85], 24.0, { "spin": 1, "lift": 6, "root": [6, 0, -5], "ramp": [-59.3, 0, 0] }]
+  },
+  "collision": [],
+  "tuning": { "massKg": 13500, "cogUp": 2.1 }
+}

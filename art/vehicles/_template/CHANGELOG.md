@@ -1,5 +1,9 @@
 # Vehicle template changelog
 
+## 1.7.0
+
+- `views` in `vehicle.json` may be of kind `eye`: a camera at a point that looks at a point, for insides. The review pictures show rotor blades hanging by `rotor.droopDeg` at rest. (1.5.0 and 1.6.0 are on the tank's branch.)
+
 ## 1.4.0
 - Wrecks work for any vehicle. `wreck_lib.py` holds the shared tools (strip, cut, tear, bend, thin, manifest record), taken out of the truck's `wreck.py`. `wreck_render.py` and `wreck_views.sh` moved here from the truck.
 - New `wreck` settings: `com` (centre of mass), `hang` (parts that rest on the ground but carry nothing), `heading` (direction of long loose parts), `panels`, `stands`, and the review pictures as `views`, `shots` and `lie`. The bake keeps every loose part out of the shading.

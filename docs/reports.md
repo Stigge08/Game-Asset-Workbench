@@ -1,5 +1,30 @@
 # Reports to the game
 
+## 2026-12-26 · Transport helicopter, plain shape · `feat/transport-heli`
+
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](transport-heli/shape.jpg). Textures, detail levels and the wreck wait for a yes to the shape.
+
+**Done**
+
+1. `vehicle.transport_heli_generic`, shape only: hull, cockpit, hold with folded seats, ramp with its red and green lamp, a gun in each
+   side door, two engines, five-blade rotor, tail rotor, wheels. About 33,900 triangles.
+2. It is built on the measures in `shared/transport.js`: hold, ramp hinge and slope, doors, gun pivots, wheels, rotor and seats.
+3. Vehicle template 1.7.0: cameras for insides, and blades that hang at rest in the review pictures.
+
+**Know before you start**
+
+- There is no package to load yet. The nodes and joints are listed in the asset's README.
+- The bone `ramp` is shut at rest and turns 59 degrees to touch the ground.
+- The guns rest straight out. The side doors are always open and do not move.
+
+**Checks**
+
+- Reference reviewer: pass in the second round. Its last three points were changed after that and looked at by eye.
+
+**Missing or not tested**
+
+- No check yet that nothing touches while guns, ramp and wheels move, or that people fit the seats.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
