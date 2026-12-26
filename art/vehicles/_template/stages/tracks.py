@@ -180,8 +180,8 @@ def thin(bm, parts):
     bmesh.ops.delete(bm, geom=gone, context="FACES")
 
 
-def belt(bm, parts, every, spot):
-    """Far levels: a closed belt through every n-th link in place of the chain. spot: its place on the texture sheet."""
+def belt(bm, parts, every, spots):
+    """Far levels: a closed belt through every n-th link in place of the chain. spots: two places on the texture sheet, taken in turn."""
     pl, dl, uvl = bm.faces.layers.int["part"], bm.verts.layers.deform.active, bm.loops.layers.uv.active
     rings, chain = {}, [f for f in bm.faces if parts[f[pl]].startswith("track_")]
     links = {}
@@ -205,12 +205,12 @@ def belt(bm, parts, every, spot):
                 for g, x in w.items():
                     q[dl][g] = x
             vs.append((p, row))
-        for (p, r), (_, s) in zip(vs, vs[1:] + vs[:1]):
+        for i, ((p, r), (_, s)) in enumerate(zip(vs, vs[1:] + vs[:1])):
             for k in range(4):
                 f = bm.faces.new((r[k], r[(k + 1) % 4], s[(k + 1) % 4], s[k]))
                 f[pl], f.smooth = p, False
                 for l in f.loops:
-                    l[uvl].uv = spot
+                    l[uvl].uv = spots[i % 2]
                 new.append(f)
     bmesh.ops.delete(bm, geom=chain, context="FACES")
     bmesh.ops.recalc_face_normals(bm, faces=[f for f in new if f.is_valid])

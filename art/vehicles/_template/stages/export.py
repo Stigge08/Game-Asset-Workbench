@@ -177,6 +177,28 @@ def heal(data):
     print(f"[heal] {fixed} of {len(data.polygons)} faces", flush=True)
 
 
+def patches(shades, px):
+    """Places on the body sheet that still show an even tone after it is shrunk to px and compressed: one for each shade of the chain's colour swatch."""
+    k = 2048 // px
+    read = lambda s: np.array(mats[SHEETS[0]].node_tree.nodes[s].image.pixels[:], np.float32).reshape(2048, 2048, 4)[..., :3]     # noqa: E731
+    orm = next(n.name for n in mats[SHEETS[0]].node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name.endswith("orm.png"))
+    col, orm = read("base"), read(orm)
+    at = names.index("track")
+    tone = col[-10:-6, at * 16 + 6:at * 16 + 10].reshape(-1, 3).mean(0) ** 2.2
+    small = lambda a, n: a.reshape(2048 // n, n, 2048 // n, n, 3).mean((1, 3))             # noqa: E731
+    c, o_ = small(col, k), small(orm, k)
+    pad = lambda a, f: f(np.stack([np.roll(a, (y, x), (0, 1)) for y in range(-3, 4) for x in range(-3, 4)]), 0)     # noqa: E731
+    lo, hi, out = pad(c, np.min), pad(c, np.max), []
+    for s in shades:
+        want = (tone * s) ** (1 / 2.2)
+        cost = 4 * np.abs(c - want).sum(2) + 4 * np.abs((c - c.mean(2, keepdims=True)) - (want - want.mean())).sum(2) + (hi - lo).sum(2) + 0.5 * np.maximum(0, 0.75 - o_[..., 1]) + 0.7 * o_[..., 2]
+        cost[:4] = cost[-4:] = cost[:, :4] = cost[:, -4:] = 9
+        y, x = np.unravel_index(cost.argmin(), cost.shape)
+        print(f"[belt] want {np.round(want, 3)} got {np.round(c[y, x], 3)} rough {o_[y, x, 1]:.2f}", flush=True)
+        out.append(((x + 0.5) / px, (y + 0.5) / px))
+    return out
+
+
 BUD = [(1.0, 0, 2048), (None, 0.0056, 1024), (None, 0.03, 512)]
 TARGET = (None, 32000, 6500)
 if "lods" in SPEC:
@@ -236,12 +258,21 @@ for lod in only:
                     l[uvl].uv = ((at + 0.5) * 16 / 2048, 1 - 8 / 2048)
     held = []
     for p in range(len(parts)) if lod >= 2 else ():
+        if ok[p] and parts[p].startswith(tuple(SPEC.get("lods", {}).get("hold", ["\0"]))):  # flat plates whose edges must stay straight
+            fs = [f for f in bm.faces if f[bm.faces.layers.int["part"]] == p]
+            if lod >= 3:                                                                    # further off only the face that shows
+                most, mid = max(f.calc_area() for f in fs), Vector((0, 0, 1))
+                gone = [f for f in fs if f.calc_area() < 0.5 * most or f.normal.dot(f.calc_center_median() - mid) < 0]
+                fs = [f for f in fs if f not in gone]
+                bmesh.ops.delete(bm, geom=gone, context="FACES")
+            held += list({v for f in fs for v in f.verts})
+            continue
         if ok[p] and parts[p].startswith(tuple(SPEC.get("lods", {}).get("boxes", ["\0"]))) and "bolts" not in parts[p]:
             held += boxed(bm, p)
     if tracked and lod == 1:
         TK.thin(bm, parts)
     elif tracked and lod >= 2:
-        TK.belt(bm, parts, 2 if lod == 2 else 6, ((names.index("track") + 0.5) * 16 / 2048, 1 - 8 / 2048))
+        TK.belt(bm, parts, 2 if lod == 2 else 6, patches((0.22, 0.50) if lod == 2 else (0.32, 0.45), BUD[lod][2]))
     bm.verts.index_update()
     held = {v.index for v in held if v.is_valid}
     if tracked and lod >= 2:

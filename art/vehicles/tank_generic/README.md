@@ -1,6 +1,6 @@
 # vehicle.tank_generic
 
-Main battle tank for a crew of three: driver, gunner and commander. Our own fictional design: no real type, maker or marking. One texture sheet of 2048 px shared by both sides, four detail levels (99,196 / 34,986 / 6,998 / 1,397 triangles).
+Main battle tank for a crew of three: driver, gunner and commander. Our own fictional design: no real type, maker or marking. One texture sheet of 2048 px shared by both sides, four detail levels (99,196 / 34,986 / 7,898 / 1,479 triangles).
 
 - **Size:** hull 7.2 m long, 9.7 m with the gun, 3.7 m wide over the side plates, turret roof 2.42 m.
 - **Origin:** on the ground halfway between the first and last road wheel. Front is +Z.
