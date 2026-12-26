@@ -1,5 +1,14 @@
 # Reports to the game
 
+## 27 December: a whole base, drawn (order 10)
+
+**For the owner to look at.** Pictures: `docs/base-buildings/base.jpg` and `details.jpg`, branch `feat/base-buildings`. No block is modelled yet.
+
+- The drawing stands on the game's own base from `shared/fort.js`: all 761 blocks at the measures of `M` and `KIT`, with the bases' guns, the helicopters, the cars and the tank at their real size.
+- The look is concrete cast in place, with olive green steel. The wall breaks along the game's lines, 20 pieces for each 3 m, and shows steel bars.
+- **Three things are not in the game's kit** and need its yes: posts and an open steel gate at the gateways, a yellow ring 8.1 m across round each H, and air units on the barracks' roof.
+- Seen while drawing: a fuel block is 2.4 m wide, so each holds one short tank with a pump of its own.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
