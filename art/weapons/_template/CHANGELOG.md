@@ -1,5 +1,14 @@
 # Weapon template changelog
 
+## 1.2.0
+- `parts.py`: parts that several long guns share (grip, trigger and guard, catches, selector, sight rail, ejection port, muzzle brake, telescope, window sight, box magazine, sling ring), called from `model.py` with the gun's own sizes.
+- Sights made with `parts.py` sit on their own node `optic`, so a gun can be shown without them.
+- Materials: `wood` (growth rings and pores along the weapon). `lens_alpha` in `weapon.json` makes the lens of an open sight see-through.
+- Kit: a chamfer of 6 mm or more keeps two segments in the runtime mesh, so the baked rounding fits it.
+- Stage 02: every packing attempt starts from the unpacked layout. Before, the second attempt could shrink the layout to a few percent of the atlas. A part that is hidden completely is left out, and a part that still folds over itself is named.
+- `outlines/`: side-view drawings of new weapons, made before modelling.
+- `weapon.rifle_generic` 0.1.5 and `weapon.pistol_generic` 0.1.2 do not need a rebuild.
+
 ## 1.1.0
 - Kit: `loft` (a grip or handle through rounded sections) and `curve` (a smooth path through points); the carbine's grip uses `loft`. `text` takes a `node`, so markings on a moving part are baked with it.
 - `weapon.json`, for weapons smaller than a rifle: `wear_mm` (reach of edge wear and cavities), `mottle_mm` (size of the patina and mottling), `cage_mm` (how far out the bake starts).

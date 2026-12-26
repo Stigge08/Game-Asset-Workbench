@@ -31,6 +31,7 @@ export interface Ragdoll {
             halfExtents?: number[]; radius?: number; halfHeight?: number }[];
   joints: { child: string; parent: string; type: 'ball' | 'hinge'; limitsDeg: Record<'x' | 'y' | 'z', number[]> }[];
 }
+export interface StowFit { position: number[]; quaternion: number[] }
 export interface Manifest {
   manifestVersion: number;
   id: string;
@@ -42,6 +43,8 @@ export interface Manifest {
   template?: string;
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
   slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
+  /** Character: how each long gun lies in its stow socket (asset contract §3); `over`: with that gun under the launcher. */
+  stowFit?: Record<string, StowFit & { over?: Record<string, StowFit> }>;
   version: string;
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };

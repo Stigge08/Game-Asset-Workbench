@@ -182,6 +182,18 @@ print(f"[04] scratches {time.time() - T0:.0f} s", flush=True)
 # ---- colour, roughness, metal
 base, patina, wearc = (np.array([m.get(k, m["colour"]) for m in MATS.values()], np.float32)[mid] for k in ("colour", "patina", "wear"))
 col = base * (1 + (mott - 0.5)[:, None] * par("mottle", 0.5)[:, None] * 2)
+for m, k in enumerate(KEYS):                                                # wood: growth rings cut lengthwise, and pores along them
+    s = mid == m
+    if "wood" not in MATS[k] or not s.any():
+        continue
+    w = W[s].copy()
+    a = np.radians(18)                                                      # along the handle on the pistol grip
+    g = (w[:, 1] < 47) & (np.abs(w[:, 0]) < 60)
+    w[g, 0], w[g, 1] = W[s][g, 0] * np.sin(a) + W[s][g, 1] * np.cos(a), W[s][g, 0] * np.cos(a) - W[s][g, 1] * np.sin(a)
+    q = w * np.array((0.05, 1, 0.7), np.float32)
+    ring = 0.5 + 0.5 * np.sin(2 * np.pi * ((q[:, 1] + q[:, 2]) / 7.5 + noise(q, 9, 71, 3) * 3.2 + noise(w, 45, 73, 2) * 4))
+    pore = step(0.52, 0.78, noise(q, 0.9, 72, 2))
+    col[s] *= (1.12 - MATS[k]["wood"] * (0.42 * ring ** 2 + 0.38 * pore))[:, None]
 pat = step(0.46, 0.74, big * 0.65 + mott * 0.35) * par("patina_amount", 0)
 col += (patina - col) * pat[:, None]
 spk = (fine - 0.5) * par("speckle", 0)
@@ -323,6 +335,9 @@ if GLASS:
     mg.use_nodes = True
     bg = mg.node_tree.nodes["Principled BSDF"]
     bg.inputs["Roughness"].default_value, bg.inputs["Metallic"].default_value = 0.06, 0.5
+    if "lens_alpha" in C.spec:                                              # an open sight you look through, not a coated lens
+        bg.inputs["Alpha"].default_value, bg.inputs["Metallic"].default_value = C.spec["lens_alpha"], 0.0
+        mg.surface_render_method = "BLENDED"
     mg.node_tree.links.new(tex(mg.node_tree, "glass", True).outputs[0], bg.inputs["Base Color"])
 for o in bpy.data.objects:
     if o.type == "MESH":

@@ -3,8 +3,12 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.8.1",
+    "version": "0.8.2",
     "changelog": [
+      {
+        "version": "0.8.2",
+        "notes": "stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged."
+      },
       {
         "version": "0.8.1",
         "notes": "the weapon.rifle_generic pairing adds the prone clips, so the character names animations.male_operator ^1.4.0; meshes and textures unchanged."
