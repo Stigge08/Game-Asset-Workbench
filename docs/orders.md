@@ -1,64 +1,96 @@
 # Orders from the game
 
-Written by the Game03 orchestrator session, 2026-12-26. Reports go in `docs/reports.md`, on your own branch: what is done, the commit, checks run
-and their results, what is missing. Merge into `main` only on the owner's yes.
+Written by the Game03Coordinator session, 2026-12-26 in the evening. Replaces the list from this morning.
+Reports go in `docs/reports.md`, on your own branch: what is done, the commit, checks run and their results, what is missing.
+Merge into `main` only on the owner's yes.
 
-How to start: read `AGENTS.md`, this file and the handover note for the kind of asset. Work from the top, **one job at a time**, each on a branch of its own.
-Push after each job, so the game can take it. Finished and in `main`: houses, helicopter and wreck, three rebels, three class guns, closer weapon carry.
+**How to work through the night.** Read `AGENTS.md`, this file and the handover note for the kind of asset. Work from the top, one job at a time,
+each on a branch of its own, and push after each. Where a job says **show the owner**, put the pictures in the report, then
+go on with the next job that does not depend on the answer. Do not stop and wait.
 
-The game has five classes: Assault, Medic, Support, Recon, Engineer (the Engineer is not built in the game yet).
+**New in the game today** (Game03 `main`, d910378): the five classes with their tools, the tank, a transport helicopter in grey blocks, breach pack,
+proximity bomb, sentry gun, and two military bases in grey with guns and fuel depots. Our side is **Iron Division**, the other side **Rebels**.
 
-## 1. Reload for the support gun
+**Do not delete or rewrite `feat/vehicle-tank`:** the game is pinned to its commit 8214da6 until the tank is in `main`.
 
-`lmg_generic` borrows `reload_medium`, which does not suit its ammo box. A clip of its own, standing and crouched as the others.
+## Tonight
 
-## 2. Class outfits for both sides
+### 1. Tank: notes for the game
 
-Today our side has one soldier for every class (`rugged_operator`), and the rebels have three outfits for five classes.
+In `docs/reports.md` on `feat/vehicle-tank`: nodes, seats, muzzles, sizes, detail levels, texture memory, known faults. The game already uses the tank.
 
-- **Our side:** one outfit for each class: Assault, Medic, Support, Recon, Engineer. `rugged_operator` may stay as one of them. Recon wears no helmet, the others do.
-- **Rebels:** two more, so that each class has its own. Say which class each of the three existing ones is.
-- One can tell the class at 50 m by outline and gear (medic's bag, belt boxes, tools, hood), and the side by colour first. No real groups, flags or symbols,
-  and no red cross: it is a protected sign.
-- Same skeleton, sockets, clips, `helmet` node and `stowFit` as now.
-- **Cost:** up to ten looks may be in one picture on a MacBook Air M1. Share body, head and textures between the outfits of a side as far as possible, keep two materials each and
-  today's triangle counts or fewer, and write the texture memory for each in the report.
-- Begin with simple outlines of all seven or so side by side, and show the owner before building the models.
-- With it: the hair on `rugged_operator` shines too much in the sun, also under the helmet.
+### 2. Radio voices for the bases
 
-## 3. Grenade launcher
+The game's next step needs them. Same voices, treatment and naming as the other lines in `art/sounds/radio/lines.json`. Short and calm, as from a command post.
 
-For Assault and Medic. The game uses a shortened rocket launcher held on the shoulder. Its own model, with grip, sight and carry; say which clips fit.
+| When | Words |
+|---|---|
+| The base is attacked | "Warning! Our home base is under attack!" |
+| Half of the eight guns are left | "Home base defences are at fifty percent." |
+| Few guns left | "Warning! Home base defences are critically low!" |
+| All guns gone | "Home base defences are offline! Enemy armoured vehicles can now approach." |
+| Helicopters' depot destroyed | "Helicopter fuel depot destroyed! Helicopter refuelling is offline." |
+| Vehicles' depot destroyed | "Vehicle fuel depot destroyed! Vehicle refuelling is offline." |
+| Helicopters' depot repaired | "Helicopter fuel depot is operational again." |
+| Vehicles' depot repaired | "Vehicle fuel depot is operational again." |
 
-## 4. Medpack and ammo pack
+The last four are worded here from the owner's plan; the others are the owner's words. How many guns of each kind are left is only written on the screen.
+`sounds.radio` is already over its length budget (323 s of 300): report the new length, do not cut old lines.
 
-Held in the hand and lying on the ground, told apart at a glance, and a short clip for putting one down. No red cross.
+### 3. Class drawings, second round
 
-## 5. Models for the next class tools
+Redraw the sheets on `feat/class-looks` with the owner's decisions, and make the outline test again. **Show the owner.** No 3D from these before a yes,
+except the Iron Medic (job 5).
 
-Repair tool and sentry gun (Engineer), breach pack that sticks to walls and vehicles (Assault), proximity bomb and a drone that drops bombs (Recon). The sentry gun turns and
-tilts; the drone's rotors turn. Models first, clips later.
+- **For all:** nothing on the back, since it spoils the weapon animations. No red cross. Only the rebel Recon has a scarf.
+- **Iron Division:** Assault as today. Medic approved as drawn. Support: bag at the side with ammunition hanging out, helmet, thick collar.
+  Recon: nothing on the head. Engineer: tool belt or bag at the side, one big wrench sticking up, helmet as drawn.
+- **Rebels:** Assault: no face guard, a pack of cigarettes (invented brand) under the helmet strap. Medic: no visor, dirty white helmet, patches, mixed gear.
+  Support: the same idea as Iron Division's. Recon unchanged. Engineer: leather vest instead of apron, tool belt or bag, big wrench,
+  the black helmet with goggles from today's `rebel_jacket`.
 
-## 6. Clips for vehicles
+### 4. Tank wreck
 
-Getting in, sitting and getting out of the helicopter, both seats; jumping out of a car at speed.
+Finish it: turret torn off, track snapped, textured, with detail levels as the other wrecks. Then **show the owner** the whole tank and its wreck; merge on a yes.
 
-## 7. More clips
+### 5. Iron Medic
 
-Reload for the rocket launcher (and the grenade launcher if none fits); running up and down stairs, for treads of 26 cm.
+Approved as drawn, so build it, but with nothing on the back: the medical bag hangs at the side. Same skeleton, sockets, clips, `helmet` node and `stowFit` as now, two materials, no more
+triangles than `rugged_operator`, body and textures shared with it as far as possible. Write the texture memory in the report: up to ten looks may be in
+one picture on a MacBook Air M1. **Show the owner.**
 
-## 8. Parachute with its pack, binoculars, flare gun
+### 6. The bases' guns
 
-Made in code today.
+Grey shapes in the game today. Two models, used by both sides, eight of each on the map, so keep them light and with detail levels. Each has a fixed foot, a part that turns, a barrel that
+tilts, a muzzle node, a place for the gunner, and a destroyed version. Measures the game reckons with (`shared/emplacement.js`):
 
-## 9. Nature
+| | Turns about, over the floor | From there to the muzzle | Turns | Tilts | Stands in |
+|---|---|---|---|---|---|
+| Anti-air gun | 4.25 m | 2.7 m | all round | -6 to 82 degrees | open corner bunker |
+| Anti-tank gun | 1.62 m | 3.3 m | 50 degrees to either side | -12 to 12 degrees | closed bunker, behind a wide slot |
 
-More kinds of trees, more ground textures.
+Each foot is about 0.42 m in radius for those who walk round it. No real makes or marks.
 
-## Not now
+### 7. The engineer's and charges' tools
 
-The transport plane is fine as it is. Cut pieces of house blocks.
+Made in code in the game today. One small model each, held in the hand and put down: repair tool; sentry gun (turns and tilts, and a broken version); breach pack, about 9 cm
+thick, sticks to walls and vehicles; its detonator; proximity bomb with a small lamp.
 
-## Known, no action
+## After that
 
-`validate --strict` warns that `sounds.radio` is 323 s long against a budget of 300 s.
+8. **The other outfits,** one class at a time, each shown before the next, once the drawings have their yes: Rebel Assault, Rebel Medic, both Supports, both Engineers,
+   Iron Recon. With them: the hair on `rugged_operator` shines too much in the sun, and the dark patch on `rebel_vest`'s right shoulder must not come back.
+9. **Concrete and base buildings:** wall and gate, corner and wall bunkers, barracks, hangar, helipad marking, and a fuel tank with pump. Walls break in pieces like the
+   village houses. Begin with a drawing of a whole base and **show the owner**; ask the game for the block measures (`M`, `KIT` in `shared/houses.js`) before building.
+10. **Car and tank crews:** car with plexiglass in front, open side windows, and tyres that can go flat or be shot off. People must be seen in their seats.
+11. **Clips:** reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed;
+    putting down a pack, sentry gun or charge; mending; reload for the rocket launcher; stairs for treads of 26 cm.
+12. **Grenade launcher** (Assault and Medic; the game uses a shortened rocket launcher), **medpack and ammo pack** (no red cross).
+13. **Parachute with its pack, binoculars, flare gun, drone that drops bombs.**
+14. **Nature:** more kinds of trees, more ground textures.
+
+## Not yet
+
+- **Transport helicopter.** It is flown in grey blocks now. No model until the owner approves how it plays; its measures are in `shared/transport.js`.
+- Fuel drop and rappel clips: not tried in the game yet.
+- The transport plane is fine as it is. Cut pieces of house blocks.
