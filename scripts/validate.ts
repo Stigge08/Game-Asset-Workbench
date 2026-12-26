@@ -122,6 +122,7 @@ interface Manifest {
   template?: string;
   builtFrom?: string;
   slot?: string;
+  stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
   /** Building kit (docs/asset-contract.md section 11). */
   blocks?: Record<string, { near?: string; far?: string; triangles?: number[]; bounds?: { min: number[]; max: number[] } }>;
@@ -583,6 +584,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   const where = `${m.id ?? relative(root, path)}`;
   const out: Checked = { bytes: dirBytes(dir) };
 
+  for (const [id, f] of Object.entries(m.stowFit ?? {})) for (const x of [f, ...Object.values(f.over ?? {})])
+    if (x.position?.length !== 3 || Math.hypot(...x.position) > 0.15 || x.quaternion?.length !== 4 || Math.abs(Math.hypot(...x.quaternion) - 1) > 0.001)
+      report('error', where, `stowFit of ${id} is not a small move and a unit quaternion`, 'Run npm run stow:fit -- --write (asset-contract §3).');
   if (m.type === 'character') {
     const lods = m.files.lods ?? [];
     if (!lods.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');

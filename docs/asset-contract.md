@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.20 (draft) · Manifest version: 1**
+**Contract version: 0.21 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -21,6 +21,7 @@
 0.18: building kits (section 11): type `building`, one GLB with near and far blocks, shared surfaces, and a table from the game's block names to nodes.
 0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
+0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -126,6 +127,8 @@ Every character is designed and animated for the same loadout, so weapons and ch
 - **One item in hand.** Everything else stays stowed. For example, a pistol is in hand while the carbine and launcher are both on the back.
 - **Both back sockets at once.** The carbine and the launcher cross diagonally on the back without clipping each other, the carrier or the helmet. The launcher is the outer layer. Check this with blockouts in every compatible pose.
 - **Size envelopes.** Each slot has a maximum size so any weapon of that class fits its stow socket and the clips. Record the envelope in the pairing data when the first blockout of each class is made.
+- **More than one medium weapon.** `weapon.rifle_generic` (assault), `weapon.smg_generic` (medic), `weapon.lmg_generic` (support) and `weapon.marksman_generic` (recon) all fill the medium slot; a soldier carries one of them. Grip, support hand, magazine, stock and sight line are in the same places, so a pairing with the carbine and its `medium` clips serve them all. The manifest's `class` names the soldier class a gun was made for; the game may ignore it. Exception: `reload_medium` does not suit the machine gun's box, which is wider than a magazine.
+- **Stow fit.** Backs and guns differ, so a character's manifest carries `stowFit`: per gun a `position` (metres) and `quaternion` (x, y, z, w) in glTF axes, the local transform of the stowed gun under its stow socket. The launcher's entry has `over`, with a transform for each medium gun it can lie over; its own `position` and `quaternion` are for the carbine. A gun without an entry gets no offset. In the hand nothing changes. The draw and stow clips meet the gun at the bare socket: in a draw clip fade the fit out (position to zero, rotation to identity) from the start of the clip to its first `attach_hand*` marker, and in a stow clip fade it in over 0.3 s after `attach_stow`. `npm run stow:fit -- --write` computes the fits from the published meshes; run it after exporting a character or a long gun.
 - **No slings for now.** Weapons are stowed without slings (user decision, 2026-12-21). If slings are added later, they belong to the weapon model, never to the character.
 - **Clips per slot:** `draw_<slot>` and `stow_<slot>` (slots: `heavy`, `medium`, `light`, `tool`), plus `grenade_throw`. Slot changes chain a stow and a draw.
   - Held loops: `ready_medium` (low ready) and `aim_<slot>` (`aim_medium`, `aim_light`, `aim_heavy`). A draw ends in its held pose: `draw_medium` at `ready_medium`, `draw_light` at `aim_light`, `draw_heavy` at `aim_heavy`; a stow starts there.
@@ -149,8 +152,10 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `stock_butt` | Shoulder contact reference (the butt pad, or the shoulder rest under a launcher tube). |
 | `sight` | Sight line: the eye looks along its +Z. Aim clips place the eye behind it. |
 | `bolt`, `charging_handle`, `slide`, … | Moving parts, if animated. The moving mesh is a child. |
+| `optic` | Sight or scope, a part of its own with its mounts. Hide it together with the lens nodes to show the gun without it. |
+| `bipod` | Folded legs. Turn the node about its left axis (+X) by `referenceDimensions.bipodStandDeg` to stand them. |
 | `eject` | Ejection port. +Z is the direction a spent case leaves in. |
-| `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
+| `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). An open sight has only `lens_front`, a see-through pane (alpha blended). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
 
 **Required nodes by slot** (the manifest's `slot`; the validator enforces them):
 

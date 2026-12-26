@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "changelog": [
+      {
+        "version": "0.1.1",
+        "notes": "stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged."
+      },
       {
         "version": "0.1.0",
         "notes": "first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)"

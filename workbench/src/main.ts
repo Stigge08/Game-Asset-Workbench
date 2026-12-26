@@ -22,7 +22,7 @@ const ui = {
   testbed: $<HTMLInputElement>('testbed'), scenario: $<HTMLSelectElement>('scenario'), run: $<HTMLButtonElement>('run'),
   stopScn: $<HTMLButtonElement>('stopscn'), scnReport: $('scnreport'), scnRaw: $('scnraw'), scnRawBox: $<HTMLDetailsElement>('scnrawbox'),
   fixLabels: $<HTMLInputElement>('fixlabels'), follow: $<HTMLInputElement>('follow'), centre: $<HTMLButtonElement>('centre'),
-  dropIn: $<HTMLButtonElement>('dropin'), hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
+  dropIn: $<HTMLButtonElement>('dropin'), hit: $<HTMLSelectElement>('hit'), fire: $<HTMLButtonElement>('fire'), autoHit: $<HTMLInputElement>('autohit'), helmet: $<HTMLInputElement>('helmet'), weapon: $<HTMLSelectElement>('weapon'), medium: $<HTMLSelectElement>('medium'), stow: $<HTMLInputElement>('stow'), stats: $('stats'), errors: $('errors'),
 };
 const errors: string[] = [];
 function fail(msg: string) {
@@ -357,7 +357,7 @@ async function attachWeapon() {
       continue;
     }
     const gltf = await loadGltf(url);
-    if (gen !== attachGen) return;
+    if (gen !== attachGen || !current) return;
     const make = (socketName: string) => {
       const socket = findNode(socketName);
       if (!socket) {
@@ -416,19 +416,40 @@ function updateLoadout() {
   const src = play ? play.loadout() : { info: clipInfo, t: action[0]?.time ?? 0, selected: ui.weapon.value || null };
   const t = src.t;
   const paired = pairedInHand(src.info, t);
-  const inHand = paired ? paired.id : src.selected;
+  // One medium weapon is carried at a time; clips paired with the carbine play with whichever it is.
+  const isMedium = (m: Package['manifest']) => (m.slot ?? 'medium') === 'medium';
+  const asked = paired ? paired.id : src.selected;
+  const inHand = carried.some((c) => c.pkg.manifest.id === asked && isMedium(c.pkg.manifest)) ? ui.medium.value : asked;
   for (const c of carried) {
     const held = c.pkg.manifest.id === inHand;
     c.hand.visible = held;
+    fitStowed(c, src.info, t);                 // first: a hand carry starts from the stowed copy
     updateCarry(c, held ? paired?.carry ?? -1 : -1, src.info, t);
     for (const s of c.stowed) {
       // A grenade thrown from socket_grenade_r leaves the left one in place.
       const takenOut = c.pkg.manifest.slot === 'grenade'
         ? s.socket === 'socket_grenade_r' && (held || !!(paired?.spawned && paired.slot === 'grenade'))
         : held;
-      s.root.visible = ui.stow.checked && !takenOut;
+      s.root.visible = ui.stow.checked && !takenOut && (!isMedium(c.pkg.manifest) || c.pkg.manifest.id === ui.medium.value);
     }
     if (c.mag) updateMagazine(c, held, src.info, t);
+  }
+}
+
+/** stowFit (contract §3): the character's own fit of a stowed gun, eased out over the part of a draw clip
+ * before the first hand takes the gun, and in over 0.3 s after a stow, so the clips meet it at the bare socket. */
+function fitStowed(c: Carried, info: ClipInfo | undefined, t: number) {
+  const fits = current?.pkg.manifest.stowFit?.[c.pkg.manifest.id];
+  if (!fits) return;
+  const fit = fits.over?.[ui.medium.value] ?? fits;
+  const mine = current?.pkg.manifest.pairings?.some((p) => p.clips?.includes(info?.name ?? '') && p.slot === (c.pkg.manifest.slot ?? 'medium'));
+  const draw = markerTime(info, 'attach_hand'), stow = markerTime(info, 'attach_stow');
+  let w = 1;
+  if (mine && draw !== undefined) w = 1 - THREE.MathUtils.smoothstep(t, 0, Math.min(draw, ...carryMarkers(info).map((m) => m.time)));
+  else if (mine && stow !== undefined) w = THREE.MathUtils.smoothstep(t, stow, stow + 0.3);
+  for (const s of c.stowed) {
+    s.root.position.fromArray(fit.position).multiplyScalar(w);
+    s.root.quaternion.identity().slerp(new THREE.Quaternion().fromArray(fit.quaternion), w);
   }
 }
 
@@ -581,7 +602,14 @@ function applyRemovable() {
   }
 }
 ui.helmet.onchange = applyRemovable;
-ui.weapon.onchange = updateLoadout;
+ui.weapon.onchange = () => {
+  if ([...ui.medium.options].some((o) => o.value === ui.weapon.value)) ui.medium.value = ui.weapon.value;
+  updateLoadout();
+};
+ui.medium.onchange = () => {
+  if ([...ui.medium.options].some((o) => o.value === ui.weapon.value)) ui.weapon.value = ui.medium.value;
+  updateLoadout();
+};
 ui.stow.onchange = updateLoadout;
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => (b.onclick = () => {
   centreOnCharacter(false);
@@ -629,7 +657,9 @@ for (const p of packages) {
   if (p.manifest.type === 'animations') continue;     // clips only: shown through the characters that use them
   option(ui.pkg, p.manifest.id, `${p.manifest.id} (${p.manifest.version})`);
   if (p.manifest.type === 'weapon') option(ui.weapon, p.manifest.id, p.manifest.id);
+  if (p.manifest.type === 'weapon' && (p.manifest.slot ?? 'medium') === 'medium') option(ui.medium, p.manifest.id, p.manifest.id);
 }
+ui.medium.value = 'weapon.rifle_generic';   // the one the characters are paired with
 if (!packages.length) fail('No packages found under art/*/*/export/manifest.json. Run an export script first.');
 else selectPackage(packages.find((p) => p.manifest.type === 'character')?.manifest.id ?? packages[0].manifest.id).then(() => {
   ui.pkg.value = current?.pkg.manifest.id ?? '';
@@ -849,7 +879,7 @@ async function enterPlaytest() {
   // The items the character is paired with, for thrown grenades; the LOD0 source for target dummies.
   const items = new Map<string, THREE.Object3D>();
   for (const p of cur.pkg.manifest.pairings ?? []) {
-    const w = packages.find((x) => x.manifest.id === p.with);
+    const w = packages.find((x) => x.manifest.id === (p.slot === 'medium' ? ui.medium.value : p.with));
     const url = w?.url(w.manifest.files.model);
     if (url && p.slot) items.set(p.slot, (await loadGltf(url)).scene);
   }

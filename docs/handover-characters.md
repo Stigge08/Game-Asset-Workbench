@@ -22,14 +22,10 @@ Branch `feat/rebels`, with `main` merged in. The three rebels are finished, appr
 1. **Import of the rebels into the game**: approved, the game can start.
 2. **rugged_operator: the bare-head hair shines too much in the sun.** Material `M_skin`, roughness of the hair, painted
    in stage 05. Our own recon wears no helmet either, so this hair is seen all the time.
-3. **Class guns**: outlines first, for the owner to choose from. No models before that. A sight or scope for each, as a
-   separate part; the game decides zoom and reticle. All fictional, on the `rifle_generic` contract, sockets and grip,
-   and told apart at 50 m. Say which clips do not fit (box reload, bolt).
-   - Medic: short light automatic, 30 rounds, 900 rounds a minute.
-   - Support: machine gun, 100 rounds in a box or drum, bipod.
-   - Recon: long rifle with a telescopic sight, single shots, 10 rounds.
-4. **`feat/character-polish`**: pushed, but not built or reviewed. The pistol's slide sits outside the holster. The planned
-   move of `socket_back` belongs here; it also solves the weapons that stand off the rebels' backs.
+3. **A reload for the machine gun** (`weapon.lmg_generic`): open the cover, change the box, lay in the belt. Until then
+   `reload_medium` plays, and the left hand sinks into the box.
+4. **`feat/character-polish`**: boots, skin, knee pads; pushed, but not built or reviewed. The pistol's fit and the guns'
+   distance to the back are solved without it, by `stowFit` in each character's manifest (contract 0.21).
 
 ## Decided by the owner
 

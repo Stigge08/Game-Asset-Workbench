@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "character.rebel_vest",
   "type": "character",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.9.1",
   "animations": {
@@ -216,5 +216,139 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)"
+  "notes": "0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
+  "stowFit": {
+    "weapon.lmg_generic": {
+      "position": [
+        -0.0383,
+        0,
+        0
+      ],
+      "quaternion": [
+        0.00015,
+        -0.00873,
+        -0.01745,
+        0.99981
+      ]
+    },
+    "weapon.marksman_generic": {
+      "position": [
+        -0.0359,
+        0.04,
+        -0.01
+      ],
+      "quaternion": [
+        0,
+        -0.01745,
+        0,
+        0.99985
+      ]
+    },
+    "weapon.rifle_generic": {
+      "position": [
+        -0.0407,
+        0,
+        0
+      ],
+      "quaternion": [
+        0.0003,
+        -0.01745,
+        -0.01745,
+        0.9997
+      ]
+    },
+    "weapon.smg_generic": {
+      "position": [
+        -0.0417,
+        0,
+        0
+      ],
+      "quaternion": [
+        0.00015,
+        -0.00873,
+        -0.01745,
+        0.99981
+      ]
+    },
+    "weapon.launcher_generic": {
+      "position": [
+        -0.065,
+        0.0237,
+        0
+      ],
+      "quaternion": [
+        0.01789,
+        0.04918,
+        0,
+        0.99863
+      ],
+      "over": {
+        "weapon.lmg_generic": {
+          "position": [
+            -0.0652,
+            0.0237,
+            0
+          ],
+          "quaternion": [
+            0.01789,
+            0.04918,
+            0,
+            0.99863
+          ]
+        },
+        "weapon.marksman_generic": {
+          "position": [
+            -0.0484,
+            0.0176,
+            0
+          ],
+          "quaternion": [
+            0.0298,
+            0.0819,
+            0,
+            0.99619
+          ]
+        },
+        "weapon.rifle_generic": {
+          "position": [
+            -0.065,
+            0.0237,
+            0
+          ],
+          "quaternion": [
+            0.01789,
+            0.04918,
+            0,
+            0.99863
+          ]
+        },
+        "weapon.smg_generic": {
+          "position": [
+            -0.0752,
+            0.0274,
+            0
+          ],
+          "quaternion": [
+            0.01193,
+            0.0328,
+            0,
+            0.99939
+          ]
+        }
+      }
+    },
+    "weapon.pistol_generic": {
+      "position": [
+        0.009,
+        -0.024,
+        0
+      ],
+      "quaternion": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  }
 }

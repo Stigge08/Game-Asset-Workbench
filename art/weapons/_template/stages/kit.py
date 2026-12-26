@@ -123,7 +123,7 @@ class Kit:
 
     def chamfer(self, o, width, segs=2, angle=30):
         m = o.modifiers.new("ch", "BEVEL")
-        m.width, m.segments, m.limit_method, m.angle_limit = width * MM, segs if self.hi else 1, "ANGLE", math.radians(angle)
+        m.width, m.segments, m.limit_method, m.angle_limit = width * MM, segs if self.hi else 2 if width >= 6 else 1, "ANGLE", math.radians(angle)
         m.use_clamp_overlap = True
         self._apply(o, m)
 
