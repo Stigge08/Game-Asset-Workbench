@@ -14,7 +14,7 @@ UP = (0, 1, 0)
 
 def build(k):
     mast(k)
-    console(k)
+    F.console(k)
     head(k)
     guns(k)
     if k.variant == "wreck":
@@ -45,31 +45,6 @@ def mast(k):
     k.box("junction_lid", -5.6, 7.6, 63.6, 90.4, 0.8, "paint", left=-27.4, ch=0.35, r=1.4)
     k.text("400 V", 1, 78, -1, 28.2, 3.4, "ink")
     F.tube(k, "junction_cable", curve([(1, 63, -22), (1, 46, -23), (0, 26, -26), (0, 4, -30)], 3), 1.4, "rubber", n=(10, 5))
-
-
-def console(k):
-    """Behind the mast at chest height: screen, two grips with triggers, a hood against the sun."""
-    k.prism("console_arm", [(-14, 96, 2), (-28, 106, 2), (-28, 116, 2), (-14, 116, 2)], 7, "paint", ch=0.8)
-    k.prism("console", [(-22, 104, 2), (-36, 104, 2), (-40, 112, 2), (-31, 137, 2), (-22, 137, 2)], 19, "paint", ch=1.0)
-    n = (math.cos(math.radians(20)), math.sin(math.radians(20)))        # the slope of its face, towards the gunner's eyes
-    a, b = (-40, 112), (-31, 137)
-    at = lambda t, out: (a[0] + (b[0] - a[0]) * t - n[0] * out, a[1] + (b[1] - a[1]) * t + n[1] * out)      # noqa: E731
-    k.prism("screen_frame", [at(0.24, -0.5), at(0.24, 1.0), at(0.92, 1.0), at(0.92, -0.5)], 13.5, "metal", ch=0.35)
-    k.prism("screen", [at(0.30, 0.2), at(0.30, 1.25), at(0.86, 1.25), at(0.86, 0.2)], 12.0, "screen")
-    for i, (t0, t1, half, l) in enumerate(((0.572, 0.588, 5.0, 6.2), (0.572, 0.588, 5.0, -6.2)) if k.hi else ()):          # aiming mark and readings on the screen
-        k.prism(f"glow{i}", [at(t0, 1.0), at(t1, 1.0), at(t1, 1.45), at(t0, 1.45)], half - 1.6, "glow", left=l)
-    for i, (t0, t1, half, l) in enumerate(((0.40, 0.53, 0.18, 0), (0.63, 0.76, 0.18, 0), (0.79, 0.82, 2.6, 8.4), (0.34, 0.37, 1.8, 9.2), (0.34, 0.37, 3.4, -7.4)) if k.hi else ()):
-        k.prism(f"glow_{i}", [at(t0, 1.0), at(t1, 1.0), at(t1, 1.45), at(t0, 1.45)], half, "glow", left=l)
-    k.prism("hood", [(-22, 136), (-22, 139), (-43, 144.5), (-43, 143.2)], 19.5, "paint", ch=0.3)
-    for s in (-1, 1):
-        k.prism(f"hood_side{s}", [(-24, 136), (-24, 139), (-43, 144), (-34, 128)], 0.6, "paint", left=s * 19.2, ch=0.2)
-        F.tube(k, f"grip_bar{s}", curve([(-36, 108, s * 17), (-43, 108, s * 19), (-48, 111, s * 21), (-49.5, 116, s * 21)], 3), 1.3, "metal", n=(12, 6))
-        k.lathe(f"grip{s}", [(0, 2.0), (1, 2.3), (6, 2.0), (11, 2.3), (13, 1.8)], "rubber", 113, s * 21, segs=(20, 8), d=(0.1, 1, 0), at=-49.2)
-        k.box(f"trigger{s}", -47.2, -46.0, 120, 123.4, 0.8, "red", left=s * 21, ch=0.2)
-    if k.hi:
-        for i in range(5):
-            k.lathe(f"button{i}", [(-0.2, 0.9), (0.9, 0.9), (1.1, 0.6)], "red" if i == 0 else "metal", at(0.12, 0)[1], -9 + i * 4.5, segs=(14, 6), d=(-n[0], n[1], 0), at=at(0.12, 0)[0])
-    k.box("key_box", -33, -23, 108, 126, 2.4, "metal", left=20.6, ch=0.5, r=1)
 
 
 def head(k):
