@@ -1,0 +1,103 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.proximity_bomb",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "tool",
+  "template": "weapon_base@1.4.0",
+  "files": {
+    "model": "proximity_bomb.glb",
+    "closeUp": "proximity_bomb_close.glb"
+  },
+  "nodes": [
+    "hand",
+    "lamp"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.157,
+      0.17
+    ],
+    "up_m": [
+      0.0,
+      0.081
+    ],
+    "left_m": [
+      -0.149,
+      0.149
+    ],
+    "length_m": 0.327,
+    "height_m": 0.081,
+    "width_m": 0.298
+  },
+  "use": "charge",
+  "stick": {
+    "origin": "on the ground under its middle",
+    "out": "up",
+    "thicknessM": 0.081
+  },
+  "referenceDimensions": {
+    "radiusM": 0.125,
+    "overFeetM": 0.17
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lamp": {
+      "origin_fwd_up_left_m": [
+        0.028,
+        0.068,
+        0.072
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "hand": {
+      "origin_fwd_up_left_m": [
+        -0.146,
+        0.034,
+        0.0
+      ],
+      "forward": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/proximity_bomb, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

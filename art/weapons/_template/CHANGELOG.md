@@ -1,5 +1,9 @@
 # Weapon template changelog
 
+## 1.4.0
+
+- `top_text` in `kit.py` prints text on a part that faces up. (1.3.0 is on the branch of the bases' guns.) No rebuild needed.
+
 ## 1.2.0
 - `parts.py`: parts that several long guns share (grip, trigger and guard, catches, selector, sight rail, ejection port, muzzle brake, telescope, window sight, box magazine, sling ring), called from `model.py` with the gun's own sizes.
 - Sights made with `parts.py` sit on their own node `optic`, so a gun can be shown without them.

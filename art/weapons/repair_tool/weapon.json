@@ -1,0 +1,168 @@
+{
+  "id": "weapon.repair_tool",
+  "version": "0.1.0",
+  "slot": "tool",
+  "materials": {
+    "yellow": {
+      "colour": [0.44, 0.25, 0.03],
+      "rough": 0.55,
+      "metal": 0,
+      "patina": [0.2, 0.13, 0.06],
+      "patina_amount": 0.45,
+      "mottle": 0.14,
+      "wear": [0.1, 0.09, 0.08],
+      "wear_amount": 0.7,
+      "wear_rough": 0.6,
+      "grime": 1.1,
+      "scratch": 0.8,
+      "grain": [0.02, 0.9],
+      "speckle": 0.15
+    },
+    "black_plastic": {
+      "colour": [0.04, 0.041, 0.04],
+      "rough": 0.66,
+      "metal": 0,
+      "patina": [0.1, 0.08, 0.06],
+      "patina_amount": 0.35,
+      "wear": [0.2, 0.2, 0.19],
+      "wear_amount": 0.6,
+      "wear_rough": 0.55,
+      "grime": 0.7,
+      "scratch": 0.5,
+      "grain": [0.025, 0.8],
+      "mottle": 0.15,
+      "speckle": 0.2
+    },
+    "rubber": {
+      "colour": [0.032, 0.031, 0.029],
+      "rough": 0.86,
+      "metal": 0,
+      "patina": [0.08, 0.065, 0.05],
+      "patina_amount": 0.4,
+      "wear": [0.11, 0.105, 0.1],
+      "wear_amount": 0.4,
+      "wear_rough": 0.8,
+      "grime": 0.6,
+      "grain": [0.03, 1],
+      "scratch": 0
+    },
+    "metal": {
+      "colour": [0.058, 0.06, 0.063],
+      "rough": 0.5,
+      "metal": 0.6,
+      "patina": [0.11, 0.082, 0.06],
+      "patina_amount": 0.35,
+      "wear": [0.42, 0.41, 0.4],
+      "wear_amount": 0.9,
+      "wear_rough": 0.4,
+      "wear_metal": 0.95,
+      "grime": 0.8,
+      "scratch": 0.9,
+      "grain": [0.012, 0.9],
+      "mottle": 0.16
+    },
+    "steel": {
+      "colour": [0.35, 0.35, 0.35],
+      "rough": 0.4,
+      "metal": 1,
+      "patina": [0.16, 0.13, 0.11],
+      "patina_amount": 0.4,
+      "wear": [0.58, 0.57, 0.56],
+      "wear_amount": 0.5,
+      "wear_rough": 0.3,
+      "wear_metal": 1,
+      "grime": 0.9,
+      "scratch": 0.6
+    },
+    "copper": {
+      "colour": [0.42, 0.2, 0.1],
+      "rough": 0.38,
+      "metal": 1,
+      "patina": [0.09, 0.06, 0.07],
+      "patina_amount": 0.9,
+      "wear": [0.55, 0.32, 0.18],
+      "wear_amount": 0.3,
+      "wear_rough": 0.3,
+      "wear_metal": 1,
+      "grime": 0.6
+    },
+    "gas": {
+      "colour": [0.13, 0.16, 0.18],
+      "rough": 0.42,
+      "metal": 0.2,
+      "patina": [0.14, 0.1, 0.07],
+      "patina_amount": 0.3,
+      "wear": [0.45, 0.44, 0.43],
+      "wear_amount": 0.9,
+      "wear_rough": 0.35,
+      "wear_metal": 0.95,
+      "grime": 0.8,
+      "scratch": 1
+    },
+    "red": {
+      "colour": [0.42, 0.035, 0.02],
+      "rough": 0.5,
+      "metal": 0,
+      "wear": [0.3, 0.2, 0.18],
+      "wear_amount": 0.4,
+      "grime": 0.6
+    },
+    "screen": {
+      "colour": [0.02, 0.06, 0.045],
+      "rough": 0.14,
+      "metal": 0,
+      "mottle": 0.1,
+      "grime": 0.2,
+      "speckle": 0
+    },
+    "black": {
+      "colour": [0.014, 0.014, 0.014],
+      "rough": 1,
+      "metal": 0,
+      "grime": 0
+    },
+    "ink_dark": {
+      "colour": [0.02, 0.02, 0.02],
+      "rough": 0.75,
+      "metal": 0,
+      "mottle": 0.15,
+      "grime": 0,
+      "print": true
+    }
+  },
+  "nodes": {
+    "muzzle": {
+      "at": [238, 35, 0],
+      "fwd": [0.82, -0.57, 0],
+      "up": [0.57, 0.82, 0]
+    }
+  },
+  "triangles": 3000,
+  "simplify_error": 0.008,
+  "seed": 8,
+  "scratches": 70,
+  "wear_break": 0.7,
+  "views": {
+    "close": {
+      "dir": [-1, -0.4, 0.4],
+      "width": 0.2,
+      "at": [10, 70, 0]
+    },
+    "eye": {
+      "dir": [0.25, 1, 0.6],
+      "width": 0.2,
+      "at": [20, 75, 0]
+    },
+    "nozzle": {
+      "dir": [-1, -0.8, 0.4],
+      "width": 0.2,
+      "at": [150, 60, 0]
+    }
+  },
+  "manifest": {
+    "use": "repair",
+    "referenceDimensions": {
+      "gripAngleDeg": 18
+    }
+  }
+}

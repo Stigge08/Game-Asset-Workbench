@@ -1,0 +1,103 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.breach_pack",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "tool",
+  "template": "weapon_base@1.4.0",
+  "files": {
+    "model": "breach_pack.glb",
+    "closeUp": "breach_pack_close.glb"
+  },
+  "nodes": [
+    "hand",
+    "lamp"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.185,
+      0.235
+    ],
+    "up_m": [
+      -0.0,
+      0.093
+    ],
+    "left_m": [
+      -0.135,
+      0.135
+    ],
+    "length_m": 0.42,
+    "height_m": 0.093,
+    "width_m": 0.27
+  },
+  "use": "charge",
+  "stick": {
+    "origin": "middle of its back",
+    "out": "up",
+    "thicknessM": 0.09
+  },
+  "referenceDimensions": {
+    "widthM": 0.27,
+    "heightM": 0.37
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lamp": {
+      "origin_fwd_up_left_m": [
+        0.039,
+        0.088,
+        0.026
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "hand": {
+      "origin_fwd_up_left_m": [
+        0.208,
+        0.014,
+        0.0
+      ],
+      "forward": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/breach_pack, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}
