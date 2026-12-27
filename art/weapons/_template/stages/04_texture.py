@@ -7,6 +7,9 @@ Per material (weapon.json "materials"), all optional:
   patina [r,g,b], patina_amount   brown patches        wear [r,g,b], wear_amount, wear_rough   bare edges
   grime                           dirt in the corners  scratch   share of scratches            mottle  tone variation
   speckle                         fine grain in tone and gloss       gloss_mottle   variation of the gloss
+  streaks (weapon.json, share)    dirt and rust that ran down upright faces
+  soil [height mm, share]         mud and dust near the floor, for things that stand on it
+  soot [[f, u, l, radius mm, share], ...]   black round a hit      patina_step [from, to]   close together: patches with hard edges
   grain [height mm, size mm]      fine surface grain   stipple [height mm, cell mm]            leather-like relief
 """
 import os
@@ -194,7 +197,7 @@ for m, k in enumerate(KEYS):                                                # wo
     ring = 0.5 + 0.5 * np.sin(2 * np.pi * ((q[:, 1] + q[:, 2]) / 7.5 + noise(q, 9, 71, 3) * 3.2 + noise(w, 45, 73, 2) * 4))
     pore = step(0.52, 0.78, noise(q, 0.9, 72, 2))
     col[s] *= (1.12 - MATS[k]["wood"] * (0.42 * ring ** 2 + 0.38 * pore))[:, None]
-pat = step(0.46, 0.74, big * 0.65 + mott * 0.35) * par("patina_amount", 0)
+pat = step(*C.spec.get("patina_step", (0.46, 0.74)), big * 0.65 + mott * 0.35) * par("patina_amount", 0)
 col += (patina - col) * pat[:, None]
 spk = (fine - 0.5) * par("speckle", 0)
 col *= (1 + spk)[:, None]
@@ -203,6 +206,15 @@ metal = par("metal", 0) * (1 - 0.55 * pat)
 dirt = step(0.18, 0.75, cav * 0.8 + (1 - ao) * 0.35 + (mott - 0.5) * 0.35) * par("grime", 0.5)
 col *= (1 - 0.62 * dirt)[:, None]
 rough += 0.15 * dirt
+if C.spec.get("streaks"):
+    run = step(0.52, 0.78, noise(W * np.array((1, 0.06, 1), np.float32), NM * 0.45, 81, 3)) * step(0.35, 0.60, noise(W, NB, 83, 2)) * step(0.7, 0.3, np.abs(Nw[:, 1])) * C.spec["streaks"]
+    col += (patina * 0.75 - col) * (0.6 * run)[:, None]
+    rough += 0.10 * run
+if C.spec.get("soil"):
+    mud = step(1.0, 0.0, W[:, 1] / C.spec["soil"][0] + (mott - 0.5) * 0.9) * C.spec["soil"][1]
+    col += (np.array((0.17, 0.135, 0.095), np.float32) * (0.7 + 0.6 * mott)[:, None] - col) * (0.75 * mud)[:, None]
+    rough += (0.92 - rough) * mud
+    metal *= 1 - mud
 wa = par("wear_amount", 0)
 for f0, f1, u0, u1, k in C.spec.get("less_wear", []):                       # areas (mm) with less edge wear, or more with a factor above 1
     wa = np.where((W[:, 0] > f0) & (W[:, 0] < f1) & (W[:, 1] > u0) & (W[:, 1] < u1), wa * k, wa)
@@ -216,6 +228,13 @@ col += (wearc - col) * bare[:, None]
 rough += (par("wear_rough", 0.4) - rough) * bare
 metal += (np.maximum(par("wear_metal", 0), metal) - metal) * bare
 col *= ((0.72 + 0.28 * np.clip(ao * 1.15, 0, 1)) * (0.12 + 0.88 * step(0.02, 0.16, ao)))[:, None]      # holes go black
+
+for f0, u0, l0, r0, k0 in C.spec.get("soot", []):
+    away = np.linalg.norm(W - np.array((f0, u0, l0), np.float32), axis=1) / r0
+    s_ = step(1.0, 0.25, away + (big - 0.5) * 0.9 + (mott - 0.5) * 0.35) * k0
+    col += (0.010 - col) * (0.93 * s_)[:, None]
+    rough += (0.96 - rough) * s_
+    metal *= 1 - 0.8 * s_
 
 for i, cov in ink.items():                                                 # print: rubbed thin where the surface is worn
     m = list(MATS.values())[i]

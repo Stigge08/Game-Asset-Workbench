@@ -1,0 +1,235 @@
+{
+  "manifestVersion": 1,
+  "id": "emplacement.at_gun_generic",
+  "type": "emplacement",
+  "version": "0.1.0",
+  "kind": "anti_tank",
+  "template": "emplacement_base@1.0.0",
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "at_gun_generic_lod0.glb",
+        "screenHeightMin": 0.35
+      },
+      {
+        "level": 1,
+        "file": "at_gun_generic_lod1.glb",
+        "screenHeightMin": 0.1
+      },
+      {
+        "level": 2,
+        "file": "at_gun_generic_lod2.glb"
+      }
+    ],
+    "wreck": [
+      {
+        "level": 0,
+        "file": "at_gun_generic_wreck_lod0.glb",
+        "screenHeightMin": 0.35
+      },
+      {
+        "level": 1,
+        "file": "at_gun_generic_wreck_lod1.glb",
+        "screenHeightMin": 0.1
+      },
+      {
+        "level": 2,
+        "file": "at_gun_generic_wreck_lod2.glb"
+      }
+    ]
+  },
+  "nodes": [
+    "eye",
+    "grip_l",
+    "grip_r",
+    "gunner",
+    "lamp",
+    "muzzle",
+    "tilt",
+    "turn"
+  ],
+  "joints": {
+    "turn": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "minDeg": -50,
+      "maxDeg": 50
+    },
+    "tilt": {
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "minDeg": -12,
+      "maxDeg": 12
+    }
+  },
+  "envelope": {
+    "fwd_m": [
+      -0.95,
+      3.3
+    ],
+    "up_m": [
+      0.0,
+      2.12
+    ],
+    "left_m": [
+      -0.77,
+      0.77
+    ]
+  },
+  "footRadiusM": 0.42,
+  "nodeFrames": {
+    "turn": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        1.04,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "tilt": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        1.62,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "muzzle": {
+      "origin_fwd_up_left_m": [
+        3.3,
+        1.62,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "eye": {
+      "origin_fwd_up_left_m": [
+        -0.33,
+        1.82,
+        0.44
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lamp": {
+      "origin_fwd_up_left_m": [
+        -0.8,
+        1.85,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "gunner": {
+      "origin_fwd_up_left_m": [
+        -0.62,
+        0.0,
+        0.46
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "grip_l": {
+      "origin_fwd_up_left_m": [
+        -0.14,
+        1.41,
+        0.58
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "grip_r": {
+      "origin_fwd_up_left_m": [
+        -0.42,
+        1.46,
+        0.33
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/emplacements/at_gun_generic, art/emplacements/_template, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Our own fictional design."
+    ]
+  }
+}

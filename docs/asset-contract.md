@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.21 (draft) · Manifest version: 1**
+**Contract version: 0.24 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -22,6 +22,7 @@
 0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
+0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`. (0.22 and 0.23 are on the branches of the tank and the medic.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -449,3 +450,14 @@ A building kit (type `building`, first package `building.village`) is one GLB wi
 - **`files.leaves`:** hinge and largest angles of the door leaves.
 - **Budget:** 500 triangles per near block, 90 per far block, 2 materials, textures 1024 px, model 1 MB, package 12 MB. The textures are shared by every house on a map.
 - **Not in the package:** solid parts and broken shapes. The game makes both itself.
+
+## 12. Fixed guns (type `emplacement`)
+
+A gun bolted to a floor that a player can take over, or a sentry gun (`kind` `sentry`) that a player puts down and that fires by itself. Nothing is skinned: three still meshes under a tree of nodes, one material, so a game can draw all guns of a kind with one `InstancedMesh` per mesh.
+
+- **Origin:** middle of the foot, on the floor. +Z is straight out, +X left, metres.
+- **Nodes:** `foot` (a mesh; does not move) and `turn` > `tilt`, each with its own mesh. Set `turn.rotation.y = yaw` and `tilt.rotation.x = -pitch`. The tilt axis crosses the turn axis, so a gun's muzzle is always `long` metres from that point.
+- **Marks:** `muzzle` (and `muzzle_l`, `muzzle_r` on a twin gun), `lamp` (the side's colour), `eye` (camera of the player at the gun), `gunner` (where he stands, on the floor, facing +Z), `grip_l`, `grip_r` (his hands). Positions at rest are in `nodeFrames`. A sentry gun has no `gunner` or grips; it has `hand` (where it is carried) and the leg hinges `leg_a`, `leg_b`, `leg_c`.
+- **`joints`:** the range of `turn` and `tilt` in degrees, up positive. Nothing touches inside that range.
+- **Destroyed:** `files.wreck` lists the same levels of the destroyed gun, with the same nodes and origin. Swap the meshes and keep yaw and pitch, or let the barrel sink. A destroyed sentry is tipped over: turn its root instead and leave `turn` and `tilt` at 0. Smoke and fire are the game's.
+- **Budget:** 9,000 / 3,000 / 2,200 triangles for each state, one material, textures 2048 / 1024 / 512, package 10 MB with both states. The far level is limited by the texture seams; a map holds few of these guns.

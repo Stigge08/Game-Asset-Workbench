@@ -1,5 +1,36 @@
 # Reports to the game
 
+## 27 December: the bases' guns (orders 6 and the sentry from 7) · `feat/base-guns`
+
+**Ready to try.** Waiting for the owner's yes to merge. Picture: `docs/pictures/base-guns.jpg` (whole on the left, destroyed on the right).
+
+**Done**
+
+1. `emplacement.aa_gun_generic` (twin barrels), `emplacement.at_gun_generic` (long barrel behind a shield) and `emplacement.sentry_generic` (tripod), all 0.1.0, each whole and destroyed.
+2. A new package type, `emplacement`: contract 0.24, section 12. Three still meshes under `foot`, `turn` > `tilt`, one material, so all guns of a kind can be drawn with instances.
+3. Marks for the muzzles, the side's lamp, the player's camera, his place on the floor and his hands.
+
+**Know before you start**
+
+- Set `turn.rotation.y = yaw` and `tilt.rotation.x = -pitch`. The ranges are in `joints`.
+- A destroyed gun has the same nodes. Swap the meshes and keep the aim. **The sentry is different:** it is tipped over a folded leg, so turn its root and leave `turn` and `tilt` at 0.
+- `lamp` is a place, not a light: the game puts the side's colour there.
+
+**Checks**
+
+- Type check, tests, build and integration build pass. `npm run validate`: 37 packages, 0 errors, 1 warning (the known one from `sounds.radio`).
+- All three whole guns were turned through their full range in Blender: nothing touches. So was the destroyed anti-tank gun.
+- Reference reviewer: all three pass, whole and destroyed, no high or medium finding.
+- All three load in the workbench.
+
+**Missing or not tested**
+
+- Not loaded in the game or in a separate scene, and nothing measured on an M1.
+- No clip yet for a person at the gun; the hands' marks are there for it.
+- The far level is about 1,000 to 2,100 triangles, because the texture seams stop it going lower.
+- The destroyed anti-air gun's torn metal brushes its cradle above 67° of tilt.
+- Low findings are in each gun's `reviews/` folder.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.
