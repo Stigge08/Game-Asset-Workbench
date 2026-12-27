@@ -63,7 +63,8 @@ def build(v, X):
             leaf = v.boolean(v.copy(skin), through(rounded(grow(OPEN[ax], -0.007), 0.025, 3), s), "INTERSECT")
             v.boolean(leaf, through(rounded(WIN[ax], 0.02, 3), s))
             v.part(d, leaf, d)
-            v.sheet(f"{d}_glass", grow(WIN[ax], 0.012), lambda a, b, side=side: side(a, b, -0.024), inn, 0.018, bone=d, colour="glass", bevel=0)
+            pane = grow(WIN[ax], 0.012) if X.WRECK else [(WIN[ax][0][0] - 0.010, 1.462), (WIN[ax][2][0] - 0.035, 1.462), (WIN[ax][2][0] - 0.006, 1.425), (WIN[ax][0][0] - 0.010, 1.425)]      # wound down: only its upper edge stands over the sill
+            v.sheet(f"{d}_glass", pane, lambda a, b, side=side: side(a, b, -0.024), inn, 0.018, bone=d, colour="glass", bevel=0)
             # bolted window frame
             v.sheet(f"{d}_frame", rounded(grow(WIN[ax], 0.043), 0.045), lambda a, b, side=side: side(a, b, 0.009), inn, 0.012, bone=d, holes=(rounded(grow(WIN[ax], -0.002), 0.022),), bevel=0.003)
             v.sheet(f"{d}_seal", rounded(grow(WIN[ax], 0.001), 0.022), lambda a, b, side=side: side(a, b, 0.004), inn, 0.026, bone=d, colour="dark", holes=(rounded(grow(WIN[ax], -0.009), 0.018),), bevel=0)

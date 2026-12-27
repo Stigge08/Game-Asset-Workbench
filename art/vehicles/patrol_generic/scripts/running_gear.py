@@ -1,5 +1,6 @@
 """Vehicle stage 05: wheels, chassis, drivetrain and engine bay. Suspension links sit in build_vehicle.py."""
 import math
+import random
 
 import bmesh
 from mathutils import Matrix, Vector
@@ -12,15 +13,74 @@ def circle(r, n, x=0.0, y=0.0, a0=0.0):
     return [(x + r * math.cos(a0 + math.tau * i / n), y + r * math.sin(a0 + math.tau * i / n)) for i in range(n)]
 
 
-def wheel(v, name, c, bone, s, R, TW, rr):
-    """Tyre with two rows of lugs on a dished, bolted steel rim. The outer face points along s x left."""
+def flat_tyre(v, name, c, bone, s, R, TW, rr):
+    """A tyre without air: slumped onto the rim, its outer wall torn away in three places so the rim's flange shows, ragged flaps at the tears, and what is left of the tread blocks. It turns with the wheel."""
+    hw, n, bm, rnd = TW / 2, 44, bmesh.new(), random.Random(7)
+    P = lambda a, q, x: bm.verts.new(VL.W(c[0] + q * math.sin(a), c[1] + q * math.cos(a), c[2] + s * x))        # noqa: E731
+    TEARS = ((0.55, 0.42), (2.75, 0.20), (4.45, 0.46))                                      # middle and half width, radians
+    gap = lambda a: max(1 - abs((a - m + math.pi) % math.tau - math.pi) / w for m, w in TEARS)                  # noqa: E731
+    lump = [rnd.uniform(-1, 1) for _ in range(11)]
+
+    def tread(a):                                                                          # slack rubber: a few broad dents of uneven size
+        k = a / math.tau * 11
+        i, u = int(k) % 11, k % 1
+        u = u * u * (3 - 2 * u)
+        return R * 0.735 + 0.013 * (lump[i] * (1 - u) + lump[(i + 1) % 11] * u)
+    rows = []
+    for i in range(n):
+        a, g = math.tau * i / n, gap(math.tau * i / n)
+        r, j = tread(a), rnd.uniform(-1, 1)
+        back, mid = hw + 0.020 + 0.008 * rnd.uniform(-1, 1), (r + rr) / 2
+        pro = [(rr - .004, -hw * .80), (rr + .012, -hw * .98), (mid - .006, -back), (r - .018, -hw * .97), (r, -hw * .80), (r, 0)]
+        if g > 0:                                                                          # torn: the tread ends in a ragged edge over the bare flange
+            e = hw * (0.52 + 0.14 * j - 0.16 * min(1, g * 2))
+            pro += [(r - .002, e * .6), (r - .008 - .008 * abs(j), e), (r - .024, e - .006), (r - .030, e * .5), (rr + .004, e * .4), (rr - .002, e * .3)]
+        else:
+            out = hw + 0.026 + 0.010 * j
+            pro += [(r, hw * .80), (r - .018, hw * .99), (mid + .012, out), (mid - .004, out + .001), (rr + .016, hw * 1.0), (rr - .004, hw * .80)]
+        rows.append([P(a, *q) for q in pro])
+    for i in range(n):
+        A, B = rows[i], rows[(i + 1) % n]
+        for j in range(len(A) - 1):
+            bm.faces.new((A[j], A[j + 1], B[j + 1], B[j]))
+    v.weighted(v._add(f"{name}_flat", bm, bone, "rubber", 0, 40))
+    bm = bmesh.new()
+    for i in range(26):                                                                    # tread blocks, worn and some gone
+        for row in (1, -1):
+            a = math.tau * (i + (0.5 if row < 0 else 0)) / 26
+            if rnd.random() < 0.22 or (row > 0 and gap(a) > -0.25):
+                continue
+            x0, x1, da, h, k = row * hw * .06, row * hw * .80, 0.066, 0.016 + 0.003 * rnd.random(), 0.03 * rnd.uniform(-1, 1)
+            lo = [(a - da, x0), (a + da, x0), (a + da + k, x1), (a - da + k, x1)]
+            top = [P(p, tread(p % math.tau) + h, x) for p, x in ((a - da * .8, x0 * 1.6), (a + da * .8, x0 * 1.6), (a + da * .8 + k, x1 * .97), (a - da * .8 + k, x1 * .97))]
+            low = [P(p, tread(p % math.tau) - .004, x) for p, x in lo]
+            bm.faces.new(top)
+            for j in range(4):
+                bm.faces.new((low[j], low[(j + 1) % 4], top[(j + 1) % 4], top[j]))
+    for m, w in TEARS:                                                                     # strips of the wall hanging at both ends of a tear
+        for e in (-1, 1):
+            a, L, tw = m + e * (w + 0.13), rnd.uniform(.06, .10), rnd.uniform(.08, .11)
+            q0, q1, x = rr + .020, tread(a % math.tau) - .016, hw + .014
+            ring = [[P(a, q0, x), P(a, q1, x), P(a, q1, x + .009), P(a, q0, x + .009)],
+                    [P(a - e * tw * 2, q0 + .012, x + L * .30), P(a - e * tw * 2, q1 - .016, x + L * .22), P(a - e * tw * 2, q1 - .016, x + L * .22 + .008), P(a - e * tw * 2, q0 + .012, x + L * .30 + .008)]]
+            tip = P(a - e * tw * 4.4, (q0 + q1) / 2 + rnd.uniform(-.02, .02), x + L * .42)
+            for j in range(4):
+                k = (j + 1) % 4
+                bm.faces.new((ring[0][j], ring[0][k], ring[1][k], ring[1][j]))
+                bm.faces.new((ring[1][j], ring[1][k], tip))
+            bm.faces.new(ring[0][::-1])
+    v._add(f"{name}_flat_rags", bm, bone, "rubber", 0, 30)
+
+
+def wheel(v, name, c, bone, s, R, TW, rr, tyre=None):
+    """Tyre with two rows of lugs on a dished, bolted steel rim. The outer face points along s x left. tyre: a bone of its own for the rubber."""
     hw = TW / 2
     P = lambda a, b, d: (c[0] + a, c[1] + b, c[2] + s * d)                              # noqa: E731
     rib = lambda r, x: [(r - .006, x), (r, x + .004), (r + .006, x)]                    # noqa: E731
     outer = [*rib(rr + .055, hw * .985), *rib(R - .100, hw * .995)]
     prof = [(rr - .004, -hw * .80), (rr + .03, -hw * .97), (R - .10, -hw), (R - .035, -hw * .90), (R - .024, -hw * .5), (R - .024, hw * .5), (R - .035, hw * .90),
             *[(r, x) for r, x in reversed(outer)], (rr + .03, hw * .965), (rr + .008, hw * .88), (rr - .004, hw * .80)]
-    v.weighted(v.lathe(f"{name}_carcass", c, prof, bone, "rubber", 34, s, 32))
+    v.weighted(v.lathe(f"{name}_carcass", c, prof, tyre or bone, "rubber", 34, s, 32))
     n, bm = 26, bmesh.new()
     for i in range(n):
         for row in (1, -1):
@@ -36,7 +96,7 @@ def wheel(v, name, c, bone, s, R, TW, rr):
             bm.faces.new(f2)
             for j in range(7):                                                         # the hidden underside stays open
                 bm.faces.new((f1[j], f1[j + 1], f2[j + 1], f2[j]))
-    v._add(f"{name}_lugs", bm, bone, "rubber", 0, 30)
+    v._add(f"{name}_lugs", bm, tyre or bone, "rubber", 0, 30)
     # Rim: bead ring, barrel, dish with eight open holes, centre.
     v.lathe(f"{name}_rim", c, [(rr - .035, -hw * .55), (rr + .006, -hw * .80), (rr + .012, -hw * .86), (rr - .012, -hw * .86), (rr - .045, -hw * .50), (rr - .050, hw * .20), (rr - .052, hw * .33),
                                (rr - .060, hw * .345)], bone, "paint", 32, s, 30)

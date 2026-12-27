@@ -30,6 +30,11 @@ def pose(turns):
             b.scale = (0.0001,) * 3 if hidden else (1, 1, 1)
         b.rotation_mode = "XYZ"
         b.rotation_euler = [math.radians(a) for a in turns.get(b.name, REST.get(b.name, (0, 0, 0)))]
+    for b in rig.pose.bones:                                                               # tyres: "tyres": {"fl": "flat", "rr": "off"}
+        w, _, what = b.name.rpartition("_")
+        if what in ("tyre", "flat") and w.startswith("wheel_"):
+            is_ = turns.get("tyres", {}).get(w[6:], "tyre")
+            b.scale = (1, 1, 1) if is_ == what else (0.0001,) * 3
     rig.pose.bones["root"].location = (0, turns.get("lift", 0), 0)
     travel = turns.get("track_travel", ())                                                # tracked vehicles: wheel travel in metres, front to rear
     if travel or TRACKED:
@@ -47,5 +52,5 @@ def pose(turns):
 
 TRACKED = VL.load_spec(Path(asset).resolve()).get("running")
 REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})
-has_poses = bool(TRACKED) or any(b.name.endswith("_blur") for b in rig.pose.bones)
+has_poses = bool(TRACKED) or any(b.name.endswith(("_blur", "_flat")) for b in rig.pose.bones)
 v.render_views(tag, {n: VIEWS[n] for n in names.split(",")}, pose=pose if has_poses else None)

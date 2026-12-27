@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.22 (draft) · Manifest version: 1**
+**Contract version: 0.25 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -23,6 +23,7 @@
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
 0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, `overHull`, a turning `radar`, `breakable[]` parts and `secondary[].maxRollDeg`. A tank's wreck carries its own `collision` boxes, like a helicopter's.
+0.25: wheels with rubber that can sink or come off (section 10): `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen. (0.23 and 0.24 are on the branches of the Iron Medic and the bases' guns.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -370,7 +371,7 @@ The manifest's `vehicle` record:
 
 | Field | Meaning |
 |---|---|
-| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width` |
+| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width`. Optional, all four together: `tyre` and `flat`, the bones of the round and of the airless rubber, and `flatRadius` and `rimRadius` |
 | `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `steerMaxDeg`, `kinematics`, `steering` (rack bone, steer arm length, steering wheel bone and ratio) |
 | `suspension.kinematics` | Columns sampled over `travel` for the left wheel: `lateral` (hub shift, outboard +), `camberDeg` (top inboard +), `lowerDeg`, `upperDeg` (arm angles, outboard end up +) |
 | `links[]` | `bone` always points at `target`; with `stretch`, it also scales along +Y to reach it (coils, plunging shafts) |
@@ -381,6 +382,10 @@ The manifest's `vehicle` record:
 | `tuning` | Starting values: mass, centre of mass height, ride frequency, damping ratios, tyre stiffness, drive and brake |
 
 **Materials.** Four, so one vehicle is four draw calls: `M_<name>_ext` (body, wheels, underbody), `M_<name>_int` (cab), `M_<name>_glass` (dark outer face) and `M_<name>_glass_in` (clear inner face). Both glass materials are one-sided and alpha blended: windows look dark from outside and clear from the seats. The two opaque ones have base colour and ORM at every LOD, and a normal map at LOD0 only.
+
+**Clear panes.** A vehicle with `glassAlpha` in its spec has a clear outer face at every LOD, so the people in it are seen; its far level keeps a plain cab behind the panes. The patrol truck's side windows are wound down: nothing stops a shot there but the edge of the pane.
+
+**Tyres.** Both rubbers of a wheel are in every LOD, under its wheel bone, so they turn with it. The one at zero size draws nothing, so a car with flat tyres may have 5,000, 1,200 and 1,000 triangles more per LOD. The package starts with `tyre` at scale 1 and `flat` at 0.0001. Without air, swap the two scales and let that corner stand on `flatRadius`; with the rubber shot off, set both to 0.0001 and use `rimRadius`. Which hit does what, and how it drives, is the game's decision; the workbench uses 70 % and 45 % of the grip. The spare wheel has no flat.
 
 **LODs.** Pick by `screenHeightMin` as for characters (section 6). The vehicle thresholds are 0.30 and 0.09. All LODs keep every bone, so pose them with the same code. LOD2 drops small fittings and most of the cab.
 

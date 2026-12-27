@@ -331,6 +331,8 @@ move = np.zeros((nv, 3))                                                        
 for i, b in enumerate(bones):
     if b == "hood":
         move[vbone == i] = (0, 0, 6)
+    elif b.endswith("_flat"):                                                              # lies where the round tyre is: apart from it
+        move[vbone == i] = (24, 0, 3)
     elif b.startswith(("wheel_", "spare")):
         move[vbone == i] = (12, 0, 3)
     elif WRECK and (b.startswith("door_") or b in SPEC["wreck"]["loose"]):

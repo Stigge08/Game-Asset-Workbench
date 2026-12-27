@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { packages } from '../packages';
+import { animationPackageOf, packages } from '../packages';
 import { VehicleRig, type VehicleDef } from './rig';
 import { VehicleSim, type Input } from './sim';
 import { WreckPreview, type WreckDef, type WreckRecord } from './wreck';
@@ -175,6 +175,8 @@ async function load(id: string, lod = 0) {
     $('wreck-info').textContent = `${w.manifest.id} ${w.manifest.version} · ${n.toLocaleString()} triangles · ${m.wreck.loose.length} loose parts`;
   } else $('wreck-info').textContent = 'This vehicle has no wreck package.';
   buildJoints();
+  buildTyres();
+  await crew(loader, (p.manifest as { vehicleClass?: string }).vehicleClass);
   frames.clear();
   for (const n of p.manifest.nodes ?? []) {
     const o = root.getObjectByName(n);
@@ -189,6 +191,46 @@ async function load(id: string, lod = 0) {
   showFrames();
   defaults();
   restart(0, 6);
+}
+/** One button per wheel: whole, flat, shot off, whole again. */
+const TYRE = ['whole', 'flat', 'off'] as const;
+let tyres: number[] = [];
+function setTyre(i: number, state: number) {
+  const w = def.wheels[i], c = sim.wheels[i];
+  if (!w.tyre || !w.flat) return;
+  tyres[i] = state;
+  root.getObjectByName(w.tyre)!.scale.setScalar(state === 0 ? 1 : 1e-4);
+  root.getObjectByName(w.flat)!.scale.setScalar(state === 1 ? 1 : 1e-4);
+  c.radius = [w.radius, w.flatRadius!, w.rimRadius!][state]; c.grip = [1, 0.7, 0.45][state];
+  $(`tyre_${i}`).textContent = `${w.name}: ${TYRE[state]}`;
+}
+function buildTyres() {
+  $('tyres').replaceChildren(...def.wheels.flatMap((w, i) => {
+    if (!w.tyre) return [];
+    const b = document.createElement('button');
+    b.id = `tyre_${i}`; b.textContent = `${w.name}: whole`;
+    b.onclick = () => { setTyre(i, (tyres[i] + 1) % 3); b.blur(); };
+    return [b];
+  }));
+  tyres = def.wheels.map(() => 0);
+}
+/** The operator at the wheel, to see how much of a driver shows from outside. Only the driver has a clip so far. */
+let driver: THREE.AnimationMixer | null = null;
+async function crew(loader: GLTFLoader, vehicleClass?: string) {
+  driver = null;
+  const seat = def.seats?.find((s) => s.name === 'driver'), man = packages.find((x) => x.manifest.id === 'character.rugged_operator'), anims = man && animationPackageOf(man.manifest);
+  const clipFile = anims?.manifest.files.animations;
+  if (!seat || !man || !anims || !clipFile || anims.manifest.clips?.find((c) => c.name === 'vehicle_drive')?.vehicle?.class !== vehicleClass) return;
+  const [body, moves] = await Promise.all([loader.loadAsync(man.url(man.manifest.files.lods![0].file)!), loader.loadAsync(anims.url(clipFile)!)]);
+  const clip = moves.animations.find((a) => a.name === 'vehicle_drive');
+  if (!clip) return;
+  body.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } });
+  body.scene.name = 'crew';
+  root.getObjectByName(seat.node)!.add(body.scene);
+  driver = new THREE.AnimationMixer(body.scene);
+  driver.clipAction(clip).play();
+  driver.update(0);
+  body.scene.visible = input('crew').checked;
 }
 function restart(x = 0, z = 6, yaw = 0) {
   repair();
@@ -330,6 +372,7 @@ const showFrames = () => root?.traverse((o) => {
 });
 input('frames').onchange = showFrames;
 input('xray').onchange = xray;
+input('crew').onchange = () => { const c = root.getObjectByName('crew'); if (c) c.visible = input('crew').checked; };
 $('blow').onclick = () => { blow(); $('blow').blur(); };
 $('auto').onclick = () => { if (wreck?.active) restart(sim.pos.x, sim.pos.z, yawOf()); auto = !auto; if (auto && sim.pos.z > LENGTH) restart(); };
 const go = $<HTMLSelectElement>('goto');
@@ -353,6 +396,7 @@ function frame(dt: number) {
     return;
   }
   sim.update(dt, controls());
+  driver?.update(dt);
   sim.apply(root);
   rig.pose(sim.wheels, sim.steer);
   for (const [b, g] of goal) {
@@ -399,6 +443,6 @@ else load(vehicles[0].manifest.id, Number(params.get('lod') ?? 0)).then(() => { 
 
 // Dev hook for headless checks (?debug): step to an exact moment instead of waiting in real time.
 if (params.has('debug')) Object.assign(window, { drive: {
-  get sim() { return sim; }, get rig() { return rig; }, get wreck() { return wreck; }, height, blow, setCam, goal, restart, set auto(v: boolean) { auto = v; },
+  get sim() { return sim; }, get rig() { return rig; }, get wreck() { return wreck; }, height, blow, setCam, goal, restart, setTyre, set auto(v: boolean) { auto = v; },
   advance(seconds: number) { frozen = true; for (let t = 0; t < seconds; t += 1 / 60) { frame(1 / 60); follow(1 / 60); } draw(1 / 60); },
 } });

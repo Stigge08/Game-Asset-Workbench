@@ -8,7 +8,7 @@ import type { Tuning, VehicleDef, WheelState } from './rig';
 
 export interface Input { throttle: number; brake: number; steer: number; handbrake: boolean }
 interface Corner extends WheelState {
-  mount: THREE.Vector3; y: number; vy: number; load: number; omega: number; drive: boolean; steers: boolean; hand: boolean; anchor: THREE.Vector3 | null;
+  mount: THREE.Vector3; y: number; vy: number; load: number; omega: number; drive: boolean; steers: boolean; hand: boolean; radius: number; grip: number; anchor: THREE.Vector3 | null;
 }
 const G = 9.81, STEP = 1 / 480;
 /** Points of the body that can touch the ground (left, up, fwd from the root): bumpers, sills, roof, turret. */
@@ -23,17 +23,16 @@ export class VehicleSim {
   steer = 0; speed = 0; wasReverse = false;
   /** Largest values since the last call to peaks(). */
   private pk = { rollDeg: 0, pitchDeg: 0, travelMin: 0, travelMax: 0, airborne: 0 };
-  private r: number; private acc = 0; private lastVel = v3(); private lastOmega = v3();
+  private acc = 0; private lastVel = v3(); private lastOmega = v3();
   private linAcc = v3(); private angAcc = v3();
   private inertia: THREE.Vector3;
   private safe = { x: 0, z: 0, yaw: 0 };
 
   constructor(readonly def: VehicleDef, private ground: (x: number, z: number) => number) {
     this.tune = { ...def.tuning };
-    this.r = def.wheels[0].radius;
     this.wheels = def.wheels.map((w) => ({
       mount: new THREE.Vector3(w.centre[0], w.centre[1] - this.tune.cogUp, w.centre[2]), travel: 0, steer: 0, spin: 0, y: 0, vy: 0, load: 0, omega: 0,
-      drive: w.drive, steers: w.steer, hand: w.handbrake, anchor: null,
+      radius: w.radius, grip: 1, drive: w.drive, steers: w.steer, hand: w.handbrake, anchor: null,
     }));
     const m = this.tune.massKg, [a, h, l] = [2.1, 1.4, 4.9];
     this.inertia = new THREE.Vector3((m / 12) * (h * h + l * l), (m / 12) * (a * a + l * l), (m / 12) * (a * a + h * h));
@@ -43,7 +42,7 @@ export class VehicleSim {
   reset(x: number, z: number, yaw: number) {
     // Stand on the local ground: heights under the four wheels give the slope and the height.
     const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-    const p = this.wheels.map((w) => { const v = w.mount.clone().applyQuaternion(flat); v.x += x; v.z += z; v.y = this.contact(v.x, v.z, yaw) - this.r; return v; });
+    const p = this.wheels.map((w) => { const v = w.mount.clone().applyQuaternion(flat); v.x += x; v.z += z; v.y = this.contact(v.x, v.z, yaw, w.radius) - this.def.wheels[0].radius; return v; });
     const left = v3().addVectors(p[0], p[2]).sub(p[1]).sub(p[3]).normalize(), ahead = v3().addVectors(p[0], p[1]).sub(p[2]).sub(p[3]).normalize();
     const up = v3().crossVectors(ahead, left).normalize();
     ahead.crossVectors(left, up).normalize();
@@ -61,12 +60,12 @@ export class VehicleSim {
 
   /** Height of a wheel centre resting on the ground: the tyre circle rolled over the profile, so a
    * kerb lifts it early and a narrow hole does not swallow it. */
-  private contact(x: number, z: number, yaw: number): number {
+  private contact(x: number, z: number, yaw: number, r: number): number {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     let best = -1e9;
     for (let i = -4; i <= 4; i++) {
-      const d = (i / 4) * this.r * 0.92;
-      best = Math.max(best, this.ground(x + s * d, z + c * d) + Math.sqrt(this.r * this.r - d * d));
+      const d = (i / 4) * r * 0.92;
+      best = Math.max(best, this.ground(x + s * d, z + c * d) + Math.sqrt(r * r - d * d));
     }
     return best;
   }
@@ -119,7 +118,7 @@ export class VehicleSim {
       if (over > 0) fs += (k * 3 * over + 2.5e7 * over * over) * (0.12 + 0.88 * THREE.MathUtils.smoothstep(td, -0.25, 0.05)) + 9000 * Math.max(0, td);
       if (under < 0) fs += k * 14 * under + 4000 * Math.min(0, td);
       // Tyre: a stiff spring on the rolled profile; it can only push.
-      const gy = this.contact(px, pz, yaw + w.steer);
+      const gy = this.contact(px, pz, yaw + w.steer, w.radius);
       const sink = ((m / 4) * G) / T.tyreStiffness;
       // Squashed flat in a hard landing (over 2.5 cm past its rest shape), it springs back with little force:
       // the dampers cannot help there, because the suspension is already on its stops.
@@ -136,9 +135,9 @@ export class VehicleSim {
         ? Math.atan(1 / (1 / Math.tan(this.steer) - w.mount.x / this.def.wheelbase)) : 0;                    // inner wheel turns more
       w.steer = ack;
       wf.set(Math.sin(yaw + ack), 0, Math.cos(yaw + ack)); ws.set(wf.z, 0, -wf.x);
-      const c = v3().copy(arm); c.y = w.y - this.r - this.pos.y;                                              // contact patch from the centre of mass
+      const c = v3().copy(arm); c.y = w.y - w.radius - this.pos.y;                                              // contact patch from the centre of mass
       pv.crossVectors(this.omega, c).add(this.vel);
-      const vf = pv.dot(wf), vs = pv.dot(ws), cap = T.friction * load;
+      const vf = pv.dot(wf), vs = pv.dot(ws), cap = T.friction * w.grip * load;
       const locked = input.handbrake && w.hand;
       let fx = (engine / driven) - Math.tanh(vf * 3) * (load * 0.018 + 0.45 * vf * vf / 4);
       fx -= Math.tanh(vf * 3) * (locked ? cap : input.brake * T.brakeG * load);
@@ -162,7 +161,7 @@ export class VehicleSim {
       const e = 0.25, sx = (this.ground(px + e, pz) - this.ground(px - e, pz)) / (2 * e), sz = (this.ground(px, pz + e) - this.ground(px, pz - e)) / (2 * e);
       f.x -= load * THREE.MathUtils.clamp(sx, -0.5, 0.5); f.z -= load * THREE.MathUtils.clamp(sz, -0.5, 0.5);
       F.add(f); M.add(v3().crossVectors(c, f));
-      const target = locked ? 0 : vf / this.r;
+      const target = locked ? 0 : vf / w.radius;
       w.omega += (target - w.omega) * Math.min(1, dt * (load > 100 ? 60 : 0.6));
       w.spin = (w.spin + w.omega * dt) % (Math.PI * 2 * 390);
       if (load <= 0) this.pk.airborne += dt / 4;

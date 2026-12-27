@@ -42,7 +42,8 @@ ASSET_DIR=art/vehicles/patrol_generic bash art/vehicles/_template/stages/seat_ch
 - **Steering:** 34° mean lock (inner wheel 40°, outer 30°), 12.8 m turning circle. `clearance.py` checks the tyre meshes against the body and arms at full lock through the whole travel.
 - **Landings:** bump stops and tyres absorb the impact instead of returning it, so the truck dips once and settles (`vehicle-check` measures it).
 - **Coils** sit 9 cm to the cabin side of each axle, clear of the driveshafts and inside a wide upper arm.
-- **Glass** has a dark outer face and a clear inner face (one-sided materials), so windows read dark from outside and people inside can see out. The turret shield uses the same glass.
+- **Panes** are clear plexiglass in front and in the turret shield, so everybody sees who sits inside. The side windows are wound down: only the upper edge of the pane stands over the sill.
+- **Tyres** can lose their air or come off, each wheel by itself: the round and the sunken rubber have bones of their own (`wheel_<k>_tyre`, `wheel_<k>_flat`). The sunken one turns with the wheel, lies in folds round the rim and is torn on its outer side. The corner then stands on 38 cm in place of 49, on the bare rim on 30.
 - **Turret:** rotating ring and shield with an empty weapon mount (`socket_turret_weapon`). The gun will be a separate asset.
 - **Seats** are placed for a 183 cm man in a plate carrier and helmet: 8 cm from helmet to roof, and backrests set back for the rear plate. The rear seats are tight, with 2 to 3 cm from the knees to the front backrest.
 - **Gunner** stands on a 5 cm step on the cab floor, half sitting in a sling that hangs from the turret ring. `seat_gunner` turns with the turret.

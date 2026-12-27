@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "vehicle.patrol_generic",
   "type": "vehicle",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "vehicleClass": "light_4x4",
   "files": {
     "lods": [
@@ -37,7 +37,7 @@
   },
   "skeleton": {
     "root": "root",
-    "boneCount": 103
+    "boneCount": 111
   },
   "nodes": [
     "entry_fl",
@@ -104,7 +104,11 @@
           1.65
         ],
         "radius": 0.49,
-        "width": 0.32
+        "width": 0.32,
+        "tyre": "wheel_fl_tyre",
+        "flat": "wheel_fl_flat",
+        "flatRadius": 0.38,
+        "rimRadius": 0.302
       },
       {
         "name": "fr",
@@ -122,7 +126,11 @@
           1.65
         ],
         "radius": 0.49,
-        "width": 0.32
+        "width": 0.32,
+        "tyre": "wheel_fr_tyre",
+        "flat": "wheel_fr_flat",
+        "flatRadius": 0.38,
+        "rimRadius": 0.302
       },
       {
         "name": "rl",
@@ -140,7 +148,11 @@
           -1.65
         ],
         "radius": 0.49,
-        "width": 0.32
+        "width": 0.32,
+        "tyre": "wheel_rl_tyre",
+        "flat": "wheel_rl_flat",
+        "flatRadius": 0.38,
+        "rimRadius": 0.302
       },
       {
         "name": "rr",
@@ -158,7 +170,11 @@
           -1.65
         ],
         "radius": 0.49,
-        "width": 0.32
+        "width": 0.32,
+        "tyre": "wheel_rr_tyre",
+        "flat": "wheel_rr_flat",
+        "flatRadius": 0.38,
+        "rimRadius": 0.302
       }
     ],
     "suspension": {
@@ -669,9 +685,9 @@
     }
   },
   "triangles": [
-    99187,
-    34882,
-    7884
+    104515,
+    37158,
+    9258
   ],
   "provenance": {
     "sources": [

@@ -1,4 +1,6 @@
 """Which parts of the patrol truck (and its wreck) each LOD keeps. n: part name, zone: ext, int or engine, size: diagonal in metres."""
+# Far away: what fills the cab behind the open windows and the clear panes
+CAB = ("cab_floor", "seat_back_", "seat_cushion_", "dash", "bulkhead", "roof_lining", "rear_trim", "tunnel")
 many = ("bolts", "nuts", "ring_bolts", "_ticks", "_needle", "board_rib", "mat_rib", "tell_", "switch_label")
 UNDER = ("drum_", "lower_", "upper_", "damper", "coil", "boot", "tie", "stub", "knuckle", "steer_arm", "caliper", "cross_", "sub_", "tank_strap", "muffler_band", "ujoint", "rack", "diff_cover", "gearbox", "transfer_out", "well_top")
 FAR_DROP = ("windscreen_seal", "hood_vent", "hood_latch", "cowl", "wiper", "grille_post", "can_x", "can_handle", "can_cap", "lamp_guard", "lamp_bezel", "lamp_bowl", "spot_rim", "roof_rail_post", "roof_rail_foot", "roof_rail_end",
@@ -22,6 +24,8 @@ def keep(n, zone, size, lod, wreck):
     if lod == 1:
         small = {"engine": 0.60, "int": 0.13}.get(zone, 0)
         return size > small and not any(k in n for k in ("seam", "vent_fin", "lamp_bowl", "bezel", "winch_drum", "board_arm", "roof_rail_foot", "bed_rail_foot", "_valve", "radio_guard", "handset_cord", "seat_rail", "belt_over", "can_handle", "can_x"))
-    if zone != "ext" or n.startswith(UNDER) or any(k in n for k in ("_seal", "_hinge", "_handle_post", "_handle_cup", "_valve", "_lugs", "_hub", "_cap", "_plate", "_dish_out", "_rim", "_frame")):
+    if zone == "int":
+        return n.startswith(CAB) and "seam" not in n and "bead" not in n and "grab" not in n
+    if zone != "ext" or n.startswith(UNDER) or any(k in n for k in ("_seal", "_rags", "_hinge", "_handle_post", "_handle_cup", "_valve", "_lugs", "_hub", "_cap", "_plate", "_dish_out", "_rim", "_frame")):
         return False
     return not (n.startswith(FAR_DROP) and not (n.startswith("shield_") and size > 0.40))

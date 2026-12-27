@@ -79,6 +79,8 @@ for k, (f, s) in CORNERS.items():
     v.bone(f"arm_upper_{k}", (f, up_u, s * up_l))
     v.bone(f"upright_{k}", (f, R, s * kp))
     v.bone(f"wheel_{k}", (f, R, s * HT), f"upright_{k}")
+    for t in () if "wreck" in SPEC else ("tyre", "flat"):                              # the rubber can sink or come off: one of the two has size 1, the other 0
+        v.bone(f"wheel_{k}_{t}", (f, R, s * HT), f"wheel_{k}")
     top, bot = (f + e * S["coilOffset"], ct_u, s * ct_l), (f + e * S["coilOffset"], cb_u, s * cb_l)
     v.bone(f"damper_body_{k}", top)
     v.bone(f"damper_rod_{k}", bot, f"arm_lower_{k}")
@@ -93,7 +95,8 @@ for k, (f, s) in CORNERS.items():
               {"bone": f"halfshaft_{k}", "target": f"target_shaft_{k}", "stretch": True},
               {"bone": f"tie_rod_{k}", "target": f"target_tie_{k}", "stretch": True}]
     wheels.append({"name": k, "wheel": f"wheel_{k}", "upright": f"upright_{k}", "armLower": f"arm_lower_{k}", "armUpper": f"arm_upper_{k}",
-                   "side": s, "steer": front, "drive": True, "handbrake": not front, "centre": VL.gltf((f, R, s * HT)), "radius": R, "width": TW})
+                   "side": s, "steer": front, "drive": True, "handbrake": not front, "centre": VL.gltf((f, R, s * HT)), "radius": R, "width": TW,
+                   **({} if "wreck" in SPEC else {"tyre": f"wheel_{k}_tyre", "flat": f"wheel_{k}_flat", "flatRadius": round(R * 0.775, 3), "rimRadius": round(WH["rimRadius"] + 0.012, 3)})})
 
 # Interaction frames: seats (hip point), hands, feet, grips and door-side standing points for the enter and exit clips.
 # Placed with seat_check.py. The gunner hangs from the turret ring and turns with it.
@@ -128,7 +131,7 @@ def WIPE(l, b, s):
     return (0.36 + 0.64 * b + 0.018, ROOF - 0.62 * b + 0.018, s * l)
 
 
-exterior.build(v, SimpleNamespace(ROOF=ROOF, BELT=BELT, SIDES=SIDES, DOORS=DOORS, WIN=WIN, OPEN=OPEN, half=half, grow=grow, WIPE=WIPE, ANT=ANT,
+exterior.build(v, SimpleNamespace(ROOF=ROOF, BELT=BELT, SIDES=SIDES, DOORS=DOORS, WIN=WIN, OPEN=OPEN, WRECK="wreck" in SPEC, half=half, grow=grow, WIPE=WIPE, ANT=ANT,
                                   fa=fa, ra=ra, ARCH_T=ARCH_T, ARCH_B=ARCH_B, TURRET=-0.42))
 
 interior.build(v, SimpleNamespace(SEATS=SEATS, SIDES=SIDES, DOORS=DOORS, STEER=STEER, COLUMN=COLUMN, ROOF=ROOF, half=half, grow=grow, WIN=WIN))
@@ -142,7 +145,9 @@ v.cyl("rack_tube", (HB - S["tieOffset"], S["tieUp"], -0.22), (HB - S["tieOffset"
 for k, (f, s) in CORNERS.items():
     front = k[0] == "f"
     e = -1 if front else 1
-    running_gear.wheel(v, f"wheel_{k}", (f, R, s * HT), f"wheel_{k}", s, R, TW, WH["rimRadius"])
+    running_gear.wheel(v, f"wheel_{k}", (f, R, s * HT), f"wheel_{k}", s, R, TW, WH["rimRadius"], None if "wreck" in SPEC else f"wheel_{k}_tyre")
+    if "wreck" not in SPEC:
+        running_gear.flat_tyre(v, f"wheel_{k}", (f, R, s * HT), f"wheel_{k}_flat", s, R, TW, WH["rimRadius"])
     L = lambda u, l: (f, u, s * l)                                                      # noqa: E731
     sp, su = S["lowerSpread"], S["upperSpread"]
     lb, ub = S["lowerBallUp"], S["upperBallUp"]
