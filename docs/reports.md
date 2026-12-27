@@ -2,7 +2,7 @@
 
 ## 2026-12-26 · Radio voices for the bases · `feat/base-voices`
 
-The commit is the newest one on the branch with this report in it. Waiting for the owner's yes to merge.
+The commit is the newest one on the branch with this report in it. In `main` since 27 December.
 
 **Done:** `sounds.radio` 1.1.0 has eight new lines, all in the voice of the command, with the words from the order.
 
@@ -33,7 +33,7 @@ The commit is the newest one on the branch with this report in it. Waiting for t
 
 ## 27 December: the bases' guns (orders 6 and the sentry from 7) · `feat/base-guns`
 
-**Ready to try.** Waiting for the owner's yes to merge. Picture: `docs/pictures/base-guns.jpg` (whole on the left, destroyed on the right).
+In `main` since 27 December. **`aa_gun_generic` is not approved for the bases:** it comes along unused, and a new one is on its way. The other two are approved. Picture: `docs/pictures/base-guns.jpg` (whole on the left, destroyed on the right).
 
 **Done**
 
@@ -64,7 +64,7 @@ The commit is the newest one on the branch with this report in it. Waiting for t
 
 ## 2026-12-27 · Iron Medic · `feat/iron-medic`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). Waiting for the owner's yes to merge.
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
 
 **Done**
 
@@ -96,7 +96,7 @@ this skin then costs 8.4 MB near. Ten looks that all shared this skin would be a
 
 ## 2026-12-26 · Tank wreck · `feat/vehicle-tank`
 
-`vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck wait for the owner's yes before they go to `main`. The commit the game is pinned to is untouched.
+`vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck are in `main` since 27 December. The commit the game is pinned to is untouched.
 
 ![The tank, its wreck, and the wreck with its parts thrown off](images/tank_and_wreck.jpg)
 
@@ -119,7 +119,7 @@ this skin then costs 8.4 MB near. Ten looks that all shared this skin would be a
 
 ## 2026-12-26 · Tank: notes for the game · `feat/vehicle-tank`
 
-The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is not in `main`: the wreck comes first, then the owner's yes.
+The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is in `main` since 27 December.
 
 **Package** (`art/vehicles/tank_generic/export/`; the manifest has every number below)
 

@@ -23,8 +23,8 @@
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
 0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, `overHull`, a turning `radar`, `breakable[]` parts and `secondary[].maxRollDeg`. A tank's wreck carries its own `collision` boxes, like a helicopter's.
-0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once. (0.22 is on the tank's branch.)
-0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`. (0.22 and 0.23 are on the branches of the tank and the medic.)
+0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once.
+0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
