@@ -132,7 +132,7 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   const group = new THREE.Group();
   group.name = m.id;
   const lods: Lod[] = [];
-  const lodDefs = m.type === 'character' || m.type === 'vehicle' ? (m.files.lods ?? [])
+  const lodDefs = m.type === 'character' || m.type === 'vehicle' || m.type === 'emplacement' ? (m.files.lods ?? [])
     // A weapon's close-up level (first person) shows as LOD0, the level everyone else sees as LOD1.
     : m.files.closeUp ? [{ level: 0, file: m.files.closeUp }, { level: 1, file: m.files.model ?? '' }] : [{ level: 0, file: m.files.model ?? '' }];
   for (const def of lodDefs) {
@@ -160,7 +160,7 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   const ap = m.type === 'character' ? animationPackageOf(m) : undefined;
   if (m.type === 'character' && !ap) fail(`${m.id}: animation package '${m.animations?.id ?? '(not set)'}' not found; export the body class reference character.`);
   const clipInfos = (ap ? ap.manifest.clips : m.clips) ?? [];
-  const animUrl = ap ? ap.url(ap.manifest.files.animations) : m.type === 'character' || m.type === 'vehicle' ? undefined : pkg.url(m.files.model);
+  const animUrl = ap ? ap.url(ap.manifest.files.animations) : m.type === 'character' || m.type === 'vehicle' || m.type === 'emplacement' ? undefined : pkg.url(m.files.model);
   if (ap && !animUrl) fail(`${ap.manifest.id}: animations file '${ap.manifest.files.animations}' is missing.`);
   if (animUrl) clips = (await loadGltf(animUrl)).animations;
   for (const c of clipInfos) {
@@ -217,7 +217,7 @@ function rebuildHelpers() {
   }
   const m = current.pkg.manifest;
   if (ui.sockets.checked) {
-    const names = m.type === 'character' ? (m.sockets ?? []) : m.type === 'vehicle' ? (m.nodes ?? []) : ['grip', 'support_hand', 'muzzle', 'magazine', ...(m.nodes ?? [])];
+    const names = m.type === 'character' ? (m.sockets ?? []) : m.type === 'vehicle' || m.type === 'emplacement' ? (m.nodes ?? []) : ['grip', 'support_hand', 'muzzle', 'magazine', ...(m.nodes ?? [])];
     for (const n of names) {
       const node = lod.root.getObjectByName(n);
       if (!node) {
@@ -642,7 +642,7 @@ function centreOnCharacter(full: boolean | 'chase') {
     offset.set(Math.sin(yaw) * -3.4 + Math.cos(yaw) * 1.6, 1.5, Math.cos(yaw) * -3.4 - Math.sin(yaw) * 1.6);
   } else if (full) {
     const yaw = current?.group.rotation.y ?? 0;
-    const d = current?.pkg.manifest.type === 'character' ? 4.2 : current?.pkg.manifest.type === 'vehicle' ? 9 : 1.6;
+    const d = current?.pkg.manifest.type === 'character' ? 4.2 : current?.pkg.manifest.type === 'vehicle' ? 9 : current?.pkg.manifest.type === 'emplacement' ? 8 : 1.6;
     offset.set(Math.sin(yaw) * d, 0.35, Math.cos(yaw) * d);
   }
   controls.target.copy(followPt);

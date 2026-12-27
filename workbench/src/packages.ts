@@ -35,7 +35,7 @@ export interface StowFit { position: number[]; quaternion: number[] }
 export interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'emplacement';
   /** Character: its body class's animation package (contract 0.9), which holds the clips and clip info. */
   animations?: { id: string; versions: string };
   bodyClass?: string;

@@ -40,6 +40,8 @@ const BUDGET = {
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** Per block, near and far. The kit's textures are shared by every house on the map. */
   building: { nearTris: 500, farTris: 90, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
+  /** Fixed gun, whole or destroyed, near to far. One material each. */
+  emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
@@ -62,7 +64,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -117,7 +119,10 @@ interface WreckRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building' | 'emplacement';
+  /** Fixed gun (docs/asset-contract.md section 12). */
+  kind?: string;
+  joints?: Record<string, { axis: number[]; continuous?: boolean; minDeg?: number; maxDeg?: number }>;
   /** Effect flipbook (docs/environment-contract.md §5). */
   flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
@@ -129,7 +134,7 @@ interface Manifest {
   builtFrom?: string;
   slot?: string;
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
   /** Building kit (docs/asset-contract.md section 11). */
   blocks?: Record<string, { near?: string; far?: string; triangles?: number[]; bounds?: { min: number[]; max: number[] } }>;
   surfaces?: { name: string; layer: number }[];
@@ -258,7 +263,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building', 'emplacement'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -682,6 +687,24 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.weapon.packageBytes / 1024), ' KB');
       checkClips(m, where, s.animations.size ? s.animations : (m.clips?.length ? new Map() : null));
     }
+  } else if (m.type === 'emplacement') {
+    const B = BUDGET.emplacement;
+    for (const [what, lods] of [['lods', m.files.lods], ['wreck', m.files.wreck]] as const) {
+      if (lods?.length !== B.tris.length) report('error', where, `files.${what} needs ${B.tris.length} levels`, 'Run package.py (art/emplacements/_template).');
+      for (const [i, lod] of (lods ?? []).entries()) {
+        const s = await load(where, dir, lod.file, `${what} ${i}`), at = `${where} ${what} ${i}`;
+        if (!s) continue;
+        for (const n of new Set(['foot', 'turn', 'tilt', 'muzzle', ...(m.kind === 'sentry' ? [] : ['gunner']), ...(m.nodes ?? [])])) if (!s.nodes.has(n)) report('error', at, `required node '${n}' missing`, 'Name it in emplacement.json (asset-contract §12).');
+        budget(at, 'triangles', s.tris, B.tris[i] ?? B.tris[B.tris.length - 1]);
+        budget(at, 'materials', s.materials, 1);
+        budget(at, 'max texture size', s.maxTexture, B.tex, 'px');
+      }
+    }
+    for (const n of ['turn', 'tilt']) {
+      const j = m.joints?.[n];
+      if (!j || (!j.continuous && !((j.minDeg ?? 0) < (j.maxDeg ?? 0)))) report('error', where, `joints.${n} has no range`, 'Give minDeg and maxDeg, or continuous.');
+    }
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
