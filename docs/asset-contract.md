@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.21 (draft) · Manifest version: 1**
+**Contract version: 0.22 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -22,6 +22,7 @@
 0.19: helicopters (section 10): `vehicleClass` `attack_helicopter`, `vehicle.rotors[]` in place of `suspension`, gun, sensor and landing gear as joints, `collision` boxes (with `glass`), eye points, sitting poses and preview packages. A helicopter's wreck package has no `wheelbase` and `track`, and it carries its own `collision` boxes.
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
+0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, `overHull`, a turning `radar`, `breakable[]` parts and `secondary[].maxRollDeg`. A tank's wreck carries its own `collision` boxes, like a helicopter's.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -399,7 +400,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Landings.** A plain spring and damper throws a heavy vehicle back into the air after a jump, because the bump stops and tyres return the energy they took. In the game's physics, let both push back with only a small part of their force on the way out (the workbench uses 12 to 15 %), and let the damper resist a fast rebound more than a slow one. `workbench/src/vehicle/sim.ts` shows it; the workbench truck is still about 1 s after a 0.8 m drop.
 
-**Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`. It is presentation only and can be skipped for far vehicles.
+**Secondary motion.** Each entry follows θ″ = −(2π·hz)²·θ − 2·damping·(2π·hz)·θ′ ± a / leverM in pitch and roll, where *a* is the part's acceleration minus gravity in vehicle axes: − for `mount` and `whip` (they lag behind the body), + for `hang` (they swing below the pivot). `weights` spreads the angle over a chain of bones; entries that share bones add up. Clamp at `maxDeg`; sideways at `maxRollDeg` when an entry has it. For a part on a turret, take *a* in the turret's axes, with the turret's own turning included. It is presentation only and can be skipped for far vehicles.
 
 **Interaction nodes.** `seat_<name>`, `entry_<door>`, `handle_<door>` (moves with the door), `grab_<door>`, `step_<door>`, `hand_wheel_l/r` (turn with the steering wheel), `foot_throttle`, `foot_brake`, `light_head_l/r`, `socket_turret_weapon`. They are the contact targets for the enter, seated and exit clips. `seat_gunner` is a child of the turret and turns with it. Seat, wheel and pedal positions are confirmed with a seated character (`seat_check.py`). **Draft:** the entry, handle, step and grab points until the enter and exit clips exist.
 
@@ -422,9 +423,27 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
 
+**Tanks.** `vehicleClass` is `tank`. The origin is on the ground halfway between the first and last road wheel. There is no `wheels` list; instead:
+
+| Field | Meaning |
+|---|---|
+| `tracks[]` | One per side (`side` +1 left, −1 right). `roll` names the shape key, `pitch` is the length of one link in metres, `links` their number. `sprocket` with its `teeth`, `idler` with `idlerRadius`, and `wheels[]` from front to rear: `wheel`, its swing `arm`, the `track` bone below it, `centre` and `radius` |
+| `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `armLength` (how far the arm's pivot is ahead of the wheel) and `armRise` (how far above it) |
+| `gun` | `bone` to slide back along −Z when firing, at most `recoil` metres; `muzzle` |
+| `joints[]` | `continuous: true` marks a joint without limits. On the `gun` joint, `overHull` gives a smaller `maxDeg` (down) while the turret points between `fromDeg` and `toDeg`, counted from the front |
+| `joints[]` of kind `radar` | Turns all the time at `rpm` about `axis`, until it is shot off |
+| `breakable[]` | Parts that can be shot off: `bone`, `massKg` and `box`, in the same form as a wreck's `loose[]`. Everything below the bone goes with it; the torn foot stays on the vehicle. Hit points and effects are the game's decision |
+| `seats[]` | `hidden: true`: the crew member is inside and is not drawn |
+
+**Rolling the tracks.** Let *d* be the distance one track has run. Set the shape key to the fraction of *d* / `pitch` (0 to 1, then over again), turn the sprocket about +X by *d* / `pitch` × 360° / `teeth`, each road wheel by *d* / `radius` and the idler by *d* / `idlerRadius`. In a turn at yaw rate *w*, a track at sideways distance *x* (+ left) runs at *v* − *w·x*.
+
+**Tank materials and levels.** One material, `M_<name>_body`, one-sided. Four levels, up to 100,000, 35,000, 8,000 and 1,500 triangles, switch heights 0.30, 0.09 and 0.03. LOD0 and LOD1 have two skinned meshes on the same skeleton: the body, and `<name>_tracks`, the only one with the shape keys. LOD2 and LOD3 are one mesh with a plain belt that follows the road wheels but has no shape keys, so skip the rolling there. Every level keeps every bone.
+
+**Road wheels.** For wheel travel *t*, turn the arm about +X by asin(`armRise` / *r*) − asin((`armRise` − *t*) / *r*), with *r* = √(`armLength`² + `armRise`²), take the same angle off the wheel's roll, and move the `track` bone up by *t*. The links between two wheels follow both. `workbench/src/vehicle/tank.ts` is a reference player.
+
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 
-**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`, or for a helicopter `body`, `bounds` and its own `collision` boxes in rest places; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
+**Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`, or for a helicopter or tank `body`, `bounds` and its own `collision` boxes in rest places; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:
 
 | Field | Meaning |
 |---|---|
@@ -434,7 +453,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `loose[]` | `bone` to move, `massKg`, and a `box` for physics: `centre` in metres from the bone's origin along the root axes, and `size` along the part's own axes, which are the root axes turned by `yawDeg` about +Y |
 | `effects[]` | Places for fire and smoke: `name` and `at` [x, y, z] in root space, before settling |
 
-A broken-off tail sits whole on the `tail_rotor` bone. Rotor blades that sag to the ground were shaped for flat ground in the settled pose. Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
+A broken-off tail sits whole on the `tail_rotor` bone. A tank's `turret` takes its gun and hatches along when it is thrown; left alone, it lies across the hull. The snapped track is part of the hull's mesh and lies on flat ground. Rotor blades that sag to the ground were shaped for flat ground in the settled pose. Bones keep the intact pivots (a door turns about its hinge), so use `box.centre` as the centre of mass. Grow the culling sphere while parts fly.
 
 ## 11. Buildings
 
