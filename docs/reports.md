@@ -1,5 +1,37 @@
 # Reports to the game
 
+## 2026-12-27 · Iron Medic · `feat/iron-medic`
+
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). Waiting for the owner's yes to merge.
+
+**Done**
+
+1. `character.iron_medic` 0.1.0: the soldier with the medic's outfit from the approved drawing. Bag at the left hip, two dressing pouches,
+   tourniquets and shears on the vest, helmet with lamp. White crosses on green, no red cross. Nothing on the back.
+2. Same skeleton, sockets, clips, `helmet` node and `stowFit` as the others. Two materials. 38,267 triangles near, 11,854 far.
+3. Character template 1.10.0 with the outfit style `iron`, for the other classes of this side. Contract 0.23.
+
+**Texture memory** (calculated for 8 bits per pixel with mipmaps, not measured on a Mac)
+
+| | Near | Far |
+|---|---|---|
+| Skin, shared with `character.rugged_operator` | 12.6 MB | 0.4 MB |
+| The medic's own sheet | 8.4 MB | 0.4 MB |
+
+The skin images are the operator's own, byte for byte, so load them once: use the hash or the image name to find them. Each further look on
+this skin then costs 8.4 MB near. Ten looks that all shared this skin would be about 97 MB; without sharing about 210 MB. The rebels have their own skins.
+
+**Checks**
+
+- Type check, tests and build pass. `npm run validate`: 35 packages, 0 errors, 1 warning, the known one from `sounds.radio`.
+- In the workbench: idle, walk, run, sprint, crouch and crawl, with carbine, launcher, pistol and grenades stowed.
+- Reference reviewer: pass in the third round. Five low findings are in the asset's `reviews/`.
+
+**Missing or not tested**
+
+- Not loaded in the game. The bag was not checked in vehicle seats: it hangs about 10 cm below the seat line.
+- Nothing measured on an M1.
+
 ## 2026-12-26 · Tank wreck · `feat/vehicle-tank`
 
 `vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck wait for the owner's yes before they go to `main`. The commit the game is pinned to is untouched.
