@@ -78,7 +78,7 @@ def pump(k):
     """Slides back over the tube by pumpTravelM and forward again, and takes the bolt with it."""
     N = "pump"
     p = k.lathe("pump_grip", [(217.5, 23.3), (217.5, 25.4), (219.5, 26.5), *([(x, r) for i in range(7) for x, r in ((224 + i * 13, 26.5), (226 + i * 13, 24.9), (231 + i * 13, 24.9), (233 + i * 13, 26.5))] if k.hi else []), (322, 26.5), (328, 28), (333, 28), (335, 26.5), (335, 23.3)],
-                "polymer", T, node=N, segs=(56, 24), closed=True, smooth=35)
+                "ribbed", T, node=N, segs=(56, 24), closed=True, smooth=35)
     k.cut(p, [k.box("c", 190, 350, T + 19, T + 40, 40, None)])              # open on top, under the barrel
     for s in (-1, 1):
         k.box(f"pump_bar{s}", 140, 223.5, T - 5, T + 5, 1.1, "steel", N, left=s * 23.6, ch=0.4)
@@ -111,10 +111,10 @@ def sights(k):
 
 
 def stock(k):
-    b = k.prism("stock_body", [(-286, 114, 5), (-170, 116, 20), (-62, 110, 6), (-62, 64, 6), (-112, 58, 16), (-186, 24, 16), (-262, -6, 9), (-286, -6, 3)], 19, "polymer", ch=7.5, segs=4, n=8, taper=lambda f, u: 1.0 if u > 58 else 0.84)
+    b = k.prism("stock_body", [(-286, 114, 5), (-170, 116, 20), (-62, 110, 6), (-62, 64, 6), (-112, 58, 16), (-186, 24, 16), (-262, -6, 9), (-286, -6, 3)], 19, "polymer", ch=7.5, segs=4, n=8, taper=lambda f, u: 1.0 - 0.16 * (114 - u) / 120)     # linear: the sides stay flat
     if k.hi:
         for s in (-1, 1):
-            k.cut(b, [k.prism("c", [(-266, 20, 8), (-206, 42, 10), (-150, 72, 9), (-150, 84, 7), (-266, 84, 8)], 1.8, None, left=s * 19)])
+            k.cut(b, [k.prism("c", [(-268, 12, 7), (-214, 33, 8), (-178, 53, 5), (-268, 53, 7)], 1.8, None, left=s * 16)])
     k.prism("butt_pad", [(-301, -9, 7), (-284, -10, 2), (-284, 117, 2), (-301, 116, 8)], 20.5, "rubber", ch=3.4, segs=3, taper=lambda f, u: 1.0 if u > 50 else 0.88)
     if k.hi:
         k.cut(k.parts[-1], [k.box("c", -304, -299, 6 + i * 10, 10 + i * 10, 30, None) for i in range(10)])

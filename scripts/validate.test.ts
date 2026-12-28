@@ -55,7 +55,8 @@ async function main() {
     const okA = pkg(root, 'animations', 'good_class', {
       manifestVersion: 1, id: 'animations.good_class', type: 'animations', version: '0.1.0', bodyClass: 'good_class',
       files: { animations: 'good_class_anims.glb' }, skeleton: { root: 'root' },
-      clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }] }],
+      clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }],
+                nodeTracks: { grip: { along: [[0, 0], [0.5, 0.1]], visible: [[0, 1]] } }, handItem: { node: 'grip', socket: 'socket_hand_l', from: 0, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 1] } }],
       provenance: { sources: ['test'] },
     });
     await glb(join(okA, 'good_class_anims.glb'), ['root', 'pelvis', 'head'], { name: 'walk', duration: 1.07 });
@@ -183,7 +184,8 @@ async function main() {
     const badA = pkg(root, 'animations', 'bad_class', {
       manifestVersion: 1, id: 'animations.bad_class', type: 'animations', version: '0.1.0', bodyClass: 'bad_class',
       files: { animations: 'bad_anims.glb' }, skeleton: { root: 'root' },
-      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }] },
+      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }], nodeTracks: { pump: { along: [[0.5, 0], [0.2, 1]], sideways: [[0, 1]], turnDeg: [[0, 0], [5, 1]] }, gone: { up: [[0, 0]] } },
+                handItem: { node: 'round', socket: 'socket_back', from: 1, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 2] } },
               { name: 'walk_strafe_l', referenceSpeed: 0.9, moveDirection: 'sideways' },
               { name: 'shuffle', moveDirection: 'left' }],
     });
@@ -195,7 +197,7 @@ async function main() {
       skeleton: { root: 'root' },
       sockets: ['socket_hand_r', 'socket_typo'],
       hitRegions: { torso: ['spine_99'] },
-      pairings: [{ with: 'weapon.nope', clips: ['reload'] }, { with: 'weapon.rifle', versions: '^0.2.0' }],
+      pairings: [{ with: 'weapon.nope', clips: ['reload'] }, { with: 'weapon.rifle', versions: '^0.2.0', clips: ['idle'] }],
     });
     await glb(join(bad, 'bad_lod0.glb'), ['root', 'socket_hand_r']);
     pkg(root, 'characters', 'noanims', {
@@ -243,6 +245,14 @@ async function main() {
       ['missing clip', /clip not found in animation file/],
       ['locomotion speed', /locomotion clip has no referenceSpeed/],
       ['marker past end', /time 9\.000s is past clip end 2\.000s/],
+      ['node track order', /nodeTracks\.pump\.along must be \[seconds, value\] pairs/],
+      ['node track kind', /nodeTracks\.pump\.sideways is not along/],
+      ['node track past end', /nodeTracks\.pump\.turnDeg runs past the clip end/],
+      ['node track without the part', /plays with 'weapon\.rifle', which has no node 'gone'/],
+      ['hand item node', /handItem\.node 'round' has no nodeTracks/],
+      ['hand item socket', /handItem\.socket 'socket_back' is not a hand/],
+      ['hand item times', /handItem runs from 1 to 0\.5/],
+      ['hand item quaternion', /handItem needs a position and a unit quaternion/],
       ['bad moveDirection', /invalid moveDirection 'sideways'/],
       ['moveDirection without speed', /moveDirection without referenceSpeed/],
       ['missing hit bone', /missing bone 'spine_99'/],

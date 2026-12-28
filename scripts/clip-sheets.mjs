@@ -22,10 +22,10 @@ if (!url || !outDir || !specPath) { console.error('usage: clip-sheets.mjs <url> 
 const spec = JSON.parse(readFileSync(specPath, 'utf8'));
 mkdirSync(outDir, { recursive: true });
 const W = 1600, H = 1000, VW = 1300;           // the 3D viewport is the page minus the 300 px panel
-const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = process.env.CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const port = 9300 + Math.floor(Math.random() * 500);
 const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'sheets-'))}`,
-  '--use-angle=metal', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+  `--use-angle=${process.platform === 'win32' ? 'd3d11' : 'metal'}`, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Camera offsets per view (character faces +Z; its left is +X), and the vertical framing.

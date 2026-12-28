@@ -74,6 +74,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08g_revive` | kneeling by a fallen soldier, working on them, standing up |
 | `08h_prone` | lying on the front with the carbine: ready, aim, crawl, reload, and down to it and up from the crouch; `PROBE=1` shows the key poses, `AIMSCAN=1` prints the aim's trade-offs |
 | `08i_getup` | the fallen soldier gets up from `downed_wave` into `idle`; `PROBE=1` shows the key poses, `FR=0,5,...` any frames |
+| `08j_launchers` | the two launchers: shooting and reloading on the feet (shown in the crouch too), and everything lying down; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -132,6 +133,9 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.11.0** (2026-12-28): new stage `08j_launchers`: 17 clips for the rocket launcher and the pump-action grenade launcher, whose moving parts
+  are written into the clips as `nodeTracks` and `handItem` (asset contract 0.25). 08h's crawl and its ways down and up take another weapon's hold.
+  `CLIPS_ONLY=1` on a character that is not the reference takes over the reference's pairings.
 - **1.10.0** (2026-12-26): outfit style `iron` (new module `iron_gear`): the operator's uniform, boots, gloves, belt and holster with one
   class's kit, first `medic`. Two texture sets. The `skin` set is not baked or painted: stage 04 copies the reference character's
   masters, so head, hands and hair use the very same images in every class (asset contract 0.23). Characters without an

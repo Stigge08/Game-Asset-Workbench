@@ -30,10 +30,10 @@ def tube(k):
         band(k, f"band{i}", f, w)
     for i, f in enumerate((-412, 338)):
         band(k, f"mark{i}", f, 10, 0.7, "yellow")
-    k.text("DANGER", -205, A + 8, -1, R + 0.2, 8, "ink")
-    k.text("BLAST BEHIND", -205, A - 5, -1, R + 0.2, 6, "ink")
-    k.text("RL-82", 266, A + 5, -1, R + 0.2, 6)
-    k.text("LOT 0417", 266, A - 5, -1, R + 0.2, 3.6)
+    k.text("DANGER", -205, A + 6.5, -1, R + 0.2, 8.5, "ink")
+    k.text("BLAST BEHIND", -205, A - 6, -1, R + 0.2, 7, "ink")
+    k.text("RL-82", 266, A + 6, -1, R + 0.2, 8, bold=0.06)
+    k.text("LOT 0417", 266, A - 5.5, -1, R + 0.2, 5.5, bold=0.07)
     k.text("RL-82", -205, A, 1, R + 0.2, 8)
     # padded rest for the shoulder, on a rail under the tube
     k.box("rest_rail", -456, -326, 104, 113, 13, "metal", ch=1.4, r=2)

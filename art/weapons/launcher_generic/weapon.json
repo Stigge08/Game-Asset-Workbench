@@ -4,7 +4,7 @@
   "slot": "heavy",
   "materials": {
     "metal": {
-      "colour": [0.058, 0.06, 0.063],
+      "colour": [0.075, 0.077, 0.079],
       "rough": 0.48,
       "metal": 0.6,
       "patina": [0.11, 0.082, 0.06],
@@ -27,7 +27,7 @@
       "patina": [0.16, 0.13, 0.11],
       "patina_amount": 0.35,
       "wear": [0.62, 0.61, 0.6],
-      "wear_amount": 0.6,
+      "wear_amount": 0.35,
       "wear_rough": 0.3,
       "wear_metal": 1,
       "grime": 0.8,
@@ -117,8 +117,8 @@
       "rough": 0.6,
       "metal": 0,
       "wear": [0.3, 0.28, 0.22],
-      "wear_amount": 0.8,
-      "mottle": 0.2,
+      "wear_amount": 0.3,
+      "mottle": 0.08,
       "grime": 0.7,
       "scratch": 0.6
     },
@@ -131,6 +131,7 @@
       "print": true
     },
     "leather": {
+      "stipple": [0.07, 1.7, 0.3],
       "colour": [0.19, 0.125, 0.072],
       "rough": 0.78,
       "metal": 0,
@@ -142,18 +143,19 @@
       "grime": 0.8,
       "scratch": 0.3,
       "grain": [0.06, 1.6],
-      "mottle": 0.3,
+      "mottle": 0.36,
       "gloss_mottle": 0.16,
       "speckle": 0.2
     },
     "strap": {
+      "stipple": [0.045, 1.4, 0.22],
       "colour": [0.27, 0.19, 0.115],
       "rough": 0.78,
       "metal": 0,
       "patina": [0.09, 0.06, 0.038],
       "patina_amount": 0.5,
       "wear": [0.33, 0.23, 0.14],
-      "wear_amount": 0.7,
+      "wear_amount": 0.45,
       "wear_rough": 0.6,
       "grime": 0.8,
       "scratch": 0.3,
@@ -163,18 +165,18 @@
       "speckle": 0.2
     },
     "burnt": {
-      "colour": [0.2, 0.16, 0.135],
+      "colour": [0.27, 0.215, 0.175],
       "rough": 0.45,
       "metal": 1,
       "patina": [0.09, 0.06, 0.045],
-      "patina_amount": 0.7,
+      "patina_amount": 0.25,
       "wear": [0.62, 0.61, 0.6],
       "wear_amount": 0.6,
       "wear_rough": 0.3,
       "wear_metal": 1,
       "grime": 0.8,
       "scratch": 0.6,
-      "mottle": 0.3
+      "mottle": 0.14
     },
     "warhead": {
       "colour": [0.17, 0.185, 0.115],
@@ -249,7 +251,7 @@
     "scope": 1.2,
     "housing": 1.2,
     "venturi": 0.8,
-    "tube": 0.9,
+    "tube": 1.15,
     "rocket": 0.8
   },
   "views": {

@@ -36,4 +36,4 @@ Run them in order. `VIEWS=ref,right` limits the renders and `NO_RENDER=1` skips 
 - **Lenses.** Nodes listed in `glass` get their own small meshes with the glass material.
 - **Detail levels.** `<name>_close.glb` is for first person, `<name>.glb` for everyone else. Both share the atlas layout; the second is simplified to the budget.
 
-Status: the carbine, the pistol and the three class guns (medic, support, recon) are built with this template. The launcher and grenade still come from the blockout scripts (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
+Status: the carbine, the pistol, the three class guns (medic, support, recon), the rocket launcher and the grenade launcher are built with this template. The hand grenade still comes from its blockout script (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
