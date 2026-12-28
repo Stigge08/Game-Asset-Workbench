@@ -2,7 +2,7 @@
 
 ## 2026-12-28 · Rocket launcher and grenade launcher, in every stance · `feat/launchers`
 
-The commit is the newest one on the branch with this report in it.
+The commit is the newest one on the branch with this report in it. In `main` since 28 December.
 
 **Done**
 
