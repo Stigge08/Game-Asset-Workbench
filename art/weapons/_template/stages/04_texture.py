@@ -10,7 +10,7 @@ Per material (weapon.json "materials"), all optional:
   streaks (weapon.json, share)    dirt and rust that ran down upright faces
   soil [height mm, share]         mud and dust near the floor, for things that stand on it
   soot [[f, u, l, radius mm, share], ...]   black round a hit      patina_step [from, to]   close together: patches with hard edges
-  grain [height mm, size mm]      fine surface grain   stipple [height mm, cell mm]            leather-like relief
+  grain [height mm, size mm]      fine surface grain   stipple [height mm, cell mm, tone]      leather-like relief; tone (1 if left out): how much darker its creases are
 """
 import os
 import sys
@@ -255,7 +255,7 @@ for m, k in enumerate(KEYS):
     if st:
         b = step(0.02, 0.38, cells(W[s] + (noise(W[s], st[1], 41)[:, None] - 0.5) * st[1] * 0.7, st[1], 51))
         ht[s] += b * st[0]
-        col[s] *= (0.55 + 0.55 * b)[:, None]
+        col[s] *= (1 + (0.55 * b - 0.45) * (st[2] if len(st) > 2 else 1))[:, None]
         rough[s] += (1 - b) * 0.08
 ht -= scr * 0.035 + chip * 0.03
 H = np.zeros((SIZE, SIZE), np.float32)

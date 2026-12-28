@@ -1,5 +1,34 @@
 # Reports to the game
 
+## 2026-12-28 · Rocket launcher and grenade launcher, in every stance · `feat/launchers`
+
+The commit is the newest one on the branch with this report in it.
+
+**Done**
+
+- `weapon.launcher_generic` 0.2.0: the finished rocket launcher in place of the blockout. Same hands, shoulder and muzzle; the older clips fit. The nozzle (`breech`) swings up and the rocket (`rocket`) is a part of its own.
+- `weapon.grenadier_generic` 0.1.0, new: a pump-action 40 mm grenade launcher, loaded like a shotgun, three rounds. It replaces the shortened rocket launcher.
+- `animations.male_operator` 1.6.0, 17 new clips; no older clip changed:
+
+| | Standing and crouching | Lying down |
+|---|---|---|
+| Rocket launcher | `fire_heavy`, `reload_heavy` | `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy`, `reload_prone_heavy` |
+| Grenade launcher | `fire_pump`, `reload_shell_start`, `reload_shell_load`, `reload_shell_end` | `fire_prone_pump`, `reload_prone_shell_start`, `_load`, `_end` |
+
+**What the game has to do**
+
+1. **Moving parts.** The clips carry `nodeTracks` and `handItem`: plain numbers for how the pump, the nozzle, the rocket and the rounds move. Apply them each frame to the weapon in hand (asset contract section 6; `updateParts` in `workbench/src/main.ts` is about 25 lines to copy).
+2. **Grenade launcher:** its slot is `medium`. Hold, aim, draw, stow and lie down with the clips of the main guns. It may keep its own key.
+3. **Loading it:** `reload_shell_start`, then `reload_shell_load` once per round (count it at `round_in`), then `reload_shell_end`. No fade between them. To fire during loading, go to `reload_shell_end` after the round.
+4. **Rocket reload:** `reload_heavy` takes 4.7 s, lying down 4.8 s. The launcher goes to the left hand at `attach_hand_l` and back at `attach_grip`, a new marker. Count the rocket at `rocket_home`. Show the `rocket` node only while one is loaded.
+5. **Crouching:** play the clips over the crouch legs as you do for the other weapons. There are no separate crouch clips.
+
+**Known:** in the standing aim (`aim_heavy`, unchanged since earlier versions) the tube sits partly inside the right shoulder, up to 4–5 cm; it is hidden in most views.
+
+**Not in it:** the pistol has no lying-down clips, and the other guns have no shooting clip (the game makes their kick).
+
+**Checks run:** type check, validator tests, build, and `npm run validate` (41 packages, 0 errors, the known warning about the radio voices). The parts and the clips were looked at in the workbench in Chrome on Windows. Not measured: performance in the game.
+
 ## 2026-12-26 · Radio voices for the bases · `feat/base-voices`
 
 The commit is the newest one on the branch with this report in it. In `main` since 27 December.

@@ -58,7 +58,7 @@ const CHARACTER_SOCKETS = [
 /** Required weapon nodes by loadout slot (asset contract §3). A manifest without a slot is a medium weapon. */
 const WEAPON_NODES: Record<string, string[]> = {
   heavy: ['grip', 'support_hand', 'muzzle', 'stock_butt'],
-  medium: ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt'],
+  medium: ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt'],   // `load_port` in place of `magazine`: loaded round by round
   light: ['grip', 'muzzle', 'magazine'],
   grenade: ['grip'],
   tool: ['grip'],
@@ -89,6 +89,8 @@ interface Clip {
   additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean; moveDirection?: string;
   travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
   vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
+  nodeTracks?: Record<string, Record<string, [number, number][]>>;
+  handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
 }
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
@@ -270,6 +272,30 @@ function checkShape(m: Manifest, where: string): boolean {
   return ok;
 }
 
+/** Node names of every weapon that loaded, by id. */
+const weaponNodes = new Map<string, Set<string>>();
+
+/** A weapon clip's moving parts (asset-contract §6, "Moving parts of a weapon"). */
+function checkNodeTracks(clip: Clip, at: string, duration: number | undefined) {
+  const see = 'asset-contract §6: moving parts of a weapon.';
+  for (const [node, tracks] of Object.entries(clip.nodeTracks ?? {})) {
+    for (const [kind, keys] of Object.entries(tracks)) {
+      const w = `nodeTracks.${node}.${kind}`;
+      if (!['along', 'up', 'turnDeg', 'visible'].includes(kind)) report('error', at, `${w} is not along, up, turnDeg or visible`, see);
+      else if (!keys.length || keys.some((k, i) => k.length !== 2 || !k.every(Number.isFinite) || k[0] < 0 || (i > 0 && k[0] <= keys[i - 1][0]))) {
+        report('error', at, `${w} must be [seconds, value] pairs in rising time order`, see);
+      } else if (duration !== undefined && keys[keys.length - 1][0] > duration + 1e-3) report('error', at, `${w} runs past the clip end`, see);
+      else if (kind === 'visible' && keys.some((k) => k[1] !== 0 && k[1] !== 1)) report('error', at, `${w} must be 0 or 1`, see);
+    }
+  }
+  const h = clip.handItem;
+  if (!h) return;
+  if (!clip.nodeTracks?.[h.node]) report('error', at, `handItem.node '${h.node}' has no nodeTracks`, see);
+  if (h.socket !== 'socket_hand_l' && h.socket !== 'socket_hand_r') report('error', at, `handItem.socket '${h.socket}' is not a hand`, see);
+  if (!(h.from >= 0 && h.to > h.from && (duration === undefined || h.to <= duration + 1e-3))) report('error', at, `handItem runs from ${h.from} to ${h.to}`, see);
+  if (h.position?.length !== 3 || h.quaternion?.length !== 4 || Math.abs(Math.hypot(...h.quaternion) - 1) > 1e-3) report('error', at, 'handItem needs a position and a unit quaternion', see);
+}
+
 function checkClips(m: Manifest, where: string, anims: Map<string, number> | null) {
   const seen = new Set<string>();
   (m.clips ?? []).forEach((clip, i) => {
@@ -313,6 +339,7 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       if (clip.loop) report('error', at, 'travel on a looping clip', 'Traversal clips with travel play once.');
     }
     if (clip.traversal !== undefined && typeof clip.traversal.fixture !== 'string') report('error', at, 'traversal.fixture must name the reference fixture', 'See docs/traversal-testbed.md.');
+    checkNodeTracks(clip, at, duration);
     (clip.markers ?? []).forEach((mk, j) => {
       if (typeof mk.time !== 'number' || mk.time < 0) report('error', `${at} markers[${j}] '${mk.name}'`, `invalid time ${mk.time}`, 'Marker times are seconds ≥ 0.');
       else if (duration !== undefined && mk.time > duration + 1e-3) {
@@ -669,7 +696,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     if (!(slot in WEAPON_NODES)) report('error', where, `slot '${slot}' is not ${Object.keys(WEAPON_NODES).join('|')}`, 'Fix "slot" (asset-contract §3).');
     const s = await load(where, dir, m.files.model, 'model');
     if (s) {
+      weaponNodes.set(m.id, new Set(s.nodes));
       for (const n of [...(WEAPON_NODES[slot] ?? WEAPON_NODES.medium), ...(m.nodes ?? [])]) {
+        if (n === 'magazine' && s.nodes.has('load_port')) continue;
         if (!s.nodes.has(n)) report('error', where, `required node '${n}' missing`, 'Add an empty with this exact name in the weapon .blend.');
       }
       budget(where, 'triangles', s.tris, BUDGET.weapon.tris);
@@ -913,6 +942,10 @@ async function main() {
       }
       for (const c of p.clips ?? []) {
         if (!(clipSource.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that ${clipSource === m ? 'the package' : clipSource.id} does not list`, 'Add the clip or fix the name.');
+        const has = weaponNodes.get(p.with);
+        for (const n of Object.keys((clipSource.clips ?? []).find((k) => k.name === c)?.nodeTracks ?? {})) {
+          if (has && !has.has(n)) report('error', `${m.id} pairings[${i}]`, `clip '${c}' plays with '${p.with}', which has no node '${n}'`, 'Fix nodeTracks or the weapon (asset-contract §6).');
+        }
       }
     }
   }
