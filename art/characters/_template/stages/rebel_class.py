@@ -442,7 +442,7 @@ def holders(kit):
     for k, p in enumerate(at):
         c = kit.L.h["thigh_l"] + axis * ((kit.L.h["thigh_l"].z - p[2] - lift.z) / -axis.z)
         for tag in ("low", "high"):
-            kit.add(f"hold_pack_strap_{k}", tag, RG.strap(kit, leg, c, -axis, 0.026, tag, 0.0015, 0.003, keep=0.5, segs=(18, 96)), "leather", sharp=50)
+            kit.add(f"hold_pack_strap_{k}", tag, RG.strap(kit, leg, c, -axis, 0.026, tag, 0.0045, 0.003, keep=0.7, segs=(18, 96)), "leather", sharp=50)
     put(kit, "hold_pack_back", "leather", lambda tag: _wrap(both, tag), sharp=40)
     for k, p in enumerate(at):
         F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
@@ -461,7 +461,7 @@ def holders(kit):
 def assault(kit):
     charges(kit)
     shoulders(kit)
-    RG.belt_pouches(kit, (("pouch_0", -36, 1.022, .088, .112, .036, "charge"), ("pouch_1", 40, 1.022, .088, .112, .036, "hide"),
+    RG.belt_pouches(kit, (("pouch_0", -40, 1.034, .088, .090, .034, "charge"), ("pouch_1", 44, 1.034, .088, .090, .034, "hide"),
                           ("pouch_2", 146, 1.024, .094, .098, .028, "charge"), ("pouch_3", -146, 1.024, .094, .098, .028, "hide")))
     holders(kit)
     helmet(kit)
