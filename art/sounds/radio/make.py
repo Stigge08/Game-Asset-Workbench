@@ -1,7 +1,7 @@
 """Build the radio voices for the game (docs/sound-contract.md).
 
   python make.py <folder with kokoro.onnx and voices.bin> gen    # speak the lines that are missing, in source/ (git-ignored)
-  python make.py - pack                                          # radio filter, level, export
+  python make.py - pack                                          # radio filter, level, export; lines already exported stay as they are
   python make.py - check                                         # read the exported files back and test them
 
 The words are in lines.json. One line is spoken after the other: the library fails with several threads.
@@ -9,7 +9,6 @@ The words are in lines.json. One line is spoken after the other: the library fai
 import datetime
 import json
 import re
-import shutil
 import sys
 import zlib
 from pathlib import Path
@@ -46,14 +45,27 @@ def spell(tokenizer, text, voice):
     return re.sub(r"(dʒˈɛktɪv) ɐ(?= )", r"\1 ˈeɪ", tokenizer.phonemize(text, lang(voice)))
 
 
+def packed():
+    """What is exported already, by file name: the words, voice and speed it was made with."""
+    f = EXPORT / "manifest.json"
+    sounds = json.loads(f.read_text(encoding="utf-8"))["sounds"] if f.exists() else {}
+    return {n: s["source"][i] for s in sounds.values() for i, n in enumerate(s["files"]) if all((EXPORT / f"{n}.{k}").exists() for k in ("ogg", "m4a"))}
+
+
+def made_with(who, text):
+    v = SPEC["voices"][who]
+    return {"prompt": text, "voice": v["voice"], "speed": v["speed"]}
+
+
 def gen(model):
     from kokoro_onnx import Kokoro
 
     k = Kokoro(str(model / "kokoro.onnx"), str(model / "voices.bin"))
     SOURCE.mkdir(exist_ok=True)
+    done = packed()
     for _, name, who, text in jobs():
         out, v = SOURCE / f"{name}.wav", SPEC["voices"][who]
-        if out.exists():
+        if out.exists() or done.get(name) == made_with(who, text):
             continue
         x, sr = k.create(spell(k.tokenizer, text, v["voice"]), voice=v["voice"], speed=v["speed"], is_phonemes=True)
         assert sr == SPEAK
@@ -115,22 +127,39 @@ def write(name, x, note):
             f.mux(p)
 
 
+def peak(name):
+    with av.open(str(EXPORT / f"{name}.m4a")) as f:
+        return max(np.abs(fr.to_ndarray()).max() for fr in f.decode(audio=0))
+
+
 def pack():
-    shutil.rmtree(EXPORT, ignore_errors=True)
-    EXPORT.mkdir()
-    all_, clips = list(jobs()), {}
+    EXPORT.mkdir(exist_ok=True)
+    all_, clips, done = list(jobs()), {}, packed()
+    keep = {name for _, name, who, text in all_ if done.get(name) == made_with(who, text)}
+    for f in EXPORT.iterdir():
+        if f.suffix in (".ogg", ".m4a") and f.stem not in keep:
+            f.unlink()
     for _, name, _, _ in all_:
+        if name in keep:
+            clips[name], sr = sf.read(EXPORT / f"{name}.ogg")
+            assert sr == SR
+            continue
         x, sr = sf.read(SOURCE / f"{name}.wav")
         assert sr == SPEAK
         clips[name] = level(resample_poly(radio(x, np.random.default_rng(zlib.crc32(name.encode()))), SR // SPEAK, 1))
     sounds = {}
     for id, name, who, text in all_:
         v = SPEC["voices"][who]
-        write(name, clips[name], f"AI-generated speech. {MODEL}, voice {v['voice']}; {text}")
+        if name not in keep:
+            note = f"AI-generated speech. {MODEL}, voice {v['voice']}; {text}"
+            write(name, clips[name], note)
+            while peak(name) >= 1:  # packing can push a peak over the top
+                clips[name] = clips[name] * 0.96
+                write(name, clips[name], note)
         s = sounds.setdefault(id, {"files": [], "gain": 1, "offset": 0, "rate": 0, "spread": 0, "seconds": 0, "use": f"radio, {v['who']}", "source": []})
         s["files"].append(name)
         s["seconds"] = max(s["seconds"], round(len(clips[name]) / SR, 2))
-        s["source"].append({"prompt": text, "voice": v["voice"], "speed": v["speed"]})
+        s["source"].append(made_with(who, text))
     manifest = {
         "manifestVersion": 1, "id": SPEC["id"], "type": "sounds", "version": SPEC["version"], "files": {},
         "formats": ["ogg", "m4a"], "sampleRate": SR, "channels": 1, "sounds": sounds,

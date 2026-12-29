@@ -15,8 +15,16 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.5.0",
+    "version": "1.7.0",
     "changelog": [
+      {
+        "version": "1.7.0",
+        "notes": "aim_heavy: the rocket launcher lies on top of the right shoulder instead of 6 to 7 cm inside it, and its bore is level (it pointed 14 deg up). draw_heavy, stow_heavy, fire_heavy, reload_heavy, crouch_to_prone_heavy and prone_to_crouch_heavy follow, because they start or end in that pose. Names, lengths and markers are unchanged, and so are all other clips."
+      },
+      {
+        "version": "1.6.0",
+        "notes": "Launchers in every stance. Rocket launcher: fire_heavy, reload_heavy, prone_idle_heavy, aim_prone_heavy, prone_crawl_heavy (0.5 m/s), crouch_to_prone_heavy, prone_to_crouch_heavy, fire_prone_heavy and reload_prone_heavy are new. Pump-action grenade launcher: fire_pump, reload_shell_start, reload_shell_load (one round, repeat it), reload_shell_end and their prone versions are new. They carry nodeTracks and handItem (asset contract 0.25). All other clips are unchanged."
+      },
       {
         "version": "1.5.0",
         "notes": "downed_get_up is new: a fallen soldier who was helped gets up, from downed_wave's pose to idle's. All other clips are unchanged."

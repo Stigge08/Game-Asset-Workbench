@@ -1,0 +1,41 @@
+{
+  "name": "tank_generic",
+  "id": "vehicle.tank_generic",
+  "version": "0.1.0",
+  "vehicleClass": "tank",
+  "comment": "Metres, kg, degrees. Points are (fwd, up, left) from the ground halfway between the first and last road wheel. Our own fictional design: every size is a design value.",
+  "running": {
+    "trackLeft": 1.42, "pinUp": 0.055, "inner": 0.035, "pitch": 0.162, "teeth": 12,
+    "wheels": [2.10, 1.26, 0.42, -0.42, -1.26, -2.10], "wheelRadius": 0.36,
+    "idler": [2.98, 0.70, 0.30], "sprocket": [-3.00, 0.70, 0.275],
+    "arm": { "ahead": 0.42, "pivotUp": 0.63 }, "bump": 0.22, "droop": 0.10
+  },
+  "turret": { "ring": [0.0, 1.58], "gunPivot": [0.92, 2.00], "muzzle": 5.95, "elevateDeg": [-18, 8], "recoil": 0.38, "radarRpm": 12, "overHull": { "fromDeg": 145, "toDeg": 215, "maxDeg": 4 } },
+  "seats": { "driver": [1.45, 0.98, 0.52], "gunner": [0.35, 1.30, -0.55], "commander": [-0.35, 1.72, -0.50] },
+  "controls": "driver",
+  "breakable": { "radar": 26 },
+  "colours": {
+    "paint": [0.150, 0.155, 0.085], "dark": [0.035, 0.036, 0.036], "rubber": [0.022, 0.021, 0.020], "steel": [0.15, 0.15, 0.15], "track": [0.075, 0.070, 0.064],
+    "interior": [0.20, 0.21, 0.19], "fabric": [0.17, 0.155, 0.095], "lens": [0.02, 0.05, 0.07], "lamp": [0.8, 0.8, 0.75], "red": [0.5, 0.03, 0.02], "strap": [0.10, 0.10, 0.07]
+  },
+  "schemes": { "olive": { "paint": [0.105, 0.112, 0.056], "dust": [0.23, 0.185, 0.125], "canvas": [0.17, 0.155, 0.095] } },
+  "texture": { "sheets": ["body"], "bend": 58, "tiny": 0.022, "reach": 1.6, "sight": 1.8, "own": ["skirt_l", "skirt_r"], "mirror": ["hull_core", "hull_upper", "turret_body", "turret_bustle", "mantlet"],
+    "lift": ["turret", "radar_dish", "mg_yaw", "sight_commander", "hatch_commander", "hatch_loader", "hatch_driver"],
+    "weights": { "hull_core": 0.6, "belly_": 0.4, "arm_": 0.5, "damper": 0.4, "roller": 0.4, "slot_": 0.5, "turret_ring": 0.3, "grille_slat": 0.5, "intake_slat": 0.5, "grille_dark": 0.3, "intake_dark": 0.3, "exhaust_dark": 0.4, "commander_well": 0.4, "cupola_well": 0.4, "loader_well": 0.4, "driver_well": 0.4, "wheel_rim_in": 0.5, "wheel_tyre_in": 0.4, "final_drive": 0.5, "mg_": 1.3, "radar_": 1.15, "spare_": 0.8 } },
+  "lods": { "triangles": [null, 32000, 7900, 1480], "collapse": [null, null, 7900, 1480], "hold": ["glacis_plate", "cheek_", "side_bin", "skirt_l0", "skirt_r0", "fender_"], "boxes": ["skirt_l", "skirt_r", "mg_post", "mg_fork", "mg_cradle", "mg_receiver", "mg_barrel", "mg_ammo", "radar_mast", "radar_foot", "radar_stub", "radar_drive", "radar_electronics", "radar_neck", "aerial_l", "aerial_r"], "simplify": [[1.0, 0, 2048], [null, 0.0056, 1024], [null, 0.03, 512], [null, 0.08, 256]], "screenHeightMin": [0.30, 0.09, 0.03] },
+  "views": {
+    "right": ["ortho", [1.1, 1.4, 0], [0, 0, -1], 10.4], "left": ["ortho", [1.1, 1.4, 0], [0, 0, 1], 10.4], "front": ["ortho", [0, 1.5, 0], [1, 0, 0], 6.2], "rear": ["ortho", [0, 1.5, 0], [-1, 0, 0], 6.2], "top": ["ortho", [1.1, 0, 0], [0, 1, 0], 10.4],
+    "hero": ["persp", [0.7, 1.25, 0], [1, 0.26, -0.85], 13.5], "rear34": ["persp", [-0.2, 1.25, 0], [-1, 0.40, 0.90], 12.0], "low": ["persp", [0.6, 1.3, 0], [0.9, 0.02, 1.0], 12.5],
+    "gear": ["persp", [2.2, 0.65, 1.6], [0.55, 0.06, 1.0], 4.2], "sprocket": ["persp", [-2.6, 0.75, 1.5], [-0.8, 0.10, 1.0], 3.6], "roof": ["persp", [-0.2, 2.2, 0], [-0.45, 0.85, -0.6], 5.4], "turret": ["persp", [0.6, 1.95, 0], [1, 0.30, 0.8], 6.0],
+    "deck": ["persp", [-2.6, 1.6, 0], [-0.8, 0.75, 0.45], 4.6], "nose": ["persp", [2.9, 1.2, 0], [1, 0.45, 0.35], 4.2], "belly": ["persp", [0, 0.5, 0], [0.5, -0.8, 0.6], 9],
+    "fight": ["persp", [0.7, 1.4, 0], [1, 0.30, 0.55], 13.5, { "turret": [0, 38, 0], "gun": [-12, 0, 0], "hatch_commander": [-92, 0, 0], "hatch_loader": [-100, 0, 0], "hatch_driver": [0, -100, 0], "mg_yaw": [0, 20, 0], "mg_pitch": [-10, 0, 0] }],
+    "radar": ["persp", [-1.9, 2.75, 0.2], [0.8, 0.35, 0.9], 3.6], "basket": ["persp", [-2.3, 2.1, 0], [-1, 0.55, 0.5], 4.2],
+    "over": ["persp", [0.4, 0.6, 1.4], [0.35, 0.05, 1.0], 8.0, { "track_travel": [0.14, -0.08, 0.20, 0.0, 0.16, -0.06] }]
+  },
+  "collision": [
+    { "name": "hull", "bone": "body", "centre": [0.0, 1.05, 0], "size": [7.0, 1.05, 3.50] },
+    { "name": "turret", "bone": "turret", "centre": [-0.40, 2.00, 0], "size": [3.60, 0.80, 2.70] },
+    { "name": "gun", "bone": "gun", "centre": [3.70, 2.00, 0], "size": [4.40, 0.24, 0.24] }
+  ],
+  "tuning": { "massKg": 54000, "cogUp": 1.05, "topSpeed": 18, "reverseSpeed": 8, "powerW": 1100000, "turretDegPerS": 40, "gunDegPerS": 20 }
+}

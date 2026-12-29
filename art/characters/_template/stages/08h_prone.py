@@ -452,7 +452,8 @@ def define(rig, body, rifle, names, crouch_pz):
 CRAWL = dict(roll=3.0, foot_up=0.16, foot_x=0.22, kn=15.0, frames=30, v=0.50, stance=0.60, elbow_y=0.49, elbow_x=0.31, foot_y=0.765)
 
 
-def crawl(rig, aim):
+def crawl(rig, aim, hold=(8.0, -4.0, -68.0), name="prone_crawl"):
+    """hold: yaw, pitch and cant of the weapon in the right hand."""
     g = CRAWL
     T = g["frames"] / FPS
     travel = g["v"] * g["stance"] * T                   # how far a planted hand or foot goes back
@@ -512,21 +513,21 @@ def crawl(rig, aim):
             at[s] = Sh + (want[s] - Sh).normalized() * B[f"upperarm_{s}"].length
             wrist[s] = at[s] + Vector((-sx * inw, -1.0, (up + 0.03 * h) / 0.27)).normalized() * B[f"lowerarm_{s}"].length * 0.999
         b.update(at_l=at["l"], at_r=at["r"])
-        W = gun(0.0, 0.0, 0.0, yaw=8.0, pitch=-4.0 - 3.0 * hr, cant=-68.0)
+        W = gun(0.0, 0.0, 0.0, yaw=hold[0], pitch=hold[1] - 3.0 * hr, cant=hold[2])
         W.translation = wrist["r"] - WA.grip_target(rig, W).translation
         L = palm(rig, 0.0, 0.0, 0.0, yaw=-8.0, tip=-8.0 * hl)[1]
         L.translation = wrist["l"]
         return b, W, L
     n = g["frames"]
     land = lambda ph: round((ph % 1.0) * T, 4)           # noqa: E731
-    return Clip("prone_crawl", None, loop=True, N=n, fn=fn,
+    return Clip(name, None, loop=True, N=n, fn=fn,
                 markers=[("elbow_r_down", 0.0), ("elbow_l_down", land(0.5))],
                 meta={"referenceSpeed": g["v"], "note": "high crawl in place, carbine in the right hand; may be played backwards to crawl back"})
 
 
 # ------------------------------------------------------------------ down and up
-def moves(rig, crouch, pz, idle, W0, sup):
-    """crouch_to_prone and prone_to_crouch."""
+def moves(rig, crouch, pz, idle, W0, sup, way=None, tail=""):
+    """crouch_to_prone and prone_to_crouch. way: where the weapon passes, three frames down and three up; tail: added to the names."""
     P0 = rig.data.bones["pelvis"].head_local
     cb = D.crouch_body(pz)
     B = rig.data.bones
@@ -554,8 +555,9 @@ def moves(rig, crouch, pz, idle, W0, sup):
     down = dict(idle, pelvis=(0.0, 0.0, HIP_Z - 0.004, 0.6 * idle["pelvis"][3], 0.0), ext=idle["ext"] + 10.0, neck=-9.0, head_x=-5.0, curl_l=0.6, gnd_l=0.6, phi_l=35.0)
     settle = dict(idle, ext=idle["ext"] - 2.5, neck=-14.5, head_x=-13.0)      # the chest gives, comes back up and comes to rest
     plant = palm(rig, 0.30, 0.59, 0.066, yaw=4.0, tip=-24.0)
-    g1, g2, g3 = gun(-0.20, 0.34, 0.50, yaw=8.0, pitch=8.0, cant=-10.0), gun(-0.22, 0.46, 0.30, yaw=8.0, pitch=-4.0, cant=-22.0), gun(-0.19, 0.58, 0.215, yaw=4.0, pitch=-3.0, cant=-12.0)
-    to = Clip("crouch_to_prone", [
+    g1, g2, g3, u1, u2, u3 = way or (gun(-0.20, 0.34, 0.50, yaw=8.0, pitch=8.0, cant=-10.0), gun(-0.22, 0.46, 0.30, yaw=8.0, pitch=-4.0, cant=-22.0), gun(-0.19, 0.58, 0.215, yaw=4.0, pitch=-3.0, cant=-12.0),
+                                gun(-0.20, 0.42, 0.33, yaw=6.0, pitch=-4.0, cant=-18.0), gun(-0.20, 0.38, 0.47, yaw=8.0, pitch=2.0, cant=-14.0), moved(Wc, 0.0, -0.03, -0.06, pitch=6.0))
+    to = Clip("crouch_to_prone" + tail, [
         Key(0.00, c0, Wc, support), Key(0.30, reach, g1, palm(rig, 0.27, 0.56, 0.20, yaw=-10.0, tip=25.0)), Key(0.52, fours, g2, plant),
         Key(0.84, lower, g3, plant), Key(1.06, down, moved(W0, -0.038, -0.018, 0.0, pitch=-1.5), plant), Key(1.24, settle, moved(W0, 0.0, 0.0, 0.008, pitch=-1.0), sup), Key(1.40, idle, W0, sup)],
         join_in=crouch, hops=[("r", 0.03, 0.30, 0.05), ("l", 0.28, 0.54, 0.05), ("r", 0.52, 0.72, 0.05), ("l", 0.64, 0.86, 0.05)], markers=[("hand_l_down", 0.40), ("prone_down", 1.06)],
@@ -569,11 +571,11 @@ def moves(rig, crouch, pz, idle, W0, sup):
     step = dict(c0, pelvis=(0.0, 0.08, P0.z + pz_ - 0.015, 4.0, 0.0), hinge=36.0, flex=14.0, neck=-10.0, head_x=-12.0,
                 foot_r=ankle(0.22, 0.25, 0.245, pitch=-62.0, yaw=10.0, toe=50.0), kg_r=1.0)
     press_at = palm(rig, 0.30, 0.57, 0.076, yaw=4.0, tip=-32.0)
-    up = Clip("prone_to_crouch", [
+    up = Clip("prone_to_crouch" + tail, [
         Key(0.00, idle, W0, sup), Key(0.24, press, moved(W0, -0.015, 0.0, 0.0, pitch=-2.0), press_at),
-        Key(0.52, push, gun(-0.20, 0.42, 0.33, yaw=6.0, pitch=-4.0, cant=-18.0), press_at),
-        Key(0.80, knee, gun(-0.20, 0.38, 0.47, yaw=8.0, pitch=2.0, cant=-14.0), palm(rig, 0.25, 0.48, 0.26, yaw=-8.0, tip=35.0)),
-        Key(1.05, step, moved(Wc, 0.0, -0.03, -0.06, pitch=6.0), support), Key(1.35, c0, Wc, support)],
+        Key(0.52, push, u1, press_at),
+        Key(0.80, knee, u2, palm(rig, 0.25, 0.48, 0.26, yaw=-8.0, tip=35.0)),
+        Key(1.05, step, u3, support), Key(1.35, c0, Wc, support)],
         join_out=crouch, hops=[("l", 0.50, 0.80, 0.07), ("r", 0.55, 0.80, 0.03), ("l", 0.80, 1.05, 0.03), ("r", 0.82, 1.05, 0.05), ("r", 1.08, 1.30, 0.03)], markers=[("hand_l_down", 0.24), ("foot_l_down", 1.05)],
         meta={"note": "from prone_idle to the crouch with the carbine at low ready"})
     return [to, up]

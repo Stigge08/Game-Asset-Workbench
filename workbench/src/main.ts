@@ -132,7 +132,7 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   const group = new THREE.Group();
   group.name = m.id;
   const lods: Lod[] = [];
-  const lodDefs = m.type === 'character' || m.type === 'vehicle' ? (m.files.lods ?? [])
+  const lodDefs = m.type === 'character' || m.type === 'vehicle' || m.type === 'emplacement' ? (m.files.lods ?? [])
     // A weapon's close-up level (first person) shows as LOD0, the level everyone else sees as LOD1.
     : m.files.closeUp ? [{ level: 0, file: m.files.closeUp }, { level: 1, file: m.files.model ?? '' }] : [{ level: 0, file: m.files.model ?? '' }];
   for (const def of lodDefs) {
@@ -160,7 +160,7 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   const ap = m.type === 'character' ? animationPackageOf(m) : undefined;
   if (m.type === 'character' && !ap) fail(`${m.id}: animation package '${m.animations?.id ?? '(not set)'}' not found; export the body class reference character.`);
   const clipInfos = (ap ? ap.manifest.clips : m.clips) ?? [];
-  const animUrl = ap ? ap.url(ap.manifest.files.animations) : m.type === 'character' || m.type === 'vehicle' ? undefined : pkg.url(m.files.model);
+  const animUrl = ap ? ap.url(ap.manifest.files.animations) : m.type === 'character' || m.type === 'vehicle' || m.type === 'emplacement' ? undefined : pkg.url(m.files.model);
   if (ap && !animUrl) fail(`${ap.manifest.id}: animations file '${ap.manifest.files.animations}' is missing.`);
   if (animUrl) clips = (await loadGltf(animUrl)).animations;
   for (const c of clipInfos) {
@@ -217,7 +217,7 @@ function rebuildHelpers() {
   }
   const m = current.pkg.manifest;
   if (ui.sockets.checked) {
-    const names = m.type === 'character' ? (m.sockets ?? []) : m.type === 'vehicle' ? (m.nodes ?? []) : ['grip', 'support_hand', 'muzzle', 'magazine', ...(m.nodes ?? [])];
+    const names = m.type === 'character' ? (m.sockets ?? []) : m.type === 'vehicle' || m.type === 'emplacement' ? (m.nodes ?? []) : ['grip', 'support_hand', 'muzzle', 'magazine', ...(m.nodes ?? [])];
     for (const n of names) {
       const node = lod.root.getObjectByName(n);
       if (!node) {
@@ -337,7 +337,9 @@ const STOW: Record<string, string[]> = {
 };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
-interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number }
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part> }
+/** A moving part of the weapon in hand and its place at rest. */
+interface Part { node: THREE.Object3D; home: THREE.Object3D; pos: THREE.Vector3; quat: THREE.Quaternion }
 interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
 let carried: Carried[] = [];
 
@@ -376,7 +378,7 @@ async function attachWeapon() {
       return root ? [{ socket, root }] : [];
     });
     const node = hand.getObjectByName('magazine');
-    next.push({ pkg: w, hand, stowed, carry: -1, mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
+    next.push({ pkg: w, hand, stowed, carry: -1, parts: new Map(), mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
   }
   carried = next;
   updateLoadout();
@@ -397,6 +399,7 @@ function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | nul
   const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(info?.name ?? ''));
   if (!p) return undefined;
   const attach = markerTime(info, 'attach_hand'), stow = markerTime(info, 'attach_stow');
+  const grip = markerTime(info, 'attach_grip');
   const spawn = markerTime(info, 'grenade_spawn'), release = markerTime(info, 'grenade_release');
   const taken = carryMarkers(info).filter((m) => t >= m.time).length - 1;
   let held = true, carry = -1;   // carry: index of the running hand carry, before the grip (draw) or before the stow
@@ -406,7 +409,8 @@ function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | nul
   } else if (stow !== undefined) {
     held = t < stow;
     if (held) carry = taken;
-  } else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
+  } else if (grip !== undefined) carry = t < grip ? taken : -1;       // in hand all through, for a while in the left
+  else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
   return { id: held || carry >= 0 ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, carry };
 }
 
@@ -419,7 +423,8 @@ function updateLoadout() {
   // One medium weapon is carried at a time; clips paired with the carbine play with whichever it is.
   const isMedium = (m: Package['manifest']) => (m.slot ?? 'medium') === 'medium';
   const asked = paired ? paired.id : src.selected;
-  const inHand = carried.some((c) => c.pkg.manifest.id === asked && isMedium(c.pkg.manifest)) ? ui.medium.value : asked;
+  // Clips that move the weapon's own parts belong to the weapon they are paired with.
+  const inHand = !src.info?.nodeTracks && carried.some((c) => c.pkg.manifest.id === asked && isMedium(c.pkg.manifest)) ? ui.medium.value : asked;
   for (const c of carried) {
     const held = c.pkg.manifest.id === inHand;
     c.hand.visible = held;
@@ -433,6 +438,7 @@ function updateLoadout() {
       s.root.visible = ui.stow.checked && !takenOut && (!isMedium(c.pkg.manifest) || c.pkg.manifest.id === ui.medium.value);
     }
     if (c.mag) updateMagazine(c, held, src.info, t);
+    updateParts(c, held ? src.info : undefined, t);
   }
 }
 
@@ -483,6 +489,38 @@ function updateCarry(c: Carried, want: number, info: ClipInfo | undefined, t: nu
   }
   if (want >= 0 && !play) lod.mixer.setTime(t);
   c.carry = want;
+}
+
+/** Value of a [seconds, value] track: held outside its keys, eased between them. */
+function trackAt(keys: [number, number][] | undefined, t: number): number {
+  if (!keys?.length) return 0;
+  const i = keys.findIndex((k) => k[0] > t);
+  if (i === 0) return keys[0][1];
+  if (i < 0) return keys[keys.length - 1][1];
+  return THREE.MathUtils.lerp(keys[i - 1][1], keys[i][1], THREE.MathUtils.smoothstep(t, keys[i - 1][0], keys[i][0]));
+}
+
+/** nodeTracks and handItem (contract §6): the weapon's own parts follow the clip; without them they rest. */
+function updateParts(c: Carried, info: ClipInfo | undefined, t: number) {
+  const tracks = info?.nodeTracks ?? {};
+  for (const name of Object.keys(tracks)) {
+    const node = c.parts.has(name) ? undefined : c.hand.getObjectByName(name);
+    if (node) c.parts.set(name, { node, home: node.parent!, pos: node.position.clone(), quat: node.quaternion.clone() });
+  }
+  for (const [name, p] of c.parts) {
+    const tr = tracks[name] ?? {}, item = info?.handItem;
+    const socket = item?.node === name && t >= item.from && t < item.to ? findNode(item.socket) : null;
+    const parent = socket ?? p.home;
+    if (p.node.parent !== parent) parent.add(p.node);
+    if (socket) {
+      p.node.position.fromArray(item!.position);
+      p.node.quaternion.fromArray(item!.quaternion);
+    } else {
+      p.node.position.set(p.pos.x, p.pos.y + trackAt(tr.up, t), p.pos.z + trackAt(tr.along, t));
+      p.node.quaternion.copy(p.quat).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(trackAt(tr.turnDeg, t))));
+    }
+    p.node.visible = (tr.visible?.filter((k) => k[0] <= t).pop() ?? tr.visible?.[0] ?? [0, 1])[1] === 1;
+  }
 }
 
 /** mag_out: the magazine node goes to socket_hand_l keeping its world transform; mag_in: it
@@ -642,7 +680,7 @@ function centreOnCharacter(full: boolean | 'chase') {
     offset.set(Math.sin(yaw) * -3.4 + Math.cos(yaw) * 1.6, 1.5, Math.cos(yaw) * -3.4 - Math.sin(yaw) * 1.6);
   } else if (full) {
     const yaw = current?.group.rotation.y ?? 0;
-    const d = current?.pkg.manifest.type === 'character' ? 4.2 : current?.pkg.manifest.type === 'vehicle' ? 9 : 1.6;
+    const d = current?.pkg.manifest.type === 'character' ? 4.2 : current?.pkg.manifest.type === 'vehicle' ? 9 : current?.pkg.manifest.type === 'emplacement' ? 8 : 1.6;
     offset.set(Math.sin(yaw) * d, 0.35, Math.cos(yaw) * d);
   }
   controls.target.copy(followPt);
@@ -906,6 +944,7 @@ async function enterPlaytest() {
       for (const n of cur.pkg.manifest.defaultHidden ?? []) { const node = root.getObjectByName(n); if (node) node.visible = false; }
       return root;
     },
+    tubeRounds: packages.find((x) => x.manifest.id === ui.medium.value)?.manifest.referenceDimensions?.tubeRounds,
     itemScene: (slot) => { const s = items.get(slot); return s ? s.clone(true) : undefined; },
     exit: exitPlaytest,
   });

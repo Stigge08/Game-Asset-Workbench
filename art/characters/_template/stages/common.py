@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -88,19 +89,23 @@ _check(BODY, ("height_m", "mass_kg", "macros", "sided_targets", "targets", "uppe
        f"body class {CHARACTER['body_class']}")
 _check(BODY, ("reference_character", "animations.version", "animations.changelog"), f"body class {CHARACTER['body_class']}")
 # What the character wears. "operator" (the default) is the plate carrier outfit; "rebel" is built by
-# rebel_gear.py from the settings in character.json (fields: _template/README.md).
+# rebel_gear.py from the settings in character.json, "iron" is the operator with another class's kit (iron_gear.py).
+# Fields: _template/README.md.
 OUTFIT = CHARACTER.get("outfit") or {"style": "operator"}
 REBEL = OUTFIT["style"] == "rebel"
-if OUTFIT["style"] not in ("operator", "rebel"):
+IRON = OUTFIT["style"] == "iron"
+TWO_SETS = REBEL or IRON
+if OUTFIT["style"] not in ("operator", "rebel", "iron"):
     raise SystemExit(f"{NAME}/character.json: unknown outfit style {OUTFIT['style']!r}")
 LONG_SLEEVES = OUTFIT.get("sleeves") == "long"
-# Texture sets (one material each). The rebel outfits ship two materials: skin, and one set for all they wear.
-SETS = ("skin", "gear") if REBEL else ("skin", "cloth", "gear")
+# Texture sets (one material each). The rebel and iron outfits ship two materials: skin, and one set for all they wear.
+# An iron outfit's skin set is the reference character's own, file for file, so the game loads it once.
+SETS = ("skin", "gear") if TWO_SETS else ("skin", "cloth", "gear")
 SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
 # The body class's reference character builds the class clips (stages 08 to 08e) and its animation
 # package; every other character of the class skips those stages and uses the package.
 IS_REFERENCE = BODY["reference_character"] == NAME
-ANIM_STAGES = ("08i_getup", "08h_prone", "08g_revive", "08f_vehicle", "08e_locomotion", "08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
+ANIM_STAGES = ("08j_launchers", "08i_getup", "08h_prone", "08g_revive", "08f_vehicle", "08e_locomotion", "08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
 
 
 def animated_stage() -> str:
@@ -109,7 +114,7 @@ def animated_stage() -> str:
         return "07_skin"
     s = next((s for s in ANIM_STAGES if (SOURCE / f"{s}.blend").exists()), None)
     if s is None:
-        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08i first.")
+        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08j first.")
     return s
 
 
@@ -330,3 +335,18 @@ def contact_sheet(paths: list[Path], out_name: str) -> Path:
 
 def deg(x: float) -> float:
     return math.radians(x)
+
+
+def shared_skin():
+    """Copy the reference character's finished skin maps here (iron outfits). Returns the baked ones as images."""
+    src, dst = REPO / "art" / "characters" / BODY["reference_character"] / "textures_master", ASSET_DIR / "textures_master"
+    dst.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for k in ("normal", "ao", "basecolor", "orm", "normal_detail"):
+        if not (src / f"skin_{k}.png").exists():
+            raise SystemExit(f"{src.relative_to(REPO)}/skin_{k}.png is missing: build the reference character's textures first")
+        shutil.copyfile(src / f"skin_{k}.png", dst / f"skin_{k}.png")
+        if k in ("normal", "ao"):
+            out[k] = bpy.data.images.load(str(dst / f"skin_{k}.png"))
+            out[k].colorspace_settings.name = "Non-Color"
+    return out

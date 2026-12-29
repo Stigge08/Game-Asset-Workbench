@@ -236,7 +236,8 @@ def manifest(base, spec, co, bone_of, heads):
         d = hi - lo
         loose.append({"bone": b, "massKg": kg, "box": {"centre": [round(float(x), 4) for x in (m[0], m[2], -m[1])], "size": [round(float(x), 4) for x in (d[0], d[2], d[1])],
                                                       "yawDeg": round(math.degrees(turn), 1)}})
-    gone, hang = np.isin(bone_of, list(w["loose"])), np.isin(bone_of, w.get("hang", []))              # hanging parts rest on the ground but carry nothing
+    carried = [c for cs in w.get("carries", {}).values() for c in cs]                    # a turret takes its gun along
+    gone, hang = np.isin(bone_of, list(w["loose"]) + carried), np.isin(bone_of, w.get("hang", []))              # hanging parts rest on the ground but carry nothing
     full = base["vehicle"]
     base["nodes"] = []
     base["provenance"]["sources"] = [f"Authored in this repo by script (art/vehicles/{w['of'].split('.')[1]}/scripts, wreck pass)"]

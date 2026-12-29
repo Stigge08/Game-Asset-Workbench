@@ -14,11 +14,20 @@ import kit  # noqa: E402
 
 ASSET = HERE.parents[1] / os.environ["WEAPON"]
 NAME = ASSET.name
-SOURCE, RENDERS, EXPORT = ASSET / "source", ASSET / "renders", ASSET / "export"
+VARIANT = os.environ.get("VARIANT", "")                 # another state of the same asset, such as "wreck": its own sources and renders
+SOURCE, RENDERS, EXPORT = ASSET / "source" / VARIANT, ASSET / "renders" / VARIANT, ASSET / "export"
 MAPS = SOURCE / "maps"
 for d in (SOURCE, RENDERS, EXPORT, MAPS):
     d.mkdir(parents=True, exist_ok=True)
-spec = json.loads((ASSET / "weapon.json").read_text())
+spec = json.loads(next(p for p in (ASSET / "weapon.json", ASSET / "emplacement.json") if p.exists()).read_text())
+
+
+def merge(a, b):
+    """b over a: objects are merged key by key, everything else is replaced."""
+    return {**a, **{k: merge(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v for k, v in b.items()}}
+
+
+spec = merge(spec, spec.get("variants", {}).get(VARIANT, {}))
 
 
 def build(hi):
@@ -28,6 +37,7 @@ def build(hi):
     ms.loader.exec_module(model)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     k = kit.Kit(hi)
+    k.variant = VARIANT
     for key, m in spec["materials"].items():
         k.material(key, m["colour"], m["rough"], m["metal"])
     for n, d in spec["nodes"].items():
