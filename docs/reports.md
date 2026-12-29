@@ -1,5 +1,33 @@
 # Reports to the game
 
+## 2026-12-29 · Car with a machine gun on the roof · in `main`
+
+Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
+
+![The car, the gun and the tyres](pictures/car-gun.jpg)
+![The wreck](pictures/car-gun-wreck.jpg)
+
+**New**
+
+- A heavy machine gun of our own design on the turret, worked by the gunner in the ring. Same names as the tank's: `turret` (all round), `mg_yaw` (10° each way), `mg_pitch` (25° up, 10° down), `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`.
+- Side windows wound down and a clear windscreen, so the people inside are seen and can be hit.
+- Tyres that go flat or come off, each wheel on its own.
+- The wreck carries the gun, burnt.
+
+| Triangles | LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Car (with the rubber of all four flat tyres) | 104,987 | 34,548 | 8,618 |
+| Wreck | 44,921 | 13,499 | 3,599 |
+
+**What the game has to do**
+
+1. Aim with `turret` and `mg_pitch`; `mg_yaw` can stay at 0. Beyond the limits the gun would go into its shield.
+2. Put the gunner on `seat_gunner`, which turns with the turret, and his hands on the two hand nodes. His eyes are 2.32 m up, 0.36 m behind the origin, in line with the sights.
+3. Set the scales of `tyre` and `flat` per wheel as in section 10 of the contract. The package starts with whole tyres.
+4. Read the seats, hand nodes and the air intake anew: the intake is 15 cm lower and the roof lamps sit further out.
+
+**Not in it:** recoil and a moving belt; a clip for the gunner (he is posed by the hand nodes); sounds.
+
 ## 2026-12-29 · Tools and charges, and how he holds them · in `main`
 
 Job 1 in the orders. In `main` since 29 December, on the owner's yes.

@@ -25,6 +25,7 @@
  *   --anim-quantize      drop, per clip, channels that hold the node's rest value throughout,
  *                        and store rotation keys as normalized int16
  *                        (KHR_mesh_quantization; three.js GLTFLoader reads them)
+ *   --hide <n,n>         these nodes start at size 0.0001: parts the game shows later, such as a flat tyre
  *   --raw                stop before KTX2, quantize and meshopt: a plain GLB that Blender can
  *                        import, for review renders of the exact runtime geometry
  */
@@ -37,7 +38,7 @@ import { ktx2 } from 'ktx2-encoder/gltf-transform';
 import sharp from 'sharp';
 
 const args = process.argv.slice(2);
-const VALUE_FLAGS = ['--tex', '--ao-tex', '--normal-tex', '--set-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt', '--color-quality', '--orm-quality'];
+const VALUE_FLAGS = ['--tex', '--ao-tex', '--normal-tex', '--set-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt', '--color-quality', '--orm-quality', '--hide'];
 const [input, output] = args.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.includes(args[i - 1] ?? ''));
 if (!input || !output) {
   console.error('usage: npm run optimize -- <in.glb> <out.glb> [--tex 2048] [--no-ktx2]');
@@ -190,6 +191,12 @@ async function main() {
     prune({ keepLeaves: true, keepAttributes: false }), // keepLeaves: sockets are empty leaf nodes
     ...(keepKeys ? [] : [resample({ tolerance: animTol })]),
   );
+  const hide = args.includes('--hide') ? args[args.indexOf('--hide') + 1].split(',') : [];
+  for (const n of hide) {
+    const node = doc.getRoot().listNodes().find((x) => x.getName() === n);
+    if (!node) throw new Error(`--hide: no node ${n}`);
+    node.setScale([1e-4, 1e-4, 1e-4]); // the bind pose keeps size 1, so setting the scale to 1 shows the part
+  }
   if (animQuantize) quantizeAnimations(doc);
   const trisIn = triangles(doc);
   if (simplifyRatio < 1) {

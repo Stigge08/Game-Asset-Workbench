@@ -1,5 +1,11 @@
 # Vehicle template changelog
 
+## 1.9.0
+- New vehicle setting `glassAlpha`: clear outer panes at every detail level, so the people inside are seen.
+- Bones that end in `_flat` (rubber without air) are baked apart from the round tyre and start at size 0.0001 in the package (`--hide` in `scripts/optimize.ts`). `render.py`: `tyres` in a view's pose shows a wheel `flat` or `off`.
+- `seat_check.py` lets hands press into parts that start with `mg_grip_`, as into a steering wheel.
+- Without them nothing changes. Only the truck needs a rebuild. (1.7.0 and 1.8.0 belong to the transport helicopter.)
+
 ## 1.6.0
 - `motion_check.py`: a tank's swaying parts (`secondary`) are turned to their limits as well.
 - `secondary` entries may set `maxRollDeg`, a smaller limit sideways. The workbench player (`rig.ts`) follows it.

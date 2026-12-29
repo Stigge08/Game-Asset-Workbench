@@ -171,7 +171,7 @@ async function main() {
     await glb(join(heliPkg('no_pilot', rotor, { collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
-      vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', centre: [0.9, 0.7, 1.6] }],
+      vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', tyre: 'door_fl', flat: 'door_fl', flatRadius: 0.6, centre: [0.9, 0.7, 1.6] }],
         suspension: { bump: 0.2, droop: 0.1, kinematics: { travel: [-0.1, 0, 0.1], lateral: [0, 0] } },
         joints: [{ bone: 'door_fl', axis: [0, 2, 0], minDeg: 10, maxDeg: 68 }], secondary: [{ ...vehicle.secondary[0], weights: [1, 2] }] },
     });
@@ -274,6 +274,7 @@ async function main() {
       ['tank with one track', /vehicle\.bad_tank: a tank needs two tracks/],
       ['tank without shape keys', /vehicle\.bad_tank LOD0: shape key 'track_l' is missing/],
       ['tank without a gun', /vehicle\.bad_tank: vehicle\.gun needs/],
+      ['flat tyre', /vehicle\.wreck: wheel '.*' needs tyre, flat, flatRadius and rimRadius together/],
       ['breakable part', /vehicle\.bad_tank: breakable part 'dish' needs massKg and a box/],
       ['rotor blade missing', /vehicle\.bad_heli LOD0: rotors names missing node 'blade_9'/],
       ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],

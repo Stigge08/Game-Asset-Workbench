@@ -19,7 +19,7 @@
       </section>
       <section>
         <h2>Drive</h2>
-        <div class="muted">W/S or ↑/↓: drive, brake, reverse · A/D or ←/→: steer · Space: handbrake · R: reset · B: blow up, repair · C: camera · drag: look · scroll: zoom</div>
+        <div class="muted">W/S or ↑/↓: drive, brake, reverse · A/D or ←/→: steer · Space: handbrake · Q/E: turn the turret · T/G: gun up, down · R: reset · B: blow up, repair · C: camera · drag: look · scroll: zoom</div>
         <div class="row"><button id="auto" class="primary">Drive the course for me</button></div>
         <label>Go to <select id="goto"></select></label>
       </section>
@@ -44,7 +44,11 @@
       <section>
         <h2>Moving parts</h2>
         <div class="row" id="joints"></div>
-        <label>Turret <input id="turret" type="range" min="-180" max="180" step="1" value="0" /></label>
+        <div class="row" id="tyres"></div>
+        <label class="check"><input id="crew" type="checkbox" checked /> Driver at the wheel</label>
+        <label>Turret <input id="turret" type="range" min="-180" max="180" step="any" value="0" /></label>
+        <label>Gun left / right <input id="gun-turn" type="range" min="-10" max="10" step="any" value="0" /></label>
+        <label>Gun down / up <input id="gun-tilt" type="range" min="-10" max="25" step="any" value="0" /></label>
         <label class="check"><input id="wipers" type="checkbox" /> Wipers</label>
         <label class="check"><input id="xray" type="checkbox" /> See-through body (show the suspension)</label>
         <label class="check"><input id="frames" type="checkbox" /> Seat, handle and entry points</label>
