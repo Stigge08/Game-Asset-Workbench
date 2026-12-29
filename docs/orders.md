@@ -9,9 +9,16 @@ Read `AGENTS.md`, this file and the handover note for the kind of asset. Work fr
 **Answer in `docs/reports.md`** on your own branch: what is done, the commit, checks run and their results, what is missing, and questions to the game. The coordinator reads it on GitHub.
 Merge into `main` only on the owner's yes. Where a job says **show the owner**, put the pictures in the report and go on with the next job that does not depend on the answer.
 
-**Taken by the game since the last list:** tank wreck, Iron Medic, anti-tank gun, sentry gun, base radio voices. The launchers and their 17 clips are being put in now. Thank you.
+**Taken by the game since the last list:** tank wreck, Iron Medic, anti-tank gun, sentry gun, base radio voices. The launchers with their 17 clips are in the game too. Thank you.
 
 ## Now
+
+### First: the grenade launcher in the hands (a fault the owner saw in the game)
+
+Standing idle with `grenadier_generic`, its stock goes through the right shoulder and it points too high. The game plays the rifle's clips for it (`ready_medium` idle, `aim_medium` aiming), since it has
+none of its own. Make an idle clip for it, `ready_pump`: upper body only, looped, as long as `ready_medium` (3 s), stock clear of the shoulder and vest, muzzle low and ahead, left hand on the pump.
+Check it on every character we have, standing, crouched and walking, and check `aim_medium` with the launcher too: if that also cuts in, make `aim_pump`. If the cause is instead the weapon's grip or
+the length of its stock, correct that and say so in the report, since then the game needs no new clip.
 
 ### 1. The tools in the hands, with their clips
 
