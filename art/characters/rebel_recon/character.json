@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.2.2",
+    "version": "0.2.3",
     "changelog": [
+      {
+        "version": "0.2.3",
+        "notes": "Places socket_pack_l/r, socket_grenade_c, socket_smoke_l/r and socket_flashlight added. Meshes, textures, clips and the other nodes are unchanged."
+      },
       {
         "version": "0.2.2",
         "notes": "Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged."

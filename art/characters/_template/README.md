@@ -51,6 +51,9 @@ reference character's manifest.
 `<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
 stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
 
+`places.json` in the character folder says where packs, grenades, smoke and the flashlight sit on it. Stage 09 ends by writing them into the export
+(`npm run places -- <character>`); run `npm run places -- --check <character>` after a change to the outfit.
+
 After stage 09 run `npm run stow:fit -- --write <character>`: it lays the stowed guns against this character's
 back and writes `stowFit` into the manifest (asset contract, section 3). Stage 09 writes the manifest anew without it.
 

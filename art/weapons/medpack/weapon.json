@@ -1,0 +1,189 @@
+{
+  "id": "weapon.medpack",
+  "version": "0.1.0",
+  "slot": "pack",
+  "materials": {
+    "green": {
+      "colour": [
+        0.045,
+        0.15,
+        0.06
+      ],
+      "rough": 0.92,
+      "metal": 0,
+      "patina": [
+        0.06375,
+        0.1425,
+        0.075
+      ],
+      "patina_amount": 0.35,
+      "mottle": 0.16,
+      "wear": [
+        0.14,
+        0.26,
+        0.15
+      ],
+      "wear_amount": 0.45,
+      "wear_rough": 0.95,
+      "grime": 0.9,
+      "grain": [
+        0.09,
+        1.5
+      ],
+      "scratch": 0,
+      "speckle": 0.25,
+      "weave": [
+        0.12,
+        1.8
+      ]
+    },
+    "patch": {
+      "colour": [
+        0.012,
+        0.2,
+        0.06
+      ],
+      "rough": 0.85,
+      "metal": 0,
+      "mottle": 0.1,
+      "grime": 0.6,
+      "speckle": 0.1,
+      "weave": [
+        0.08,
+        1.4
+      ]
+    },
+    "white": {
+      "colour": [
+        0.72,
+        0.72,
+        0.68
+      ],
+      "rough": 0.8,
+      "metal": 0,
+      "mottle": 0.1,
+      "grime": 0.5,
+      "speckle": 0.1
+    },
+    "strap": {
+      "colour": [
+        0.035,
+        0.036,
+        0.028
+      ],
+      "rough": 0.9,
+      "metal": 0,
+      "wear": [
+        0.1,
+        0.1,
+        0.08
+      ],
+      "wear_amount": 0.3,
+      "wear_rough": 0.92,
+      "grime": 0.7,
+      "grain": [
+        0.06,
+        1.1
+      ],
+      "scratch": 0,
+      "weave": [
+        0.12,
+        2.2
+      ]
+    },
+    "steel": {
+      "colour": [
+        0.16,
+        0.16,
+        0.155
+      ],
+      "rough": 0.55,
+      "metal": 1,
+      "patina": [
+        0.16,
+        0.13,
+        0.11
+      ],
+      "patina_amount": 0.4,
+      "wear": [
+        0.36,
+        0.355,
+        0.35
+      ],
+      "wear_amount": 0.5,
+      "wear_rough": 0.3,
+      "wear_metal": 1,
+      "grime": 0.9,
+      "scratch": 0.6
+    }
+  },
+  "nodes": {
+    "hand": {
+      "at": [
+        22,
+        0,
+        0
+      ],
+      "fwd": [
+        0,
+        -1,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        -1
+      ]
+    }
+  },
+  "triangles": 1300,
+  "seed": 11,
+  "wear_mm": [
+    1.3,
+    2.5
+  ],
+  "mottle_mm": [
+    17,
+    5
+  ],
+  "cage_mm": 1.6,
+  "simplify_error": 0.008,
+  "scratches": 25,
+  "wear_break": 0.7,
+  "views": {
+    "out": {
+      "dir": [
+        -0.7,
+        -1.2,
+        0.6
+      ],
+      "width": 0.2,
+      "at": [
+        20,
+        0,
+        0
+      ]
+    },
+    "back": {
+      "dir": [
+        -0.8,
+        1.2,
+        0.5
+      ],
+      "width": 0.2,
+      "at": [
+        20,
+        0,
+        0
+      ]
+    }
+  },
+  "manifest": {
+    "use": "medpack",
+    "referenceDimensions": {
+      "widthM": 0.12,
+      "heightM": 0.1,
+      "depthM": 0.043
+    }
+  }
+}

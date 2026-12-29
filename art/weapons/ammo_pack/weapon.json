@@ -1,0 +1,252 @@
+{
+  "id": "weapon.ammo_pack",
+  "version": "0.1.0",
+  "slot": "pack",
+  "materials": {
+    "canvas": {
+      "colour": [
+        0.27,
+        0.2,
+        0.115
+      ],
+      "rough": 0.92,
+      "metal": 0,
+      "patina": [
+        0.2325,
+        0.18000000000000002,
+        0.11625
+      ],
+      "patina_amount": 0.35,
+      "mottle": 0.16,
+      "wear": [
+        0.42,
+        0.35,
+        0.24
+      ],
+      "wear_amount": 0.45,
+      "wear_rough": 0.95,
+      "grime": 0.9,
+      "grain": [
+        0.09,
+        1.5
+      ],
+      "scratch": 0,
+      "speckle": 0.25,
+      "weave": [
+        0.12,
+        1.8
+      ]
+    },
+    "strap": {
+      "colour": [
+        0.075,
+        0.058,
+        0.036
+      ],
+      "rough": 0.9,
+      "metal": 0,
+      "wear": [
+        0.1,
+        0.1,
+        0.08
+      ],
+      "wear_amount": 0.3,
+      "wear_rough": 0.92,
+      "grime": 0.7,
+      "grain": [
+        0.06,
+        1.1
+      ],
+      "scratch": 0,
+      "weave": [
+        0.12,
+        2.2
+      ]
+    },
+    "yellow": {
+      "colour": [
+        0.55,
+        0.33,
+        0.03
+      ],
+      "rough": 0.8,
+      "metal": 0,
+      "mottle": 0.1,
+      "grime": 0.6,
+      "speckle": 0.1,
+      "weave": [
+        0.08,
+        1.4
+      ]
+    },
+    "ink": {
+      "colour": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "rough": 0.7,
+      "metal": 0,
+      "mottle": 0.1,
+      "grime": 0.6,
+      "speckle": 0.1
+    },
+    "metal": {
+      "colour": [
+        0.058,
+        0.06,
+        0.063
+      ],
+      "rough": 0.5,
+      "metal": 0.6,
+      "patina": [
+        0.11,
+        0.082,
+        0.06
+      ],
+      "patina_amount": 0.35,
+      "wear": [
+        0.42,
+        0.41,
+        0.4
+      ],
+      "wear_amount": 0.9,
+      "wear_rough": 0.4,
+      "wear_metal": 0.95,
+      "grime": 0.8,
+      "scratch": 0.9,
+      "grain": [
+        0.012,
+        0.9
+      ],
+      "mottle": 0.16
+    },
+    "brass": {
+      "colour": [
+        0.5,
+        0.33,
+        0.12
+      ],
+      "rough": 0.38,
+      "metal": 1,
+      "patina": [
+        0.09,
+        0.06,
+        0.07
+      ],
+      "patina_amount": 0.9,
+      "wear": [
+        0.55,
+        0.32,
+        0.18
+      ],
+      "wear_amount": 0.3,
+      "wear_rough": 0.3,
+      "wear_metal": 1,
+      "grime": 0.6
+    },
+    "copper": {
+      "colour": [
+        0.42,
+        0.2,
+        0.1
+      ],
+      "rough": 0.38,
+      "metal": 1,
+      "patina": [
+        0.09,
+        0.06,
+        0.07
+      ],
+      "patina_amount": 0.9,
+      "wear": [
+        0.55,
+        0.32,
+        0.18
+      ],
+      "wear_amount": 0.3,
+      "wear_rough": 0.3,
+      "wear_metal": 1,
+      "grime": 0.6
+    },
+    "thread": {
+      "colour": [
+        0.19,
+        0.17,
+        0.11
+      ],
+      "rough": 0.9,
+      "metal": 0,
+      "grime": 0.6
+    }
+  },
+  "nodes": {
+    "hand": {
+      "at": [
+        22,
+        0,
+        0
+      ],
+      "fwd": [
+        0,
+        -1,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        -1
+      ]
+    }
+  },
+  "triangles": 1600,
+  "seed": 12,
+  "wear_mm": [
+    1.3,
+    2.5
+  ],
+  "mottle_mm": [
+    17,
+    5
+  ],
+  "cage_mm": 1.6,
+  "simplify_error": 0.008,
+  "scratches": 25,
+  "wear_break": 0.7,
+  "views": {
+    "out": {
+      "dir": [
+        -0.7,
+        -1.2,
+        0.6
+      ],
+      "width": 0.2,
+      "at": [
+        20,
+        0,
+        0
+      ]
+    },
+    "back": {
+      "dir": [
+        -0.8,
+        1.2,
+        0.5
+      ],
+      "width": 0.2,
+      "at": [
+        20,
+        0,
+        0
+      ]
+    }
+  },
+  "manifest": {
+    "use": "ammo",
+    "referenceDimensions": {
+      "widthM": 0.12,
+      "heightM": 0.095,
+      "depthM": 0.044
+    }
+  }
+}
