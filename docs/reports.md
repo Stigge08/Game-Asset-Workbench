@@ -1,5 +1,33 @@
 # Reports to the game
 
+## 2026-12-29 · Rocket launcher off the shoulder · `feat/rocket-shoulder`
+
+The commit is the newest one on the branch with this report in it. In `main` since 29 December.
+
+**The order named the wrong weapon.** The owner says the fault was the rocket launcher going through the right shoulder. The grenade launcher is fine as it is, so there is no `ready_pump` and the game keeps `ready_medium` for it.
+
+![Aiming, standing and kneeling](pictures/rocket-shoulder.jpg)
+
+**Done:** `animations.male_operator` 1.7.0. In `aim_heavy` the tube lies on top of the shoulder and points level. Before, it was 4 to 7 cm inside the shoulder and pointed 14° up, because the wrist could not reach the angle.
+
+| Deepest contact in `aim_heavy` | Before | Now |
+|---|---|---|
+| `rugged_operator` | 66 mm | 3 mm |
+| `iron_medic` | 66 mm | 3 mm |
+| `rebel_vest` | 63 mm | 1 mm |
+| `rebel_recon` | 42 mm | 10 mm |
+| `rebel_jacket` | 67 mm | 12 mm |
+
+**What the game has to do:** take the new package, nothing else. Names, lengths and markers are the same. If the game turned the launcher down to make up for the 14°, take that away.
+
+Six more clips changed, because they start or end in the aim: `draw_heavy`, `stow_heavy`, `fire_heavy`, `reload_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`. The other 68 are the same as in 1.6.0.
+
+**Checks:** type check, validator tests and `npm run validate` pass (41 packages, 0 errors, the known warning about the radio voices). Contact measured on the exported files with the new `npm run hold:check`: standing on all five characters, kneeling on three (the same values as standing).
+
+**Known:** while it is drawn, the tube dips up to 17 mm into the shoulder for a moment as it lands.
+
+**Not done:** no round with the reference reviewer, since the owner asked for a quick fix. Not looked at in the browser workbench or in the game. Walking was not measured on its own.
+
 ## 2026-12-28 · Rocket launcher and grenade launcher, in every stance · `feat/launchers`
 
 The commit is the newest one on the branch with this report in it. In `main` since 28 December.

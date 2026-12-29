@@ -134,6 +134,8 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.11.1** (2026-12-29): `08b`: the standing aim with the rocket launcher (`AIM_HEAVY`) keeps the tube out of the right shoulder and the
+  wrist inside its limits. `npm run hold:check` measures how deep a held weapon goes into the body. `animations.male_operator` 1.7.0.
 - **1.11.0** (2026-12-28): new stage `08j_launchers`: 17 clips for the rocket launcher and the pump-action grenade launcher, whose moving parts
   are written into the clips as `nodeTracks` and `handItem` (asset contract 0.25). 08h's crawl and its ways down and up take another weapon's hold.
   `CLIPS_ONLY=1` on a character that is not the reference takes over the reference's pairings.

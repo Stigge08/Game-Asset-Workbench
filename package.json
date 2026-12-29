@@ -21,6 +21,7 @@
     "optimize": "tsx scripts/optimize.ts",
     "stow:fit": "tsx scripts/stow-fit.ts",
     "blender": "tsx scripts/blender.ts",
+    "hold:check": "tsx scripts/hold-check.ts",
     "char": "tsx scripts/char.ts",
     "char:new": "tsx scripts/char-new.ts",
     "char:rebuild-all": "tsx scripts/char.ts --all",
