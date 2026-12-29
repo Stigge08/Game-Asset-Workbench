@@ -360,7 +360,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
 | Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
-| First download: character package plus its animation package | ≤ 7 MB total (6 MB before contract 0.8, 6.5 MB before 0.16; raised for the traversal, crouch, downed and prone clips). A further character of the same body class adds only its own package. | — |
+| First download: character package plus its animation package | ≤ 8 MB total (6 MB before contract 0.8, 6.5 MB before 0.16, 7 MB until 29 December 2026; raised for the traversal, crouch, downed, prone, launcher, pistol and class tool clips). A further character of the same body class adds only its own package. | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
 | Item | Weapon (`files.model`) | Close-up level (`files.closeUp`) |
