@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.25 (draft) · Manifest version: 1**
+**Contract version: 0.26 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -26,6 +26,7 @@
 0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once.
 0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`.
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
+0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -309,6 +310,7 @@ Its animation package, shared by every character of the body class:
   - `reload_prone_medium` starts and ends in `prone_idle`'s first pose; its length, `mag_out` and `mag_in` equal `reload_medium`'s.
   - **Rocket launcher:** `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy` and `reload_prone_heavy` work as the carbine's do, with `aim_heavy`'s upper body in the crouch. For the reload the launcher is laid on its side on the ground before the chest. The blast leaves close over the legs; the game decides whether it matters.
   - **Grenade launcher:** the carbine's prone clips, with `fire_prone_pump` (from `aim_prone_medium`) and `reload_prone_shell_start`, `_load` and `_end` (from `prone_idle`) for its own.
+  - **Pistol:** `prone_idle_light`, `aim_prone_light`, `prone_crawl_light`, `crouch_to_prone_light`, `prone_to_crouch_light` and `reload_prone_light` work as the carbine's do, with `ready_light`'s upper body in the crouch and `reload_light`'s times. `fire_prone_light` is one shot from and to `aim_prone_light`'s first pose. `draw_prone_light` starts in `prone_idle_light`'s first pose with empty hands and ends in it with the pistol (`attach_hand` at the holster); `stow_prone_light` is the way back (`attach_stow`). Drawing covers the pistol only: a longer weapon in the hands goes to its stow socket before, by the game.
   - Markers: `hand_l_down` (the left hand meets the ground), `prone_down` (the chest is down), `foot_l_down`, `elbow_r_down`, `elbow_l_down`.
 - **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`, `entryDistance`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8. The game moves the entity along the pitch line through the middles of the treads (height = rise × (distance / going + 0.5) from the foot of the flight, going up) at `referenceSpeed`. To line the feet up with the treads, start the loop with the entity `entryDistance` before the first riser (up) or the first nosing (down); the left foot lands on the first tread at time 0. From a walk, hand over at phase 0.8 of both cycles (right foot planted, left foot high in its swing): start the stair loop at 0.8 × its duration, with the entity `entryDistance` + 0.2 × `stepsPerCycle` × `going` before the first riser or nosing, and the walk at 0.8 of its own cycle. Leave the flight the same way, at phase 0.8 after the right foot lands on the top landing or the floor, and resume the walk at the same phase. Blend the root height between the floor and the pitch line over the crossfade, so the planted foot stays put. Off the standard, the game may add foot IK.
 - **Vehicle clips** (`vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`) carry `vehicle`: `class` (the vehicle class they fit, for example `light_4x4`), `seat`, `start` and `end` (where the character's root stands: a vehicle `node` or a point `fwdUpLeft` in metres from the vehicle's origin, with `headingDeg`, + to the vehicle's left), `door` (the vehicle's door bone) and `doorTrack`. They play in the vehicle's frame, so keep the character parented to the vehicle from the first frame of the enter clip to the last frame of the exit clip.
