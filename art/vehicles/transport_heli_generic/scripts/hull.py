@@ -187,8 +187,10 @@ def side_doors(v, D):
         panes = [rounded([(c - .30, 1.70), (c + .30, 1.70), (c + .30, 2.36), (c - .30, 2.36)], .09, 4) for c in (mid - .58, mid + .58)]
         body = side(v, rounded(outline(D, .03), .09, 4), s * 1.462, s * 1.507)
         v.part(f"door_panel_{k}", v.boolean(body, [side(v, p, s * 1.40, s * 1.60) for p in panes]), B, "paint", .006)
+        v.zone = "int"                                                                   # padded like the walls: painted on the sheet of the hold
         inner = side(v, rounded(outline(D, -.03), .06, 3), s * 1.455, s * 1.4615)
         v.part(f"door_inside_{k}", v.boolean(inner, [side(v, p, s * 1.40, s * 1.60) for p in panes]), B, "interior", 0)
+        v.zone = "ext"
         for i, p in enumerate(panes):
             v.sheet(f"door_glass_{k}{i}", p, lambda f, u: P(f, u, 1.492), (0, 0, -s), .006, B, "glass", bevel=0)
             v.pipe(f"door_glass_rim_{k}{i}", [P(f, u, 1.508) for f, u in p], .011, B, "rubber", 6, closed=True)
@@ -228,12 +230,14 @@ def top(v, SPEC):
         body = v.loft([o(1.20, .30, .30), o(1.02, .37, .37), o(.2, .41, .41), o(-1.3, .41, .41), o(-1.85, .34, .35, .04), o(-2.05, .30, .31, .07)])
         mouth = v.loft([o(1.35, .26, .26), o(.72, .22, .22)])
         v.part(f"engine_{k}", v.boolean(body, mouth), bevel=0, smooth=40)
-        v.turned(f"engine_fan_{k}", (.74 + df, C, cl), [(0, .24), (.07, .16), (.10, .03), (.235, .0), (.235, -.03), (0, -.03)], (1, 0, 0), colour="dark", segs=28)
+        v.turned(f"engine_lip_{k}", (1.20 + df, C, cl), [(.346, -.06), (.334, -.004), (.308, .022), (.272, .022), (.246, -.004), (.236, -.06)], (1, 0, 0), colour="steel", segs=36, closed=True)
+        v.turned(f"engine_fan_{k}", (.86 + df, C, cl), [(0, .24), (.07, .16), (.10, .03), (.235, .0), (.235, -.03), (0, -.03)], (1, 0, 0), colour="dark", segs=28)
         v.part(f"engine_exhaust_{k}", v.loft([o(-1.95, .25, .25, .08), o(-2.36, .23, .23, .26)]), colour="dark", bevel=0, smooth=40)
         v.part(f"engine_hot_{k}", v.loft([o(-2.355, .19, .19, .258), o(-2.366, .19, .19, .262)]), colour="rubber", bevel=0)
         v.box(f"engine_fairing_{k}", (-.35 + df, 3.24, s * .74), (2.5, .36, .52), bevel=.06)
         for i in range(4):
             v.box(f"engine_louvre_{k}{i}", (-.45 - i * .17 + df, C + .04, cl + s * .405), (.09, .30, .03), colour="dark", bevel=.004)
+    v.cyl("nav_tail_bezel", (-9.95, 3.22, 0), (-10.015, 3.22, 0), .056, colour="dark", segs=16, bevel=.008)
     v.cyl("nav_tail", (-9.97, 3.22, 0), (-10.03, 3.22, 0), .035, colour="lamp", segs=12)
     v.box("aerial_top", (-2.6, 3.33, 0), (.24, .26, .03), top=(.6, 1), bevel=.006, colour="dark")
 

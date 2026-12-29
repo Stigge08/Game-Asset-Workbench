@@ -59,15 +59,16 @@ cell, soot, grease, walk, stripe, tip, quilt = (none.copy() for _ in range(7))
 
 if not INT:
     # ------------------------------------------------------------ panel seams and rivets
-    frames = (6.95, 6.25, 5.45, 4.85, 3.12, 2.72, 1.25, -0.18, -1.30, -2.42, -3.52, -4.62, -5.70, -6.80, -7.90, -8.95)
+    frames = (6.95, 5.45, 4.85, 3.12, 2.72, -0.18, -2.42, -3.52, -5.70, -7.90)
     for i, f in enumerate(frames):
         S.line(shell, F, f, across)
         cell += shell * (F < f) * (0.37 + 0.61 * (i % 3))
-    for u in (0.98, 1.42, 2.72):
-        S.line(shell & ~flat & (F < 4.85) & (F > -4.9), U, u, F)
-    S.line(shell & ~flat & (F > 4.85) & (F < 7.2), U, 1.34, F)
-    S.line(shell & flat & (up > 0), L, 0.95, F)
-    S.line(shell & flat & (up < 0), L, 0.62, F)
+    for u, f0, f1 in ((1.42, 2.72, 5.45), (0.98, -2.42, 2.72), (2.72, -4.9, -0.18), (1.42, -4.9, -2.42), (2.72, 3.12, 4.85)):      # sheets of different sizes, not a grid
+        here = shell & ~flat & (F > f0) & (F < f1)
+        S.line(here, U, u, F)
+        cell += here * (U < u) * 0.5
+    S.line(shell & flat & (up > 0) & (F > -5.7) & (F < 4.85), L, 0.95, F)
+    S.line(shell & flat & (up < 0) & (F > -4.9) & (F < 4.85), L, 0.62, F)
     for f in (5.62, 4.45, 3.10, 1.60, 0.10, -1.40, -2.90):
         S.line(spine, F, f, across)
     S.line(spine & ~flat & (F > 3.3), U, 3.22, F)
@@ -80,24 +81,42 @@ if not INT:
     for f in (-3.02, -4.18):
         S.line(pods, F, f, across)
     S.box(pods & ~flat, F, U, -2.94, -2.70, 0.80, 1.04)                                    # fuel cap, hatches along the nose and the pylon
-    S.box(shell & ~flat, F, U, 6.45, 6.92, 0.72, 0.92)
+    S.box(shell & ~flat, F, U, 2.80, 3.05, 1.60, 1.95), S.box(shell & ~flat, F, U, -3.42, -2.60, 1.52, 1.80), S.box(shell & ~flat, F, U, -4.75, -4.45, 2.02, 2.42)
+    S.box(shell & ~flat, F, U, 3.70, 4.35, 0.62, 0.92), S.box(spine & (F > 4.4), F, U, 4.75, 5.35, 3.28, 3.50)
     S.box(shell & ~flat, F, U, -2.30, -1.60, 0.52, 0.66)
     S.box(pylon & ~flat, F, U, -8.45, -7.50, 4.22, 4.70)
     for i, f in enumerate((4.5, 2.0, 0.4, -2.2)):
         S.box(shell & (up < -0.8), F, L, f - 0.36, f + 0.36, 0.10, 0.44)
-    walk = ((shell & (up > 0.80) & (L < 0.93) & (F < 2.6) & (F > -4.4)) | (named("engine_fairing") & (up > 0.8))).astype(np.float32)          # dark non-slip path on the roof
+    rim = np.minimum(np.minimum(0.93 - L, L - 0.33), np.minimum(2.6 - F, F + 4.4))             # non-slip path on the roof: coarse grit, worn at its border and at the seams
+    walk = (shell & (up > 0.80)) * step(rim + 0.03 * (fine - 0.5), 0.0, 0.015)
+    walk = walk.astype(np.float32)
+    border = walk * (1 - step(rim, 0.060, 0.072))
+    ey, ex = U - 3.62, L - 0.90
+    er = np.hypot(ey, ex)
+    throat = cowl & (F > -6.0) & (er < 0.272)                                              # inside of the intakes
+    lip = named("engine_lip")
     # ------------------------------------------------------------ soot, grease, yellow
     back = -F
-    soot = 0.85 * step(back + 0.4 * (mid - 0.5), 8.75, 9.35) * (pylon | shell) * step(U + 0.2 * (mid - 0.5), 3.02, 3.30) * (1 - step(U, 4.0, 4.6)) * (0.35 + 0.65 * step(flow, 0.30, 0.70))
+    streak = 0.90 + 0.10 * step(flow, 0.30, 0.65)
+    aft = np.clip(back - 8.05, 0, 3)
+    plume = np.exp(-(np.hypot(U - 3.62 - 0.06 * aft, 0.6 * (L - 1.0)) / (0.52 + 0.20 * aft)) ** 2)                        # one plume from each outlet: densest there, wider and thinner aft
+    soot = np.clip(1.25 * plume, 0, 1) * (pylon | shell) * step(back, 8.15, 8.80) * (1 - 0.70 * step(back, 8.9, 10.1)) * (0.25 + 0.75 * step(up, -0.55, 0.10)) * streak
+    soot = np.maximum(soot, 0.97 * cowl * step(back + 0.15 * (flow - 0.5), 7.75, 8.35) * streak)
     soot = np.maximum(soot, named("engine_exhaust") * (0.10 + 0.75 * step(back + 0.15 * (mid - 0.5), 8.66, 8.92)))
     soot = np.maximum(soot, named("engine_hot") * 0.95)
-    soot = np.maximum(soot, 0.35 * cowl * step(back + 0.3 * (mid - 0.5), 8.25, 8.65))
-    soot = np.maximum(soot, 0.55 * shell * np.exp(-((F - 4.0) / 0.55) ** 2) * step(U, 1.0, 1.35) * (1 - step(U, 1.52, 1.9)) * step(mid + 0.3 * (fine - 0.5), 0.40, 0.65))       # powder below the guns
+    fall = np.clip(1.47 - U, 0, 1)
+    soot = np.maximum(soot, 0.92 * shell * np.exp(-((F - 3.98 + 0.80 * fall) / (0.15 + 0.50 * fall)) ** 2) * (1 - step(fall + 0.45 * (runs - 0.5), 0.12, 0.72)) * (1 - step(U, 1.48, 1.62)))      # powder below the guns: starts dense, trails down and aft
+    cone = np.zeros_like(P)
+    for r in SPEC["rotors"]:                                                               # streaks that run out from the mast
+        a = named(f"{r['name']}_fairing")
+        th = np.arctan2(L, F - r["at"][0])
+        cone[a] = np.stack([np.cos(th) * 0.45, np.sin(th) * 0.45, U * 0.12], 1)[a]
+    spokes = fbm(cone, 0.055, 87, 2)
     for r in SPEC["rotors"]:
         f0, u0, a = *r["at"], named(r["name"])
         near = np.hypot(F - f0, L) + 0.5 * (mid - 0.5)
-        grease = np.maximum(grease, (spine | pylon | named(f"{r['name']}_fairing")) * (1 - step(near, 0.40, 1.15)) * step(U, u0 - 1.7, u0 - 0.8) * (0.30 + 0.60 * step(mid, 0.40, 0.62)))
-        grease = np.maximum(grease, a & holding("_swash", "_hub", "_mast", "_link", "_grip", "_horn", "_arm_")) * np.where(a & ~holding("_fairing"), step(1 - ao + 0.4 * (mid - 0.5), 0.20, 0.7) * 0.8, 1)
+        grease = np.maximum(grease, (spine | pylon | named(f"{r['name']}_fairing")) * (1 - step(near, 0.40, 1.15)) * step(U, u0 - 1.7, u0 - 0.8) * np.where(named(f"{r['name']}_fairing"), 0.25 + 0.75 * step(spokes, 0.44, 0.58), 0.45 + 0.55 * step(runs, 0.42, 0.60)))
+        grease = np.maximum(grease, a & holding("_swash", "_hub", "_mast", "_link", "_grip", "_horn", "_arm_")) * np.where(a & ~holding("_fairing"), 0.30 + 0.65 * step(1 - ao + 0.7 * (mid - 0.5), 0.10, 0.5), 1)
         tip = np.maximum(tip, (a & holding("_blade_")) * step(np.hypot(F - f0, L), SPEC["rotor"]["radius"] - 0.255, SPEC["rotor"]["radius"] - 0.245))
     drain = none.copy()
     for f in (3.9, 1.7, -0.4, -2.6):                                                      # drains along the keel
@@ -107,13 +126,31 @@ if not INT:
     band = np.modf((L * 0.707 + (F + U) * 0.707) / 0.14 + 40)[0] < 0.5
     stripe = (named("ramp_lip", "door_sill") & band).astype(np.float32)
 else:
-    # ------------------------------------------------------------ hold: quilted blankets on the walls, plates on the floor
-    wall, roof, deck = named("lining_"), named("ceiling"), named("floor") & ~named("floor_ring", "floor_lane")
-    for sel, a, b, w in ((wall, F, U - H["floor"], 0.30), (roof, F, L, 0.40)):
-        qa, qb = (np.abs((t / w) - np.rint(t / w)) * w for t in (a, b))
-        seam = np.minimum(qa, qb)
-        S.groove = np.maximum(S.groove, 0.75 * np.exp(-(seam / 0.006) ** 2) * sel)
-        quilt += sel * np.clip(seam / (w / 2), 0, 1) ** 0.5
+    # ------------------------------------------------------------ hold: quilted blankets on walls, ceiling and doors, plates on the floor
+    wall, roof, deck, door = named("lining_"), named("ceiling"), named("floor") & ~named("floor_ring", "floor_lane"), named("door_inside")
+    SD = SPEC["sideDoor"]
+    dm = sum(SD["fwd"]) / 2
+    pad = door & (np.abs(F - dm) < 1.06) & (U > 0.86) & (U < 1.58)
+    blanket = wall | roof | pad
+    t = np.where(roof, L, U)
+    da, db = (np.abs(x / 0.15 - np.rint(x / 0.15)) * 0.15 for x in ((F + t) * 0.7071, (F - t) * 0.7071))
+    seam = np.minimum(da, db)                                                              # diamonds, 15 cm across, each a soft pillow
+    quilt = blanket * np.sqrt(np.clip(da * db, 0, 1)) / 0.075
+    edges = np.array((4.78, 3.22, 2.58, -0.08, -1.25, -2.45, -3.525, -4.72), np.float32)     # one blanket ends and the next begins at each frame, and half way between
+    edges = np.concatenate([edges, (edges[1:] + edges[:-1]) / 2])
+    hem = np.min(np.abs(F[:, None] - edges[None]), 1)
+    hem = np.where(roof, np.minimum(hem, np.minimum(np.abs(L - 0.40), np.abs(L - 1.12))), np.where(pad, np.minimum(1.06 - np.abs(F - dm), np.minimum(U - 0.86, 1.58 - U)), np.minimum(hem, np.abs(U - 1.93))))
+    tape = blanket * (1 - step(hem, 0.022, 0.028))                                          # sewn hem tape
+    quilt = quilt * (1 - tape) * step(hem, 0.02, 0.07)
+    along = np.where(roof & (np.abs(L - 0.40) < 0.03) | roof & (np.abs(L - 1.12) < 0.03) | wall & (np.abs(U - 1.93) < 0.03), F, t)
+    tie = tape * (np.abs(np.modf(along / 0.36 + 40)[0] - 0.5) * 0.36 < 0.020)               # ties that hold it to the frame
+    stitch = blanket * np.exp(-(seam / 0.005) ** 2) * (1 - tape)
+    sag = fbm(P, (0.5, 0.5, 0.35), 59, 2)
+    pane = np.maximum(np.minimum(np.abs(F - dm - 0.58), np.abs(F - dm + 0.58)) - 0.30, np.abs(U - 2.03) - 0.33)
+    trim = door & (pane > -0.01) & (pane < 0.035)                                            # rubber round the door's windows
+    for u in (0.80, 1.64, 2.44):
+        S.line(door, U, u, F)
+    S.line(door, F, dm, U)
     for f in (4.0, 2.75, 1.25, -0.25, -1.75, -3.25, -4.6):
         S.line(deck, F, f, L)
     S.line(deck, L, 0.86, F)
@@ -133,7 +170,8 @@ ao = np.where(shell | spine | pylon | cowl, np.maximum(ao, 0.80), ao)           
 gun, blade = named("gun_") & ~paint, holding("_blade_", "_cuff_") & named("rotor_")
 touch = named("step_", "door_handle", "lever", "stick_grip", "gun_grip", "ramp_lip", "door_sill", "hand_rail", "seat_pan_bar", "seat_frame", "pedal")
 wear = step(edge * (0.40 + 1.2 * fine) * (0.7 + 0.6 * mid), 0.12, 0.27) * np.where(touch, 1.4, np.where(paint | is_("interior"), 1.0, 0.7))
-wear = np.clip(wear, 0, 1) * (0.6 if INT else 1)
+frame_, belts = named("seat_frame", "seat_pan_bar"), named("seat_belt", "cab_belt")
+wear = np.clip(wear, 0, 1) * (0.6 if INT else 1) * np.where(frame_, 0.3, 1) * np.where(shell & (F > 4.6), 0.15, 1)
 flakes = fbm(P, 0.020, 21, 2)
 near_door = shell & (F > -0.1) & (F < 2.6) & (U < 0.95)
 chips = paint & (flakes + 0.75 * edge + 0.05 * (touch | near_door | named("door_panel")) + 0.05 * (U < 1.0) > 0.93) & (mid > 0.48) & (rivet < 0.1)
@@ -155,14 +193,20 @@ else:
     RW, cf = np.where(nose, G["nose"]["radius"], G["main"]["radius"]), np.where(nose, G["nose"]["at"][0], G["main"]["at"][0])
     dust = np.where(wheel, 0.14 + 0.26 * step(np.hypot(F - cf, U - RW) / RW, 0.7, 0.98) + 0.16 * grime, dust)
 dust = np.clip(dust * holds, 0, 0.8) * np.where(blade | gun | named("nose_ball", "nose_eye", "landing_lamp", "aerial_low"), 0.3, 1)
-drips = step(fbm(P, (0.10, 0.5, 0.45), 61, 2), 0.42, 0.62) * step(runs + 0.10 * (fine - 0.5), 0.57, 0.72) * side * paint * (0.0 if INT else 1)
+drips = step(fbm(P, (0.10, 0.5, 0.45), 61, 2), 0.42, 0.62) * step(runs + 0.10 * (fine - 0.5), 0.57, 0.72) * side * paint * (0.0 if INT else 1) * (1 - step(soot, 0.05, 0.4)) * (1 - 0.6 * (pylon if not INT else 0))
 
 # ---------------------------------------------------------------- height in metres
 h = 0.00030 * fbm(P, 0.38, 31, 2) * paint + 0.00010 * fine * dust - 0.0016 * groove + 0.0011 * rivet - 0.00025 * chips
 h += is_("fabric", "webbing") * (0.0011 * fbm(P, 0.055, 41, 3) + 0.0030 * fbm(P, 0.18, 45, 2)) + 0.0006 * walk * fbm(P, 0.012, 47, 2)
 h += rubber * 0.00035 * fine + dark * 0.00007 * fbm(P, 0.012, 51, 2) + is_("interior") * 0.00015 * fine
 if INT:
-    h += 0.010 * quilt + 0.0016 * quilt * fbm(P, 0.10, 57, 2)
+    h += 0.017 * quilt * (0.7 + 0.6 * sag) + 0.0025 * blanket * fbm(P, 0.11, 57, 2) - 0.0015 * stitch + 0.0030 * tape + 0.0030 * tie + 0.003 * trim
+    red_cloth = is_("fabric")
+    wa, wb = np.modf(F / 0.052 + 400)[0], np.modf(U / 0.052 + 400)[0]                          # seats of woven 5 cm straps, over and under
+    over = (np.floor(F / 0.052) + np.floor(U / 0.052)) % 2 == 0
+    strap = 1 - np.where(over, np.abs(2 * wb - 1), np.abs(2 * wa - 1)) ** 4                 # each strap dips where it goes under the next
+    gap = np.where(over, np.minimum(wa, 1 - wa), np.minimum(wb, 1 - wb)) < 0.08                # only beside the strap on top, so no line runs on
+    h += red_cloth * (0.0024 * strap - 0.0010 * gap)
     ga, gb = np.modf((F + L) / 0.052 + 400)[0] - 0.5, np.modf((F - L) / 0.052 + 400)[0] - 0.5
     stud = np.where((np.floor((F + L) / 0.052) + np.floor((F - L) / 0.052)) % 2 == 0, np.hypot(ga * 1.0, gb * 3.0), np.hypot(ga * 3.0, gb * 1.0))
     h += 0.0011 * treadplate * (1 - step(stud, 0.28, 0.46))
@@ -170,11 +214,14 @@ if INT:
 rgh = rough + 0.12 * (mid - 0.5) + 0.05 * (fine - 0.5) - 0.10 * drips - 0.22 * grease + 0.14 * walk
 rgh = rgh + (0.93 - rgh) * dust * 0.85
 rgh = rgh + (0.88 - rgh) * soot * 0.8
+rgh = np.where(blanket, 0.95, rgh) if INT else np.where(throat, 0.92, np.where(lip, 0.42, rgh))
 rgh = np.where(wear > 0.4, np.minimum(rgh, 0.50 + 0.2 * fine), rgh)
 heated = named("engine_exhaust")
 rims = holding("wheel_") & holding("_rim") | named("gear_axle", "gear_pin")
-met = np.where(rims, 0, metal) * (1 - dust) * (1 - soot)
+met = np.where(rims, 0, np.where(frame_, 0, metal)) * (1 - dust) * (1 - soot)
 met = np.where(gun & ~rubber, 0.70 * (1 - dust) * (1 - soot), np.where(heated, 0.65 * (1 - soot), met)) * (1 - stripe)
+if not INT:
+    met = np.where(lip, 0.7 * (1 - soot), np.where(throat, 0, met))
 rgh = np.where(gun & ~rubber, 0.42 + 0.25 * (mid - 0.5) + 0.3 * dust, np.where(blade, np.maximum(rgh, 0.84), np.where(stripe > 0, 0.7, rgh)))
 soak = step(-F, 8.50, 8.98) + 0.25 * (mid - 0.5)                                          # how hot the exhaust ran
 
@@ -235,23 +282,50 @@ for scheme, C in SPEC["schemes"].items():
     col[rims] = pc * 0.62
     hot = np.stack([np.interp(soak, (0, 0.3, 0.5, 0.72, 1), v) for v in ((0.13, 0.135, 0.095, 0.060, 0.04), (0.125, 0.112, 0.070, 0.057, 0.04), (0.115, 0.080, 0.054, 0.064, 0.042))], 1)
     col[heated] = hot[heated]
-    col = mix(col, col * 0.38, walk * (0.80 + 0.3 * mid))
+    if INT:
+        col[is_("interior")] = np.array((0.118, 0.122, 0.090), np.float32)                             # frames and bulkheads in a warm olive, near the blankets
+        cloth = np.array((0.128, 0.122, 0.088), np.float32)
+        col[blanket] = cloth
+        col = mix(col, cloth * 0.62, np.clip(tape + stitch * 0.7, 0, 1))
+        col = mix(col, (0.030, 0.030, 0.026), np.clip(tie + trim, 0, 1))
+        col[red_cloth] = np.array((0.105, 0.026, 0.021)) * (0.62 + 0.38 * strap[red_cloth])[:, None]
+        col = mix(col, col * 0.42, red_cloth * gap * 0.8)
+        col[frame_] = (0.034, 0.035, 0.034)
+        col[belts] = (0.135, 0.112, 0.070)
+        lamp_ = named("hold_lamp_") & is_("lamp")
+        col[lamp_] = np.array((0.78, 0.70, 0.52)) * (0.75 + 0.25 * step(edge[lamp_], 0.3, 0.0))[:, None]
+        hands = blanket * wall * np.exp(-((U - 1.78) / 0.30) ** 2) * step(mid + 0.25 * (fine - 0.5), 0.42, 0.70)          # where hands and shoulders rub
+        col = mix(col, np.array((0.050, 0.043, 0.032)), 0.45 * hands)
+        scuff = door * (1 - step(U, 0.75, 1.25)) * step(fbm(P, (0.03, 0.22, 0.05), 83, 2), 0.55, 0.68)
+        col = mix(col, (0.045, 0.043, 0.038), 0.6 * scuff)
+    else:
+        col[lip] = (0.24, 0.235, 0.225)
+        col[throat] = (np.array((0.022, 0.022, 0.022)) * (1 - 0.75 * step(-F[throat], 5.40, 5.65))[:, None])
+        fan = named("engine_fan")
+        th = np.arctan2(ey[fan], ex[fan])
+        col[fan] = np.array((0.085, 0.085, 0.088)) * np.where((er[fan] > 0.075) & (np.modf(th / (2 * np.pi) * 18 + 40 + er[fan] * 2)[0] < 0.50), 0.05, np.where(er[fan] < 0.075, 0.25, 1.0))[:, None]
     col = mix(col, (0.44, 0.255, 0.015), tip * (1 - 0.35 * mid))                            # yellow rotor tips, so nobody walks into them
     col = mix(col, (0.40, 0.235, 0.018), stripe * (1 - 0.6 * step(mid, 0.5, 0.75)))
-    col *= (1 + 0.32 * tint * paint)[:, None]
+    col *= (1 + 0.70 * tint * paint)[:, None]
     col *= (1 + 0.34 * (big - 0.5) + 0.18 * (mid - 0.5) + 0.06 * (fine - 0.5))[:, None]
     if INT:
-        col *= (1 - 0.16 * (1 - quilt) * (wall | roof))[:, None]
+        col *= (1 - 0.30 * (1 - np.clip(quilt, 0, 1)) * blanket)[:, None]
     else:
         col = mix(col, (0.33, 0.335, 0.27), 0.085 * step(up, 0.4, 1.0) * paint * (0.6 + 0.8 * big))      # bleached by the sun on top
+    if not INT:                                                                            # the path: pale grit inside a dark painted border, worn through along its edges
+        grit = np.array((0.122, 0.125, 0.096)) * (0.55 + 0.90 * fbm(P, 0.016, 71, 2) + 0.20 * (mid - 0.5))[:, None]
+        grit = mix(grit, np.array((0.030, 0.032, 0.028)), border)
+        gone = step(flakes + 0.10 * (1 - step(rim, 0.0, 0.16)) + 0.10 * (mid - 0.5), 0.72, 0.78)
+        col = mix(col, grit, walk * (1 - 0.85 * gone))
     col = mix(col, col * 0.62, drips * 0.70)
     col = mix(col, col * 0.50, grime * (0.45 if INT else 0.70))
     col = mix(col, col * 0.30, groove * (0.55 if INT else 0.80))
+    col = mix(col, col * 0.62, S.halo * step(runs + 0.3 * (mid - 0.5), 0.40, 0.62) * 0.55)          # dirt that gathers along the seams
     col = mix(col, col * 1.18, rivet * 0.45)
     worn = np.where(paint[:, None], col * 1.5 + 0.040, np.where(rubber[:, None] | is_("interior", "fabric", "webbing")[:, None], col * 1.4, (0.17, 0.167, 0.160)))
     col = mix(col, worn, wear * 0.72)
     col[chips] = np.array((0.100, 0.098, 0.080)) * (0.7 + 0.5 * fine[chips])[:, None]         # primer
-    col = mix(col, np.array((0.012, 0.0115, 0.011)), soot * 0.85)
+    col = mix(col, np.array((0.012, 0.0115, 0.011)), np.clip(soot * 1.05, 0, 0.95))
     col = mix(col, np.array((0.016, 0.014, 0.011)), grease * 0.70)
     soils = np.where(rubber[:, None], soil * 0.55 + soil.mean() * 0.25, soil)
     col = mix(col, soils * (0.80 + 0.40 * fine)[:, None], dust)
@@ -263,5 +337,5 @@ orm = PL.fill(mask, np.stack([0.30 + 0.70 * ao, np.clip(rgh, 0.05, 1), np.clip(m
 PL.save(OUT, f"{SHEET}_orm", swatches(orm, {k: np.array([0.85, min(1, SURF[k][0] + 0.08), SURF[k][1] * 0.8]) for k in KEYS}), False)
 PL.save(OUT, f"{SHEET}_normal", PL.slopes(mask, h, P, pid) * 0.5 + 0.5, False)
 if not INT:
-    PL.save_discs(OUT, "blur", [PL.disc(SPEC["rotor"]["blades"], 0.07, 0.13, 0.20, 0.035)] * 2)
+    PL.save_discs(OUT, "blur", [PL.disc(SPEC["rotor"]["blades"], 0.07, 0.13, 0.20, 0.40)] * 2)
 print(f"[paint {time.time() - T0:.1f}s] {SHEET} {n}px, dust {dust.mean():.2f}, worn {wear.mean():.3f}, chips {chips.mean():.4f}, soot {soot.mean():.3f}", flush=True)

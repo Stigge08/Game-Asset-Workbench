@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Transport helicopter, longer and with two rotors, plain shape · `feat/transport-heli`
+## 2026-12-29 · Transport helicopter, longer and with two rotors, textured · `feat/transport-heli`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](transport-heli/shape.jpg). Textures, detail levels and the wreck wait for a yes to the new shape.
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. Detail levels, the package and the wreck are next.
 
 **The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
 

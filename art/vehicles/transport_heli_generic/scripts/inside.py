@@ -47,15 +47,16 @@ def hold(v, H, GW, D):
                 v.pipe(f"cable_{k}{i}{j}", [(a, C - .16 - i * .028, s * 1.285), (b, C - .16 - i * .028, s * 1.285)], .010, colour="dark", segs=6)
         for i in range(8):                                                                  # seats folded up against the wall
             f = -4.36 + i * .56
-            v.pipe(f"seat_frame_{k}{i}", [(f - .21, 1.02, s * 1.265), (f - .21, 1.88, s * 1.275), (f + .21, 1.88, s * 1.275), (f + .21, 1.02, s * 1.265)], .014, colour="steel", segs=8, closed=True)
+            v.pipe(f"seat_frame_{k}{i}", [(f - .21, 1.02, s * 1.265), (f - .21, 1.88, s * 1.275), (f + .21, 1.88, s * 1.275), (f + .21, 1.02, s * 1.265)], .014, colour="dark", segs=8, closed=True)
             v.box(f"seat_back_{k}{i}", (f, 1.60, s * 1.262), (.40, .50, .018), colour="fabric", bevel=.006)
             v.box(f"seat_pan_{k}{i}", (f, 1.21, s * 1.225), (.40, .40, .035), colour="fabric", bevel=.012)
-            v.pipe(f"seat_pan_bar_{k}{i}", [(f - .20, 1.03, s * 1.205), (f - .20, 1.40, s * 1.205), (f + .20, 1.40, s * 1.205), (f + .20, 1.03, s * 1.205)], .011, colour="steel", segs=6)
+            v.pipe(f"seat_pan_bar_{k}{i}", [(f - .20, 1.03, s * 1.205), (f - .20, 1.40, s * 1.205), (f + .20, 1.40, s * 1.205), (f + .20, 1.03, s * 1.205)], .011, colour="dark", segs=6)
             for q in (-.09, .09):
                 v.box(f"seat_belt_{k}{i}{q}", (f + q, 1.62, s * 1.248), (.040, .46, .008), colour="webbing", bevel=0)
         for i in range(7):
+            v.box(f"hold_lamp_rim_{k}{i}", (-4.3 + i * 1.45, C - .0225, s * .86), (.42, .013, .125), colour="dark", bevel=.004)
             v.box(f"hold_lamp_{k}{i}", (-4.3 + i * 1.45, C - .025, s * .86), (.34, .022, .07), colour="lamp", bevel=.006)
-        v.pipe(f"hand_rail_{k}", [(f, C - .035, s * .62) for f in (f0 + .15, *reversed(cuts), f1 - .10)], .015, colour="strip", segs=8)
+        v.pipe(f"hand_rail_{k}", [(f, C - .035, s * .62) for f in (f0 + .15, *reversed(cuts), f1 - .10)], .015, colour="interior", segs=8)
     # lamp box beside the ramp, on the left as one looks out
     v.box("ramp_lamp_box", (-4.72, 2.20, 1.262), (.13, .36, .055), colour="dark", bevel=.012)
     for n, u in (("red", 2.28), ("green", 2.12)):
@@ -121,7 +122,7 @@ def cockpit(v):
         v.box(f"cab_seat_head_{k}", (3.11, 2.17, l), (.08, .18, .24), colour="dark", bevel=.03, rot=(0, 13, 0))
         v.box(f"cab_seat_post_{k}", (3.42, 1.17, l), (.34, .36, .26), colour="dark", bevel=.02)
         for q in (-.10, .10):
-            v.box(f"cab_belt_{k}{q}", (3.30, 1.78, l + q), (.012, .54, .045), colour="strip", bevel=0, rot=(0, 13, 0))
+            v.box(f"cab_belt_{k}{q}", (3.30, 1.78, l + q), (.012, .54, .045), colour="webbing", bevel=0, rot=(0, 13, 0))
         v.pipe(f"stick_{k}", [(3.98, 1.00, l), (3.99, 1.28, l), (3.93, 1.46, l), (3.93, 1.60, l)], .016, segs=8)
         v.cyl(f"stick_grip_{k}", (3.93, 1.56, l), (3.915, 1.69, l), .021, colour="rubber", segs=12)
         v.pipe(f"lever_{k}", [(3.28, 1.10, l + .29), (3.66, 1.44, l + .29)], .017, segs=8)

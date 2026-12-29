@@ -92,12 +92,13 @@ class Seams:
     WIDTH, OFF, PITCH, HEAD = 0.0044, 0.024, 0.050, 0.0066
 
     def __init__(self, count):
-        self.groove, self.rivet = np.zeros(count, np.float32), np.zeros(count, np.float32)
+        self.groove, self.rivet, self.halo = (np.zeros(count, np.float32) for _ in range(3))      # halo: a hand's width beside the seam, where dirt gathers
 
     def line(self, sel, x, at, along, rows=(1, -1), pitch=None):
         """A seam where coordinate x equals `at`, with a rivet row on each side."""
         d, pitch = x - at, pitch or self.PITCH
         np.maximum(self.groove, np.exp(-(d / self.WIDTH) ** 2) * sel, out=self.groove)
+        np.maximum(self.halo, np.exp(-(d / 0.035) ** 2) * sel, out=self.halo)
         for s in rows:
             t = (along / pitch - np.floor(along / pitch) - 0.5) * pitch
             np.maximum(self.rivet, step(self.HEAD * 1.5 - np.hypot(d - s * self.OFF, t), 0, self.HEAD) * sel, out=self.rivet)
@@ -112,10 +113,10 @@ def disc(blades, thin, hub, ghost, tip, m=512):
     """One spinning rotor, m x m x 4: thin and grey, denser near the hub, a faint ring where the yellow tips pass."""
     y, x = (np.mgrid[0:m, 0:m] + 0.5) / m * 2 - 1
     rr, th = np.hypot(x, y), np.arctan2(y, x)
-    ring = np.exp(-((rr - 0.976) / 0.008) ** 2)
+    ring = np.exp(-((rr - 0.970) / 0.017) ** 2)
     al = thin + hub * np.clip(1 - rr, 0, 1) ** 1.5 + ghost * np.clip(np.cos(th * blades + 1.2 * rr) * 0.5 + 0.5, 0, 1) ** 9 * np.clip(rr * 2, 0, 1)
     al = al * step(rr, 0.045, 0.085) * (1 - step(rr, 0.985, 0.999)) + tip * ring * (rr < 0.995)
-    return np.concatenate([srgb(np.array((0.036, 0.037, 0.036)) + ring[..., None] * np.array((0.15, 0.10, 0.015))), al[..., None]], 2)
+    return np.concatenate([srgb(np.array((0.036, 0.037, 0.036)) + ring[..., None] * np.array((0.42, 0.24, 0.0))), al[..., None]], 2)
 
 
 def save_discs(out, name, discs):
