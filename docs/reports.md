@@ -25,6 +25,8 @@ The commit is the newest one on the branch with this report in it. Part of job 6
 
 **Known:** the brim of the helmet covers part of his view when he aims, as with the carbine. The neck does not bend further back. It is not seen from outside.
 
+**Size:** the first download of `rugged_operator` with the clips is now 7,173 KB, 5 KB over the budget of 7 MB. The next clips need a higher budget or a split of the clip package; that is a question to the owner.
+
 **Not in it:** the other parts of job 6.4 (placing a charge, detonator, mending, binoculars). They need the tools of job 1.
 
 **Checks run:** type check, validator tests, build, `npm run validate`, `npm run blend-check` (the new clips meet each other exactly; a few joins are over the limit on finger and elbow speed only), and a comparison with 1.7.0: the 75 older clips are the same. Looked at in the workbench in Chrome on `iron_medic`. Not tried in the game.
