@@ -1,6 +1,6 @@
 # equipment.parachute_generic
 
-Square parachute with lines, pack and harness, used by both sides. Our own design. **Stage: textures.** The owner approved the plain shape on 29 December 2026. Detail levels, the package and clips come after the owner's yes to the textures.
+Square parachute with lines, pack and harness, used by both sides. Our own design. **Stage: package.** The owner approved the plain shape and the textures on 29 December 2026. The clips (falling, opening, steering, landing) and a canopy lying on the ground come next.
 
 - **Canopy:** 9 cells, 8.4 m along the cloth, 3.3 m deep, 5.6 m above the shoulders. Its origin lies between the shoulders where the risers are fixed. Front is +Z.
 - **States:** `open`, `packed`, `half`, `turn_l`, `turn_r`, `flare`. All have the same vertices, lines included, so they can become shape keys.
@@ -16,6 +16,23 @@ Set `TEX=1` for the painted version and `SCHEME=olive` or `SCHEME=sand` for the 
 
 - **Textures:** one 1024 sheet for canopy, lines, pack and harness, in `textures_master/`: colour (olive and sand), normal, and one for occlusion, roughness and metal. Darkness in corners and folds is in the vertex colours.
 - **Gun:** during the jump the rifle hangs across the chest (`chest` in `equipment.json`).
+
+## Package
+
+```sh
+PACK=1 TEX=1 "$BLENDER" -b --factory-startup --python-exit-code 1 --python scripts/build.py -- .      # raw files, about 30 s
+npm run equipment:export -- art/equipment/parachute_generic                                           # export/, no Blender needed
+```
+
+How to use it is in docs/asset-contract.md, section 13. See it on the characters at `/parachute.html` (`npm run dev`).
+
+| Triangles | Level 0 | 1 | 2 |
+|---|---|---|---|
+| Canopy with lines | 3,988 | 1,700 | 324 |
+| Pack with harness, packed | 2,694 | 506 | 200 |
+| The same, emptied | 2,360 | 458 | 204 |
+
+**A new or changed outfit:** put the character in `fits` in `equipment.json` and make the package again. The validator stops when a character's bones or version no longer match.
 
 ## Provenance
 

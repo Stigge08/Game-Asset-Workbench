@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.29 (draft) · Manifest version: 1**
+**Contract version: 0.31 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -30,6 +30,7 @@
 0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
 0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places.
 0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`).
+0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -51,7 +52,7 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
 
 ## 2. Identity and versions
 
-- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`.
+- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`, `equipment` and those in the later sections and the environment and sound contracts.
 - **Version:** semver.
 
   | Change | Bump |
@@ -550,3 +551,17 @@ A gun bolted to a floor that a player can take over, or a sentry gun (`kind` `se
 - **`joints`:** the range of `turn` and `tilt` in degrees, up positive. Nothing touches inside that range.
 - **Destroyed:** `files.wreck` lists the same levels of the destroyed gun, with the same nodes and origin. Swap the meshes and keep yaw and pitch, or let the barrel sink. A destroyed sentry is tipped over: turn its root instead and leave `turn` and `tilt` at 0. Smoke and fire are the game's.
 - **Budget:** 9,000 / 3,000 / 2,200 triangles for each state, one material, textures 2048 / 1024 / 512, package 10 MB with both states. The far level is limited by the texture seams; a map holds few of these guns.
+
+## 13. Parachute (type `equipment`)
+
+A canopy with its lines, a pack with harness fitted to each character, and the place for the gun during the jump. One material and one set of textures for all of it. Working example: `/parachute.html` in the workbench (`workbench/src/parachute.ts`).
+
+- **Canopy:** `files.canopy` holds one mesh for each level, named in `canopy.lods`. Origin between the shoulders, where the risers are fixed. +Z is forward, +X left, metres. Lines, risers and handles are in the same mesh.
+- **Shapes:** the mesh as it is is `open`. The other shapes are shape keys: `packed` (just out of the pack), `half`, `turn_l`, `turn_r` (one handle pulled), `flare` (both pulled, to brake before landing). Opening: `packed` from 1 to 0 while `half` goes up to 1, then `half` down to 0. The key values of `packed` and `half` together stay at or below 1. Every level has the same shapes.
+- **Pack and harness:** `wearers.<character>.file` has two states, `harness_lod*` (packed) and `harness_empty_lod*` (from the moment the canopy comes out), in three levels. Each is skinned to a copy of the bones it needs, with the character's own names and places. Bind it to the character's bones of the same name, with the bone inverses from this file, and drop the copy.
+- **Hanging the canopy:** put it at `wearers.<character>.canopy` in the bone named there. Take only the place from the bone and the direction from the player's heading, so the canopy does not sway with the man's breathing. Lean and swing are the game's.
+- **Gun across the chest:** `wearers.<character>.chest.places.<weapon>` is the place of the weapon's origin in the bone `chest.bone`. While the pack is worn, hide what is stowed in `harness.hidesSockets`: the pack and its straps take those places (both guns on the back, the smoke cans, the middle grenade and the lamp on the shoulder; a character may lack some of them). A launcher is hidden until he has landed.
+- **Material:** `files.colours` has one picture for each side, `files.textures` the shared normal map (OpenGL, +Y up) and `orm` (G roughness, B metal; R is not used). Repeat the textures, draw both sides of the faces, and multiply the colour with the vertex colours: they hold the darkness in corners and folds. The GLB files carry no textures.
+- **Levels:** `screenHeightMin` of the canopy counts the canopy with the man under it (8 m), that of the harness counts the man (1.85 m). The player's own canopy always stays at level 0: he looks straight up into it.
+- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`) and export again.
+- **Budget:** canopy 4,000 / 1,700 / 400 triangles, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024, package 3 MB.

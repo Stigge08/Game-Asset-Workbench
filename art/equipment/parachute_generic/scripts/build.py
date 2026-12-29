@@ -128,6 +128,7 @@ def shade(o, k, around=()):
             hit = [tree.ray_cast(v.co + v.normal * 0.004, r if r.dot(v.normal) > 0 else -r, 0.14)[0] is not None for r in rays]
             c[i] = 1 - (0.42 if k.empty else 0.66) * sum(hit) / len(hit)
     col = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    me.color_attributes.active_color = col
     dark = [(0.55 if not getattr(k, "empty", 0) else 0.85) if p == "bind" else 1.0 for p in k.part]                   # the binding is a darker tape
     if hasattr(k, "fill"):                                                   # first, middle and last cell are darker
         U = spec["canopy"]["cells"]
@@ -223,6 +224,7 @@ spec["canopy"]["riser"]["at"][2] = round(float(marks["riser_l"][2] - marks["rise
 near = {n: canopy.Canopy(spec["canopy"], s).make(spec["levels"][0]) for n, s in spec["states"].items()}
 assert len({len(c.v) for c in near.values()}) == 1 and all(c.f == near["open"].f for c in near.values()), "the states do not share their vertices"
 print("canopy triangles:", [canopy.triangles(canopy.Canopy(spec["canopy"]).make(lv)) for lv in spec["levels"]], {p: canopy.triangles(near["open"], p) for p in dict.fromkeys(near["open"].part)})
+print("pack and harness triangles by level:", [[canopy.triangles(harness.make(spec, harness.Hull([bodies[0]]), e, i)[0]) for i in range(len(spec["pack"]["levels"]))] for e in (0, 1)], {p: canopy.triangles(worn, p) for p in dict.fromkeys(worn.part)})
 print("pack and harness triangles:", canopy.triangles(worn), "empty", canopy.triangles(used), "risers at", RISER.round(3))
 c = np.array(near["open"].v)
 print("canopy: wide %.2f deep %.2f top %.2f over the shoulders" % (np.ptp(c[:, 2]), np.ptp(c[[i for f, p in zip(near["open"].f, near["open"].part) if p in ("top", "bottom") for i in f]][:, 0]), c[:, 1].max()))
@@ -256,18 +258,24 @@ for o in body:
                 for q in list(b.inputs[i].links):
                     m.node_tree.links.remove(q)
             b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = (.42, .40, .36, 1), .9, 0
-kd = [(o, v.index, o.matrix_world @ v.co) for o in body for v in o.data.vertices if o.name.split(".")[0] in ("body", "clothing", "gear")]
-tree = KDTree(len(kd))
-for i, q in enumerate(kd):
-    tree.insert(q[2], i)
-tree.balance()
-RIGID = ("pack", "pack2", "flap", "handle2")
+
+
+def cloth_of(body):
+    kd = [(o, v.index, o.matrix_world @ v.co) for o in body for v in o.data.vertices if o.name.split(".")[0] in ("body", "clothing", "gear")]
+    tree = KDTree(len(kd))
+    for i, q in enumerate(kd):
+        tree.insert(q[2], i)
+    tree.balance()
+    return kd, tree
+
+
+kd, tree = cloth_of(body)
 
 
 def wear(name, k):
     """Skin it: the pack stays stiff on the upper back, the straps follow the cloth under them."""
     o = mesh(name, k)
-    stiff = {i for f, p in zip(k.f, k.part) if p in ("pack", "pack2", "flap", "bind") for i in f}
+    stiff = range(k.stiff, len(k.v))
     for v in o.data.vertices:
         w = {"spine_03": 1.0}
         if v.index not in stiff:
@@ -284,9 +292,6 @@ def wear(name, k):
     o.modifiers.new("rig", "ARMATURE").object = arm
     return o
 
-
-pack, open_pack = wear("harness", worn), wear("harness_empty", used)
-wings = {n: mesh(n, near[n], RISER) for n in {v[0].split(":")[1] for v in views.values() if v[0].startswith("hang")}}
 
 
 # ---------------------------------------------------------------- the gun across the chest
@@ -335,6 +340,55 @@ def chest_fit(co, fa, mid, who):
             if a and b and -b.y + a.y > need:
                 need, where = -b.y + a.y, (round(float(x), 2), round(float(z), 2))
     return Matrix.Translation(W((need - CH["press"], 0, 0))) @ M, need, where
+
+
+
+if os.environ.get("PACK"):                                                    # raw files for scripts/equipment-export.ts, no pictures
+    raw = ASSET / "source" / "raw"
+    raw.mkdir(exist_ok=True)
+
+    def save(name, objects):
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objects:
+            o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=str(raw / f"{name}.glb"), export_format="GLB", use_selection=True, export_yup=True, export_apply=False, export_animations=False, export_influence_nb=4,
+                                  export_vertex_color="ACTIVE", export_image_format="NONE", export_morph=True, export_morph_normal=True, export_morph_tangent=False, export_extras=False)
+
+    half = float(np.mean([m["riser_l"][2] - m["riser_r"][2] for _, m in fitted.values()])) / 2
+    spec["canopy"]["riser"]["at"][2] = round(half, 3)
+    print("risers sit up to %.0f mm from the place all share" % (1000 * max(abs((m["riser_l"][2] - m["riser_r"][2]) / 2 - half) for _, m in fitted.values())))
+    wings = []
+    for i, lv in enumerate(spec["levels"]):
+        form = {n: canopy.Canopy(spec["canopy"], s).make(lv) for n, s in spec["states"].items()}
+        assert all(c.f == form["open"].f for c in form.values()), "the states do not share their vertices"
+        o = mesh(f"canopy_lod{i}", form["open"])
+        o.shape_key_add(name="Basis")
+        for n, c in form.items():
+            if n != "open":
+                o.shape_key_add(name=n).data.foreach_set("co", np.array([W(p)[:] for p in c.v]).ravel())
+        wings.append(o)
+    save("canopy", wings)
+    rows = lambda M: [list(r) for r in M]                                     # noqa: E731
+    guns = {n: gun_mesh(n) for n in spec["chest"]["guns"]}
+    info = {"riserHalfGap": round(half, 3), "wearers": {}}
+    for WHO in spec["fits"]:
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o)
+        arm, body = load(WHO)
+        kd, tree = cloth_of(body)
+        hull, worn_by = harness.Hull([bodies[spec["fits"].index(WHO)]]), []
+        for i in range(len(spec["pack"]["levels"])):
+            for name, e in (("harness", 0.0), ("harness_empty", 1.0)):
+                worn_by.append(wear(f"{name}_lod{i}", harness.make(spec, hull, e, i)[0]))
+        save(WHO, worn_by + [arm])
+        m = fitted[WHO][1]
+        info["wearers"][WHO] = {"riser": W((m["riser_l"] + m["riser_r"]) / 2)[:], "chest": {n: rows(chest_fit(*g, WHO)[0]) for n, g in guns.items()}}
+    (raw / "places.json").write_text(json.dumps(info))
+    print("raw files written")
+    sys.exit(0)
+
+pack, open_pack = wear("harness", worn), wear("harness_empty", used)
+wings = {n: mesh(n, near[n], RISER) for n in {v[0].split(":")[1] for v in views.values() if v[0].startswith("hang")}}
 
 
 gun = None

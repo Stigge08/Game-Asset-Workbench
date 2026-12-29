@@ -166,6 +166,25 @@ class Canopy:
             self.cord(j, eye, "line")
             self.cord(eye, hand + A([0, 0.10, 0]), "line", 0.003)
 
+    def far_lines(self):
+        """From afar: one flat strip for each group of lines, so the man still hangs in something."""
+        N = self.C["cells"]
+        for s in (-1, 1):
+            foot = A([self.C["riser"]["at"][0], self.C["riser"]["at"][1], s * self.C["riser"]["at"][2]])
+            for back in (False, True):
+                top = self.riser_top(s, back)
+                self.strip(foot, top, 0.045, "riser", "web")
+                for i in range(N + 1):
+                    u = i / N * 2 - 1
+                    if u * s > 0:
+                        r = self.C["rows"][2 * back:2 * back + 2]
+                        self.strip(top, self.at(u, sum(r) / 2, False), 0.010, "line", "cord")
+
+    def strip(self, a, b, w, part, kind):
+        d = (b - a) / np.linalg.norm(b - a)
+        x = np.cross(d, [0.6, 0, 0.8]) * w / 2                              # seen from the front, the back and the sides alike
+        self.add([a - x, a + x, b + x, b - x], [[0, 1, 2, 3]], part, [(kind, 0, 0), (kind, 1, 0), (kind, 1, 1), (kind, 0, 1)])
+
     def toggle(self, s, pull):
         t = self.riser_top(s, True)
         return A([t[0] - 0.02 + 0.10 * pull, t[1] - 0.07 - 0.50 * pull, t[2] + s * (0.02 + 0.05 * pull)])
@@ -230,6 +249,8 @@ class Canopy:
         if lv["lines"]:
             self.lines(lv)
             self.fittings(lv)
+        else:
+            self.far_lines()
         return self
 
 

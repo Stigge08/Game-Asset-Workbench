@@ -702,7 +702,7 @@ ui.follow.onchange = applyFollow;
 applyFollow();
 
 for (const p of packages) {
-  if (p.manifest.type === 'animations') continue;     // clips only: shown through the characters that use them
+  if (p.manifest.type === 'animations' || (p.manifest.type as string) === 'equipment') continue;     // shown through the characters that use them; the parachute on its own page, parachute.html
   option(ui.pkg, p.manifest.id, `${p.manifest.id} (${p.manifest.version})`);
   if (p.manifest.type === 'weapon') option(ui.weapon, p.manifest.id, p.manifest.id);
   if (p.manifest.type === 'weapon' && (p.manifest.slot ?? 'medium') === 'medium') option(ui.medium, p.manifest.id, p.manifest.id);

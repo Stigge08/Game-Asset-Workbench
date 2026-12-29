@@ -1,18 +1,44 @@
 # Reports to the game
 
-## 2026-12-29 · Parachute, textures · `feat/parachute`
+## 2026-12-29 · Parachute, package 0.1.0 · `feat/parachute`
 
-Job 5 in the orders. **For the owner to look at:** [textures](parachute/textured.jpg). The owner approved the plain shape on 29 December: [canopy](parachute/shape.jpg), [pack on all five](parachute/pack.jpg). Nothing for the game to take yet.
+Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment.parachute_generic` 0.1.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December. The clips are not made yet.
 
-- **Canopy:** the measures the game has today: 9 cells, 8.4 m along the cloth, 3.3 m deep. It is flatter, since all lines are about as long. The states packed, half open, open, turning left and right, and braking share their vertices, lines included.
-- **Pack and harness:** fitted to each character, with a whole and an emptied pack.
-- **Triangles:** canopy with lines 3,988 / 1,700 / 276. Pack with harness about 4,164 whole and 3,776 emptied, close up; lighter levels are not made yet.
-- **Kept light:** one material and one 1024 sheet for everything. Colour, normal and occlusion/roughness/metal take about 16 MB of graphics memory uncompressed, about 4 MB compressed for the game, and the second side's colours 1.3 MB more. Stitches, seams and weave are painted, not modelled.
-- **Colours:** olive and sand, one for each side, as in the game today.
+![On the characters, in the browser](parachute/ingame.jpg)
 
-**The gun:** the owner chose across the chest during the jump ([picture](parachute/gun.jpg)). The launcher is hidden until he has landed.
+**What is in it**
 
-**Checks:** reference reviewer: shape pass in the second round, textures pass in the third. Open, both low: the opened pack is dark from behind, and the outer lines are faint. The cloth of the pack lies at least 1.5 mm under its flaps on all five characters. Not packed, so not tried in the workbench or the game.
+- **Canopy** with lines, risers and handles in one mesh. Same measures as in the game today. Shapes: open, just out of the pack, half open, turning left and right, braking.
+- **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
+- **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
+- **Colours:** olive and sand, one for each side.
+
+**What the game has to do** (working example: `/parachute.html`, `workbench/src/parachute.ts`)
+
+1. Load the canopy once, and the pack only for the characters in the match. Make one material for each side.
+2. Bind the pack to the character's bones by name. Swap `harness` for `harness_empty` when the canopy comes out.
+3. Hang the canopy at the place in `wearers`, but take its direction from the player's heading. Lean and swing stay the game's.
+4. While the pack is worn, hide what is in `harness.hidesSockets`: both guns on the back, and the smoke cans, the middle grenade and the shoulder lamp from `feat/body-places`. Measured: these get into the pack or its straps. The packs on the thigh stay clear by at least 11 mm.
+
+**Weight**
+
+| | Near | Middle | Far |
+|---|---|---|---|
+| Canopy with lines | 3,988 | 1,700 | 324 |
+| Pack with harness, packed / emptied | 2,694 / 2,360 | 506 / 458 | 200 / 204 |
+
+- One material, two meshes and two draw calls for each man. Textures: 1024, about 3 MB of graphics memory for one side and 1 MB more for both. Package 2.1 MB for all five characters.
+- 32 men in the air, 25 to 220 m away: 610,000 triangles with shadows, soldiers and guns included.
+- To keep it light: faces against the body are left out, stitches and seams are painted, small buckles and flaps go in the middle level, and far away the lines are flat strips. [Levels at the size where they change](parachute/levels.jpg).
+
+**Checks:** type check, validator tests (13 new for the parachute), build. `npm run validate`: 48 packages, 0 errors, 1 known warning (length of the radio voices). Reference reviewer: pass in the second round; four low points left, all in the review files.
+
+**Missing or not tested**
+
+- Clips for falling, opening, steering and landing. The pictures show the old falling clip.
+- A canopy that lies on the ground after landing.
+- Not tried in the game. The frame rate was not measured on a MacBook Air M1.
+- The seven new class outfits need a harness fitted when they are ready.
 
 ## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
 

@@ -14,10 +14,16 @@
     { "across": 2, "along": 6, "ribs": true, "lines": 3, "small": false },
     { "across": 1, "along": 3, "ribs": false, "lines": 0, "small": false }
   ],
+  "screenHeightMin": { "comment": "Share of the picture height from which each level is used: the canopy with the man under it (8 m), and the man for his pack.", "canopy": [0.35, 0.10], "harness": [0.25, 0.08] },
   "states": {
     "open": {}, "packed": { "fill": 0.0 }, "half": { "fill": 0.42 }, "turn_l": { "brake": [1, 0] }, "turn_r": { "brake": [0, 1] }, "flare": { "brake": [1, 1] }
   },
-  "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004 },
+  "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004,
+    "levels": [
+      { "every": 2, "thick": true, "rings": 1, "patch": 4, "small": true },
+      { "every": 5, "thick": false, "rings": 2, "patch": 2, "small": false },
+      { "every": 14, "thick": false, "rings": 4, "patch": 1, "small": false }
+    ] },
   "harness": { "web": 0.044, "thick": 0.004, "gap": 0.007 },
   "chest": { "comment": "The gun across the chest while the pack is worn: angle of the barrel from straight down towards his left, the point its middle lies on, and how far it may press into cloth.", "angle": 42, "at": [1.24, 0.0], "press": 0.008, "guns": ["rifle_generic", "smg_generic", "lmg_generic", "marksman_generic", "grenadier_generic"] },
   "fits": ["rugged_operator", "iron_medic", "rebel_jacket", "rebel_recon", "rebel_vest"]

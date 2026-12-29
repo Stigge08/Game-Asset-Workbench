@@ -149,6 +149,26 @@ async function main() {
       return dir;
     };
     await kitGlb(kit('good', 'wall', {}), ['wall_whole', 'wall_far']);
+    // Parachute: a canopy with shapes in three levels, a harness bound to the wearer's bones, and the textures.
+    const chute = async (name: string, over: object, bad = false) => {
+      const place = { position: [0, 0, 0], quaternion: [0, 0, 0, 1] }, files = { canopy: 'c.glb', textures: { normal: 'n.ktx2', orm: 'o.ktx2' }, colours: { olive: 'a.ktx2' } };
+      const dir = pkg(root, 'equipment', name, { manifestVersion: 1, id: `equipment.${name}`, type: 'equipment', version: '0.1.0', files, provenance: { sources: ['test'] },
+        canopy: { shapes: ['open', 'half'], lods: [0, 1, 2].map((level) => ({ level, node: `canopy_lod${level}`, triangles: 1 })) },
+        wearers: { 'character.good': { versions: '^0.1.0', file: 'h.glb', triangles: { worn: [1, 1, 1], empty: [1, 1, 1] }, canopy: { bone: 'pelvis', ...place }, chest: { bone: 'pelvis', places: { 'weapon.rifle': place } } } }, ...over });
+      for (const [file, names] of [['c.glb', ['canopy']], ['h.glb', ['harness', 'harness_empty']]] as const) {
+        const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(t === 'SCALAR' ? new Uint16Array([0, 1, 2]) : new Float32Array(3 * n)).setBuffer(b);
+        const skin = file === 'h.glb' && !bad ? d.createSkin() : null;
+        if (file === 'h.glb') { const bone = d.createNode('pelvis').setTranslation([0, bad ? 1 : 0, 0]); scene.addChild(bone); (skin ?? d.createSkin()).addJoint(bone); }
+        for (const n of names) for (const i of bad ? [0, 1] : [0, 1, 2]) {
+          const p = d.createPrimitive().setIndices(acc('SCALAR', 1)).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2));
+          if (!bad) p.setAttribute('COLOR_0', acc('VEC4', 4));
+          scene.addChild(d.createNode(`${n}_lod${i}`).setMesh(d.createMesh().addPrimitive(p).setExtras({ targetNames: bad ? [] : ['half'] })).setSkin(skin));
+        }
+        await new NodeIO().write(join(dir, file), d);
+      }
+      for (const x of bad ? ['a', 'n'] : ['a', 'n', 'o']) ktx2(join(dir, `${x}.ktx2`), 1024, 1024, 11);
+    };
+    await chute('good', {});
     const plantGlb = async (dir: string, names: string[], ok = true) => {
       const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(new Float32Array(3 * n)).setBuffer(b), mat = d.createMaterial('p_leaves').setAlphaMode(ok ? 'MASK' : 'BLEND');
       for (const n of names) { const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('NORMAL', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC3', 3)); if (ok) p.setAttribute('_WIND', acc('VEC4', 4)); scene.addChild(d.createNode(n).setTranslation([ok ? 0 : 1, 0, 0]).setMesh(d.createMesh().addPrimitive(p))); }
@@ -163,7 +183,7 @@ async function main() {
     const good = run();
     if (good.status !== 0) {
       failed++;
-      console.log('✗ valid fixtures should pass\n' + good.stdout);
+      console.log('✗ valid fixtures should pass\n' + good.stdout + good.stderr);
     } else console.log('✓ valid fixtures pass');
 
     await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
@@ -221,6 +241,9 @@ async function main() {
       variants: [{ id: 'a', kind: 'stone', collision: [{ shape: 'mesh' }], lods: [{ level: 0, node: 'b_a_lod0', triangles: 7 }] }, { id: 'b', kind: 'pebble' }] });
     await rockGlb(br, ['b_a_lod0'], 1, false);
     await kitGlb(kit('bad', 'tower', { surfaces: [{ name: 'b', layer: 1 }], blocks: { wall: { near: 'wall_whole', triangles: [7] } } }), ['wall_whole', 'spare_far'], 13, 1);
+    await chute('bad', { wearers: {
+      'character.good': { versions: '^0.2.0', file: 'h.glb', triangles: { worn: [7, 1, 1], empty: [1, 1, 1] }, canopy: { bone: 'spine_03', position: [0, 0, 0], quaternion: [0, 0, 0, 2] }, chest: { bone: 'pelvis', places: { 'weapon.nope': { position: [0, 0, 0], quaternion: [0, 0, 0, 1] } } } },
+      'character.nobody': { file: 'gone.glb', canopy: { bone: 'pelvis', position: [0, 0, 0], quaternion: [0, 0, 0, 1] } } } }, true);
     const bp = pkg(root, 'plants', 'bad', { manifestVersion: 1, id: 'plant.bad', type: 'plant', version: '0.1.0', files: { model: 'p.glb' },
       variants: [{ id: 'a', kind: 'bush', lods: lodsOf('qa', 2, 9) }, { id: 'b', kind: 'cactus' }] });
     await plantGlb(bp, ['qa_lod0'], false);
@@ -315,6 +338,19 @@ async function main() {
       ['building table', /building\.bad: table: 'wall' names 'tower'/],
       ['building surface files', /building\.bad: surface 'b' has no albedo/],
       ['building layer order', /building\.bad: surface 'b' is not layer 0/],
+      ['parachute shape', /equipment\.bad canopy_lod0: shape 'half' is missing/],
+      ['parachute level', /equipment\.bad canopy_lod2: node is missing/],
+      ['parachute texture', /equipment\.bad: missing texture 'orm'/],
+      ['parachute vertex colours', /equipment\.bad canopy_lod0: has no vertex colours/],
+      ['harness triangle count', /equipment\.bad harness_lod0: manifest says 7 triangles, the file has 1/],
+      ['harness not bound', /h\.glb harness_lod0: is not bound to a skeleton/],
+      ['canopy bone', /equipment\.bad h\.glb: bone 'spine_03' is missing/],
+      ['canopy place', /wearer 'character\.good': canopy needs a position and a unit quaternion/],
+      ['harness file', /equipment\.bad: missing file 'gone\.glb'/],
+      ['harness of an unknown character', /equipment\.bad wearer 'character\.nobody': names an unknown character/],
+      ['harness of an older character', /wearer 'character\.good': the character is 0\.1\.0, outside/],
+      ['harness bone moved', /wearer 'character\.good': bone 'pelvis' is not where the character has it/],
+      ['gun across the chest', /has a place for unknown weapon 'weapon\.nope'/],
       ['rock surface', /rock\.bad: surface\.ground does not name/],
       ['rock kind', /rock\.bad: variant 'b' has unknown kind 'pebble'/],
       ['rock collision', /rock\.bad: variant 'a' needs convex hulls/],
