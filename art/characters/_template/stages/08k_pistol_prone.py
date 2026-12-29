@@ -98,6 +98,7 @@ def solve_aim_light(rig, body, pistol):
 def define(rig, body, pistol, names, crouch_pz):
     aim, W_aim, sup, rep = solve_aim_light(rig, body, pistol)
     C.log("prone aim, pistol", json.dumps(rep))
+    aim = dict(aim, floor=1.0)                               # in every clip of the set, or the joins do not meet
     sup, tw = ("w", sup), 2 * math.pi
 
     def aim_fn(t):
@@ -108,7 +109,7 @@ def define(rig, body, pistol, names, crouch_pz):
         return b, W, W @ sup[1]
     # At rest the forearms sink forward and the pistol comes down and in, muzzle low; the head stays up over it.
     ready = dict(aim, ext=aim["ext"] - 2.0, neck=-14.5, head_x=-13.0, neck_y=0.0, head_y=0.0, neck_z=3.0, head_z=3.0)
-    W_ready = H.moved(W_aim, 0.0, 0.035, -0.085, pitch=7.0, cant=-6.0)
+    W_ready = H.moved(W_aim, 0.0, 0.025, -0.062, pitch=7.0, cant=-6.0)
     H.pose(rig, aim, W_aim, W_aim @ sup[1])
     elbows = {s: rig.pose.bones[f"lowerarm_{s}"].head.copy() for s, _ in SIDES}
     ready = H.rest_elbows(rig, ready, {"r": WA.grip_target(rig, W_ready), "l": W_ready @ sup[1]}, elbows)

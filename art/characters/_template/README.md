@@ -134,6 +134,8 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.12.0** (2026-12-29): new stage `08k_pistol_prone`: nine clips for lying down with the pistol. 08h can keep an elbow from sinking into the
+  ground (`floor`). `clip-sheets` works on Windows. `animations.male_operator` 1.8.0.
 - **1.11.1** (2026-12-29): `08b`: the standing aim with the rocket launcher (`AIM_HEAVY`) keeps the tube out of the right shoulder and the
   wrist inside its limits. `npm run hold:check` measures how deep a held weapon goes into the body. `animations.male_operator` 1.7.0.
 - **1.11.0** (2026-12-28): new stage `08j_launchers`: 17 clips for the rocket launcher and the pump-action grenade launcher, whose moving parts
