@@ -39,10 +39,96 @@ Job 2 in the orders. Not in `main`: waits for the owner. The commit is the newes
 **Known**
 
 - On `iron_medic` the lower pack goes about 2 cm into his own bag while he crawls. Elsewhere what is left is 8 mm at most, between neighbours or against an arm.
-- The items have no holder that stays on the clothes when they are taken. The owner decided on 29 December: the new outfits (job 5) get one, these five stay as they are.
-- There are no clips yet for taking a pack, a smoke grenade or the centre grenade from its place (job 6.1 and 6.2).
+- The items have no holder that stays on the clothes when they are taken. The owner decided on 29 December: the new class outfits get one, these five stay as they are.
+- There are no clips yet for taking a pack, a smoke grenade or the centre grenade from its place (jobs 4.1 to 4.3).
+
+**Weight.** Each item is one mesh with one material. Triangles are spent on the outline; stitches, weave, ribs and seams are in the normal map.
+
+| Package | Triangles | Close-up file | Texture memory | Close-up |
+|---|---|---|---|---|
+| `weapon.medpack` | 1012 | 1012 | 3 MB | 12 MB |
+| `weapon.ammo_pack` | 1592 | 1592 | 3 MB | 12 MB |
+| `weapon.smoke_grenade` | 855 | 855 | 3 MB | 12 MB |
+| `weapon.flashlight` | 792 | 792 | 3 MB | 12 MB |
+
+Texture memory is worked out from the picture sizes at one byte per pixel, not measured in the game. The items have no far level. One of each on 32 soldiers is 136 000 triangles, and 4 draw calls each, so draw them as instances and leave them out beyond about 30 m, where they are a few pixels.
 
 **Checks run:** CHECKS
+## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
+
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.
+
+**The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
+
+| | Before | Now |
+|---|---|---|
+| Body | 15 m | 17.9 m: nose at +7.9, tail at -10.0 |
+| Rotors | one of 15.2 m and a tail rotor | two of 14 m, at fwd +5.1 / up 4.55 and fwd -7.9 / up 5.9. 27 m long with the blades |
+| Hold | +2.35 to -2.9 | +5.0 to -5.0. Same width, floor and ceiling |
+| Ramp | hinge -2.9, edge -5.3 | hinge -5.0, edge -7.4. Same width and slope |
+| Guns | fwd 1.35 | fwd 4.0, in windows of their own. Same height and range |
+| Side doors | none that move | opening fwd 0.05 to 2.45, from the floor to 2.60 |
+| Wheels | main -1.5, nose 3.9 | main -3.6, nose 6.55 |
+| Seats | pilot 3.55, gunners 1.35 | pilot 6.20, gunners 4.0. Same height and side |
+| Standing places | rows 0.95 m apart from 0.6 | rows 1.3 m apart from 1.9 |
+
+**What the game has to do**
+
+1. **Side doors:** `door_l` and `door_r` are shut at rest and slide 2.42 m along -Z. Open them on the pilot's command, and light `light_side_red_*` or `light_side_green_*`: they are places, not lights.
+2. **Ropes:** hang them from `socket_rope_l1`, `l2`, `r1`, `r2`. The men stand at `stand_rope_*`. Rope and clips are not made.
+3. **Ramp:** the owner suggests it is always open. Keep `ramp` at -43.5° in the air (level with the floor) and -59.4° on the ground.
+4. **Rotors:** `rotor_front` about +Y and `rotor_rear` about -Y, always by the same angle. `main_rotor` and `tail_rotor` are gone.
+5. Landing places need about 27 by 14 m.
+
+6. **Door height:** the opening is 1.88 m high. Our soldiers are 1.88 to 1.91 m with a helmet, so a man who stands fully upright brushes the top edge by up to 2.5 cm. Let them duck a little in the side doors. The hold has 2.05 m.
+
+7. **Gunners:** the guns sit low, so a gunner half-kneels at his window: hips on `seat_gunner_*` (0.58 m above the floor), hands on the two grips. [Picture](transport-heli/gunner.jpg). A pose that fits is `seating.gunner_l` in `vehicle.json`. Clips for it are not made.
+8. **Wreck:** show it in place of the helicopter, same origin. The side doors, the ramp, two front blades, the left wheel and the whole tail (bone `rotor_rear_tilt`) can fly off: `wreck.loose[]`. Fire and smoke go at `wreck.effects`.
+
+All nodes are in the asset's README.
+
+**Checks**
+
+- Every joint and both doors were moved through their full range: nothing touches. The rotors clear the hull by at least 0.7 m when leaning 6°.
+- Pilot and both gunners fit in a test with our soldiers: hands on the controls and grips, nothing inside the walls, eyes behind the sights.
+- Way out: side doors 2.40 m wide and 1.88 m high. Over the ramp 2.66 m wide and at least 2.05 m high with the ramp on the ground; 1.73 m with the ramp level in the air. The aisle in the hold is at least 2.03 m high.
+- Both packages load in the workbench's viewer at every level. `npm run validate`: 47 packages, 0 errors, 1 known warning (length of the radio voices).
+- About 47,000 triangles up close, the wreck 44,000. Vehicle template 1.8.0 (sliding parts, several large rotors); no other vehicle is changed by it.
+- Reference reviewer: pass in the second round. One low point is open, the shape of the tail over the ramp; the gun bracket was changed after it.
+
+**Missing or not tested**
+
+- Not loaded in the game, and not flown: the workbench's fly page only knows the attack helicopter.
+- The way out is measured, not tried with moving soldiers.
+- The gunners were checked with the gun straight out, not turned.
+
+## 2026-12-29 · Car with a machine gun on the roof · in `main`
+
+Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
+
+![The car, the gun and the tyres](pictures/car-gun.jpg)
+![The wreck](pictures/car-gun-wreck.jpg)
+
+**New**
+
+- A heavy machine gun of our own design on the turret, worked by the gunner in the ring. Same names as the tank's: `turret` (all round), `mg_yaw` (10° each way), `mg_pitch` (25° up, 10° down), `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`.
+- Side windows wound down and a clear windscreen, so the people inside are seen and can be hit.
+- Tyres that go flat or come off, each wheel on its own.
+- The wreck carries the gun, burnt.
+
+| Triangles | LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Car (with the rubber of all four flat tyres) | 104,987 | 34,548 | 8,618 |
+| Wreck | 44,921 | 13,499 | 3,599 |
+
+**What the game has to do**
+
+1. Aim with `turret` and `mg_pitch`; `mg_yaw` can stay at 0. Beyond the limits the gun would go into its shield.
+2. Put the gunner on `seat_gunner`, which turns with the turret, and his hands on the two hand nodes. His eyes are 2.32 m up, 0.36 m behind the origin, in line with the sights.
+3. Set the scales of `tyre` and `flat` per wheel as in section 10 of the contract. The package starts with whole tyres.
+4. Read the seats, hand nodes and the air intake anew: the intake is 15 cm lower and the roof lamps sit further out.
+
+**Not in it:** recoil and a moving belt; a clip for the gunner (he is posed by the hand nodes); sounds.
 
 ## 2026-12-29 · Tools and charges, and how he holds them · in `main`
 
@@ -253,7 +339,7 @@ In `main` since 27 December. **`aa_gun_generic` is not approved for the bases:**
 
 ## 2026-12-27 · Iron Medic · `feat/iron-medic`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
 
 **Done**
 

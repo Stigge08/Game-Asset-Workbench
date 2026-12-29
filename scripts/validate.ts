@@ -32,6 +32,7 @@ const BUDGET = {
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   attack_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 4, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
+  transport_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 5, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
   tank: { tris: [100_000, 35_000, 8_000, 1_500], materials: 1, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
   wreck: { tris: [45_000, 15_000, 4_000], materials: 1, joints: 128, tex: [1024, 1024, 512], packageBytes: 3 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
@@ -96,14 +97,18 @@ interface Clip {
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
   placed?: { position: number[]; quaternion: number[] };
 }
+/** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
+const FLAT_TYRES = [5_000, 1_200, 1_000];
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
   body?: string;
-  wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; radius: number; centre: number[] }[];
+  wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; tyre?: string; flat?: string; flatRadius?: number; rimRadius?: number; radius: number; centre: number[] }[];
   suspension?: { bump: number; droop: number; armLength?: number; armRise?: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
   links?: { bone: string; target: string }[];
   propshafts?: { bone: string }[];
   joints?: { bone: string; axis: number[]; minDeg?: number; maxDeg?: number; continuous?: boolean; kind?: string; rpm?: number }[];
+  /** Parts that slide, metres along a bone-local axis. */
+  slides?: { bone: string; axis: number[]; min: number; max: number; kind?: string }[];
   /** Tanks: take the place of `wheels`. */
   tracks?: { side: number; roll: string; pitch: number; links: number; sprocket: string; teeth: number; idler: string; idlerRadius: number; wheels: { wheel: string; arm: string; track: string; centre: number[]; radius: number }[] }[];
   gun?: { bone: string; recoil: number; muzzle: string };
@@ -762,7 +767,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : BUDGET.vehicle, found: GlbStats[] = [];
+    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'transport_helicopter' ? BUDGET.transport_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : m.vehicle?.wheels?.some((w) => w.flat) ? { ...BUDGET.vehicle, tris: BUDGET.vehicle.tris.map((n, i) => n + FLAT_TYRES[i]) } : BUDGET.vehicle, found: GlbStats[] = [];
     if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
     for (const lod of m.files.lods ?? []) {
       const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
@@ -838,7 +843,8 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   }
   if (!tank && !v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
   for (const w of v.wheels ?? []) {
-    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster]) name(b, `wheels.${w.name}`);
+    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster, w.tyre, w.flat]) name(b, `wheels.${w.name}`);
+    if ((w.tyre || w.flat) && !(w.tyre && w.flat && w.radius > w.flatRadius! && w.flatRadius! > w.rimRadius! && w.rimRadius! > 0)) report('error', where, `wheel '${w.name}' needs tyre, flat, flatRadius and rimRadius together, each smaller than the one before`, 'asset-contract §10.');
     if (!(w.radius > 0) || w.centre?.length !== 3) report('error', where, `wheel '${w.name}' needs a radius and a centre`, 'Metres, glTF axes.');
     else if (Math.abs(w.centre[1] - w.radius) > 0.005) report('error', where, `wheel '${w.name}' does not stand on the ground (centre ${w.centre[1]}, radius ${w.radius})`, 'At rest the wheel centre is one radius above the origin plane.');
   }
@@ -848,6 +854,11 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
     name(j.bone, 'joints');
     if (!j.continuous && !(j.minDeg! <= 0 && j.maxDeg! >= 0 && j.minDeg! < j.maxDeg!)) report('error', where, `joint '${j.bone}' has limits ${j.minDeg}..${j.maxDeg}`, 'Limits enclose the rest angle 0.');
     if (Math.abs(Math.hypot(...(j.axis ?? [])) - 1) > 1e-3) report('error', where, `joint '${j.bone}' axis is not a unit vector`, 'Use e.g. [0, 1, 0].');
+  }
+  for (const j of v.slides ?? []) {
+    name(j.bone, 'slides');
+    if (!(j.min <= 0 && j.max >= 0 && j.min < j.max)) report('error', where, `slide '${j.bone}' has limits ${j.min}..${j.max}`, 'Limits in metres enclose the rest place 0.');
+    if (Math.abs(Math.hypot(...(j.axis ?? [])) - 1) > 1e-3) report('error', where, `slide '${j.bone}' axis is not a unit vector`, 'Use e.g. [0, 0, -1].');
   }
   for (const x of v.secondary ?? []) {
     for (const b of x.bones) name(b, 'secondary');

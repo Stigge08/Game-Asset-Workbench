@@ -28,6 +28,8 @@
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
 0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
 0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
+0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places.
+0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`).
 0.30: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
@@ -449,7 +451,7 @@ The manifest's `vehicle` record:
 
 | Field | Meaning |
 |---|---|
-| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width` |
+| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width`. Optional, all four together: `tyre` and `flat`, the bones of the round and of the airless rubber, and `flatRadius` and `rimRadius` |
 | `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `steerMaxDeg`, `kinematics`, `steering` (rack bone, steer arm length, steering wheel bone and ratio) |
 | `suspension.kinematics` | Columns sampled over `travel` for the left wheel: `lateral` (hub shift, outboard +), `camberDeg` (top inboard +), `lowerDeg`, `upperDeg` (arm angles, outboard end up +) |
 | `links[]` | `bone` always points at `target`; with `stretch`, it also scales along +Y to reach it (coils, plunging shafts) |
@@ -460,6 +462,12 @@ The manifest's `vehicle` record:
 | `tuning` | Starting values: mass, centre of mass height, ride frequency, damping ratios, tyre stiffness, drive and brake |
 
 **Materials.** Four, so one vehicle is four draw calls: `M_<name>_ext` (body, wheels, underbody), `M_<name>_int` (cab), `M_<name>_glass` (dark outer face) and `M_<name>_glass_in` (clear inner face). Both glass materials are one-sided and alpha blended: windows look dark from outside and clear from the seats. The two opaque ones have base colour and ORM at every LOD, and a normal map at LOD0 only.
+
+**Clear panes.** A vehicle with `glassAlpha` in its spec has a clear outer face at every LOD, so the people in it are seen; its far level keeps a plain cab behind the panes. The patrol truck's side windows are wound down: nothing stops a shot there but the edge of the pane.
+
+**Roof machine gun.** The patrol truck carries one on its turret, with the names of the tank's: `turret` (all round) > `mg_yaw` (10° each way) > `mg_pitch` (+ is down, 25° up, 10° down). The limits are in `joints[]`. A game that aims with the turret alone can leave `mg_yaw` at 0. Shots leave at `socket_mg_muzzle`, +Z forward; `hand_mg_l` and `hand_mg_r` are the grips and move with the gun; `seat_gunner` turns with the turret. His eyes are about 2.32 m up and 0.36 m behind the origin, on the line of the sights. The gun is part of the truck's mesh; to hide it, set the scale of `mg_yaw` to 0.0001 (the fixed arm stays). The wreck carries it burnt, without its belt.
+
+**Tyres.** Both rubbers of a wheel are in every LOD, under its wheel bone, so they turn with it. The one at zero size draws nothing, so a car with flat tyres may have 5,000, 1,200 and 1,000 triangles more per LOD. The package starts with `tyre` at scale 1 and `flat` at 0.0001. Without air, swap the two scales and let that corner stand on `flatRadius`; with the rubber shot off, set both to 0.0001 and use `rimRadius`. Which hit does what, and how it drives, is the game's decision; the workbench uses 70 % and 45 % of the grip. The spare wheel has no flat.
 
 **LODs.** Pick by `screenHeightMin` as for characters (section 6). The vehicle thresholds are 0.30 and 0.09. All LODs keep every bone, so pose them with the same code. LOD2 drops small fittings and most of the cab.
 
@@ -501,6 +509,15 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 **Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; its texture holds the transparency, so fade the material's `opacity` from 0 to 1 and turn depth writing off.
 
 **Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
+
+**Transport helicopters.** `vehicleClass` is `transport_helicopter`. As above, with these differences:
+
+- **Rotors:** two large ones, front and rear, in `rotors[]`, both with `tilt`. They turn opposite ways (`axis` +Y and −Y). Turn both by the same angle at the same time and lean them alike, since their circles overlap.
+- **`slides[]`:** parts that slide. `axis` is bone-local, `min` and `max` are metres from rest. The side doors are shut at 0.
+- **Ramp:** the joint of kind `ramp` is shut at 0 and on the ground at `minDeg`. `levelDeg` holds it level with the floor.
+- **Materials:** `M_<name>_ext` and `M_<name>_int` in place of `_body`, since players stand inside, with the two glasses and `_blur`: five in all.
+- **Far levels:** LOD2 and LOD3 keep walls, floor and ceiling of the hold, so nobody looks through the open doors into nothing.
+- **Nodes:** `stand_<n>` (feet of someone standing in the hold), `stand_rope_<l|r><1|2>` (at a side door's sill), `socket_rope_<l|r><1|2>` (where the rope hangs from), `light_side_red_<l|r>`, `light_side_green_<l|r>`, `light_ramp_red`, `light_ramp_green`, `socket_ramp_edge`, `socket_muzzle_<l|r>`.
 
 **Tanks.** `vehicleClass` is `tank`. The origin is on the ground halfway between the first and last road wheel. There is no `wheels` list; instead:
 

@@ -27,6 +27,10 @@ truck, rig = bpy.data.objects[spec["name"]], bpy.data.objects[f"{spec['name']}_r
 PARTS = list(truck["parts"])
 node = {b.name: b.head_local.copy() for b in rig.data.bones}
 X = Vector((1, 0, 0))
+if "faces" in spec["seating"][seat]:                                           # who looks out to a side: turn the vehicle instead, so forward is where he looks
+    face = Matrix.Rotation(math.radians({"left": -90, "right": 90}[spec["seating"][seat]["faces"]]), 4, "Z")
+    truck.data.transform(truck.matrix_world.inverted() @ face @ truck.matrix_world)
+    node = {n: face @ p for n, p in node.items()}
 
 # ---------------------------------------------------------------- character
 plain = asset / "source" / f"{char.stem}_plain_{seat}.glb"
@@ -275,7 +279,7 @@ if mode == "measure":
         if a or b:
             print(f"  contact {n}: cm {a} {b}")
     soft = (f"seat_cushion_{seat}", f"seat_back_{seat}", "gunner_s")
-    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post", *CHECK.get("touch", ()))
+    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post", "mg_grip_", *CHECK.get("touch", ()))
     lim = lambda n: 0.045 if n.startswith(soft) else 0.018 if n.startswith(touch) else 0.004     # noqa: E731
     print(f"\n=== {seat}: hip {[round(v, 3) for v in (-hip.y, hip.z, hip.x)]} eye {[round(v, 3) for v in (-eye.y, eye.z, eye.x)]}")
     for k, s in stats.items():
@@ -328,12 +332,13 @@ elif CHECK:                                                                     
     import bmesh
     v = VL.Vehicle.__new__(VL.Vehicle)
     v.renders = asset / "renders"
-    mid, whole_mesh = (-hip.y + 0.25, hip.z + 0.25, 0), me.copy()
+    side_, whole_mesh = hip.x if "faces" in P else 0, me.copy()
+    mid = (-hip.y + 0.25, hip.z + 0.25, side_)
     bm = bmesh.new()
     bm.from_mesh(me)
     lay = bm.faces.layers.int["part"]
     cut = {i for i, n in enumerate(PARTS) if n.startswith(tuple(CHECK["cut"]))}
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] in cut and f.calc_center_median().x > 0.10], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f[lay] in cut and f.calc_center_median().x > 0.10 if "faces" not in P else f.calc_center_median().x > side_ + 0.35)], context="FACES")
     bm.to_mesh(me)
     bm.free()
     v.render_views(f"03_seat_{seat}", {"side": ("ortho", mid, (0, 0, 1), 3.0), "cut34": ("persp", mid, (0.55, 0.45, 1), 4.0)})
@@ -341,10 +346,10 @@ elif CHECK:                                                                     
     bm = bmesh.new()
     bm.from_mesh(me)
     lay = bm.faces.layers.int["part"]
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if PARTS[f[lay]].startswith(tuple(CHECK["open"]))], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if PARTS[f[lay]].startswith(tuple(CHECK["open"])) or "faces" in P and f.calc_center_median().z > hip.z + 0.9], context="FACES")
     bm.to_mesh(me)
     bm.free()
-    v.render_views(f"03_seat_{seat}", {"hands": ("persp", (-hip.y + 0.32, hip.z + 0.08, 0), (0.75, 1.25, 0.25), 1.9)})
+    v.render_views(f"03_seat_{seat}", {"hands": ("persp", (-hip.y + 0.32, hip.z + 0.08, side_), (0.75, 1.25, 0.25), 1.9)})
     truck.data = whole_mesh                                                       # what the eyes see: the complete vehicle again
     cam = bpy.context.scene.camera
     cam.data.type, cam.data.lens_unit, cam.data.angle, cam.data.clip_start = "PERSP", "FOV", math.radians(90), 0.02
