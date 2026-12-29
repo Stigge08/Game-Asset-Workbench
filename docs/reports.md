@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Pistol lying down · `feat/pistol-prone`
+## 2026-12-29 · Pistol lying down · in `main`
 
-The commit is the newest one on the branch with this report in it. Part of job 6.4 in the orders.
+In `main` since 29 December. Part of job 6.4 in the orders.
 
 **Done:** `animations.male_operator` 1.8.0 with nine new clips, on top of 1.7.0. No older clip changed.
 
@@ -24,6 +24,8 @@ The commit is the newest one on the branch with this report in it. Part of job 6
 3. If the game makes the pistol's kick in code, leave out `fire_prone_light`, or it kicks twice.
 
 **Known:** the brim of the helmet covers part of his view when he aims, as with the carbine. The neck does not bend further back. It is not seen from outside.
+
+**Small touches in draw and stow:** the pistol crosses the stowed carbine's magazine on one frame, the right sleeve crosses the grenade on the hip, and the holstered pistol crosses the stowed launcher while he lies flat. The hand itself stays clear of both long weapons.
 
 **Size:** the first download of `rugged_operator` with the clips is now 7,173 KB, 5 KB over the budget of 7 MB. The next clips need a higher budget or a split of the clip package; that is a question to the owner.
 
