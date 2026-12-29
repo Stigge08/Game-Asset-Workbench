@@ -3,7 +3,7 @@
  *
  *   npm run hold:check -- <weapon folder> <clip>[@<legs clip>] ... [--char a,b] [--anims <glb>] [--at 0,0.5]
  *
- * The weapon hangs in socket_hand_r as in the game; with @<legs clip> the pelvis and legs come from that clip
+ * The weapon hangs in socket_hand_r as in the game (by its `hand` node when it has one); with @<legs clip> the pelvis and legs come from that clip
  * (asset contract, layering). Prints the deepest point per body region, how many sample points are inside, and
  * the bore's pitch (+ = muzzle up). Forearms and hands are left out: they hold the weapon.
  */
@@ -125,7 +125,9 @@ function depths(pts: THREE.Vector3[], body: ReturnType<typeof skinned>) {
   return out;
 }
 
-const anim = await read(animFile), gun = samples(await read(near('weapons', weapon)));
+const gunDoc = await read(near('weapons', weapon)), anim = await read(animFile), gun = samples(gunDoc);
+const own = gunDoc.getRoot().listNodes().find((n) => n.getName() === 'hand');       // a charge is held by this node instead of its origin
+if (own) { const M = new THREE.Matrix4().fromArray(own.getWorldMatrix()).invert(); gun.forEach((p) => p.applyMatrix4(M)); }
 const chars = readdirSync(join(ART, 'characters')).filter((c) => !c.startsWith('_') && existsSync(join(ART, 'characters', c, 'export/manifest.json')) && (!only || only.includes(c)));
 console.log(`${weapon}: ${gun.length} points`);
 for (const c of chars) {

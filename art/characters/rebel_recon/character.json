@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.2.1",
+    "version": "0.2.2",
     "changelog": [
+      {
+        "version": "0.2.2",
+        "notes": "Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged."
+      },
       {
         "version": "0.2.1",
         "notes": "Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged."

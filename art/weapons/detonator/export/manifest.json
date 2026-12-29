@@ -1,0 +1,97 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.detonator",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "tool",
+  "template": "weapon_base@1.5.0",
+  "files": {
+    "model": "detonator.glb",
+    "closeUp": "detonator_close.glb"
+  },
+  "nodes": [
+    "button",
+    "lamp"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.038,
+      0.043
+    ],
+    "up_m": [
+      -0.082,
+      0.219
+    ],
+    "left_m": [
+      -0.022,
+      0.028
+    ],
+    "length_m": 0.081,
+    "height_m": 0.301,
+    "width_m": 0.05
+  },
+  "use": "detonator",
+  "referenceDimensions": {
+    "gripAngleDeg": 18
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lamp": {
+      "origin_fwd_up_left_m": [
+        0.024,
+        0.09,
+        0.009
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "button": {
+      "origin_fwd_up_left_m": [
+        -0.004,
+        0.092,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/detonator, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

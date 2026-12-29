@@ -211,6 +211,16 @@ class Kit:
         self.parts.append(o)
         return o
 
+    def top_text(self, body, f, l, u, size, mat="paint", bold=0.045):
+        """Printed text centred on a level face at height u, read with forward up (bake source only)."""
+        o = self.text(body, 0, 0, 1, 0, size, mat, bold=bold)
+        if o:                                            # text() makes it for the left side: reads towards the back, up is up
+            for v in o.data.vertices:
+                along, high, out = v.co.y, v.co.z, v.co.x
+                v.co = Vector((l * MM + along * -1, -(f * MM) - high, u * MM + out))
+            o.data.update()
+        return o
+
     def pin(self, name, f, u, side, r, face, proud, mat="steel", node=None, slot=False):
         """Pin or screw head on the side face at |left| = face (side +1 left, -1 right)."""
         e = min(0.5, proud * 0.4)
