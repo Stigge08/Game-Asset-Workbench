@@ -14,6 +14,17 @@ Merge into `main` only on the owner's yes. Where a job says **show the owner**, 
 Next the game takes the pistol lying down (1.8.0), the far levels of the sentry and anti-tank guns (0.1.1), the tools and charges with their clips (1.9.0), and
 after that the car with its roof gun (0.4.0). Thank you.
 
+## Always: keep it light
+
+The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its busiest picture may have 1.7 million triangles in all, land, houses and shadows included.
+
+- The budgets in the asset contract are ceilings, not targets. Go as low as you can without the owner seeing a difference in the game: spend triangles on the outline and on what is seen up close, and put bolts,
+  seams, vents and the like in the normal map.
+- The second and third levels matter most, since most things are seen from some way off. The change between two levels must not be noticed.
+- Few materials and few meshes: every one costs a draw call for each thing on the screen.
+- Leave out what is never seen, such as undersides and closed insides.
+- Write in each report: triangles for every level, materials, meshes and texture memory, and what you did to keep them down.
+
 ## Now
 
 ### 1. Transport helicopter
