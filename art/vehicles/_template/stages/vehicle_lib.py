@@ -299,7 +299,7 @@ class Vehicle:
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.parts:
             o.select_set(True)
-        bpy.context.view_layer.objects.active = self.parts[0]
+        bpy.context.view_layer.objects.active = next(o for o in self.parts if o.data.materials[0] == self.mats["body"])      # the body is material 0, whatever was built first
         bpy.ops.object.join()
         self.mesh = bpy.context.view_layer.objects.active
         self.mesh.name = self.mesh.data.name = self.name
@@ -334,7 +334,8 @@ class Vehicle:
         return out
 
     def render_views(self, tag, views, size=(1600, 1000), hood=True, pose=None):
-        """views: name -> (kind, target, direction, distance or ortho width[, turns]). pose(turns) sets the rig before each view."""
+        """views: name -> (kind, target, direction, distance or ortho width[, turns]). pose(turns) sets the rig before each view.
+        Kind "eye" looks from a point at a point: ("eye", from, to, view angle in degrees[, turns])."""
         sc = bpy.context.scene
         sc.render.engine = "BLENDER_EEVEE"
         sc.eevee.taa_render_samples = 24                                                 # plenty for review views, and much faster than the default
@@ -368,7 +369,7 @@ class Vehicle:
         for n, (kind, tgt, d, dist, *turns) in views.items():
             if pose:
                 pose(turns[0] if turns else {})
-            z = W(*d).normalized()
+            z = (W(*tgt) - W(*d) if kind == "eye" else W(*d)).normalized()
             hint = Vector((0, 0, 1)) if abs(z.z) < 0.95 else Vector((1, 0, 0))
             x = hint.cross(z).normalized()
             cam.matrix_world = Matrix((x, z.cross(x), z)).transposed().to_4x4()
@@ -378,7 +379,10 @@ class Vehicle:
                 pb = rig.pose.bones["hood"]
                 pb.rotation_mode = "XYZ"
                 pb.rotation_euler[0] = math.radians(-55 if kind == "hood" else 0)
-            if kind == "ortho":
+            if kind == "eye":
+                cam.data.type, cam.data.angle, cam.data.clip_start = "PERSP", math.radians(dist), 0.02
+                cam.location = W(*tgt)
+            elif kind == "ortho":
                 cam.data.type, cam.data.ortho_scale = "ORTHO", dist
                 cam.location = W(*tgt) + z * 20
             else:
@@ -460,6 +464,17 @@ class Vehicle:
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0, 0, 0), plane_no=(1, 0, 0))
+        bm.to_mesh(o.data)
+        bm.free()
+        return o
+
+    def slice(self, o, fwds, half=True):
+        """Cut a long solid into lengths (and down the middle), so its flat pieces fit the texture sheet and the sides can share it."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        for co, no in [*((W(f, 0, 0), (0, 1, 0)) for f in fwds), *([((0, 0, 0), (1, 0, 0))] if half else [])]:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])            # walls with holes: every piece has its middle on the wall, so the two sides find each other
         bm.to_mesh(o.data)
         bm.free()
         return o

@@ -60,6 +60,8 @@ art/
   vehicles/_template/          shared vehicle scripts
   vehicles/attack_heli_generic/  attack helicopter: scripts, spec, export
   vehicles/attack_heli_generic_wreck/  its burnt-out version: spec, export (built with the helicopter's scripts)
+  vehicles/transport_heli_generic/  transport helicopter with two rotors: scripts, spec, export
+  vehicles/transport_heli_generic_wreck/  its burnt-out version: spec, export
   vehicles/patrol_generic/     4x4 patrol truck: scripts, spec, export
   vehicles/patrol_generic_wreck/  its burnt-out version: spec, export (built with the truck's scripts)
 docs/        asset contract, realism reference, integration guide, release checks, traversal testbed, playtest, game-build recommendations, handover

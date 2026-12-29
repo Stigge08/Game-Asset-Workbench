@@ -97,7 +97,7 @@ async function main() {
       manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_helicopter', files: { lods: [{ level: 0, file: 'h.glb' }] }, vehicle: { ...noSuspension, rotors: [r], ...more }, provenance: { sources: ['test'] },
     });
     const heliBones = [...carBones, 'main_rotor', 'blade_1', 'main_rotor_blur'];
-    await glb(join(heliPkg('heli', rotor), 'h.glb'), heliBones);
+    await glb(join(heliPkg('heli', rotor, { seats: pilot, slides: [{ bone: 'door_fl', axis: [0, 0, -1], min: 0, max: 2.4, kind: 'door' }] }), 'h.glb'), heliBones);
     const side = (k: string) => ({ side: 1, roll: `track_${k}`, pitch: 0.16, links: 87, sprocket: 'wheel_fl', teeth: 12, idler: 'wheel_fl', idlerRadius: 0.3, wheels: [{ wheel: 'wheel_fl', arm: 'upright_fl', track: 'body', centre: [1, 0.4, 2], radius: 0.36 }] });
     const { wheels: _w, ...noWheels } = noSuspension;
     const tankPkg = (n: string, more: object) => pkg(root, 'vehicles', n, {
@@ -168,7 +168,7 @@ async function main() {
 
     await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
     await glb(join(tankPkg('bad_tank', { tracks: [side('l')], gun: undefined, breakable: [{ bone: 'dish', massKg: 0 }] }), 't.glb'), carBones);
-    await glb(join(heliPkg('no_pilot', rotor, { collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
+    await glb(join(heliPkg('no_pilot', rotor, { slides: [{ bone: 'door_fl', axis: [0, 0, -2], min: 1, max: 2 }, { bone: 'door_gone', axis: [0, 0, 1], min: 0, max: 1 }], collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
       vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', tyre: 'door_fl', flat: 'door_fl', flatRadius: 0.6, centre: [0.9, 0.7, 1.6] }],
@@ -280,6 +280,9 @@ async function main() {
       ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
       ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],
       ['seat that flies', /vehicle\.no_pilot: exactly one seat must have controls: true/],
+      ['slide limits', /vehicle\.no_pilot: slide 'door_fl' has limits 1\.\.2/],
+      ['slide axis', /vehicle\.no_pilot: slide 'door_fl' axis is not a unit vector/],
+      ['slide bone', /vehicle\.no_pilot LOD0: slides names missing node 'door_gone'/],
       ['collision box size', /vehicle\.no_pilot: collision box 'a' needs a centre and a size above 0/],
       ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],

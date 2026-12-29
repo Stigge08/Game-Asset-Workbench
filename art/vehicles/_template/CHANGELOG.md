@@ -1,10 +1,27 @@
 # Vehicle template changelog
 
+## 1.9.1
+- `seat_check.py`: a seat may set `"faces": "left"` or `"right"` for a gunner who looks out to a side. His points are then (out, up, left of where he looks).
+- Nothing changes for the other seats. No rebuild needed.
+
 ## 1.9.0
 - New vehicle setting `glassAlpha`: clear outer panes at every detail level, so the people inside are seen.
 - Bones that end in `_flat` (rubber without air) are baked apart from the round tyre and start at size 0.0001 in the package (`--hide` in `scripts/optimize.ts`). `render.py`: `tyres` in a view's pose shows a wheel `flat` or `off`.
 - `seat_check.py` lets hands press into parts that start with `mg_grip_`, as into a steering wheel.
 - Without them nothing changes. Only the truck needs a rebuild. (1.7.0 and 1.8.0 belong to the transport helicopter.)
+
+## 1.8.0
+
+- Sliding parts: `vehicle.slides[]` in the manifest (`bone`, bone-local `axis`, `min` and `max` in metres, `kind`). `motion_check.py` pushes them through their range, and a view's turns may hold `"slide": { "<bone>": [left, up, fwd] }`.
+- Several large rotors: blades may be named `<rotor>_blade_<n>`, and `motion_check.py` measures each rotor against the hull and leaves the other rotors out, since their timing keeps them apart.
+- New `lods` setting `reshade` (degrees): the far levels get their shading worked out anew from the simplified faces, and every face whose colours differ from the original surface, or that draws out a scrap of texture made for a hidden spot, gets its texture place again within one connected piece. Without the setting nothing changes.
+- New `lods` settings `strips` and `discs`: from the fourth level on, blades become flat strips and wheels eight-sided discs that are not simplified away.
+- `Vehicle.slice` cuts long solids into lengths for the texture sheet. `paint_lib.py` has `Seams` (panel lines, rivets, hatches) and the picture of spinning rotors.
+- Nothing changes for the vehicles we have. No rebuild needed.
+
+## 1.7.0
+
+- `views` in `vehicle.json` may be of kind `eye`: a camera at a point that looks at a point, for insides. The review pictures show rotor blades hanging by `rotor.droopDeg` at rest.
 
 ## 1.6.0
 - `motion_check.py`: a tank's swaying parts (`secondary`) are turned to their limits as well.
