@@ -241,6 +241,10 @@ SQUARE = dict(READY, foot_l=(0.03, -0.04, 10.0), foot_r=(-0.03, 0.04, 14.0), pel
 
 # Pistol (light) aim body and elbow poles; 08e's ready_light starts from them.
 AIM_LIGHT = dict(SQUARE, pelvis=(0.0, -0.022, -0.030, -4.0, 0.0), hinge=7.0, neck=2.0, head_x=-3.0, flex=14.0, clav_r=4.0, clav_l=4.0, curl_l=2.4)   # aggressive, shoulders forward
+# Launcher (heavy) aim: the tube lies on top of the right shoulder. AIM_HEAVY_Y: the grip, m behind (+) the origin.
+AIM_HEAVY = {"pelvis": (0.0, -0.015, -0.035, -34.0, 0.0), "hinge": 13.0, "twist": -6.0, "flex": 3.0, "lean": -2.0, "neck": 10.0, "neck_y": -9.0,
+             "head_x": 0.0, "head_y": -1.0, "head_z": -2.5, "clav_r": 8.0, "clav_l": -2.0}
+AIM_HEAVY_Y = -0.512
 POLES_LIGHT = {"r": Vector((-0.55, 0.20, 0.70)), "l": Vector((0.55, 0.20, 0.70))}
 
 
@@ -898,7 +902,7 @@ def heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h):
             Key(1.00, b_both, W_take, tube_r, front_l),
             Key(1.20, dict(b_both, curl_r=2.6), W_grip, "grip", front_l),
             Key(1.42, b_tip, W_tip, "grip", front_l),
-            Key(1.64, b_load, W_aim_h, "grip", "support", poles_h),
+            Key(1.64, b_load, lambda r, b: off(r, W_aim_h(r, b), 0.0, 0.0, 0.024), "grip", "support", poles_h),
             Key(1.86, aim_h, W_aim_h, "grip", "support", poles_h),
             Key(2.05, aim_h, W_aim_h, "grip", "support", poles_h)]
     T, hold = 2.05, {"r": rel_r, "l": rel_l}
@@ -1034,12 +1038,17 @@ def define_clips(rig, body, W):
     clips.append(Clip("reload_light", pistol, keys, markers=[("mag_out", 0.40), ("mag_in", 1.65)], mag=(0.40, 1.65)))
 
     # --- heavy (launcher) ------------------------------------------------------------
-    aim_h, _, miss_h = solve_aim(rig, body, launcher, "heavy", dict(READY, hinge=7.0),
-                             {"neck": (-5, 25), "neck_y": (-20, 10), "head_x": (-10, 25), "head_y": (-25, 10),
-                              "head_z": (-10, 25), "lean": (-10, 6), "clav_r": (-4, 16), "twist": (-10, 30), "hinge": (6, 13)},
-                                 wrist_poles=[Vector((-0.45, 0.10, 0.60)), Vector((-0.55, 0.25, 0.70)), Vector((-0.60, 0.0, 0.70))])
-    W_aim_h = lambda r, b: aim_frame(b, launcher, "heavy")[0]  # noqa: E731
-    poles_h = {"r": Vector((-0.70, 0.05, 0.70)), "_auto_r": True, "l": Vector((0.30, -0.10, 0.50)), "_low_l": 0.4}
+    # The eye on the sight line gives the tube its place. The stance and the elbows are from a search over body, neck, shoulder
+    # and arms that keeps the tube out of the shoulder with the wrist inside its limits: a wrist that cannot follow turns the
+    # tube about the hand and sinks its tail into the shoulder.
+    aim_h = dict(READY, **AIM_HEAVY)
+    pose_body(rig, aim_h, 0.0)
+    W_h = Matrix.Identity(4)
+    W_h.translation = body.eye() - launcher.nodes["sight"].translation
+    W_h.translation.y = AIM_HEAVY_Y
+    held_h = to_chest(rig, W_h)
+    W_aim_h = lambda r, b: chest(r) @ held_h                                   # noqa: E731  it stays on the shoulder when the body gives
+    poles_h = {"r": Vector((-0.70, 0.375, 0.90)), "_auto_r": True, "l": Vector((0.30, -0.10, 0.20)), "_auto_l": True}
     clips.append(Clip("aim_heavy", launcher, [Key(0, aim_h, W_aim_h, "grip", "support", poles_h),
                                               Key(3.0, aim_h, W_aim_h, "grip", "support", poles_h)], loop=True))
     clips += heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h)
@@ -1087,8 +1096,7 @@ def define_clips(rig, body, W):
         pose_body(rig, bb, 0.0)
         pitches[f"{nm}_head_pitch_deg"] = round(head_pitch(rig), 1)
     return clips, {**pitches, "aim_medium_butt_slide_m": [round(c, 3) for c in res_m],
-                   "aim_medium_eye_off_sight_line_mm": round(miss_m * 1000, 1),
-                   "aim_heavy_eye_off_sight_line_mm": round(miss_h * 1000, 1)}
+                   "aim_medium_eye_off_sight_line_mm": round(miss_m * 1000, 1)}
 
 
 # ------------------------------------------------------------------ props in the scene
