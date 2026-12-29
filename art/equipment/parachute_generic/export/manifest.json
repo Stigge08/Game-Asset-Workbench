@@ -3,7 +3,7 @@
  "id": "equipment.parachute_generic",
  "type": "equipment",
  "kind": "parachute",
- "version": "0.1.0",
+ "version": "0.2.0",
  "files": {
   "canopy": "parachute_generic_canopy.glb",
   "textures": {

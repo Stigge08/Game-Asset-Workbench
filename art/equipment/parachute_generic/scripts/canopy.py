@@ -189,7 +189,7 @@ class Canopy:
         t, k = self.riser_top(s, True), self.bow[0 if s > 0 else 1]
         fwd, down, out = self.C["riser"]["pull"]                              # how far a pulled handle comes, to the side of the chest
         b = [k * v for v in self.C["riser"]["bow"]]                           # and halfway down, where the hand swings out round the shoulder
-        return A([t[0] - 0.02 + fwd * pull + b[0], t[1] - 0.07 - down * pull + b[1], t[2] + s * (0.02 + out * pull + b[2])])
+        return A([t[0] - 0.02 + fwd * pull + b[0], t[1] - self.C["riser"]["hold"] - down * pull + b[1], t[2] + s * (0.02 + out * pull + b[2])])
 
     def strap(self, a, b, w, t, part, wide=(1, 0, 0)):
         a, b = A(a, float), A(b, float)

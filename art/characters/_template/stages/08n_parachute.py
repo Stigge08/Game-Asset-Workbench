@@ -47,7 +47,7 @@ CHUTE = C.REPO / "art" / "equipment" / "parachute_generic"
 RISER = V((0.0, -0.069, 1.589))                 # rest place of the point between the shoulders; checked against the package in main()
 HANDLE = json.loads((CHUTE / "equipment.json").read_text())["canopy"]["riser"]
 LOOP = 4.0
-HUNG = (0.0, -0.069, 1.665)                     # where that point is while he hangs: the toes end just over the ground line
+HUNG = (0.0, -0.069, 1.620)                     # where that point is while he hangs: the toes end just over the ground line
 # The hanging limbs are looser than the trunk: they trail and run on (heft).
 HF.BODY.update({"leg_l": (9.0, 0.42, 0.55, (9.0, 4.0, 10.0, 5.0, 0.0)), "leg_r": (8.2, 0.42, 0.55, (9.0, 4.0, 10.0, 5.0, 0.0)),
                 "hand_l": (12.0, 0.55, 0.45, (0.05, 0.05, 0.05)), "hand_r": (12.0, 0.55, 0.45, (0.05, 0.05, 0.05))})
@@ -63,7 +63,7 @@ def handle(s, pull):
     (f, down, side), k = HANDLE["pull"], 4 * pull * (1 - pull)
     bow = V((sx * HANDLE["bow"][2], -HANDLE["bow"][0], HANDLE["bow"][1])) * k
     fwd = -HANDLE["gap"] / 2 - 0.01 - 0.02 + f * pull
-    return V((sx * (HANDLE["top"] + 0.02 + side * pull), -fwd, HANDLE["length"] - 0.07 - down * pull)) + bow
+    return V((sx * (HANDLE["top"] + 0.02 + side * pull), -fwd, HANDLE["length"] - HANDLE["hold"] - down * pull)) + bow
 
 
 # ------------------------------------------------------------------ poses
@@ -77,20 +77,23 @@ def both(**kw):
     return {f"{k}_{s}": v for k, v in kw.items() for s in "lr"}
 
 
-FLAT = dict(FREE, **both(leg=(-9.0, 20.0, 58.0, 22.0, 8.0), hand=(0.545, -0.10, 1.680), elb=(0.7, 0.35, -0.55), palm=(0.05, -1.0, -0.1), grab=0.0, pull=0.0, curl=0.55, wrist=8.0, on=1.0),
+FLAT = dict(FREE, **both(leg=(-9.0, 20.0, 58.0, 22.0, 8.0), hand=(0.525, -0.07, 1.730), elb=(0.8, 0.25, -0.75), palm=(0.05, -1.0, -0.1), grab=0.0, pull=0.0, curl=0.55, wrist=8.0, on=1.0),
             G=(82.0, 0.0, 0.0), pos=(0.0, -0.50, 1.05), flex=-13.0, neck=-13.0, head_x=-13.0, clav_l=4.0, clav_r=4.0)
-DIVE = dict(FREE, **both(leg=(2.0, 7.0, 12.0, 30.0, 5.0), hand=(0.42, 0.20, 1.000), elb=(0.8, 0.6, 0.0), palm=(-0.75, -0.55, 0.0), grab=0.0, pull=0.0, curl=0.7, wrist=0.0, on=1.0),
+DIVE = dict(FREE, **both(leg=(2.0, 7.0, 12.0, 30.0, 5.0), hand=(0.44, 0.17, 0.935), elb=(0.6, 0.8, 0.0), palm=(-0.35, -0.9, 0.0), grab=0.0, pull=0.0, curl=0.7, wrist=0.0, on=1.0),
             G=(138.0, 0.0, 0.0), pos=(0.0, -0.36, 0.62), flex=1.0, neck=-13.0, head_x=-13.0, clav_l=-3.0, clav_r=-3.0)
 HANG = dict(FREE, **both(hand=(0.25, -0.02, 2.05), elb=(0.85, -0.45, -0.3), palm=(-0.55, -0.85, 0.0), grab=1.0, pull=0.0, curl=2.5, wrist=0.0, on=1.0),
-            leg_l=(19.0, -4.0, 29.0, 20.0, 4.0), leg_r=(9.0, -1.5, 17.0, 24.0, 8.0), G=(-3.0, 0.0, 0.0), flex=3.0, neck=5.0, head_x=5.0, clav_l=11.0, clav_r=11.0)
+            leg_l=(34.0, -4.0, 45.0, 8.0, 4.0), leg_r=(25.0, -2.0, 34.0, 11.0, 8.0), G=(-7.0, 0.0, 0.0), flex=7.0, neck=1.0, head_x=2.0, clav_l=8.0, clav_r=8.0)
+
+
+DOWN = dict(pull_x=1.0, elb_x=(0.30, 0.95, -0.10), palm_x=(-0.95, 0.15, -0.10), wrist_x=0.0)      # a handle pulled to the hip
 
 
 def turning(sx):
     """One handle down: he leans into it, looks round to where he is going, the legs trail to the outside."""
     a, b = ("l", "r") if sx > 0 else ("r", "l")
-    d = dict(HANG, G=(-4.0, sx * 5.0, sx * 4.0), twist=sx * 6.0, lean=sx * 6.0, neck_z=sx * 10.0, head_z=sx * 20.0, neck=8.0, head_x=7.0)
-    d.update({f"pull_{a}": 1.0, f"elb_{a}": (0.55, 0.65, -0.75), f"palm_{a}": (-0.35, -0.95, 0.0), f"wrist_{a}": -6.0, f"clav_{a}": -2.0,
-              f"leg_{a}": (25.0, -5.0, 40.0, 16.0, 4.0), f"leg_{b}": (13.0, 6.0, 14.0, 26.0, 9.0)})
+    d = dict(HANG, G=(-6.0, sx * 11.0, sx * 5.0), twist=sx * 7.0, lean=sx * 2.0, neck_z=sx * 10.0, head_z=sx * 22.0, neck_y=-sx * 5.0, head_y=-sx * 6.0, neck=4.0, head_x=4.0)
+    d.update({k.replace("_x", f"_{a}"): v for k, v in DOWN.items()})
+    d.update({f"elb_{b}": (0.55, -0.95, -0.30), f"clav_{b}": 11.0, f"clav_{a}": -6.0, f"leg_{a}": (38.0, -4.0, 52.0, 8.0, 4.0), f"leg_{b}": (24.0, 7.0, 26.0, 14.0, 9.0)})
     return d
 
 
@@ -284,20 +287,22 @@ class Land(M.Clip):
 def opening(start, end):
     c = both(curl=0.7)
     reach = plus(dict(start, hand_r=(0.15, 0.185, 1.045), elb_r=(0.85, 0.55, 0.0), palm_r=(-0.2, -0.9, 0.35), curl_r=1.4, wrist_r=0.0, hand_l=(0.36, -0.14, 1.86), elb_l=(0.9, 0.1, -0.3)),
-                 G=(-2.0, -5.0, 0.0), twist=-7.0, lean=-3.0, head_z=-5.0, clav_r=-5.0)
-    round_ = dict(M.mix(start, reach, 0.5), hand_r=(0.52, -0.04, 1.33), elb_r=(0.8, 0.6, -0.2))      # the hand goes out round the shoulder, not through it
-    grip = plus(reach, curl_r=1.2, G=(0.0, -1.0, 0.0))
-    throw = plus(dict(reach, hand_r=(0.64, 0.15, 1.19), elb_r=(0.5, 0.6, -0.5), palm_r=(-0.1, 0.5, -0.8), curl_r=0.5, hand_l=(0.50, -0.12, 1.74)), G=(0.0, 9.0, 0.0), twist=10.0, clav_r=4.0)
-    wait = plus(start, G=(-6.0, 1.0, 0.0), head_z=-6.0)
-    # the lines come taut: the shoulders are pulled up and back, everything else is late
-    snatch = dict(start, **c, G=(46.0, 2.0, 3.0), pos=(0.0, -0.30, 1.32), flex=9.0, neck=12.0, head_x=10.0, clav_l=15.0, clav_r=15.0, leg_l=(-6.0, 15.0, 50.0, 26.0, 8.0), leg_r=(-10.0, 17.0, 60.0, 26.0, 8.0),
-                  hand_l=(0.50, -0.22, 1.46), hand_r=(0.52, -0.18, 1.42), elb_l=(0.8, 0.3, -0.4), elb_r=(0.8, 0.3, -0.4), palm_l=(-0.3, -0.7, -0.5), palm_r=(-0.3, -0.7, -0.5))
-    through = dict(snatch, G=(-8.0, -2.0, 4.0), pos=HUNG, flex=16.0, neck=14.0, head_x=13.0, leg_l=(38.0, 12.0, 40.0, 14.0, 8.0), leg_r=(27.0, 14.0, 52.0, 16.0, 8.0),
-                   hand_l=(0.42, -0.42, 1.50), hand_r=(0.44, -0.38, 1.44))
-    far = dict(through, G=(-27.0, -3.0, 2.0), flex=8.0, neck=6.0, head_x=4.0, leg_l=(48.0, 11.0, 26.0, 10.0, 8.0), leg_r=(40.0, 13.0, 34.0, 12.0, 8.0), hand_l=(0.40, -0.40, 1.66), hand_r=(0.42, -0.38, 1.62))
-    back = dict(end, G=(9.0, 2.0, -2.0), flex=-1.0, neck=-6.0, head_x=-8.0, leg_l=(3.0, 8.0, 38.0, 24.0, 8.0), leg_r=(-3.0, 9.0, 44.0, 26.0, 9.0), hand_l=(0.29, -0.12, 1.96), hand_r=(0.31, -0.14, 1.93), curl_l=0.4, curl_r=0.4, grab_l=0.0, grab_r=0.0)
-    take = dict(end, G=(-8.0, -1.0, 0.0), neck=-9.0, head_x=-11.0, leg_l=(24.0, 7.0, 22.0, 20.0, 8.0), leg_r=(17.0, 8.0, 20.0, 22.0, 9.0), curl_l=2.5, curl_r=1.2)
-    keys = [(0.0, start), (0.10, round_), (0.20, reach), (0.27, grip), (0.42, throw), (0.66, wait), (0.84, snatch), (1.08, through), (1.36, far), (1.90, back), (2.27, take), (2.60, plus(end, G=(3.0, 0.5, 0.0), neck=-3.0)), (3.0, end)]
+                 G=(-3.0, -8.0, 0.0), twist=-8.0, lean=-4.0, head_z=-14.0, clav_r=-5.0)
+    round_ = dict(M.mix(start, reach, 0.5), hand_r=(0.54, -0.12, 1.30), elb_r=(0.8, 0.6, -0.2))      # the hand goes out round the shoulder, not through it
+    grip = plus(reach, curl_r=1.2, G=(0.0, -2.0, 0.0))
+    # the whole arm out to the side, the shoulder after it, and he looks where it went
+    throw = plus(dict(reach, hand_r=(0.83, -0.05, 1.430), elb_r=(0.2, 0.7, -0.7), palm_r=(-0.1, 0.4, -0.9), curl_r=0.3, wrist_r=-12.0, hand_l=(0.50, -0.10, 1.78)), G=(0.0, 23.0, 5.0), twist=13.0, lean=6.0, head_z=-30.0, neck_z=-12.0, clav_r=12.0)
+    held = plus(throw, G=(-1.0, 2.0, 1.0), hand_r=(0.0, 0.04, 0.01))
+    wait = plus(start, G=(-7.0, 3.0, 0.0), head_z=-10.0)
+    # the lines come taut: the shoulders are snatched up and back, head, arms and legs are thrown the other way
+    snatch = dict(start, **c, G=(44.0, 5.0, 6.0), pos=(0.0, -0.28, 1.34), flex=15.0, neck=18.0, head_x=17.0, clav_l=20.0, clav_r=20.0, leg_l=(-2.0, 22.0, 46.0, 28.0, 8.0), leg_r=(-10.0, 24.0, 72.0, 28.0, 8.0),
+                  hand_l=(0.56, -0.24, 1.18), hand_r=(0.60, -0.16, 1.12), elb_l=(0.7, 0.5, -0.2), elb_r=(0.7, 0.5, -0.2), palm_l=(-0.4, 0.2, -0.8), palm_r=(-0.4, 0.2, -0.8))
+    through = dict(snatch, G=(-9.0, -5.0, 11.0), pos=HUNG, flex=20.0, neck=16.0, head_x=15.0, leg_l=(46.0, 15.0, 30.0, 14.0, 8.0), leg_r=(20.0, 12.0, 62.0, 18.0, 8.0),
+                   hand_l=(0.44, -0.34, 1.36), hand_r=(0.48, -0.28, 1.28), clav_l=14.0, clav_r=14.0, palm_l=(-0.4, -0.7, -0.4), palm_r=(-0.4, -0.7, -0.4))
+    far = dict(through, G=(-30.0, -4.0, 6.0), flex=9.0, neck=3.0, head_x=1.0, leg_l=(54.0, 12.0, 24.0, 8.0, 8.0), leg_r=(38.0, 10.0, 46.0, 14.0, 8.0), hand_l=(0.31, -0.24, 1.80), hand_r=(0.34, -0.26, 1.72), palm_l=(-0.6, -0.8, 0.0), palm_r=(-0.6, -0.8, 0.0))
+    back = dict(end, G=(9.0, 3.0, -4.0), flex=1.0, neck=-6.0, head_x=-8.0, leg_l=(8.0, 5.0, 46.0, 20.0, 8.0), leg_r=(-2.0, 7.0, 54.0, 24.0, 9.0), hand_l=(0.27, -0.10, 1.90), hand_r=(0.28, -0.12, 1.87), curl_l=0.4, curl_r=0.4, grab_l=0.0, grab_r=0.0)
+    take = dict(end, G=(-12.0, -1.0, 0.0), neck=-9.0, head_x=-11.0, leg_l=(42.0, -1.0, 38.0, 8.0, 6.0), leg_r=(33.0, 1.0, 30.0, 11.0, 8.0), curl_l=2.5, curl_r=1.2)
+    keys = [(0.0, start), (0.10, round_), (0.20, reach), (0.27, grip), (0.42, throw), (0.54, held), (0.70, wait), (0.82, snatch), (1.00, through), (1.30, far), (1.84, back), (2.27, take), (2.60, plus(end, G=(3.0, 0.5, 0.0), neck=-3.0)), (3.0, end)]
     canopy = {"packed": [[0.40, 1.0], [0.72, 1.0], [0.96, 0.0]], "half": [[0.72, 0.0], [0.96, 1.0], [1.10, 1.0], [1.60, 0.0]]}
     return Shot("parachute_open", keys, [("pilot_out", 0.40), ("lines_taut", 0.80), ("canopy_full", 1.60), ("grab_handles", 2.2667)], canopy)
 
@@ -306,22 +311,27 @@ def landing():
     """The touch-down pose and the clip after it."""
     st = dict(M.STAND, **both(on=0.0, hand=(0.30, -0.20, 1.10), elb=(0.8, 0.6, -0.5), palm=(-0.8, 0.0, -0.2), grab=0.0, pull=1.0, curl=1.1, wrist=0.0))
     free = lambda **kw: {f"{k}_{s}": v for k, v in kw.items() for s in "lr"}      # noqa: E731
-    hold = free(on=1.0, grab=1.0, pull=1.0, elb=(0.55, 0.65, -0.75), palm=(-0.35, -0.95, 0.0), curl=2.5, wrist=-6.0)
+    hold = free(on=1.0, grab=1.0, pull=1.0, elb=DOWN["elb_x"], palm=DOWN["palm_x"], curl=2.5, wrist=0.0)
     feet = lambda l, r, dl=0.0, dr=0.0: {"l": M.idle_feet(pitch=l, dy=dl)["l"], "r": M.idle_feet(pitch=r, dy=dr)["r"]}      # noqa: E731
-    touch = dict(st, **hold, pelvis=(-0.005, 0.035, -0.055, -1.0, 0.0), hinge=8.0, flex=5.0, lean=0.0, twist=0.0, neck=7.0, head_x=7.0, head_y=0.0, neck_y=0.0, head_z=0.0, clav_l=-2.0, clav_r=-2.0)
-    low = dict(touch, pelvis=(-0.010, 0.135, -0.330, -3.0, -1.0), hinge=36.0, flex=17.0, lean=2.0, twist=2.0, neck=-6.0, head_x=-13.0, **free(clav=3.0))
-    # both hands to the releases on the shoulder straps, and a hard pull down and out
-    find = dict(low, pelvis=(-0.018, 0.100, -0.235, -3.0, -2.0), hinge=26.0, flex=14.0, neck=2.0, head_x=0.0,
-                **free(grab=0.0, hand=(0.165, -0.225, 1.400), elb=(0.75, 0.0, -0.75), palm=(-0.15, 0.95, 0.0), curl=1.3, wrist=0.0, clav=2.0))
-    pull = dict(find, pelvis=(-0.022, 0.085, -0.200, -3.0, -3.0), hinge=24.0, flex=18.0, **free(hand=(0.250, -0.320, 1.240), curl=2.4, clav=-3.0))
-    # the straps over the shoulders and off: chest out, arms back, and the pack drops behind him
-    strap = dict(find, pelvis=(-0.028, 0.060, -0.130, -4.0, -4.0), hinge=16.0, flex=10.0, neck=2.0, head_x=-3.0, **free(hand=(0.195, -0.215, 1.390), elb=(0.95, 0.1, -0.5), curl=2.0, clav=4.0))
-    shrug = dict(st, pelvis=(-0.040, 0.020, -0.075, -5.0, -5.0), hinge=8.0, flex=-6.0, lean=5.0, neck=0.0, head_x=-4.0, twist=1.0,
-                 **free(on=1.0, hand=(0.40, 0.03, 1.060), elb=(0.5, 0.9, -0.2), palm=(-0.5, 0.7, -0.3), curl=0.8, clav=-4.0))
-    drop = dict(st, pelvis=(-0.052, 0.018, -0.045, -5.0, -7.0), flex=8.0, lean=7.0, head_z=5.0, **free(on=0.45, hand=(0.34, 0.12, 0.98), elb=(0.6, 0.8, 0.1), palm=(-0.8, 0.2, 0.0), curl=0.9))
-    clip = Land("parachute_land", [M.Key(0.0, touch, feet(-16.0, -20.0)), M.Key(0.17, low, feet(-14.0, -34.0)), M.Key(0.48, find, feet(-6.0, -24.0)), M.Key(0.62, pull, feet(-4.0, -20.0)),
-                                   M.Key(0.84, strap, feet(0.0, -10.0)), M.Key(1.12, shrug, feet(0.0, -2.0)), M.Key(1.40, drop, M.idle_feet()), M.Key(1.80, st, M.idle_feet())],
-                markers=[("foot_l_down", 0.0), ("foot_r_down", 0.0), ("canopy_release", 0.60), ("harness_off", 1.10)], meta={"note": "starts at foot contact"})
+    touch = dict(st, **hold, pelvis=(-0.005, 0.045, -0.105, -2.0, 0.0), hinge=9.0, flex=5.0, lean=0.0, twist=0.0, neck=1.0, head_x=0.0, head_y=0.0, neck_y=0.0, head_z=0.0, clav_l=-6.0, clav_r=-6.0)
+    # the weight comes down on the left foot, then both; the arms fly forward, the head nods
+    low = dict(touch, pelvis=(0.022, 0.105, -0.345, -5.0, 3.0), hinge=40.0, flex=20.0, lean=-3.0, twist=5.0, neck=-8.0, head_x=-10.0, **free(grab=0.0, hand=(0.40, -0.48, 1.30), elb=(0.75, 0.6, -0.4), palm=(-0.5, 0.0, -0.85), curl=0.9, clav=6.0))
+    up_ = dict(low, pelvis=(-0.012, 0.050, -0.170, 2.0, -4.0), hinge=15.0, flex=8.0, lean=4.0, twist=-3.0, neck=1.0, head_x=0.0, **free(hand=(0.27, -0.30, 1.30), elb=(0.8, 0.3, -0.7), palm=(-0.6, 0.7, 0.0), curl=0.8, clav=4.0))
+    # both hands up to the releases at the collarbones, and a short hard pull down
+    find = dict(up_, pelvis=(-0.030, 0.035, -0.110, 0.0, -5.0), hinge=8.0, flex=5.0, lean=5.0, twist=0.0, neck=4.0, head_x=4.0, **free(hand=(0.185, -0.250, 1.480), elb=(0.80, 0.10, -0.60), palm=(-0.10, 0.98, 0.0), curl=1.5, clav=7.0))
+    pull = dict(find, pelvis=(-0.030, 0.045, -0.160, 0.0, -4.0), hinge=14.0, flex=14.0, neck=5.0, head_x=5.0, **free(hand=(0.235, -0.275, 1.225), curl=2.5, clav=-6.0))
+    # thumbs under the straps, up and out over the shoulders, and the arms back: the pack drops behind him
+    strap = dict(find, pelvis=(-0.020, 0.028, -0.090, -2.0, -2.0), hinge=8.0, flex=5.0, lean=2.0, neck=2.0, head_x=0.0, **free(hand=(0.205, -0.250, 1.475), curl=2.0, clav=5.0))
+    lift = dict(strap, pelvis=(-0.012, 0.020, -0.085, -4.0, 0.0), hinge=6.0, flex=0.0, lean=-2.0, twist=5.0, neck=0.0, head_x=-3.0, **free(hand=(0.440, -0.190, 1.430), elb=(0.6, 0.7, -0.6), palm=(-0.3, 0.9, -0.2), curl=1.6, clav=12.0))
+    shrug = dict(st, pelvis=(-0.030, -0.006, -0.085, -5.0, -3.0), hinge=5.0, flex=-11.0, lean=3.0, neck=-2.0, head_x=-3.0, twist=-3.0,
+                 **free(on=1.0, hand=(0.43, 0.135, 1.030), elb=(0.45, 0.9, 0.0), palm=(-0.4, 0.8, -0.2), curl=0.7, clav=-6.0))
+    drop = dict(st, pelvis=(-0.048, 0.020, -0.050, -5.0, -7.0), flex=11.0, hinge=2.0, lean=8.0, head_z=5.0, **free(on=0.45, hand=(0.34, 0.06, 0.98), elb=(0.6, 0.8, 0.1), palm=(-0.8, 0.2, 0.0), curl=0.9))
+    ahead, behind = -0.15, 0.10                                         # m: the left foot lands in front, the right behind; each steps in under him later
+    first = {"l": M.idle_feet(pitch=6.0, dy=ahead, lift=0.022)["l"], "r": M.idle_feet(pitch=-22.0, dy=behind, lift=0.045)["r"]}
+    clip = Land("parachute_land", [M.Key(0.0, touch, first), M.Key(0.10, M.mix(touch, low, 0.55), feet(0.0, -24.0, ahead, behind)), M.Key(0.20, low, feet(0.0, -36.0, ahead, behind)), M.Key(0.38, up_, feet(0.0, -26.0, ahead, behind)),
+                                   M.Key(0.54, find, feet(0.0, -14.0, ahead), arc={"r": 0.075}), M.Key(0.61, find, feet(0.0, -14.0, ahead)), M.Key(0.70, pull, feet(0.0, -19.0, ahead)), M.Key(0.90, strap, feet(0.0, -14.0, ahead)), M.Key(1.10, lift, feet(0.0, -14.0), arc={"l": 0.060}),
+                                   M.Key(1.28, shrug, feet(0.0, -13.0)), M.Key(1.55, drop, feet(0.0, -5.0)), M.Key(2.0, st, M.idle_feet())],
+                markers=[("foot_l_down", 0.0), ("foot_r_down", 0.10), ("canopy_release", 0.6667), ("harness_off", 1.2667)], meta={"note": "starts at foot contact"})
     return clip
 
 
@@ -330,9 +340,9 @@ def define_clips():
     land = landing()
     flat = on_air(FLAT, 1.0)
     e = idle(0.0)
-    near = dict(e, **both(pull=1.0, elb=(0.55, 0.65, -0.75), palm=(-0.35, -0.95, 0.0), wrist=-6.0), G=(-5.0, 0.0, 0.0), flex=6.0, neck=9.0, head_x=9.0, head_z=0.0, neck_z=0.0, clav_l=-2.0, clav_r=-2.0,
-                leg_l=(26.0, -2.0, 30.0, 2.0, 7.0), leg_r=(18.0, -1.0, 28.0, 7.0, 8.0))
-    flare = Shot("parachute_flare", [(0.0, e), (0.12, plus(e, G=(1.0, 0.0, 0.0), neck=2.0)), (0.50, near), (0.90, dict(near, G=(2.0, 0.0, 0.0), leg_l=(18.0, -1.0, 26.0, -2.0, 7.0), leg_r=(12.0, 0.0, 26.0, 5.0, 8.0)))],
+    near = dict(e, **{k.replace("_x", f"_{s}"): v for k, v in DOWN.items() for s in "lr"}, G=(-7.0, 0.0, 0.0), flex=8.0, neck=1.0, head_x=2.0, head_z=0.0, neck_z=0.0, clav_l=-6.0, clav_r=-6.0,
+                leg_l=(38.0, -5.0, 42.0, 0.0, 5.0), leg_r=(31.0, -5.0, 42.0, 4.0, 6.0))
+    flare = Shot("parachute_flare", [(0.0, e), (0.12, plus(e, G=(1.0, 0.0, 0.0), neck=2.0)), (0.50, near), (0.90, dict(near, G=(2.0, 0.0, 0.0), leg_l=(34.0, -4.0, 38.0, -5.0, 6.0), leg_r=(20.0, -3.0, 40.0, 4.0, 7.0)))],
                  meta={"holdLastFrame": True}, end=land)
     pull = [(t, max(0.0, min(1.0, flare.fn(t)["pull_l"]))) for t in (0.12, 0.18, 0.24, 0.31, 0.38, 0.44, 0.50)]
     bow = [[t, round(4 * p * (1 - p), 3)] for t, p in pull]

@@ -19,7 +19,7 @@ interface JumpClip { name: string; loop?: boolean; markers?: { name: string; tim
 /** A value of a clip's `canopy` track at time t. */
 const track = (k: [number, number][], t: number) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
 /** The jump as the game would play it: [clip, seconds, steering at the start and the end, fade in]. */
-const JUMP: [string, number, number, number, number][] = [['skydive_idle', 2.5, 0, 0, 0], ['skydive_dive', 2.5, 0, 0, 0.6], ['skydive_idle', 1.5, 0, 0, 0.6], ['parachute_open', 3, 0, 0, 0.15], ['parachute_idle', 1.5, 0, 0, 0], ['parachute_idle', 1, 0, 1, 0], ['parachute_idle', 2, 1, 1, 0], ['parachute_idle', 1.6, 1, -1, 0], ['parachute_idle', 2, -1, -1, 0], ['parachute_idle', 1, -1, 0, 0], ['parachute_idle', 0.8, 0, 0, 0], ['parachute_flare', 1.1, 0, 0, 0.12], ['parachute_land', 1.8, 0, 0, 0], ['idle', 2, 0, 0, 0]];
+const JUMP: [string, number, number, number, number][] = [['skydive_idle', 2.5, 0, 0, 0], ['skydive_dive', 2.5, 0, 0, 0.6], ['skydive_idle', 1.5, 0, 0, 0.6], ['parachute_open', 3, 0, 0, 0.15], ['parachute_idle', 1.5, 0, 0, 0], ['parachute_idle', 1, 0, 1, 0], ['parachute_idle', 2, 1, 1, 0], ['parachute_idle', 1.6, 1, -1, 0], ['parachute_idle', 2, -1, -1, 0], ['parachute_idle', 1, -1, 0, 0], ['parachute_idle', 0.8, 0, 0, 0], ['parachute_flare', 1.1, 0, 0, 0.12], ['parachute_land', 2, 0, 0, 0], ['idle', 2, 0, 0, 0]];
 const JUMP_LENGTH = JUMP.reduce((s, j) => s + j[1], 0);
 
 interface Place { position: number[]; quaternion: number[] }

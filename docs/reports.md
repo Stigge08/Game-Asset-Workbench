@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Parachute, package 0.1.0 · `feat/parachute`
+## 2026-12-29 · Parachute, package 0.2.0 with clips · `feat/parachute`
 
-Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment.parachute_generic` 0.1.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December. The clips are not made yet.
+Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment.parachute_generic` 0.2.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The clips wait for the owner's yes: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
 
 ![On the characters, in the browser](parachute/ingame.jpg)
 
@@ -12,6 +12,7 @@ Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment
 - **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
 - **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
 - **Colours:** olive and sand, one for each side.
+- **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, comes after 1.10.0): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
 
 **What the game has to do** (working example: `/parachute.html`, `workbench/src/parachute.ts`)
 
@@ -19,6 +20,8 @@ Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment
 2. Bind the pack to the character's bones by name. Swap `harness` for `harness_empty` when the canopy comes out.
 3. Hang the canopy at the place in `wearers`, but take its direction from the player's heading. Lean and swing stay the game's.
 4. While the pack is worn, hide what is in `harness.hidesSockets`: both guns on the back, and the smoke cans, the middle grenade and the shoulder lamp from `feat/body-places`. Measured: these get into the pack or its straps. The packs on the thigh stay clear by at least 11 mm.
+5. Play the clips as in section 13 of the contract: blend hanging with a turn by how much he steers, start braking about 0.9 s before the ground, and start the landing at the first foot contact. Each clip says which canopy shapes go with it (`canopy` in the animation manifest), so the hands stay on the handles.
+6. Follow the markers: `pilot_out` (canopy appears), `canopy_full`, `canopy_release` (canopy goes), `harness_off` (pack goes).
 
 **Weight**
 
@@ -28,14 +31,15 @@ Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment
 | Pack with harness, packed / emptied | 2,694 / 2,360 | 506 / 458 | 200 / 204 |
 
 - One material, two meshes and two draw calls for each man. Textures: 1024, about 3 MB of graphics memory for one side and 1 MB more for both. Package 2.1 MB for all five characters.
-- 32 men in the air, 25 to 220 m away: 610,000 triangles with shadows, soldiers and guns included.
+- 32 men in the air, 25 to 220 m away: 600,000 triangles with shadows, soldiers and guns included.
 - To keep it light: faces against the body are left out, stitches and seams are painted, small buckles and flaps go in the middle level, and far away the lines are flat strips. [Levels at the size where they change](parachute/levels.jpg).
 
-**Checks:** type check, validator tests (13 new for the parachute), build. `npm run validate`: 48 packages, 0 errors, 1 known warning (length of the radio voices). Reference reviewer: pass in the second round; four low points left, all in the review files.
+**Checks:** type check, validator tests (13 new for the parachute), build. `npm run validate`: 48 packages, 0 errors, 1 known warning (length of the radio voices). Reference reviewer: shape, textures and levels passed. The clips had two rounds; everything high and medium is fixed, one low point is left, all in the review files.
 
 **Missing or not tested**
 
-- Clips for falling, opening, steering and landing. The pictures show the old falling clip.
+- In a half turn the pulling hand is up to about 6.5 cm from the handle. At full turn and straight ahead it is on it.
+- The animation file is not on the branch yet. It is exported again once 1.10.0 is in `main`.
 - A canopy that lies on the ground after landing.
 - Not tried in the game. The frame rate was not measured on a MacBook Air M1.
 - The seven new class outfits need a harness fitted when they are ready.
