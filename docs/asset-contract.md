@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.28 (draft) · Manifest version: 1**
+**Contract version: 0.30 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -28,7 +28,7 @@
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
 0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
 0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
-0.28: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
+0.30: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -180,7 +180,7 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 
 | Place | Item | Where |
 |---|---|---|
-| `socket_pack_l`, `socket_pack_r` | `weapon.medpack` or `weapon.ammo_pack`; both fit both | Outside of the left thigh, `_l` above `_r`, for the left hand. On `iron_medic`: `_l` on the medical bag at the left hip, `_r` in front above the belt |
+| `socket_pack_l`, `socket_pack_r` | `weapon.medpack` or `weapon.ammo_pack`; both fit both | Outside of the left thigh, `_l` above `_r`, for the left hand. On `iron_medic`: `_l` on the rear of the medical bag at his left hip, `_r` on the thigh below the bag |
 | `socket_grenade_l`, `socket_grenade_r`, `socket_grenade_c` | `weapon.grenade_generic` | Sides of the vest; `_c` is behind `_r`, for the right hand |
 | `socket_smoke_l`, `socket_smoke_r` | `weapon.smoke_grenade` | Left flank behind the grenade, `_l` in front of `_r` |
 | `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
@@ -190,7 +190,7 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 - **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.
 - **On the ground** a pack lies on its back: turn its +Z up. The origin is then on the ground.
 - **The flashlight** hangs under a gun by the gun's node `flashlight`, with no offset. All seven guns have it. On the shoulder it stands upside down on its clamp. The light leaves at its node `beam`, along +Z. Show it on the gun in the hand or on the shoulder, not on both. A holstered pistol does not carry it: the holster has no room.
-- **Which way the light points:** on the shoulder `beam` turns with the chest: about 15° up when he stands, and to his right when he aims a long gun. Take the place from the node and, if the light shall go where he looks, the direction from the aim.
+- **Which way the light points:** on the shoulder `beam` turns with the chest: at most 6° up when he stands, and up to 26° to his right when he aims a long gun. Take the place from the node and, if the light shall go where he looks, the direction from the aim.
 - An asset's `places.json` says where they are; `npm run places` writes them into the exported files and `npm run places -- --check` measures how far each item gets into guns, limbs, ground and the others.
 
 ### Weapon nodes

@@ -5,7 +5,7 @@
  *   npm run places -- --check [<character> ...]          how far each carried item gets into guns, limbs, ground and other items
  *
  * An asset's places.json says where they are. A character's place is either on the skin of its clothes,
- *   { "on": "spine_03", "dir": 113, "height": 1.18 }     dir: degrees from straight ahead, + to its left; height in metres, standing in `idle`
+ *   { "on": "spine_03", "dir": 113, "height": 1.18 }     dir: degrees from straight ahead, + to its left; height in metres, standing in `idle`; "aside": metres to the side of the middle, for a face that does not look away from the body
  * or on the top of a shoulder, { "on": "spine_03", "left": -0.215, "forward": -0.01, "tilt": 15 }. A gun's is { "at": [forward, up, left] } in mm.
  * They are written as plain nodes: only the JSON part of a GLB changes, so meshes, textures, bones and clips stay byte for byte.
  * Run it again after an export of the asset; scripts/char.ts does that after stage 09.
@@ -19,7 +19,7 @@ import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 
-interface Place { on?: string; dir?: number; height?: number; sink?: number; left?: number; forward?: number; tilt?: number; at?: number[] }
+interface Place { on?: string; dir?: number; height?: number; aside?: number; sink?: number; left?: number; forward?: number; tilt?: number; at?: number[] }
 interface Item { id: string; size: [number, number, number]; centre: [number, number, number]; round?: boolean; tipped?: boolean }
 /** The item each place is made for: size left, up, forward (m), the middle of that box from the item's origin. */
 const PACK: Item = { id: 'medpack', size: [0.12, 0.092, 0.043], centre: [0, 0, 0.0215] };
@@ -28,7 +28,7 @@ const GRENADE: Item = { id: 'grenade_generic', size: [0.062, 0.088, 0.066], cent
 const LIGHT: Item = { id: 'flashlight', size: [0.03, 0.034, 0.076], centre: [0, -0.017, 0] };
 export const ITEMS: Record<string, Item> = { socket_pack_l: PACK, socket_pack_r: PACK, socket_grenade_c: GRENADE, socket_smoke_l: SMOKE, socket_smoke_r: SMOKE, socket_flashlight: LIGHT };
 const POSES: [clip: string, part: number, gun?: string, legs?: string][] = [
-  ['idle', 0], ['run', 0], ['run', 0.5], ['sprint', 0.25], ['crouch_idle', 0], ['ready_medium', 0, 'rifle_generic'], ['ready_medium', 0, 'rifle_generic', 'crouch_idle'],
+  ['idle', 0], ['walk', 0], ['walk', 0.25], ['walk', 0.5], ['walk', 0.75], ['walk_back', 0], ['walk_back', 0.5], ['crouch_walk', 0], ['crouch_walk', 0.5], ['run', 0], ['run', 0.5], ['sprint', 0.25], ['crouch_idle', 0], ['ready_medium', 0, 'rifle_generic'], ['ready_medium', 0, 'rifle_generic', 'crouch_idle'],
   ['aim_medium', 0, 'rifle_generic'], ['aim_medium', 0, 'rifle_generic', 'crouch_idle'], ['aim_light', 0, 'pistol_generic'], ['aim_heavy', 0, 'launcher_generic'],
   ['prone_idle', 0, 'rifle_generic'], ['aim_prone_medium', 0, 'rifle_generic'], ['prone_crawl', 0, 'rifle_generic'], ['prone_crawl', 0.5, 'rifle_generic'], ['aim_prone_heavy', 0, 'launcher_generic'], ['aim_prone_light', 0, 'pistol_generic'],
 ];
@@ -114,7 +114,7 @@ async function solve(name: string, spec: Record<string, Place>, r: Rig, anim: Do
     };
     const F = new THREE.Matrix4();
     if (p.height !== undefined) {
-      const a = THREE.MathUtils.degToRad(p.dir!), n = V(Math.sin(a), 0, Math.cos(a)), side = V(n.z, 0, -n.x), c = V(0, p.height, -0.02).addScaledVector(n, 0.8), ds: number[] = [];
+      const a = THREE.MathUtils.degToRad(p.dir!), n = V(Math.sin(a), 0, Math.cos(a)), side = V(n.z, 0, -n.x), c = V(0, p.height, -0.02).addScaledVector(n, 0.8).addScaledVector(side, p.aside ?? 0), ds: number[] = [];
       for (const u of item.round ? [-0.3, 0, 0.3] : [-0.6, -0.2, 0.2, 0.6]) for (const v of [-0.8, 0, 0.8]) ds.push(cast(c.clone().addScaledVector(side, u * half[0]).setY(p.height + v * half[1]), n.clone().negate()));
       ds.sort((x, y) => x - y);
       const back = item.round ? half[2] - item.centre[2] : 0;                                 // the item's origin from the clothes

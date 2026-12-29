@@ -20,8 +20,8 @@ def build(k):
     k.lathe("pin", [(-12, 0), (-12, 1.5), (12, 1.5), (12, 0)], "steel", 58, 0, segs=(12, 6), d=(0, 0, 1), at=4)
     n = k.seg(28, 12)
     k.sweep("ring", [(4 + 12 * math.cos(2 * math.pi * i / n), 46.5 + 12 * math.sin(2 * math.pi * i / n), 13.4) for i in range(n)], k.ring(1.3, (10, 5)), "steel", closed=True, up=(0, 0, 1), smooth=60)
-    for s in (-1, 1):
-        t = k.text("SMOKE", 0, 0, s, 0, 9, "ink_dark")
-        for v in t.data.vertices if t else ():                               # laid round the can
-            a, r = v.co.y / 0.0254, 0.02545 + s * v.co.x
-            v.co.y, v.co.x = r * math.sin(a), s * r * math.cos(a)
+    for turn in (62, 180, -62):                                              # the word three times round the can, laid on its curve
+        t = k.text("SMOKE", 0, 0, 1, 0, 6.5, "ink_dark")
+        for v in t.data.vertices if t else ():
+            a, r = math.radians(turn) + v.co.y / 0.0254, 0.02545 + v.co.x      # a: from the lever, + to the left
+            v.co.y, v.co.x = -r * math.cos(a), r * math.sin(a)

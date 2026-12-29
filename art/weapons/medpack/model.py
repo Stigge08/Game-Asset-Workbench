@@ -19,7 +19,11 @@ def fine(k, o, hi=3, lo=1):
 
 
 def build(k):
-    k.box("back", 0, 5, -44, 44, 58, "strap", ch=1.5, r=1)
+    k.box("back", 0, 5, -39, 39, 54, "strap", ch=1.5)
+    for s in (-1, 1):                                                        # belt loops on the back
+        k.box(f"loop{s}", -3.4, 2, -30, 30, 9, "strap", left=s * 27, ch=0.9)
+        for u in (-24, 24):
+            k.box(f"bar{s}{u}", -4.2, 0, u - 2, u + 2, 8, "white", left=s * 27, ch=0.5) if k.hi else None
     body = k.box("body", 3, 38, -43, 43, 58, "green", ch=9, segs=5)
     fine(k, body)
     puff(k, body, 10, 38, 3.0)

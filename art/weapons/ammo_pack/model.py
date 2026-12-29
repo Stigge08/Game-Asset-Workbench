@@ -6,7 +6,11 @@ MAGS = (-39, 0, 39)
 
 
 def build(k):
-    k.box("back", 0, 5, -44, 30, 60, "strap", ch=1.5)
+    k.box("back", 0, 5, -41, 27, 55, "strap", ch=1.5)
+    for s in (-1, 1):                                                        # belt loops on the back
+        k.box(f"loop{s}", -3.4, 2, -30, 22, 9, "strap", left=s * 27, ch=0.9)
+        for u in (-25, 17):
+            k.box(f"bar{s}{u}", -4.2, 0, u - 2, u + 2, 8, "thread", left=s * 27, ch=0.5) if k.hi else None
     k.box("floor", 3, 40, -44, -36, 59, "canvas", ch=3, segs=3)
     for i, l in enumerate(MAGS):
         # one sleeve per magazine, higher at the back than in front
@@ -20,11 +24,11 @@ def build(k):
         k.prism(f"mag{i}", [(9, 0), (34, 0), (34, 38, 2), (9, 41, 2)], 12.4, "metal", left=l, ch=1.4)
         for s_ in (-1, 1):
             k.box(f"lip{i}{s_}", 11, 29, 39, 45.5, 2.2, "metal", left=l + s_ * 8.6, ch=0.8)
-        k.lathe(f"round{i}", [(9.5, 0), (9.5, 5.2), (11, 5.6), (24, 5.4), (28, 3.9), (31, 3.8)], "brass", 44.5, l + 1.5, segs=(24, 10))
-        k.lathe(f"tip{i}", [(30.4, 3.6), (36, 2.6), (40, 0)], "copper", 44.5, l + 1.5, segs=(24, 10))
+        k.lathe(f"round{i}", [(11.5, 0), (11.5, 3.9), (12.5, 4.2), (22, 4.1), (25, 2.9), (27, 2.8)], "brass", 42.6, l, segs=(24, 10))
+        k.lathe(f"tip{i}", [(26.6, 2.7), (30, 2.0), (33, 0)], "copper", 42.6, l, segs=(24, 10))
         for f in (16, 26):
             k.box(f"rib{i}{f}", f - 2, f + 2, 10, 36, 13.1, "metal", left=l, ch=0.6) if k.hi else None
-        k.sweep(f"tie{i}", curve([(41, 2, l), (43, 14, l), (41.5, 30, l), (36.4, 38, l)], k.seg(5, 2)), [(-5, -0.9), (5, -0.9), (5, 0.9), (-5, 0.9)], "strap", up=(1, 0, 0), smooth=45)
+        k.sweep(f"tie{i}", curve([(41, 2, l), (43, 12, l), (40.5, 24, l), (36.4, 33, l), (35, 37, l)], k.seg(5, 2)), [(-5, -0.9), (5, -0.9), (5, 0.9), (-5, 0.9)], "strap", up=(1, 0, 0), smooth=45)
     # yellow band with the sign for rounds, all the way across the front
     k.box("band", 39, 43.2, -30, -10, 57, "yellow", ch=1.0)
     for i, l in enumerate((-9, 0, 9)):
