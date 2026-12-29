@@ -63,6 +63,9 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     wear = step(edge * (0.45 + 1.2 * fine) * (0.7 + 0.6 * mid), 0.10, 0.24)
     touch = named("board", "door_fl_handle", "door_fr_handle", "door_rl_handle", "door_rr_handle", "bumper", "lug", "winch", "bull", "hood_latch", "steering_rim", "pedal", "lever", "gunner_step", "sill", "can_")
     wear = np.clip(wear * np.where(touch, 1.5, np.where(paint, 0.62, 0.8)) * np.where(np.isin(pid, [i for i, x in enumerate(PARTS) if "seal" in x or "jamb" in x or "inner_frame" in x or "trim" in x]), 0.2, 1), 0, 1)
+    gun = named("mg_")
+    mount = named("mount_arm", "mount_web", "mount_head", "mount_post", "mount_collar", "mount_beam")
+    wear = np.where(gun, np.clip(wear * 2.1, 0, 1), np.where(mount, wear * 0.4, wear))                                  # handled every day: bright edges
     chips = paint & ~wheel & ~cabin & (edge > 0.05) & (fbm(P, 0.012, 21, 2) > 0.72) & (mid > 0.52)
     grime = step(1 - ao, 0.35, 0.95)
 
@@ -77,6 +80,14 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     dust = np.where(spare, 0.07 + 0.10 * mid + 0.10 * grime, dust)
     under = is_("dark", "steel", "shaft", "spring", "rubber") & (U < 0.75) & ~wheel & ~named("board", "flare", "bumper", "lug", "winch", "bull", "can_")
     dust = np.where(under, dust * 0.30, dust)
+    dust = np.where(gun | mount, dust * 0.45, dust)                                              # kept clean
+    soot = gun & (F > 0.17 + 1.10)                                                       # burnt by the muzzle
+    base[gun & is_("dark")] *= 0.80
+    base[(gun | mount) & is_("steel")] = (0.105, 0.105, 0.108)                                     # blued, not bare
+    rough[(gun | mount) & is_("dark", "steel")] = 0.46
+    base[gun & is_("red")] = (0.20, 0.022, 0.016)                                        # triggers: old, dull red
+    base[soot] *= 0.55
+    rough[soot] = 0.80
     bare = under & is_("steel", "shaft")                                                  # running gear: painted black, oily and dull rather than clean metal
     base[bare] = np.where(is_("shaft")[bare][:, None], (0.075, 0.074, 0.072), (0.042, 0.042, 0.043))
     metal[bare], rough[bare] = 0.0, 0.58
@@ -126,7 +137,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
         col = mix(col, (0.55, 0.52, 0.46), 0.05 * step(up, 0.5, 1.0) * paint)
         col = mix(col, col * 0.55, grime * np.where(cabin, 0.25, 0.70))
         col = mix(col, col * 0.38, named("well") * paint * (0.65 + 0.35 * step(ao, 1.0, 0.2)))
-        worn = np.where(paint[:, None], col * 1.35 + 0.05, np.where(rubber[:, None], col * 1.5, (0.20, 0.195, 0.185)))
+        worn = np.where((paint | is_("olive"))[:, None], col * 1.35 + 0.05, np.where(rubber[:, None], col * 1.5, np.where(gun[:, None], (0.30, 0.295, 0.285), (0.20, 0.195, 0.185))))
         col = mix(col, worn, wear * 0.75)
         col[chips] = col[chips] * 0.45
         col = mix(col, soils * (0.82 + 0.36 * fine)[:, None], dust)

@@ -22,8 +22,8 @@ def build(v, T, ROOF):
     v.box("mount_arm", (f - 0.032, u - 0.106, 0), (0.196, 0.024, 0.125), "turret", "steel", 0.005)
     for s in (1, -1):                                                                    # two webs under the arm, down in front of the shield
         v.part(f"mount_web_{s}", v.hull([(f + a, h, s * w) for w in (0.036, 0.048) for a, h in ((-0.052, u - 0.112), (0.050, u - 0.112), (0.030, u - 0.140), (-0.030, u - 0.176), (-0.052, u - 0.176))]), "turret", "steel", 0.002)
-    v.cyl("mount_head", (f, u - 0.126, 0), (f, u - 0.090, 0), 0.064, "turret", "steel", 22, bevel=0.005)
-    v.cyl("mg_turn", (f, u - 0.090, 0), (f, u - 0.068, 0), 0.057, Y, "dark", 22, bevel=0.004)
+    v.cyl("mount_head", (f, u - 0.126, 0), (f, u - 0.090, 0), 0.064, "turret", "steel", 16, bevel=0.005)
+    v.cyl("mg_turn", (f, u - 0.090, 0), (f, u - 0.068, 0), 0.057, Y, "dark", 16, bevel=0.004)
     v.box("mg_fork_base", (f, u - 0.059, 0), (0.108, 0.022, 0.166), Y, "dark", 0.005)
     for s in (1, -1):
         v.part(f"mg_fork_{s}", v.hull([(f + a, h, s * w) for w in (0.057, 0.079) for a, h in ((-0.054, u - 0.066), (0.054, u - 0.066), (-0.032, u + 0.014), (0.032, u + 0.014), (-0.014, u + 0.032), (0.014, u + 0.032))]), Y, "dark", 0.004)
@@ -38,16 +38,19 @@ def build(v, T, ROOF):
     v.box("mg_cover_latch", (f - 0.142, g + 0.062, 0), (0.026, 0.016, 0.044), P, "steel", 0.003)
     v.cyl("mg_cover_hinge", (f + 0.228, g + 0.060, -0.040), (f + 0.228, g + 0.060, 0.040), 0.009, P, "steel", 12)
     v.box("mg_back_plate", (f - 0.228, g - 0.010, 0), (0.018, 0.172, 0.092), P, "steel", 0.004)
+    v.box("mg_buffer", (f - 0.241, g + 0.026, 0), (0.012, 0.050, 0.046), P, "dark", 0.004)      # what he sees in front of him
+    v.cyl("mg_buffer_cap", (f - 0.244, g + 0.026, 0), (f - 0.254, g + 0.026, 0), 0.016, P, "steel", 12)
+    v.bolts("mg_back_bolts", [((f - 0.237, g + h, s * 0.034), (-1, 0, 0)) for s in (1, -1) for h in (0.062, -0.030)], 0.006, 0.004, P, "dark", 6)
     v.bolts("mg_rivets", [((f + a, g + h, s * 0.0435), (0, 0, s)) for s in (1, -1) for a in (-0.205, -0.075, 0.055) for h in (-0.018, 0.022)], 0.006, 0.003, P, "dark", 6)
     # ---- barrel: a finned heavy part, a slim front and a flash hider
-    v.turned("mg_trunnion_block", (f + 0.235, g, 0), [(0, 0), (0.047, 0), (0.047, 0.050), (0.038, 0.062), (0.038, 0.075), (0, 0.075)], (1, 0, 0), P, "dark", 22)
+    v.turned("mg_trunnion_block", (f + 0.235, g, 0), [(0, 0), (0.047, 0), (0.047, 0.050), (0.038, 0.062), (0.038, 0.075), (0, 0.075)], (1, 0, 0), P, "dark", 16)
     fins = [(0, 0), (0.030, 0)]
     for i in range(8):
         x = 0.010 + 0.038 * i
         fins += [(0.026, x), (0.034, x + 0.006), (0.034, x + 0.021), (0.026, x + 0.027)]
     v.turned("mg_barrel_fins", (f + 0.300, g, 0), [*fins, (0.024, 0.316), (0, 0.316)], (1, 0, 0), P, "dark", 12, smooth=40)
-    v.cyl("mg_barrel", (f + 0.600, g, 0), (f + 1.120, g, 0), 0.0195, P, "steel", 16, r2=0.0165)
-    v.turned("mg_hider", (f + 1.105, g, 0), [(0.017, 0), (0.024, 0.006), (0.024, 0.030), (0.031, 0.110), (0.031, 0.124), (0.022, 0.124), (0.013, 0.040), (0, 0.040)], (1, 0, 0), P, "dark", 18)
+    v.cyl("mg_barrel", (f + 0.600, g, 0), (f + 1.120, g, 0), 0.0195, P, "steel", 12, r2=0.0165)
+    v.turned("mg_hider", (f + 1.105, g, 0), [(0.017, 0), (0.024, 0.006), (0.024, 0.030), (0.031, 0.110), (0.031, 0.124), (0.022, 0.124), (0.013, 0.040), (0, 0.040)], (1, 0, 0), P, "dark", 14)
     v.pipe("mg_carry", [(f + 0.330, g + 0.020, -0.020), (f + 0.330, g + 0.030, -0.062), (f + 0.330, g + 0.018, -0.080), (f + 0.455, g + 0.018, -0.080)], 0.0075, P, "steel", 7)    # folded to the side, out of the sights
     v.cyl("mg_carry_grip", (f + 0.350, g + 0.018, -0.080), (f + 0.455, g + 0.018, -0.080), 0.013, P, "rubber", 10, bevel=0.003)
     # ---- ammunition: an open box on a tray to the left, the belt climbs over its edge into the feed; empties fall to the right
@@ -61,7 +64,7 @@ def build(v, T, ROOF):
     for h in (-0.030, 0.030):
         v.box(f"mg_can_rib_{h}", (b, u + 0.005 + h, l0 + 0.060), (0.200, 0.008, 0.005), P, "olive", 0.0015)
     v.box("mg_can_lid", (b, u + 0.006, l0 + 0.073), (0.226, 0.112, 0.008), P, "olive", 0.002, (4, 0, 0))                      # open, folded down on the outside
-    v.cyl("mg_can_hinge", (b - 0.09, u + 0.064, l0 + 0.064), (b + 0.09, u + 0.064, l0 + 0.064), 0.006, P, "olive", 8)
+    v.cyl("mg_can_hinge", (b - 0.09, u + 0.064, l0 + 0.064), (b + 0.09, u + 0.064, l0 + 0.064), 0.006, P, "olive", 6)
     v.pipe("mg_can_handle", [(b - 0.045, u + 0.012, l0 + 0.074), (b - 0.045, u + 0.004, l0 + 0.089), (b + 0.045, u + 0.004, l0 + 0.089), (b + 0.045, u + 0.012, l0 + 0.074)], 0.0035, P, "steel", 6)
     v.box("mg_feed", (f + 0.150, g + 0.018, 0.056), (0.135, 0.014, 0.046), P, "steel", 0.003)
     v.box("mg_feed_lip", (f + 0.150, g + 0.064, 0.050), (0.135, 0.010, 0.030), P, "dark", 0.003)
@@ -88,7 +91,7 @@ def build(v, T, ROOF):
         v.box(f"mg_grip_yoke_{h}", (f - 0.325, g + h, 0), (0.030, 0.012, 0.158), P, "steel", 0.004)
     v.box("mg_grip_stay", (f - 0.325, g - 0.115, 0), (0.024, 0.060, 0.040), P, "steel", 0.003)
     for s in (1, -1):
-        v.cyl(f"mg_grip_{s}", (f - 0.325, g - 0.146, s * 0.066), (f - 0.325, g + 0.014, s * 0.066), 0.0140, P, "rubber", 14, bevel=0.004)
+        v.cyl(f"mg_grip_{s}", (f - 0.325, g - 0.146, s * 0.066), (f - 0.325, g + 0.014, s * 0.066), 0.0140, P, "rubber", 10, bevel=0.004)
         v.part(f"mg_trigger_{s}", v.hull([(f + a, h, s * w) for a in (-0.300, -0.309) for h, w in ((g - 0.010, 0.006), (g - 0.036, 0.006), (g - 0.004, 0.040), (g - 0.032, 0.040))]), P, "red", 0.002)      # butterfly
     v.box("mg_trigger_stem", (f - 0.270, g - 0.022, 0), (0.070, 0.014, 0.014), P, "steel", 0.002)
     # ---- sights
@@ -97,5 +100,5 @@ def build(v, T, ROOF):
         v.box(f"mg_sight_rear_{s}", (f - 0.180, g + 0.104, s * 0.013), (0.007, 0.080, 0.007), P, "dark", 0.001)
     v.box("mg_sight_bar", (f - 0.180, g + 0.112, 0), (0.007, 0.007, 0.030), P, "dark", 0.001)
     v.box("mg_sight_post", (f + 0.590, g + 0.060, 0), (0.012, 0.090, 0.010), P, "dark", 0.002)
-    v.ring("mg_sight_ring", (f + 0.590, g + 0.121, 0), 0.0165, 0.0025, "fwd", P, "dark", 16, 5)
+    v.ring("mg_sight_ring", (f + 0.590, g + 0.121, 0), 0.0165, 0.0025, "fwd", P, "dark", 12, 5)
     v.cyl("mg_sight_bead", (f + 0.590, g + 0.105, 0), (f + 0.590, g + 0.1225, 0), 0.002, P, "dark", 6)

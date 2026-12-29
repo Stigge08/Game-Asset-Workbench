@@ -1,7 +1,7 @@
 {
   "name": "patrol_generic",
   "id": "vehicle.patrol_generic",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "vehicleClass": "light_4x4",
   "comment": "Metres, kg, degrees. Points are (fwd, up, left) from the ground at the wheelbase centre. Body size from the reference sheet; suspension, masses and tuning are our own design values.",
   "dimensions": { "wheelbase": 3.30, "track": 1.90, "roof": 1.95, "bodyWidth": 2.27 },
@@ -37,7 +37,8 @@
     "lamp": [0.8, 0.8, 0.75], "amber": [0.8, 0.30, 0.01], "chrome": [0.55, 0.56, 0.58], "lining": [0.30, 0.29, 0.25], "screen": [0.10, 0.30, 0.14], "strap": [0.10, 0.10, 0.07], "mirror": [0.10, 0.13, 0.15], "shaft": [0.30, 0.30, 0.31], "brass": [0.52, 0.36, 0.12], "olive": [0.085, 0.095, 0.045]
   },
   "glassAlpha": 0.24,
-  "texture": { "weights": { "wheel_fl_flat": 3.5 } },
+  "texture": { "weights": { "wheel_fl_flat": 2.0, "shield_": 1.9, "turret_ring": 1.5, "mg_back": 2.0, "mg_buffer": 2.0, "mg_grip": 1.8, "mg_": 1.5 } },
+  "lods": { "triangles": [null, 34500, 8600], "collapse": [null, 62000, 17000], "hold": ["bulkhead", "roof_lining"], "boxes": ["mg_"], "simplify": [[1.0, 0, 2048], [null, 0.0095, 1024], [null, 0.040, 512]] },
   "schemes": {
     "desert": { "paint": [0.50, 0.350, 0.160], "dust": [0.36, 0.265, 0.160], "canvas": [0.235, 0.205, 0.115] },
     "woodland": { "paint": [0.105, 0.135, 0.045], "dust": [0.155, 0.115, 0.072], "canvas": [0.180, 0.175, 0.090],

@@ -78,8 +78,8 @@ let shells: { solid: THREE.SkinnedMesh; core: THREE.SkinnedMesh; shell: THREE.Sk
  * wheels, suspension and chassis stay solid. */
 function split(m: THREE.SkinnedMesh) {
   const g = m.geometry, idx = g.index!, sk = g.attributes.skinIndex, inside = /_int$/.test((m.material as THREE.Material).name), p = new THREE.Vector3();
-  const all = m.skeleton.bones.map((b) => /^(door_|hood|turret)/.test(b.name));
-  const fades = m.skeleton.bones.map((b) => /^(body|door_|hood|turret|mirror_|wiper_|cargo_|jerrycan_|steering_wheel)/.test(b.name));
+  const all = m.skeleton.bones.map((b) => /^(door_|hood|turret|mg_)/.test(b.name));
+  const fades = m.skeleton.bones.map((b) => /^(body|door_|hood|turret|mg_|mirror_|wiper_|cargo_|jerrycan_|steering_wheel)/.test(b.name));
   const parts: [number[], number[]] = [[], []];
   for (let i = 0; i < idx.count; i += 3) {
     const a = idx.getX(i);
@@ -263,11 +263,23 @@ function blow() {
 // ---------------------------------------------------------------- input
 const keys = new Set<string>();
 const DRIVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
+/** Q and E turn the turret, T and G tilt the roof gun. They move the sliders. */
+const GUN = ['KeyQ', 'KeyE', 'KeyT', 'KeyG'];
+function aimGun(dt: number) {
+  const k = (a: string) => (keys.has(a) ? 1 : 0), t = input('turret'), g = input('gun-tilt');
+  const turn = k('KeyQ') - k('KeyE'), tilt = k('KeyT') - k('KeyG');
+  if (turn) t.value = String(((Number(t.value) + turn * 70 * dt + 540) % 360) - 180);
+  if (tilt) g.value = String(Number(g.value) + tilt * 25 * dt);
+  rig.setJoint('turret', Number(t.value));
+  rig.setJoint('mg_yaw', Number(input('gun-turn').value));
+  rig.setJoint('mg_pitch', -Number(g.value));
+}
 /** S brakes to a stop and holds there; only pressing it again at a standstill reverses. */
 let reverse = false;
 addEventListener('keydown', (e) => {
   if ((e.code === 'KeyS' || e.code === 'ArrowDown') && !e.repeat) reverse = sim.speed < 0.8;
   if (DRIVE.includes(e.code)) { e.preventDefault(); keys.add(e.code); auto = false; (document.activeElement as HTMLElement)?.blur(); }
+  if (GUN.includes(e.code)) { keys.add(e.code); (document.activeElement as HTMLElement)?.blur(); }
   if (e.code === 'KeyR') restart(sim.pos.x, sim.pos.z, yawOf());
   if (e.code === 'KeyB' && !e.repeat) blow();
   if (e.code === 'KeyC') setCam((cam + 1) % CAMS.length);
@@ -295,12 +307,13 @@ function controls(): Input {
 }
 
 // ---------------------------------------------------------------- cameras
-type Cam = { name: string; from: [number, number, number]; at: [number, number, number]; rigid?: boolean };
+type Cam = { name: string; from: [number, number, number]; at: [number, number, number]; rigid?: boolean; on?: string };
 const CAMS: Cam[] = [
   { name: 'Chase', from: [0.4, 3.1, -8.4], at: [0, 1.2, 0.6] }, { name: 'Side', from: [8.2, 1.3, 0.3], at: [0, 1, 0] },
   { name: 'Front', from: [-2.6, 1.2, 7.4], at: [0, 1.0, 0] },
   { name: 'Front wheel', from: [2.9, 0.85, 3.6], at: [0.75, 0.6, 1.6] }, { name: 'Under', from: [0.2, 0.32, 4.6], at: [0, 0.55, 1.5] },
   { name: 'Driver', from: [0.5, 1.657, -0.08], at: [0.5, 1.6, 1.2], rigid: true },
+  { name: 'Gunner', from: [0, 2.324, -0.36], at: [0, 2.324, 1], rigid: true, on: 'turret' },
 ];
 let cam = 0;
 const lastPos = new THREE.Vector3(), target = new THREE.Vector3();
@@ -318,9 +331,14 @@ function follow(dt: number, snap = false) {
   const c = CAMS[cam], Y = new THREE.Vector3(0, 1, 0);
   if (c.rigid) {
     orbit.enabled = false;
-    camera.position.set(...c.from).applyMatrix4(root.matrixWorld);
+    const ride = (p: THREE.Vector3) => {                                        // eyes that turn with the turret go round its axis
+      const pivot = c.on && def.joints.some((j) => j.bone === c.on) ? new THREE.Vector3(0, 0, -0.42) : null;
+      if (pivot) p.sub(pivot).applyAxisAngle(Y, THREE.MathUtils.degToRad(rig.jointAngles.get(c.on!) ?? 0)).add(pivot);
+      return p.applyMatrix4(root.matrixWorld);
+    };
+    ride(camera.position.set(...c.from));
     camera.up.copy(Y).applyQuaternion(root.quaternion);
-    camera.lookAt(target.set(...c.at).applyMatrix4(root.matrixWorld));
+    camera.lookAt(ride(target.set(...c.at)));
     return;
   }
   orbit.enabled = true;
@@ -403,7 +421,7 @@ function frame(dt: number) {
     const a = rig.jointAngles.get(b) ?? 0;
     rig.setJoint(b, a + (g - a) * (1 - Math.exp(-dt * 5)));
   }
-  rig.setJoint('turret', Number(input('turret').value));
+  aimGun(dt);
   wiper = input('wipers').checked ? wiper + dt * 4.2 : 0;
   const sweep = 40 * (1 - Math.cos(wiper));
   rig.setJoint('wiper_l', -sweep); rig.setJoint('wiper_r', sweep);

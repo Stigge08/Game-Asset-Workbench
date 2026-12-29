@@ -417,6 +417,8 @@ The manifest's `vehicle` record:
 
 **Clear panes.** A vehicle with `glassAlpha` in its spec has a clear outer face at every LOD, so the people in it are seen; its far level keeps a plain cab behind the panes. The patrol truck's side windows are wound down: nothing stops a shot there but the edge of the pane.
 
+**Roof machine gun.** The patrol truck carries one on its turret, with the names of the tank's: `turret` (all round) > `mg_yaw` (10° each way) > `mg_pitch` (+ is down, 25° up, 10° down). The limits are in `joints[]`. A game that aims with the turret alone can leave `mg_yaw` at 0. Shots leave at `socket_mg_muzzle`, +Z forward; `hand_mg_l` and `hand_mg_r` are the grips and move with the gun; `seat_gunner` turns with the turret. His eyes are about 2.32 m up and 0.36 m behind the origin, on the line of the sights. The gun is part of the truck's mesh; to hide it, set the scale of `mg_yaw` to 0.0001 (the fixed arm stays). The wreck carries it burnt, without its belt.
+
 **Tyres.** Both rubbers of a wheel are in every LOD, under its wheel bone, so they turn with it. The one at zero size draws nothing, so a car with flat tyres may have 5,000, 1,200 and 1,000 triangles more per LOD. The package starts with `tyre` at scale 1 and `flat` at 0.0001. Without air, swap the two scales and let that corner stand on `flatRadius`; with the rubber shot off, set both to 0.0001 and use `rimRadius`. Which hit does what, and how it drives, is the game's decision; the workbench uses 70 % and 45 % of the grip. The spare wheel has no flat.
 
 **LODs.** Pick by `screenHeightMin` as for characters (section 6). The vehicle thresholds are 0.30 and 0.09. All LODs keep every bone, so pose them with the same code. LOD2 drops small fittings and most of the cab.

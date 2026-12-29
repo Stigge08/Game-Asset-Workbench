@@ -296,7 +296,7 @@ def build(v, X):
     prof += [(0.115 + 0.009 * abs(math.sin(math.pi * i / 2)) - (0.016 if abs(abs(-0.70 + 1.40 * i / 20) - 0.42) < 0.03 else 0), -0.70 + 1.40 * i / 20) for i in range(21)] + [(0.085, 0.72), (0, 0.72)]
     v.turned("cargo_roll_m", (-1.60, 1.572, 0), prof, (0, 0, 1), "cargo_roll", "fabric", 13, smooth=70)
     for l in (-0.42, 0.42):
-        v.turned(f"cargo_strap_{l}", (-1.60, 1.572, l - 0.02), [(0.107, 0), (0.114, 0.002), (0.114, 0.038), (0.107, 0.04)], (0, 0, 1), "cargo_roll", "dark", 20, closed=True)
+        v.turned(f"cargo_strap_{l}", (-1.60, 1.572, l - 0.02), [(0.107, 0), (0.114, 0.002), (0.114, 0.038), (0.107, 0.04)], (0, 0, 1), "cargo_roll", "dark", 13, closed=True)
         v.box(f"cargo_strap_buckle_{l}", (-1.67, 1.665, l), (0.035, 0.012, 0.05), "cargo_roll", "steel", 0.003, rot=(0, -38, 0))
 
     # ------------------------------------------------------------ snorkel
@@ -318,7 +318,7 @@ def build(v, X):
     # ------------------------------------------------------------ turret
     T = X.TURRET
     v.turned("turret_ring_fixed", (T, ROOF - 0.004, 0), [(0.435, 0), (0.525, 0), (0.525, 0.028), (0.515, 0.034), (0.435, 0.034)], (0, 1, 0), closed=True, segs=36)
-    v.turned("turret_ring", (T, ROOF, 0), [(0.43, 0.032), (0.51, 0.032), (0.51, 0.064), (0.502, 0.070), (0.43, 0.070)], (0, 1, 0), "turret", "steel", 44, closed=True)
+    v.turned("turret_ring", (T, ROOF, 0), [(0.43, 0.032), (0.51, 0.032), (0.51, 0.064), (0.502, 0.070), (0.43, 0.070)], (0, 1, 0), "turret", "steel", 36, closed=True)
     v.bolts("turret_bolts", [((T + 0.470 * math.cos(a), ROOF + 0.070, 0.470 * math.sin(a)), (0, 1, 0)) for a in (math.tau * i / 20 for i in range(20))], 0.0100, 0.008, "turret", "dark")
     PLAN = [(-0.30, 0.55), (0.24, 0.55), (0.53, 0.26), (0.53, 0.10)]
     for s in (1, -1):
