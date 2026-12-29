@@ -2,9 +2,9 @@
   "manifestVersion": 1,
   "id": "emplacement.at_gun_generic",
   "type": "emplacement",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "anti_tank",
-  "template": "emplacement_base@1.0.0",
+  "template": "emplacement_base@1.1.0",
   "files": {
     "lods": [
       {

@@ -1,5 +1,16 @@
 # Reports to the game
 
+## Far level of the sentry gun and the anti-tank gun mended
+
+Branch `fix/gun-far-levels`. `emplacement.sentry_generic` and `emplacement.at_gun_generic` 0.1.1, whole and destroyed: the far level (lod2) has its whole barrel again. The game can go back to showing it at the `screenHeightMin` of the manifest, instead of the middle level.
+
+| Far level | Triangles before | Now |
+|---|---|---|
+| Sentry gun, whole / destroyed | 1,350 / 1,227 | 1,135 / 1,130 |
+| Anti-tank gun, whole / destroyed | 1,188 / 1,358 | 1,181 / 1,130 |
+
+The two closer levels are the same files as before. Nodes, joints and sizes did not change. Picture: `docs/guns/far_level.jpg` (full, old far level, new far level). Not tried in the game.
+
 ## 2026-12-29 · Pistol lying down · in `main`
 
 In `main` since 29 December. Part of job 6.4 in the orders.
