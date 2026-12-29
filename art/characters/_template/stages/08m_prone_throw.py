@@ -39,7 +39,7 @@ H = importlib.import_module("08h_prone")
 J = importlib.import_module("08j_launchers")
 K = importlib.import_module("08k_pistol_prone")
 
-PASS = "08m-1"
+PASS = "08m-2"
 FPS, SIDES = M.FPS, M.SIDES
 V, T3 = Vector, Matrix.Translation
 T_LEFT, T_SPAWN, T_PIN, T_RELEASE, T_GRIP = 0.30, 0.70, 1.10, 1.70, 2.40
@@ -83,6 +83,12 @@ def rolled_legs(b):
     x, y, z, *rest = b["foot_l"]
     rx, ry, rz, *r = b["foot_r"]
     return dict(b, kn_l=b["kn_l"] + 0.7 * min(0.0, b["pelvis"][4]), kg_l=1.0 - k, foot_l=(x, y + 0.02 * k, z + 0.034 * k, *rest), foot_r=(rx, ry, rz + 0.02 * k, *r))
+
+
+def drawn_up(b, idle, k):
+    """The right knee drawn up and out along the ground to push from."""
+    x, y, z, pitch, out, yaw, toe = idle["foot_r"]
+    return dict(b, foot_r=(x + 0.06 * k, y - 0.25 * k, z + 0.14 * k, pitch + 8.0 * k, out - 24.0 * k, yaw + 8.0 * k, toe), kn_r=idle["kn_r"] + 34.0 * k)
 
 
 def corners(wid):
@@ -133,9 +139,9 @@ LIM = {"roll": (-34, 6), "twist": (-40, 34), "lean": (-14, 14), "ext": (-40, -8)
 BODY = ("spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r")
 
 
-def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=0.0, up=0.0):
+def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=0.0, up=0.0, eyes=0.12):
     """Trunk, shoulders and head that keep the left elbow on its place, bring the right hand to hand() (a hand frame, or a point for
-    a straight wrist) and look along `look`. up: how much a high right shoulder is worth. mid: where the search starts and is drawn to."""
+    a straight wrist) and look along `look`. up: how much a high right shoulder is worth; eyes: how much the look is. mid: where the search starts and is drawn to."""
     P = rig.pose.bones
     px, py, pz, yaw, _ = idle["pelvis"]
     head0 = rig.data.bones["head"].matrix_local.to_3x3().inverted() @ V((0.0, -1.0, 0.0))
@@ -162,7 +168,7 @@ def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=
     def cost(v):
         p = parts(v)
         low = max(0.0, H.ELBOW_Z - P["lowerarm_r"].head.z)
-        return (0.5 * p["elbow"] + 0.5 * p["left"] + 0.5 * p["hand"] + 0.5 * p["wrist"] + 1.5 * p["limits"] + 0.12 * p["look"] + 300 * low - 100 * up * P["upperarm_r"].head.z
+        return (0.5 * p["elbow"] + 0.5 * p["left"] + 0.5 * p["hand"] + 0.5 * p["wrist"] + 1.5 * p["limits"] + eyes * p["look"] + 300 * low - 100 * up * P["upperarm_r"].head.z
                 + 0.05 * sum(abs(v[k] - start[k]) for k in LIM if k != "phi"))
     start = dict({k: idle[k] for k in ("twist", "lean", "ext", "clav_r", "clav_l", "neck_z", "head_z", "neck", "head_x")}, roll=0.0, phi=60.0)
     start.update(mid)
@@ -184,26 +190,37 @@ def throw_clip(rig, wpn, idle, W0, sup, name, tail, pts):
     sh = lambda: P["upperarm_r"].head.copy()                 # noqa: E731
     f = lambda n, *a, **kw: solve(rig, n + tail, *a, **kw)                # noqa: E731
     grab, g_hand = f("grab", idle, L1, elbow, dict(roll=-18.0, twist=-6.0, clav_r=6.0, phi=60.0), lambda: WA.grip_target(rig, WA.stowed(rig, "grenade")), look=V((-0.25, -1.0, -0.10)))
-    ring = L1.translation + V((-0.115, 0.075, 0.055))        # right of and behind the left thumb
+    ring = L1.translation + (V((-0.135, 0.085, 0.070)) if wpn.slot == "medium" else V((-0.165, 0.10, 0.085)))        # right of and behind the left thumb
     pin, p_hand = f("pin", idle, L1, elbow, dict(roll=-6.0, phi=60.0), lambda: ring, look=V((0.0, -1.0, -0.35)))
     pull, q_hand = f("pull", idle, L1, elbow, dict(roll=-14.0, twist=-10.0, phi=80.0), lambda: ring + V((-0.16, 0.07, 0.06)), look=V((0.0, -1.0, -0.05)))
-    cock, c_hand = f("cock", idle, L1, elbow, dict(roll=-26.0, twist=-26.0, ext=-32.0, phi=110.0), lambda: sh() + V((-0.24, 0.17, 0.22)), bend=-20.0, up=0.3)
-    rel, r_hand = f("release", idle, L1, elbow, dict(roll=-10.0, twist=12.0, ext=-32.0, clav_r=8.0, phi=110.0), lambda: sh() + V((-0.10, -0.33, 0.36)), up=0.3)
+    cock, c_hand = f("cock", idle, L1, elbow, dict(roll=-26.0, twist=-26.0, ext=-32.0, phi=110.0), lambda: sh() + V((-0.24, 0.17, 0.22)), bend=-20.0, up=0.3, eyes=0.4)
+    rel, r_hand = f("release", idle, L1, elbow, dict(roll=-10.0, twist=12.0, ext=-32.0, clav_r=8.0, phi=110.0), lambda: sh() + V((-0.10, -0.43, 0.36)), up=0.3, eyes=0.4)
     foll, f_hand = f("follow", idle, L1, elbow, dict(roll=2.0, twist=18.0, ext=-20.0, clav_r=8.0, phi=70.0), lambda: sh() + (V((-0.07, -0.42, -0.10)) if wpn.slot == "medium" else V((-0.17, -0.42, -0.01))), bend=15.0)          # past the right side of the weapon
     hold = lambda b, r, l=2.2: dict(b, curl_r=r, curl_l=l)   # noqa: E731
     left, s_ = ("w", sup), ("g", L1)
     key = J.key
-    away = dict(WA.mix(dict(idle, floor=1.0), grab, 0.45), curl_r=0.9)
+    away = dict(WA.mix(dict(idle, floor=1.0), grab, 0.45), curl_r=1.6)
     H.pose(rig, away, None, L1)
-    side = ("g", neutral(rig, away, L1, sh() + V((-0.24, -0.03, -0.17))))
+    side = ("g", neutral(rig, away, L1, sh() + V((-0.20, -0.02, -0.20))))
     lift = dict(WA.mix(grab, pin, 0.45), phi_r=100.0)            # round the outside of the chest
     H.pose(rig, lift, None, L1)
-    out = ("g", neutral(rig, lift, L1, sh() + V((-0.26, -0.03, -0.13))))
+    out = ("g", neutral(rig, lift, L1, sh() + V((-0.21, -0.04, -0.18))))
     grip = ("w", WA.ATTACH.inverted())
-    keys = [key(0.00, dict(idle, floor=1.0), W0, left), key(0.30, dict(WA.mix(dict(idle, floor=1.0), grab, 0.12), curl_r=2.2), W1, left), key(0.46, away, W1, left, side), key(0.62, hold(grab, 1.0), W1, left, g_hand), key(0.72, hold(grab, 2.7), W1, left, g_hand),
-            key(0.86, hold(lift, 2.7), W1, left, out), key(1.02, hold(pin, 2.7, 1.9), W1, left, p_hand), key(1.10, hold(pin, 2.7, 2.6), W1, left, p_hand), key(1.24, hold(pull, 2.7, 2.6), W1, left, q_hand), key(1.50, hold(cock, 2.7), W1, left, c_hand), key(1.70, hold(rel, 1.6), W1, left, r_hand),
-            key(1.90, hold(foll, 0.7), W1, left, f_hand), key(2.22, dict(WA.mix(dict(idle, floor=1.0), foll, 0.25), curl_r=1.0), W1, left, ("w", T3(V((-0.07, 0.03, 0.05))) @ WA.ATTACH.inverted())), key(2.40, dict(idle, floor=1.0), W1, left, grip),
-            key(2.70, dict(idle, floor=1.0), W0, left), key(2.80, dict(idle, floor=1.0), W0, left)]
+    base = dict(idle, floor=1.0)
+    near = ("w", T3(V((-0.07, 0.03, 0.05))) @ WA.ATTACH.inverted())
+    whip = dict(cock)                              # the hips and the trunk start first, the hand still behind
+    px, py, pz, yaw, roll = cock["pelvis"]
+    whip.update(pelvis=(px, py, pz, yaw, roll + 3.0), twist=cock["twist"] + 6.0)
+    thru = WA.mix(rel, foll, 0.45)                           # the arm goes on forward and down, the chest still up
+    H.pose(rig, thru, None, L1)
+    t_hand = ("g", neutral(rig, thru, L1, sh() + V((-0.13, -0.49, 0.10)), 20.0))
+    land = dict(foll, ext=foll["ext"] + 1.5, neck=foll["neck"] + 3.0, head_x=foll["head_x"] + 4.0)
+    up = lambda b, k: drawn_up(b, idle, k)                   # noqa: E731
+    keys = [key(0.00, base, W0, left), key(0.24, dict(WA.mix(base, grab, 0.22), curl_r=2.4), H.moved(W1, dz=0.010), left), key(0.30, dict(WA.mix(base, grab, 0.30), curl_r=2.0), W1, left), key(0.46, away, W1, left, side), key(0.62, hold(grab, 1.4), W1, left, g_hand), key(0.72, hold(grab, 2.7), W1, left, g_hand),
+            key(0.86, hold(lift, 2.7), W1, left, out), key(1.02, hold(pin, 2.7, 1.9), W1, left, p_hand), key(1.10, hold(pin, 2.7, 2.6), W1, left, p_hand), key(1.24, hold(up(pull, 0.45), 2.7, 2.6), W1, left, q_hand),
+            key(1.48, hold(up(cock, 1.0), 2.7), W1, left, c_hand), key(1.57, hold(up(whip, 1.0), 2.7), W1, left, c_hand), key(1.70, hold(up(rel, 0.8), 1.6), W1, left, r_hand), key(1.84, hold(up(thru, 0.6), 0.7), W1, left, t_hand),
+            key(2.03, hold(up(land, 0.35), 0.9), W1, left, f_hand), key(2.26, dict(up(WA.mix(base, foll, 0.35), 0.12), curl_r=1.2), W1, left, near), key(2.40, base, W1, left, grip),
+            key(2.70, base, W0, left), key(2.80, base, W0, left)]
     c = Throw(name, keys, markers=[("attach_hand_l", T_LEFT), ("grenade_spawn", T_SPAWN), ("grenade_pin", T_PIN), ("grenade_release", T_RELEASE), ("attach_grip", T_GRIP)],
               meta={"note": f"from and to prone_idle{tail}'s first pose; the weapon stays in the left hand meanwhile"})
     c.elbow, c.rig, c.wpn = elbow, rig, wpn
