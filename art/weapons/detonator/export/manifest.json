@@ -4,7 +4,7 @@
   "type": "weapon",
   "version": "0.1.0",
   "slot": "tool",
-  "template": "weapon_base@1.4.0",
+  "template": "weapon_base@1.5.0",
   "files": {
     "model": "detonator.glb",
     "closeUp": "detonator_close.glb"
@@ -15,19 +15,19 @@
   ],
   "envelope": {
     "fwd_m": [
-      -0.039,
+      -0.038,
       0.043
     ],
     "up_m": [
-      -0.072,
+      -0.082,
       0.219
     ],
     "left_m": [
       -0.022,
       0.028
     ],
-    "length_m": 0.082,
-    "height_m": 0.291,
+    "length_m": 0.081,
+    "height_m": 0.301,
     "width_m": 0.05
   },
   "use": "detonator",

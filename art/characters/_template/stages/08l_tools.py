@@ -36,7 +36,7 @@ D = importlib.import_module("08d_motion")
 H = importlib.import_module("08h_prone")
 J = importlib.import_module("08j_launchers")
 
-PASS = "08l-2"
+PASS = "08l-3"
 FPS, SIDES = M.FPS, M.SIDES
 T3 = Matrix.Translation
 V = Vector
@@ -145,35 +145,38 @@ def fit(rig, name, held, make, grid, side="l"):
 
 
 def repair_clips(rig, tool):
-    low = fr((-0.115, -0.350, 1.190), (0.18, -1.0, -0.42), (0.10, 0, 1))
-    up = fr((-0.085, -0.430, 1.215), (0.10, -1.0, -0.16), (0.06, 0, 1))
+    low = fr((-0.125, -0.355, 1.190), (0.20, -1.0, -0.55), (0.10, 0, 1))
+    up = fr((-0.085, -0.500, 1.270), (0.08, -1.0, -0.20), (0.05, 0, 1))
     grab, _ = fit(rig, "repair", [(CARRY, low), (WORK, up)], lambda a, b: under_tube(0.026, 0.100, a, b), [(a, b) for a in range(90, 271, 20) for b in (-40, -20, 0, 20, 40)])
     ready = ToolClip("ready_repair", tool, [WA.Key(0, CARRY, low, "grip", grab), WA.Key(4, CARRY, low, "grip", grab)], loop=True)
     aim = ToolClip("aim_repair", tool, [WA.Key(0, WORK, up, "grip", grab), WA.Key(4, WORK, up, "grip", grab)], loop=True)
-    keys, n = [], 12                                                       # two slow rounds of the tip, uneven, and the trunk goes along
-    for i in range(n + 1):
-        a = 2 * math.pi * (i % n) / n
-        c, s = math.sin(2 * a), math.cos(2 * a) - 1.0
-        b = dict(WORK, twist=WORK["twist"] + 1.6 * math.sin(a), flex=WORK["flex"] + 0.9 * (1 - math.cos(a)), head_z=2.0 * math.sin(a))
-        W = T3(V((0.017 * c + 0.010 * math.sin(a), -0.006 * (1 - math.cos(a)), 0.013 * s))) @ up @ Quaternion(V((0, 0, 1)), math.radians(2.0 * c)).to_matrix().to_4x4()
-        keys.append(WA.Key(round(i * 3.0 / n, 4), b, W, "grip", grab))
+    # two runs along the seam, to his left and back, small weaving on the way; between them the tool is lifted off and set down again
+    run = [(0.0, 0.0, 0.0), (0.18, 0.014, 0.004), (0.42, 0.034, -0.004), (0.66, 0.056, 0.004), (0.90, 0.074, -0.002), (1.08, 0.066, 0.030), (1.34, 0.004, 0.034), (1.56, -0.040, 0.004),
+           (1.80, -0.030, -0.005), (2.04, -0.016, 0.004), (2.28, -0.004, -0.004), (2.50, 0.010, 0.002), (2.72, 0.010, 0.022), (3.0, 0.0, 0.0)]
+    keys = []
+    for t, x, z in run:
+        off = max(0.0, z - 0.006)                                          # lifted off the work
+        b = dict(WORK, twist=WORK["twist"] + 90.0 * x, flex=WORK["flex"] + 1.5 - 90.0 * off, lean=25.0 * x, head_z=80.0 * x, head_x=WORK["head_x"] - 60.0 * off,
+                 pelvis=(0.25 * x, -0.012 + 0.4 * off, -0.024 + 0.2 * off, -4.0, 0.0), clav_r=3.0 + 80.0 * off) if 0.0 < t < 3.0 else WORK
+        W = T3(V((x, 0.9 * off, z))) @ up @ Quaternion(V((0, 0, 1)), math.radians(110.0 * x)).to_matrix().to_4x4() @ Matrix.Rotation(math.radians(-150.0 * off), 4, "X")
+        keys.append(WA.Key(t, b, W, "grip", grab))
     use = ToolClip("use_repair", tool, keys, loop=True)
     return [ready, aim, use]
 
 
 def det_clips(tool):
-    low = fr((-0.125, -0.350, 1.190), (0.35, -1.0, 0.10), (0.10, 0.10, 1))
-    up = fr((-0.090, -0.375, 1.265), (0.35, -1.0, 0.16), (0.12, 0.20, 1))
-    rest = ("frame", lambda r, b: WA.hand_at(r, "l", b.follow("spine_03", V((0.135, -0.290, 1.140))), V((-0.75, -0.62, 0.10)), V((-0.10, -0.15, 1.0))))
-    b0 = dict(CARRY, curl_r=2.5, curl_l=1.6)
-    look = dict(b0, head_x=9.0, neck=6.0, flex=9.0)
-    away = dict(b0, head_x=-2.0, neck=1.0, flex=11.0, hinge=5.0)
-    squeeze = dict(away, curl_r=2.9, flex=13.0)
-    up_t = -26.0
-    ready = ToolClip("ready_detonator", tool, [WA.Key(0, b0, low, "grip", rest), WA.Key(4, b0, low, "grip", rest)], thumb=[[0, 0.0]], loop=True)
-    press = ToolClip("press_detonator", tool, [WA.Key(0.0, b0, low, "grip", rest), WA.Key(0.36, look, up, "grip", rest), WA.Key(0.62, away, up, "grip", rest),
-                                               WA.Key(0.76, squeeze, up, "grip", rest), WA.Key(0.98, squeeze, up, "grip", rest), WA.Key(1.5, b0, low, "grip", rest)],
-                     thumb=[[0.10, 0.0], [0.34, up_t], [0.62, up_t], [0.74, 12.0], [0.98, 12.0], [1.25, 0.0]], markers=[("detonate", 0.74)])
+    low = fr((-0.170, -0.400, 1.195), (0.30, -1.0, 0.10), (0.10, 0.10, 1))
+    up = fr((-0.140, -0.440, 1.285), (0.30, -1.0, 0.18), (0.12, 0.20, 1))
+    dip = fr((-0.135, -0.425, 1.255), (0.30, -1.0, 0.02), (0.10, 0.02, 1))                    # the wrist gives with the squeeze
+    b0 = dict(CARRY, curl_r=2.5, curl_l=1.2)
+    look = dict(b0, head_x=8.0, neck=6.0, flex=9.0)                                            # finds the button, then looks up at the target
+    away = dict(b0, head_x=-6.0, neck=-2.0, flex=9.0, hinge=4.0, clav_r=2.0)
+    squeeze = dict(away, curl_r=2.95, flex=15.0, hinge=7.0, neck=4.0, head_x=-1.0, clav_r=8.0, clav_l=6.0, pelvis=(0.0, -0.012, -0.045, -4.0, 0.0))      # and braces
+    ready = ToolClip("ready_detonator", tool, [WA.Key(0, b0, low, "grip", "hang"), WA.Key(4, b0, low, "grip", "hang")], thumb=[[0, 0.0]], loop=True)
+    press = ToolClip("press_detonator", tool, [WA.Key(0.0, b0, low, "grip", "hang"), WA.Key(0.34, look, up, "grip", "hang"), WA.Key(0.64, away, up, "grip", "hang"),
+                                               WA.Key(0.77, squeeze, dip, "grip", "hang"), WA.Key(0.98, squeeze, dip, "grip", "hang"), WA.Key(1.25, away, up, "grip", "hang"),
+                                               WA.Key(1.80, b0, low, "grip", "hang")],
+                     thumb=[[0.10, 0.0], [0.34, -34.0], [0.64, -34.0], [0.73, 14.0], [0.98, 14.0], [1.30, 0.0]], markers=[("detonate", 0.7333)])
     return [ready, press]
 
 
@@ -191,33 +194,38 @@ def turned(m, tip, spin):
     return m @ Matrix.Rotation(math.radians(tip), 4, "Y") @ Matrix.Rotation(math.radians(spin), 4, "X")
 
 
+BELLY = across((-0.175, -0.375, 1.200), (1.0, -0.06, -0.08), (0, 0.30, 1))        # in front of the belly, clear of the pouches, its top tilted back to him
+
+
 def charge_clips(rig, tool):
     """Carried with the breach pack's shape; the bomb's hand node is made so that the same hands fit it."""
-    hold = dict(CARRY, curl_r=2.6, curl_l=0.9)
-    reach = dict(WORK, curl_r=2.6, curl_l=0.9)
-    belly = across((-0.175, -0.350, 1.220), (1.0, -0.10, -0.06), (0, 0, 1))
-    out = across((-0.170, -0.455, 1.235), (1.0, -0.06, -0.03), (0, 0, 1))
-    base = tool.palm(50, 30, -107, (0, 0, -1), (-1, 0, 0))
-    under, _ = fit(rig, "under", [(hold, belly), (reach, out)], lambda a, b: turned(base, a, b), [(a, b) for a in (-20, -10, 0, 10, 20) for b in (-50, -35, -20, 0, 20)])
+    hold = dict(CARRY, flex=5.0, hinge=0.0, clav_r=-3.0, clav_l=-3.0, curl_r=2.6, curl_l=-0.7)
+    reach = dict(WORK, neck=1.0, head_x=-3.0, curl_r=2.6, curl_l=-0.7)
+    belly = BELLY
+    out = across((-0.175, -0.520, 1.270), (1.0, -0.03, -0.04), (0, 0.06, 1))
+    # the open hand under the lower edge, set back so that the fingertips end before the sticky side
+    base = lambda f: tool.palm(f, 100, -115, (0, 0, -1), (-1, 0, 0))                # noqa: E731
+    under, _ = fit(rig, "under", [(hold, belly), (reach, out)], lambda f, a, b: turned(base(f), a, b), [(f, a, b) for f in (20, 40, 60) for a in (-6, 0, 6) for b in (5, 15, 25)])
     ready = ToolClip("ready_charge", tool, [WA.Key(0, hold, belly, "grip", under), WA.Key(4, hold, belly, "grip", under)], loop=True)
     aim = ToolClip("aim_charge", tool, [WA.Key(0, reach, out, "grip", under), WA.Key(4, reach, out, "grip", under)], loop=True)
 
     # onto a wall: pushed straight on from the carry, the handle to his right and a little up. WALL: the wall's face, m in front
-    WALL = 0.62
+    WALL = 0.68
     lay = lambda back, dz=0.0, yaw=0.0: across((-0.180, -(back - 0.019), 1.300 + dz), (1.0, -math.tan(math.radians(yaw)), -0.18), (0.18, 0, 1))      # noqa: E731
-    lift = dict(WORK, flex=9.0, curl_r=2.6, curl_l=0.7)
-    set_ = dict(lift, flex=12.0, hinge=7.0, pelvis=(0.0, -0.030, -0.030, -4.0, 0.0), curl_l=0.4)
-    push = dict(set_, flex=15.0, hinge=9.0, pelvis=(0.0, -0.045, -0.032, -4.0, 0.0), clav_l=4.0, clav_r=4.0, curl_l=0.3)
+    lift = dict(WORK, flex=6.0, hinge=2.0, curl_r=2.6, curl_l=-0.7)
+    set_ = dict(lift, flex=12.0, hinge=7.0, pelvis=(0.0, -0.030, -0.030, -4.0, 0.0), curl_l=-1.1)
+    push = dict(set_, flex=22.0, hinge=15.0, neck=8.0, pelvis=(0.0, -0.050, -0.034, -4.0, 0.0), clav_l=5.0, clav_r=5.0, curl_l=-1.1)
+    mid_ = WA.mix(set_, push, 0.45)                                        # he leans in, comes back a little and leans in again
     # the palm under the lower edge with the fingers along the wall, so that nothing is between the pack and the wall
-    face, _ = fit(rig, "edge", [(set_, lay(WALL)), (push, lay(WALL))], lambda f, a, b: turned(tool.palm(f, 46, -107, (0, 0, -1), (-1, 0, 0)), a, b),
-                  [(f, a, b) for f in (-60, -20, 20, 60) for a in (-10, 0, 10, 20) for b in (-110, -95, -80, 80, 95, 110)])
+    face, _ = fit(rig, "edge", [(set_, lay(WALL)), (push, lay(WALL))], lambda f, a, b: turned(tool.palm(f, 138, -120, (0, 0, -1), (-1, 0, 0)), a, b),
+                  [(f, a, b) for f in (-10, 20, 50, 70) for a in (-8, 0, 8) for b in (5, 15, 25)])
     off_r = ("frame", lambda r, b: WA.hand_from_socket(r, "r", T3(V((-0.05, 0.13, 0.0))) @ lay(WALL) @ WA.ATTACH.inverted()))
     off_l = ("frame", lambda r, b: WA.hand_from_socket(r, "l", T3(V((0.03, 0.13, -0.02))) @ lay(WALL) @ face[1]))
     wall = ToolClip("stick_charge_wall", tool,
-                    [WA.Key(0.0, hold, belly, "grip", under), WA.Key(0.30, lift, lay(0.40, -0.01, 8), "grip", under), WA.Key(0.60, set_, lay(WALL - 0.014, 0.0, 2), "grip", face),
-                     WA.Key(0.72, set_, lay(WALL), "grip", face), WA.Key(0.90, push, lay(WALL), "grip", face), WA.Key(1.14, push, lay(WALL), "grip", face),
-                     WA.Key(1.42, lift, None, off_r, off_l), WA.Key(2.0, dict(CARRY, curl_r=1.1, curl_l=1.1), None, "hang", "hang")],
-                    markers=[("charge_stick", 0.7333)], still=(0.70, 1.14))
+                    [WA.Key(0.0, hold, belly, "grip", under), WA.Key(0.32, lift, lay(0.42, -0.02, 8), "grip", under), WA.Key(0.62, set_, lay(WALL - 0.014, 0.0, 2), "grip", face),
+                     WA.Key(0.72, set_, lay(WALL), "grip", face), WA.Key(0.90, push, lay(WALL), "grip", face), WA.Key(1.04, mid_, lay(WALL), "grip", face), WA.Key(1.18, push, lay(WALL), "grip", face),
+                     WA.Key(1.30, mid_, lay(WALL), "grip", face), WA.Key(1.62, lift, None, off_r, off_l), WA.Key(2.35, dict(CARRY, curl_r=1.1, curl_l=1.1), None, "hang", "hang")],
+                    markers=[("charge_stick", 0.7333)], still=(0.70, 1.30))
     return [ready, aim, wall]
 
 
@@ -229,8 +237,8 @@ def bend(k, **kw):
 
 def ground_clip(rig, tool, under, drop, knee):
     """Over the crouch's legs. drop: how much further back and down the crouch has the waist than this clip; knee: the front knee."""
-    hold = dict(CARRY, curl_r=2.6, curl_l=0.9)
-    belly = across((-0.175, -0.350, 1.220), (1.0, -0.10, -0.06), (0, 0, 1))
+    hold = dict(CARRY, flex=5.0, hinge=0.0, clav_r=-3.0, clav_l=-3.0, curl_r=2.6, curl_l=-0.7)
+    belly = BELLY
 
     def lying(x, y, yaw, lean_, up=0.0):                            # the hand's frame with the bomb's middle at x, y, yaw degrees to his left, standing on its front edge by lean_ degrees
         d = V((math.sin(math.radians(yaw)), -math.cos(math.radians(yaw)), 0.0))
@@ -244,15 +252,16 @@ def ground_clip(rig, tool, under, drop, knee):
     def on_knee(a, tip, back):                                     # the palm down on the thigh just behind the knee, the fingers a degrees to his right
         x, f = V((0, 0, 1)), V((-math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
         m = turned(Matrix((x, f.cross(x), f)).transposed().to_4x4(), tip, 0)
-        m.translation = knee - drop + V((0.0, back, 0.110))
+        m.translation = knee - drop + V((0.0, back, 0.105))
         return m
-    lean, _ = fit(rig, "knee", [(bend(0.62), Matrix.Identity(4)), (bend(1.03), Matrix.Identity(4))], on_knee, [(a, t, k) for a in range(-60, 101, 20) for t in (-45, -30, -15, 0, 15, 30, 45) for k in (0.03, 0.08)])
+    lean, _ = fit(rig, "knee", [(bend(0.62), Matrix.Identity(4)), (bend(1.03), Matrix.Identity(4))], on_knee, [(a, t, k) for a in range(-40, 61, 20) for t in (-30, -15, 0, 15, 30) for k in (-0.03, 0.0, 0.03)])
     rest = ("frame", lambda r, b: WA.hand_from_socket(r, "l", lean[1]))
     away = ("frame", lambda r, b: WA.hand_from_socket(r, "r", T3(V((-0.03, 0.06, 0.10))) @ on(0.0) @ WA.ATTACH.inverted()))
     clip = ToolClip("stick_charge_ground", tool,
                     [WA.Key(0.0, hold, belly, "grip", under), WA.Key(0.46, bend(0.62), on(0.22, 6), "grip", rest), WA.Key(0.82, bend(1.0), on(0.015, 2), "grip", rest),
                      WA.Key(0.92, bend(1.0), on(0.0), "grip", rest), WA.Key(1.02, bend(1.0), on(0.0), "grip", rest),
-                     WA.Key(1.32, bend(0.9), None, away, rest), WA.Key(2.0, dict(CARRY, curl_r=1.1, curl_l=1.1), None, "hang", "hang")],
+                     WA.Key(1.34, bend(0.96), None, away, rest), WA.Key(1.80, dict(bend(0.62), neck=6.0, head_x=4.0), None, "hang", rest), WA.Key(2.10, dict(bend(0.28), neck=6.0), None, "hang", rest),
+                     WA.Key(2.60, dict(CARRY, curl_r=1.1, curl_l=1.1), None, "hang", "hang")],
                     markers=[("charge_stick", 0.9333)], still=(0.88, 1.02), meta={"ground": True})
     clip.flat = T3(V((spot[0], spot[1], 0.0))) @ Quaternion(V((0, 0, 1)), math.radians(spot[2])).to_matrix().to_4x4()      # where it lies when he has let go
     clip.drop = drop
@@ -398,9 +407,10 @@ def main():
     J.PASS = PASS
     for name, (clip, act, slot) in acts.items():
         fr_ = [0] if clip.loop and name != "use_repair" else [0, 15, 30, 45, 60, 75] if clip.loop else sorted({int(round(k.t * FPS)) for k in clip.keys})
-        if os.environ.get("LOOK"):                                         # one quick strip while iterating
+        if os.environ.get("LOOK"):                                         # quick strips while iterating, SPAN=0.95,1.45 for a close look
             a = J.crouched(rig, names, clip, act, slot) if clip.meta.get("ground") else (act, slot)
-            J.strip(rig, *a, props, clip, fr_, os.environ["LOOK"], (300, 420), (-0.05, 1.55) if clip.meta.get("ground") else (0.6, 1.95), tail="_look")
+            for view in os.environ["LOOK"].split(","):
+                J.strip(rig, *a, props, clip, fr_, view, (440, 440), tuple(map(float, os.environ["SPAN"].split(","))) if os.environ.get("SPAN") else (-0.05, 1.55) if clip.meta.get("ground") else (0.6, 1.95), target_y=-0.25, tail="_look")
             continue
         for view in os.environ.get("VIEWS", "three_quarter_r,front,right").split(","):
             J.strip(rig, act, slot, props, clip, fr_, view, (420, 620), (-0.05, 2.0))

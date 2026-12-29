@@ -4,7 +4,7 @@
   "type": "weapon",
   "version": "0.1.0",
   "slot": "tool",
-  "template": "weapon_base@1.4.0",
+  "template": "weapon_base@1.5.0",
   "files": {
     "model": "repair_tool.glb",
     "closeUp": "repair_tool_close.glb"

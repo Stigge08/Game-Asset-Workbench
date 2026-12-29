@@ -4,7 +4,7 @@
   "type": "weapon",
   "version": "0.1.0",
   "slot": "tool",
-  "template": "weapon_base@1.4.0",
+  "template": "weapon_base@1.5.0",
   "files": {
     "model": "breach_pack.glb",
     "closeUp": "breach_pack_close.glb"
@@ -15,20 +15,20 @@
   ],
   "envelope": {
     "fwd_m": [
-      -0.185,
-      0.235
+      -0.142,
+      0.196
     ],
     "up_m": [
       -0.0,
-      0.093
+      0.089
     ],
     "left_m": [
-      -0.135,
-      0.135
+      -0.114,
+      0.114
     ],
-    "length_m": 0.42,
-    "height_m": 0.093,
-    "width_m": 0.27
+    "length_m": 0.338,
+    "height_m": 0.089,
+    "width_m": 0.228
   },
   "use": "charge",
   "stick": {
@@ -37,8 +37,9 @@
     "thicknessM": 0.09
   },
   "referenceDimensions": {
-    "widthM": 0.27,
-    "heightM": 0.37
+    "widthM": 0.228,
+    "heightM": 0.284,
+    "overHandleM": 0.336
   },
   "nodeFrames": {
     "grip": {
@@ -60,9 +61,9 @@
     },
     "lamp": {
       "origin_fwd_up_left_m": [
-        0.039,
-        0.088,
-        0.026
+        0.033,
+        0.085,
+        0.021
       ],
       "forward": [
         1.0,
@@ -77,19 +78,19 @@
     },
     "hand": {
       "origin_fwd_up_left_m": [
-        0.208,
-        0.014,
+        0.185,
+        0.019,
         0.0
       ],
       "forward": [
+        -0.951,
         0.0,
-        0.0,
-        1.0
+        0.309
       ],
       "up": [
-        1.0,
+        0.309,
         0.0,
-        0.0
+        0.951
       ]
     }
   },

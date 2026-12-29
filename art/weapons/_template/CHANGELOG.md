@@ -1,5 +1,9 @@
 # Weapon template changelog
 
+## 1.5.0
+
+- Material setting `weave: [height mm, thread mm]`: woven cloth such as canvas and webbing. Without it nothing changes; no rebuild needed.
+
 ## 1.4.0
 
 - `top_text` in `kit.py` prints text on a part that faces up. No rebuild needed.
