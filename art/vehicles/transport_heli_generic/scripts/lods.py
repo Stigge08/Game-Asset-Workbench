@@ -7,7 +7,13 @@ OUTLINE = ("hull_shell", "front_pylon", "rear_pylon", "engine_l", "engine_r", "e
 TURNS = ("_blade_", "_cuff_", "_hub", "_mast", "_fairing", "_disc", "_blur")
 
 
+WRECK_THIN = ("wire_", "seat_frame", "tail_engine_pipe", "gun_", "console", "cab_step", "shaft_block", "ramp_motor", "rope_arm", "flare_mount")
+WRECK_FAR = ("hull_", "front_pylon", "front_gearbox", "rear_pylon", "tail_gearbox", "tail_engine_core", "tail_frame", "engine_l", "engine_r", "engine_exhaust", "engine_fairing", "sponson", "ramp_plate", "ramp_skin", "door_panel", "door_rail", "rope_beam", "floor", "rib_", "frame_", "drive_shaft", "cab_floor", "cab_seat_shell", "dash", "wheel_l_barrel", "wheel_r_barrel", "gear_arm", "flap_", "rotor_")
+
+
 def keep(n, zone, size, lod, wreck):
+    if wreck and lod:
+        return n.startswith(WRECK_FAR) if lod == 2 else size > 0.18 and not n.startswith(WRECK_THIN)
     if lod == 0:
         return True
     glazing = n.startswith(("windscreen_", "window_side", "window_foot", "window_hold", "door_glass_l", "door_glass_r"))

@@ -60,6 +60,9 @@ v.bone("socket_smoke_tail", (-7.8, 4.9, 0))
 hull.build(v, SPEC)
 inside.build(v, SPEC)
 gear_rotor.build(v, SPEC)
+if "wreck" in SPEC:                                                                      # burnt-out variant: strip, tear and bend the parts
+    import wreck
+    wreck.apply(v, SPEC)
 
 # ---------------------------------------------------------------- output
 v.mats["body"].use_backface_culling = True
