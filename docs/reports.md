@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · `feat/transport-heli`
+## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.
 
 **The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
 
@@ -285,7 +285,7 @@ In `main` since 27 December. **`aa_gun_generic` is not approved for the bases:**
 
 ## 2026-12-27 · Iron Medic · `feat/iron-medic`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
 
 **Done**
 
