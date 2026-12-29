@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "character.rebel_recon",
   "type": "character",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.9.0",
   "animations": {
     "id": "animations.male_operator",
-    "versions": "^1.6.0"
+    "versions": "^1.9.0"
   },
   "files": {
     "lods": [
@@ -164,7 +164,16 @@
         "draw_light",
         "stow_light",
         "reload_light",
-        "ready_light"
+        "ready_light",
+        "prone_idle_light",
+        "aim_prone_light",
+        "prone_crawl_light",
+        "crouch_to_prone_light",
+        "prone_to_crouch_light",
+        "reload_prone_light",
+        "fire_prone_light",
+        "draw_prone_light",
+        "stow_prone_light"
       ],
       "offset": null,
       "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
@@ -238,6 +247,55 @@
         "reload_prone_shell_end"
       ],
       "offset": null
+    },
+    {
+      "with": "weapon.repair_tool",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "clips": [
+        "ready_repair",
+        "aim_repair",
+        "use_repair"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.detonator",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "clips": [
+        "ready_detonator",
+        "press_detonator"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.breach_pack",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "handNode": "hand",
+      "clips": [
+        "ready_charge",
+        "aim_charge",
+        "stick_charge_wall"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.proximity_bomb",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "handNode": "hand",
+      "clips": [
+        "ready_charge",
+        "aim_charge",
+        "stick_charge_ground"
+      ],
+      "offset": null
     }
   ],
   "provenance": {
@@ -248,7 +306,7 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.1: stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged. 0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
+  "notes": "0.2.2: Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged. 0.2.1: Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged. 0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.1: stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged. 0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [

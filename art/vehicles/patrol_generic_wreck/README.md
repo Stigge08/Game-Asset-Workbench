@@ -4,7 +4,7 @@ The burnt-out version of [patrol_generic](../patrol_generic/README.md). It has t
 
 | | LOD0 | LOD1 | LOD2 | Budget |
 |---|---|---|---|---|
-| Triangles | 44,915 | 14,426 | 3,600 | 45,000 / 15,000 / 4,000 |
+| Triangles | 44,921 | 13,499 | 3,599 | 45,000 / 15,000 / 4,000 |
 | Draw calls | 1 | 1 | 1 | 1 |
 | Largest texture | 1024 | 512 | 256 | 1024 / 1024 / 512 |
 

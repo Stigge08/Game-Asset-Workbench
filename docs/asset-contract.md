@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.28 (draft) · Manifest version: 1**
+**Contract version: 0.29 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -26,7 +26,10 @@
 0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once.
 0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`.
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
-0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places. (0.26 and 0.27 belong to clip work on other branches.)
+0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
+0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
+0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places.
+0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`).
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -152,6 +155,25 @@ Every character is designed and animated for the same loadout, so weapons and ch
   - `mag_out` and `mag_in` (reloads): at `mag_out` the magazine node moves to `socket_hand_l`, keeping its world transform; at `mag_in` it returns to the weapon at its own local transform. The clip brings the hand back to the same place relative to the weapon, so the magazine seats exactly. What happens to ammunition is the game's decision.
   - As with all markers, the game owns which item is equipped and every outcome.
 
+### Tools
+
+Four items fill the slot `tool`. The manifest's `use` says what each is for: `repair` (`weapon.repair_tool`), `detonator` (`weapon.detonator`) and `charge` (`weapon.breach_pack` on walls and vehicles, `weapon.proximity_bomb` on the ground).
+
+- **In the hand.** The repair tool and the detonator hang on `socket_hand_r` by their origin, like a pistol. A charge's origin is the middle of the side that sticks, so the hand holds it by the node `hand` instead: the pairing says `"handNode": "hand"`, and `charge.root.world = socket_hand_r.world × inverse(hand.local)`.
+- **Clips.** All are for the upper body: play the legs from any standing, walking or crouched clip (section 6, "Weapon clips over locomotion legs").
+
+  | Clip | Use |
+  |---|---|
+  | `ready_repair`, `aim_repair` | the repair tool carried low, and held up to the work with both hands |
+  | `use_repair` | mending, a 3 s loop from and to the first pose of `aim_repair`. The flame and sparks are the game's, at `muzzle` |
+  | `ready_charge`, `aim_charge` | a charge carried in front of the belly in both hands, and held out in front |
+  | `stick_charge_wall` | the breach pack onto a wall in front, from `ready_charge` to empty hands |
+  | `stick_charge_ground` | the proximity bomb onto the ground, from `ready_charge` to empty hands. Made for the legs of `crouch_idle` |
+  | `ready_detonator`, `press_detonator` | the detonator in the right hand; thumb up, one press, and back to `ready_detonator` |
+
+- **`charge_stick`** marks when the charge is in its place. At the marker take it out of the hand and ease it from there to its place in 0.14 s. The bomb lands on its front edge, so it still has 24° to go; the pack is there already. The clip field `placed` says where that is from the character's origin: `position` (metres) and `quaternion` (x, y, z, w) of the charge's root in glTF axes. The pack sticks on with its handle to the character's right and a little up. For the wall, stand the character so that its face is `placed.position[2]` in front; for a place nearer, farther or higher the game moves the hands (IK) or eases the charge there at the marker. `placed` of the ground clip counts for the legs of `crouch_idle`.
+- **`detonate`** marks the press. The game decides what blows up, and when.
+
 ### Weapon nodes
 
 | Node | Meaning |
@@ -167,6 +189,8 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `pump`, `lifter`, `round`, `load_port` | Pump-action grenade launcher: the sliding grip (`bolt` moves with it), the plate under the port, one round, and the port it goes in by. `round` rests inside the receiver behind `lifter`. |
 | `optic` | Sight or scope, a part of its own with its mounts. Hide it together with the lens nodes to show the gun without it. |
 | `bipod` | Folded legs. Turn the node about its left axis (+X) by `referenceDimensions.bipodStandDeg` to stand them. |
+| `hand` | Charges: the middle of the handle, where the right hand holds it (see "Tools"). |
+| `lamp`, `button` | Charges and detonator: the light in the side's colour, and the button under the thumb. |
 | `eject` | Ejection port. +Z is the direction a spent case leaves in. |
 | `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). An open sight has only `lens_front`, a see-through pane (alpha blended). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
 
@@ -310,6 +334,7 @@ Its animation package, shared by every character of the body class:
   - `reload_prone_medium` starts and ends in `prone_idle`'s first pose; its length, `mag_out` and `mag_in` equal `reload_medium`'s.
   - **Rocket launcher:** `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy` and `reload_prone_heavy` work as the carbine's do, with `aim_heavy`'s upper body in the crouch. For the reload the launcher is laid on its side on the ground before the chest. The blast leaves close over the legs; the game decides whether it matters.
   - **Grenade launcher:** the carbine's prone clips, with `fire_prone_pump` (from `aim_prone_medium`) and `reload_prone_shell_start`, `_load` and `_end` (from `prone_idle`) for its own.
+  - **Pistol:** `prone_idle_light`, `aim_prone_light`, `prone_crawl_light`, `crouch_to_prone_light`, `prone_to_crouch_light` and `reload_prone_light` work as the carbine's do, with `ready_light`'s upper body in the crouch and `reload_light`'s times. `fire_prone_light` is one shot from and to `aim_prone_light`'s first pose. `draw_prone_light` starts in `prone_idle_light`'s first pose with empty hands and ends in it with the pistol (`attach_hand` at the holster); `stow_prone_light` is the way back (`attach_stow`). Drawing covers the pistol only: a longer weapon in the hands goes to its stow socket before, by the game.
   - Markers: `hand_l_down` (the left hand meets the ground), `prone_down` (the chest is down), `foot_l_down`, `elbow_r_down`, `elbow_l_down`.
 - **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`, `entryDistance`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8. The game moves the entity along the pitch line through the middles of the treads (height = rise × (distance / going + 0.5) from the foot of the flight, going up) at `referenceSpeed`. To line the feet up with the treads, start the loop with the entity `entryDistance` before the first riser (up) or the first nosing (down); the left foot lands on the first tread at time 0. From a walk, hand over at phase 0.8 of both cycles (right foot planted, left foot high in its swing): start the stair loop at 0.8 × its duration, with the entity `entryDistance` + 0.2 × `stepsPerCycle` × `going` before the first riser or nosing, and the walk at 0.8 of its own cycle. Leave the flight the same way, at phase 0.8 after the right foot lands on the top landing or the floor, and resume the walk at the same phase. Blend the root height between the floor and the pitch line over the crossfade, so the planted foot stays put. Off the standard, the game may add foot IK.
 - **Vehicle clips** (`vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`) carry `vehicle`: `class` (the vehicle class they fit, for example `light_4x4`), `seat`, `start` and `end` (where the character's root stands: a vehicle `node` or a point `fwdUpLeft` in metres from the vehicle's origin, with `headingDeg`, + to the vehicle's left), `door` (the vehicle's door bone) and `doorTrack`. They play in the vehicle's frame, so keep the character parented to the vehicle from the first frame of the enter clip to the last frame of the exit clip.
@@ -337,7 +362,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
 | Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
-| First download: character package plus its animation package | ≤ 7 MB total (6 MB before contract 0.8, 6.5 MB before 0.16; raised for the traversal, crouch, downed and prone clips). A further character of the same body class adds only its own package. | — |
+| First download: character package plus its animation package | ≤ 8 MB total (6 MB before contract 0.8, 6.5 MB before 0.16, 7 MB until 29 December 2026; raised for the traversal, crouch, downed, prone, launcher, pistol and class tool clips). A further character of the same body class adds only its own package. | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
 | Item | Weapon (`files.model`) | Close-up level (`files.closeUp`) |
@@ -401,7 +426,7 @@ The manifest's `vehicle` record:
 
 | Field | Meaning |
 |---|---|
-| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width` |
+| `wheels[]` | `wheel`, `upright`, `armLower`, `armUpper` bones; `side` (+1 left, −1 right), `steer`, `drive`, `handbrake`; `centre` [x, y, z] at rest, `radius`, `width`. Optional, all four together: `tyre` and `flat`, the bones of the round and of the airless rubber, and `flatRadius` and `rimRadius` |
 | `suspension` | `bump` and `droop` (m of wheel travel up and down from rest), `steerMaxDeg`, `kinematics`, `steering` (rack bone, steer arm length, steering wheel bone and ratio) |
 | `suspension.kinematics` | Columns sampled over `travel` for the left wheel: `lateral` (hub shift, outboard +), `camberDeg` (top inboard +), `lowerDeg`, `upperDeg` (arm angles, outboard end up +) |
 | `links[]` | `bone` always points at `target`; with `stretch`, it also scales along +Y to reach it (coils, plunging shafts) |
@@ -412,6 +437,12 @@ The manifest's `vehicle` record:
 | `tuning` | Starting values: mass, centre of mass height, ride frequency, damping ratios, tyre stiffness, drive and brake |
 
 **Materials.** Four, so one vehicle is four draw calls: `M_<name>_ext` (body, wheels, underbody), `M_<name>_int` (cab), `M_<name>_glass` (dark outer face) and `M_<name>_glass_in` (clear inner face). Both glass materials are one-sided and alpha blended: windows look dark from outside and clear from the seats. The two opaque ones have base colour and ORM at every LOD, and a normal map at LOD0 only.
+
+**Clear panes.** A vehicle with `glassAlpha` in its spec has a clear outer face at every LOD, so the people in it are seen; its far level keeps a plain cab behind the panes. The patrol truck's side windows are wound down: nothing stops a shot there but the edge of the pane.
+
+**Roof machine gun.** The patrol truck carries one on its turret, with the names of the tank's: `turret` (all round) > `mg_yaw` (10° each way) > `mg_pitch` (+ is down, 25° up, 10° down). The limits are in `joints[]`. A game that aims with the turret alone can leave `mg_yaw` at 0. Shots leave at `socket_mg_muzzle`, +Z forward; `hand_mg_l` and `hand_mg_r` are the grips and move with the gun; `seat_gunner` turns with the turret. His eyes are about 2.32 m up and 0.36 m behind the origin, on the line of the sights. The gun is part of the truck's mesh; to hide it, set the scale of `mg_yaw` to 0.0001 (the fixed arm stays). The wreck carries it burnt, without its belt.
+
+**Tyres.** Both rubbers of a wheel are in every LOD, under its wheel bone, so they turn with it. The one at zero size draws nothing, so a car with flat tyres may have 5,000, 1,200 and 1,000 triangles more per LOD. The package starts with `tyre` at scale 1 and `flat` at 0.0001. Without air, swap the two scales and let that corner stand on `flatRadius`; with the rubber shot off, set both to 0.0001 and use `rimRadius`. Which hit does what, and how it drives, is the game's decision; the workbench uses 70 % and 45 % of the grip. The spare wheel has no flat.
 
 **LODs.** Pick by `screenHeightMin` as for characters (section 6). The vehicle thresholds are 0.30 and 0.09. All LODs keep every bone, so pose them with the same code. LOD2 drops small fittings and most of the cab.
 

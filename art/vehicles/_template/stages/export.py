@@ -63,10 +63,12 @@ def surface(m, atlas, scheme, normal=True):
 
 
 WRECK = SPEC.get("wreck")
+HIDE = [b.name for b in arm.data.bones if b.name.endswith("_flat")]                        # shown only once a tyre has lost its air
+CLEAR = SPEC.get("glassAlpha")                                                             # clear panes: one sees the people inside
 while WRECK and len(me.materials) > 1:                                                     # empty slots where the glass was
     me.materials.pop(index=len(me.materials) - 1)
 if not WRECK and "glass" in keys:
-    bpy.data.materials[f"M_{NAME}_glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.95
+    bpy.data.materials[f"M_{NAME}_glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = CLEAR or 0.95
 SHEETS = SPEC.get("texture", {}).get("sheets", ["ext"] if WRECK else ["ext", "int"])
 mats = {k: bpy.data.materials[f"M_{NAME}_{k}"] for k in SHEETS}
 for k, m in mats.items():
@@ -475,7 +477,7 @@ for lod in only:
                 chain.data.materials[i] = c
             if m in mats.values():
                 surface(c, next(k for k in mats if m is mats[k]), schemes[0], normal=False)
-            elif lod >= 2 and m is not blur:
+            elif lod >= 2 and m is not blur and not CLEAR:
                 c.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 1.0
                 c.surface_render_method = "DITHERED"
     hold = o.name
@@ -487,7 +489,7 @@ for lod in only:
     ob.name, o.name = "used", hold
     ratio = 1.0 if not lod else min(1.0, TARGET[lod] / tris)
     print(f"[lod{lod}] {tris} triangles before simplifying", flush=True)
-    run(raw, EXP / f"{NAME}_lod{lod}.glb", "--tex", BUD[lod][2], "--ao-tex", BUD[lod][2] // 2, "--normal-rdo", 2, *(["--color-quality", 240, "--orm-quality", 230] if not lod else []), *(["--simplify", f"{ratio:.4f}", "--simplify-error", BUD[lod][1]] if ratio < 1 else []))
+    run(raw, EXP / f"{NAME}_lod{lod}.glb", "--tex", BUD[lod][2], "--ao-tex", BUD[lod][2] // 2, "--normal-rdo", 2, *(["--hide", ",".join(HIDE)] if HIDE else []), *(["--color-quality", 240, "--orm-quality", 230] if not lod else []), *(["--simplify", f"{ratio:.4f}", "--simplify-error", BUD[lod][1]] if ratio < 1 else []))
     bpy.data.objects.remove(ob)
     if chain:
         bpy.data.objects.remove(chain)

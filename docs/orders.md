@@ -10,7 +10,8 @@ Read `AGENTS.md`, this file and the handover note for the kind of asset. Work fr
 Merge into `main` only on the owner's yes. Where a job says **show the owner**, put the pictures in the report and go on with the next job that does not depend on the answer.
 
 **Taken by the game since the last list:** tank wreck, Iron Medic, anti-tank gun, sentry gun, base radio voices. The launchers with their 17 clips are in the game too. The rocket launcher's new hold
-(`animations.male_operator` 1.7.0) is being put in now; there is no need of a `ready_pump`. Thank you.
+(`animations.male_operator` 1.7.0) is being put in now; there is no need of a `ready_pump`.
+Next the game takes the pistol lying down (1.8.0) and the far levels of the sentry and anti-tank guns (0.1.1). Thank you.
 
 ## Now
 
@@ -36,8 +37,8 @@ They must not cut into the gun when aiming, or into the ground lying down. If a 
 
 ### 3. Transport helicopter
 
-`feat/transport-heli` (6a006b2): the longer shape with two rotors and sliding side doors, as the owner asked on 29 December, replaces the one approved before. **It waits for the owner's yes.** Until that stands
-here, go on with the next job. After the yes: textures, detail levels and the wreck, then a check that people fit the seats and get through the doors. The game takes over the new measures when the package is there.
+`feat/transport-heli`: the owner approved the shape and the textures on 29 December, and the package 0.2.0 is on the branch. Left: the wreck, whose plain shape has passed its review. When it is done, ask the owner
+for the merge into `main`; the game takes the helicopter from there, with its new measures.
 
 ### 4. Car with a machine gun on the roof
 
@@ -61,7 +62,7 @@ In this order, for the shared skeleton:
 1. **Throwing a pack with the left hand:** it takes one from the body and throws it a short way, while the right hand keeps the gun. Upper body only, standing, crouched and lying down.
 2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Also lying down.
 3. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
-4. **Everything else lying down:** the pistol, begun on `feat/pistol-prone` (402aec8): finish and export it; stick on a charge, press the detonator, mend, look through the binoculars.
+4. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
 5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
@@ -69,10 +70,6 @@ In this order, for the shared skeleton:
 
 Made in code today. Canopy with lines, folded pack with harness worn on the body, and clips: falling, opening, steering left and right, landing. The canopy is seen from below by the one who hangs in it, and from far
 off by everyone, up to 32 at once in the first wave, so it needs light far levels.
-
-### Small fix, any time
-
-The far level (lod2) of `sentry_generic` and `at_gun_generic`, whole and destroyed, has lost half its barrels. The game shows the middle level instead, which costs triangles.
 
 ## Later, in no fixed order
 

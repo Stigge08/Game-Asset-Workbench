@@ -40,6 +40,122 @@ All nodes are in the asset's README.
 
 - Not loaded in the workbench or the game. No check yet that people fit the seats or can use the doors.
 
+## 2026-12-29 · Car with a machine gun on the roof · in `main`
+
+Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
+
+![The car, the gun and the tyres](pictures/car-gun.jpg)
+![The wreck](pictures/car-gun-wreck.jpg)
+
+**New**
+
+- A heavy machine gun of our own design on the turret, worked by the gunner in the ring. Same names as the tank's: `turret` (all round), `mg_yaw` (10° each way), `mg_pitch` (25° up, 10° down), `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`.
+- Side windows wound down and a clear windscreen, so the people inside are seen and can be hit.
+- Tyres that go flat or come off, each wheel on its own.
+- The wreck carries the gun, burnt.
+
+| Triangles | LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Car (with the rubber of all four flat tyres) | 104,987 | 34,548 | 8,618 |
+| Wreck | 44,921 | 13,499 | 3,599 |
+
+**What the game has to do**
+
+1. Aim with `turret` and `mg_pitch`; `mg_yaw` can stay at 0. Beyond the limits the gun would go into its shield.
+2. Put the gunner on `seat_gunner`, which turns with the turret, and his hands on the two hand nodes. His eyes are 2.32 m up, 0.36 m behind the origin, in line with the sights.
+3. Set the scales of `tyre` and `flat` per wheel as in section 10 of the contract. The package starts with whole tyres.
+4. Read the seats, hand nodes and the air intake anew: the intake is 15 cm lower and the roof lamps sit further out.
+
+**Not in it:** recoil and a moving belt; a clip for the gunner (he is posed by the hand nodes); sounds.
+
+## 2026-12-29 · Tools and charges, and how he holds them · in `main`
+
+Job 1 in the orders. In `main` since 29 December, on the owner's yes.
+
+**Models**, all version 0.1.0, each with a close-up file for first person:
+
+| Package | What | Size |
+|---|---|---|
+| `weapon.repair_tool` | Cordless arc torch with a gas bottle | Held like a pistol |
+| `weapon.detonator` | Grip with a squeeze lever, guarded button and aerial | Held like a pistol |
+| `weapon.breach_pack` | Three canvas blocks on a sticky sheet, for walls and vehicles | 23 × 28 × 9 cm |
+| `weapon.proximity_bomb` | Round case on three feet, for the ground | 20 cm across |
+
+**Clips**, in `animations.male_operator` 1.9.0. The 84 older clips are the same as in 1.8.0.
+
+| Clip | What | Seconds |
+|---|---|---|
+| `ready_repair`, `aim_repair` | Carried low, held up to the work (loops) | 4.0 |
+| `use_repair` | Mending (loop), from and to the first pose of `aim_repair` | 3.0 |
+| `ready_charge`, `aim_charge` | Pack or bomb in both hands, held out in front (loops) | 4.0 |
+| `stick_charge_wall` | The pack onto a wall 0.68 m in front; `charge_stick` 0.73 | 2.33 |
+| `stick_charge_ground` | The bomb onto the ground, over the legs of `crouch_idle`; `charge_stick` 0.93 | 2.6 |
+| `ready_detonator` | In the right hand (loop) | 4.0 |
+| `press_detonator` | One press; `detonate` 0.73 | 1.8 |
+
+**What the game has to do** (asset contract 0.27, section 3, "Tools")
+
+1. Play these on the upper body and take the legs from the clips you have, as with the weapons.
+2. **Hold a charge by its node `hand`, not by its origin:** `charge.root.world = socket_hand_r.world × inverse(hand.local)`. The pairing says so with `"handNode": "hand"`. The repair tool and the detonator hang by their origin.
+3. At `charge_stick`, take the charge out of the hand and ease it to the clip field `placed` in 0.14 s. The bomb has 24° left to fall then; the pack is in its place.
+4. Stand him 0.68 m from the wall for `stick_charge_wall`, or move the hands with IK. The pack sticks with its handle to his right.
+5. The placing clips end with empty hands. Start the next item, or `ready_charge` with a new charge, from there.
+
+**Known**
+
+- On a real wall the fingertips and the side of the right fist are a little inside it.
+- There are no clips for taking these items out or putting them away, and none for lying down.
+- If the repair tool's tip shows past its shield in first person is not known until that view exists.
+
+- Crouched, some items touch him in the carry pose: the detonator goes up to 31 mm into the thigh and the trunk on `rugged_operator` only; the repair tool goes 21 mm into the thigh on `rugged_operator` and 8–10 mm on the others. The pack and the bomb touch nobody.
+- The left upper arm goes 3.6° past its limit in `ready_repair` and 2.9° in `stick_charge_wall`.
+
+**Checks run:** type check, validator tests, build, `npm run validate` (45 packages, no errors, one known warning: the length of the radio voices), `npm run blend-check` (every new join and loop is inside the limits, except the fades from a carry pose to its aim pose, which are left out as for the carbine), `npm run hold:check` on all five characters standing and crouched (standing: all clear; crouched: see above), and a comparison with 1.8.0: the 84 older clips are the same. Looked at in the workbench in Chrome on `iron_medic`, before the last small change to his head in `press_detonator` and to the look of the detonator and the repair tool. Not tried in the game.
+
+## Far level of the sentry gun and the anti-tank gun mended
+
+Branch `fix/gun-far-levels`. `emplacement.sentry_generic` and `emplacement.at_gun_generic` 0.1.1, whole and destroyed: the far level (lod2) has its whole barrel again. The game can go back to showing it at the `screenHeightMin` of the manifest, instead of the middle level.
+
+| Far level | Triangles before | Now |
+|---|---|---|
+| Sentry gun, whole / destroyed | 1,350 / 1,227 | 1,135 / 1,130 |
+| Anti-tank gun, whole / destroyed | 1,188 / 1,358 | 1,181 / 1,130 |
+
+The two closer levels are the same files as before. Nodes, joints and sizes did not change. Picture: `docs/guns/far_level.jpg` (full, old far level, new far level). Not tried in the game.
+
+## 2026-12-29 · Pistol lying down · in `main`
+
+In `main` since 29 December. Part of job 6.4 in the orders.
+
+**Done:** `animations.male_operator` 1.8.0 with nine new clips, on top of 1.7.0. No older clip changed.
+
+| Clip | What | Seconds |
+|---|---|---|
+| `prone_idle_light` | On both elbows, pistol low in both hands (loop) | 4.0 |
+| `aim_prone_light` | Chest up, eye behind the sights (loop) | 3.0 |
+| `prone_crawl_light` | Crawl at 0.5 m/s, also backwards (loop) | 1.0 |
+| `crouch_to_prone_light`, `prone_to_crouch_light` | Down from and up to the crouch, `ready_light` in the arms | 1.4 / 1.33 |
+| `reload_prone_light` | Times of `reload_light`; `mag_out` 0.40, `mag_in` 1.65 | 2.1 |
+| `fire_prone_light` | One shot, from and to the first pose of `aim_prone_light` | 0.43 |
+| `draw_prone_light` | From empty hands to `prone_idle_light`; `attach_hand` 0.60 | 1.5 |
+| `stow_prone_light` | The way back; `attach_stow` 0.90 | 1.5 |
+
+**What the game has to do**
+
+1. Use these as the carbine's prone clips when the pistol is in hand. All are full body.
+2. For a change of weapon lying down, put the long weapon on its stow socket, then play `draw_prone_light`. There is no clip for putting a long weapon away lying down.
+3. If the game makes the pistol's kick in code, leave out `fire_prone_light`, or it kicks twice.
+
+**Known:** the brim of the helmet covers part of his view when he aims, as with the carbine. The neck does not bend further back. It is not seen from outside.
+
+**Small touches in draw and stow:** the pistol crosses the stowed carbine's magazine on one frame, the right sleeve crosses the grenade on the hip, and the holstered pistol crosses the stowed launcher while he lies flat. The hand itself stays clear of both long weapons.
+
+**Size:** the first download of `rugged_operator` with the clips is now 7,173 KB. The owner raised the budget from 7 to 8 MB on 29 December, so that the clips for the class tools fit too.
+
+**Not in it:** the other parts of job 6.4 (placing a charge, detonator, mending, binoculars). They need the tools of job 1.
+
+**Checks run:** type check, validator tests, build, `npm run validate`, `npm run blend-check` (the new clips meet each other exactly; a few joins are over the limit on finger and elbow speed only), and a comparison with 1.7.0: the 75 older clips are the same. Looked at in the workbench in Chrome on `iron_medic`. Not tried in the game.
+
 ## 2026-12-29 · Rocket launcher off the shoulder · `feat/rocket-shoulder`
 
 The commit is the newest one on the branch with this report in it. In `main` since 29 December.

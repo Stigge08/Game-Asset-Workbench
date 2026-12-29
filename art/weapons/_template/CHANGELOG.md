@@ -1,5 +1,13 @@
 # Weapon template changelog
 
+## 1.5.0
+
+- Material setting `weave: [height mm, thread mm]`: woven cloth such as canvas and webbing. Without it nothing changes; no rebuild needed.
+
+## 1.4.0
+
+- `top_text` in `kit.py` prints text on a part that faces up. No rebuild needed.
+
 ## 1.3.0
 
 - `VARIANT` builds another state of an asset, such as `wreck`, in its own source and render folders, with the settings of `variants` laid over the rest. The fixed guns (`art/emplacements`) use these stages with an `emplacement.json`. New paint settings `streaks`, `soil`, `soot` and `patina_step`; without them nothing changes. Stage 02 accepts up to 6 of a million texels used twice, for bent parts that touch themselves. Weapons are unchanged; no rebuild needed.

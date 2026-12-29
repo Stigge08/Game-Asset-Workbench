@@ -249,9 +249,17 @@ for m, k in enumerate(KEYS):
     s = mid == m
     if not s.any():
         continue
-    g, st = MATS[k].get("grain"), MATS[k].get("stipple")
+    g, st, wv = MATS[k].get("grain"), MATS[k].get("stipple"), MATS[k].get("weave")
     if g:
         ht[s] += noise(W[s], g[1], 31, 2) * g[0]
+    if wv:                                                                  # cloth: two threads over and under each other, on the axes across the face
+        w_, a_ = W[s], np.abs(Nw[s]).argmax(1)
+        p_ = np.where((a_ == 0)[:, None], w_[:, [1, 2]], np.where((a_ == 1)[:, None], w_[:, [0, 2]], w_[:, [0, 1]])) * np.pi / wv[1]
+        c_ = np.sin(p_)
+        over = np.sign(np.sin(p_[:, 0])) * np.sign(np.sin(p_[:, 1])) > 0
+        b = np.where(over, np.abs(c_[:, 0]), np.abs(c_[:, 1])) ** 0.7
+        ht[s] += b * wv[0]
+        col[s] *= (0.74 + 0.36 * b)[:, None]
     if st:
         b = step(0.02, 0.38, cells(W[s] + (noise(W[s], st[1], 41)[:, None] - 0.5) * st[1] * 0.7, st[1], 51))
         ht[s] += b * st[0]

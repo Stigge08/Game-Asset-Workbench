@@ -129,6 +129,8 @@ def elbow_dir(rig, s, T, b):
         e = b[f"at_{s}"] - c
         return c, (e - a * e.dot(a)).normalized(), 0.0
     phi = to_ground(c, down, out, r, ELBOW_Z, b[f"phi_{s}"], b[f"gnd_{s}"])
+    if b.get("floor"):                                          # an elbow that would sink in goes out along the ground
+        phi = to_ground(c, down, out, r, ELBOW_Z, phi, b["floor"], sink=True)
     return c, down * math.cos(math.radians(phi)) + out * math.sin(math.radians(phi)), phi
 
 

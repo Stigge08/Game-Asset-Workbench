@@ -28,7 +28,7 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 
 // ---- contract constants (keep in step with docs/asset-contract.md) --------------------
 const BUDGET = {
-  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 7 * 1024 * 1024 },
+  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 8 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   attack_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 4, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
@@ -92,11 +92,14 @@ interface Clip {
   vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
   nodeTracks?: Record<string, Record<string, [number, number][]>>;
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
+  placed?: { position: number[]; quaternion: number[] };
 }
+/** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
+const FLAT_TYRES = [5_000, 1_200, 1_000];
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
   body?: string;
-  wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; radius: number; centre: number[] }[];
+  wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; tyre?: string; flat?: string; flatRadius?: number; rimRadius?: number; radius: number; centre: number[] }[];
   suspension?: { bump: number; droop: number; armLength?: number; armRise?: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
   links?: { bone: string; target: string }[];
   propshafts?: { bone: string }[];
@@ -155,7 +158,7 @@ interface Manifest {
   nodes?: string[];
   clips?: Clip[];
   hitRegions?: Record<string, string[]>;
-  pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
+  pairings?: { with: string; versions?: string; handNode?: string; clips?: string[]; offset?: unknown }[];
   vehicle?: VehicleRecord;
   formats?: string[];
   sounds?: Record<string, { files?: string[]; gain?: number; seconds?: number; samples?: number[]; alternativeTo?: string; source?: { prompt?: string; seed?: number; voice?: string; speed?: number }[] }>;
@@ -291,6 +294,9 @@ function checkNodeTracks(clip: Clip, at: string, duration: number | undefined) {
       else if (kind === 'visible' && keys.some((k) => k[1] !== 0 && k[1] !== 1)) report('error', at, `${w} must be 0 or 1`, see);
     }
   }
+  const put = clip.placed;
+  if (put && (put.position?.length !== 3 || put.quaternion?.length !== 4 || Math.abs(Math.hypot(...put.quaternion) - 1) > 1e-3)) report('error', at, 'placed needs a position and a unit quaternion', see);
+  if (put && !clip.markers?.some((m) => m.name === 'charge_stick')) report('error', at, 'placed without a charge_stick marker', see);
   const h = clip.handItem;
   if (!h) return;
   if (!clip.nodeTracks?.[h.node]) report('error', at, `handItem.node '${h.node}' has no nodeTracks`, see);
@@ -758,7 +764,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'transport_helicopter' ? BUDGET.transport_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : BUDGET.vehicle, found: GlbStats[] = [];
+    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'transport_helicopter' ? BUDGET.transport_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : m.vehicle?.wheels?.some((w) => w.flat) ? { ...BUDGET.vehicle, tris: BUDGET.vehicle.tris.map((n, i) => n + FLAT_TYRES[i]) } : BUDGET.vehicle, found: GlbStats[] = [];
     if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
     for (const lod of m.files.lods ?? []) {
       const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
@@ -834,7 +840,8 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
   }
   if (!tank && !v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
   for (const w of v.wheels ?? []) {
-    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster]) name(b, `wheels.${w.name}`);
+    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster, w.tyre, w.flat]) name(b, `wheels.${w.name}`);
+    if ((w.tyre || w.flat) && !(w.tyre && w.flat && w.radius > w.flatRadius! && w.flatRadius! > w.rimRadius! && w.rimRadius! > 0)) report('error', where, `wheel '${w.name}' needs tyre, flat, flatRadius and rimRadius together, each smaller than the one before`, 'asset-contract §10.');
     if (!(w.radius > 0) || w.centre?.length !== 3) report('error', where, `wheel '${w.name}' needs a radius and a centre`, 'Metres, glTF axes.');
     else if (Math.abs(w.centre[1] - w.radius) > 0.005) report('error', where, `wheel '${w.name}' does not stand on the ground (centre ${w.centre[1]}, radius ${w.radius})`, 'At rest the wheel centre is one radius above the origin plane.');
   }
@@ -948,6 +955,7 @@ async function main() {
           'Re-test the pairing and update its versions, or restore a compatible package version (asset-contract §2).');
         else if (ok === null && other) report('warn', `${m.id} pairings[${i}]`, `version range '${p.versions}' is not checked`, 'Use an exact version or ^x.y.z.');
       }
+      if (p.handNode && weaponNodes.has(p.with) && !weaponNodes.get(p.with)!.has(p.handNode)) report('error', `${m.id} pairings[${i}]`, `handNode '${p.handNode}' is not a node of '${p.with}'`, 'Fix the name (asset-contract §3, Tools).');
       for (const c of p.clips ?? []) {
         if (!(clipSource.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that ${clipSource === m ? 'the package' : clipSource.id} does not list`, 'Add the clip or fix the name.');
         const has = weaponNodes.get(p.with);

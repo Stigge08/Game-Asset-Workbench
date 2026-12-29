@@ -50,6 +50,8 @@ export interface Manifest {
   referenceDimensions?: { tubeRounds?: number };
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
   slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
+  /** What a tool is for: repair, detonator or charge (asset contract section 3, Tools). */
+  use?: string;
   /** Character: how each long gun lies in its stow socket (asset contract §3); `over`: with that gun under the launcher. */
   stowFit?: Record<string, StowFit & { over?: Record<string, StowFit> }>;
   version: string;
@@ -64,7 +66,7 @@ export interface Manifest {
   /** Gear the game can remove in play; the worn copy is toggled by node visibility. */
   removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
   /** Tested pairings (asset contract §3 and §6): which clips play with which item. */
-  pairings?: { with: string; versions?: string; slot?: string; stowSockets?: string[]; handSocket?: string; clips?: string[] }[];
+  pairings?: { with: string; versions?: string; slot?: string; stowSockets?: string[]; handSocket?: string; handNode?: string; clips?: string[] }[];
 }
 
 export interface Package {

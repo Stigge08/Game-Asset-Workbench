@@ -24,11 +24,12 @@ GONE = [r".*glass.*", r"windscreen_-?1", r".*_seal(_|$).*", r"cargo_(pad|bag|rol
         r"lamp_(-?\w|guard.*|bezel.*)", r"indicator.*", r"marker.*", r"tail_(stop|ind).*", r"spot_(lens|rim).*", r"can_(strap|buckle|x_|cap).*", r"board_rib.*", r"flare_bolts.*", r"cowl_slot.*",
         r"hose_.*", r"intake_hose", r"battery.*", r"washer_tank", r"fan.*", r"oil_cap", r"radiator_cap", r"boot_.*", r".*_bush_.*", r"cab_seam", r"hood_gutter",
         r"(wheel_\w\w|spare)_(carcass|lugs|valve|nuts|ring_bolts|cap)", r"winch_(bolts|roller|drum).*", r"kick_panel.*", r"muffler_band.*", r"tank_strap.*", r"rail_bolts.*", r"diff_bolts.*",
-        r"windscreen_bolts.*", r"hood_vent_gap.*", r"shackle_.*", r"turret_bolts", r"gunner_step_rib.*"]
+        r"windscreen_bolts.*", r"hood_vent_gap.*", r"shackle_.*", r"turret_bolts", r"gunner_step_rib.*",
+        r"mg_(round|links|grip|carry_grip|rivets|back_bolts|bolt_slot|buffer|can_(handle|rib|hinge|catch)|chute_mouth|trigger|sight_|cover_(latch|hinge)|tray_(link|arm)|feed_lip|receiver_plate).*", r"mount_collar"]                # the belt has cooked off
 # What the blast at the front right corner takes.
 BLOWN = [r"flare_fr", r"lamp_(box|bowl)_r", r"knuckle_fr", r"caliper_fr", r"dust_shield_fr", r"drum_fr", r"steer_arm_fr", r"tie_fr", r"shaft_fr", r"damper_(rod_m|cup)_fr", r"coil_fr", r"upper_fr.*", r"well_slope_ffr", r"hood_latch(_eye)?_-1",
          r"well_top_f_r", r"stub_(fr|rl)", r"air_filter.*", r"upper_mount_fr.*", r"lower_plate_fr", r"coil_tower_fr", r"damper_(tube|seat)_fr"]
-BODYWORK = re.compile(r"body$|door_|hood$|turret$|jerrycan|cargo_box|steering_wheel")
+BODYWORK = re.compile(r"body$|door_|hood$|turret$|mg_|jerrycan|cargo_box|steering_wheel")
 SHELLS = re.compile(r"body_shell|bed_shell|door_\w\w$|hood_(lid|bulge)|bumper|bed_plate|door_.*_plate|shield_|well|dash$|seat_pan|pillar_b|flap_|well_f_r$|bulkhead|cab_floor|board_[lr]$|flare_\w\w$")
 
 
@@ -42,6 +43,13 @@ class Wreck(WL.Wreck):
         w = self.w
         q = Vector(p)
         out = Vector(p)
+        if bone.startswith("mg_"):                                                     # the gun stays straight: it goes along with its mount and hangs askew
+            at = Vector((0.17, 2.155, 0.0))
+            down, side = math.radians(9 if bone == "mg_pitch" else 0), math.radians(7)
+            d = q - at
+            d = Vector((d.x * math.cos(down) + d.y * math.sin(down), d.y * math.cos(down) - d.x * math.sin(down), d.z))
+            d = Vector((d.x * math.cos(side) - d.z * math.sin(side), d.y + 0.05 * d.z, d.z * math.cos(side) + d.x * math.sin(side)))
+            return self.move(tuple(at), "turret") + d
         # heat warp: a slow wave and a quicker buckle, stronger high up where the fire was
         hot = 0.45 + 0.55 * smooth((u - 0.7) / 0.9)
         out += noise.noise_vector(q * 1.7 + self.off) * w["warp"]["large"] * hot * 2
@@ -183,7 +191,7 @@ class Wreck(WL.Wreck):
                     p[e[1]] += r * math.sin(a)
                     p[ax] += (-0.075, 0.05)[j] + 0.030 * noise.noise(Vector((math.cos(a) * 0.9, math.sin(a) * 0.9, j * 5.7 + ord(k[1]))))
                     pts.append((-p.y, p.z, p.x))
-                v.pipe(f"cord_{k}{j}", pts, 0.0065, bone, "shaft", 4, closed=True)
+                v.pipe(f"cord_{k}{j}", pts, 0.0065, bone, "shaft", 3, closed=True)
 
         # loose things fall onto what is left under them
         for o in v.parts:

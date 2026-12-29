@@ -373,7 +373,15 @@ async function attachWeapon() {
     };
     const hand = make('socket_hand_r');
     if (!hand) continue;
-    const stowed = (STOW[w.manifest.slot ?? 'medium'] ?? []).flatMap((socket) => {
+    const by = current.pkg.manifest.pairings?.find((p) => p.with === w.manifest.id)?.handNode;
+    const grip = by ? hand.getObjectByName(by) : undefined;
+    if (grip) { // held by a node of its own instead of the origin (asset contract §3, Tools)
+      hand.updateMatrixWorld(true);
+      const local = hand.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert();
+      local.decompose(hand.position, hand.quaternion, hand.scale);
+    }
+    const stowed = (w.manifest.use ? [] : STOW[w.manifest.slot ?? 'medium'] ?? [])   // the engineers' tools have no place on the belt yet
+      .flatMap((socket) => {
       const root: THREE.Object3D | null = make(socket);
       return root ? [{ socket, root }] : [];
     });
@@ -411,6 +419,8 @@ function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | nul
     if (held) carry = taken;
   } else if (grip !== undefined) carry = t < grip ? taken : -1;       // in hand all through, for a while in the left
   else if (spawn !== undefined) held = t >= spawn && (release === undefined || t < release);
+  const stuck = markerTime(info, 'charge_stick');
+  if (stuck !== undefined) held = t < stuck;                        // from here the charge is part of the world
   return { id: held || carry >= 0 ? p.with : null, slot: p.slot, spawned: spawn !== undefined && t >= spawn, carry };
 }
 

@@ -10,6 +10,8 @@ import * as THREE from 'three';
 export interface WheelDef {
   name: string; wheel: string; upright: string; armLower: string; armUpper: string;
   side: 1 | -1; steer: boolean; drive: boolean; handbrake: boolean; centre: [number, number, number]; radius: number; width: number;
+  /** Rubber that can lose its air or come off: bones of the round and the flat tyre, one of them at scale 1, and the radii without air and without rubber. */
+  tyre?: string; flat?: string; flatRadius?: number; rimRadius?: number;
 }
 export interface Secondary { bones: string[]; weights?: number[]; kind: 'whip' | 'mount' | 'hang'; hz: number; damping: number; leverM: number; maxDeg: number; maxRollDeg?: number }
 export interface Joint { bone: string; axis: [number, number, number]; minDeg: number; maxDeg: number; kind: string; continuous?: boolean }

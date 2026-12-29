@@ -2,9 +2,9 @@
   "manifestVersion": 1,
   "id": "emplacement.sentry_generic",
   "type": "emplacement",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "sentry",
-  "template": "emplacement_base@1.0.0",
+  "template": "emplacement_base@1.1.0",
   "files": {
     "lods": [
       {

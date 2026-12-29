@@ -46,6 +46,10 @@ const JOINS: [string, string, Kind][] = [
   ['aim_prone_medium', 'fire_prone_pump', 'cut'], ['fire_prone_pump', 'aim_prone_medium', 'cut'],
   ['prone_idle', 'reload_prone_shell_start', 'fade'], ['reload_prone_shell_start', 'reload_prone_shell_load', 'cut'], ['reload_prone_shell_load', 'reload_prone_shell_load', 'cut'],
   ['reload_prone_shell_load', 'reload_prone_shell_end', 'cut'], ['reload_prone_shell_end', 'prone_idle', 'cut'],
+  ['crouch_to_prone_light', 'prone_idle_light', 'cut'], ['prone_idle_light', 'prone_to_crouch_light', 'fade'], ['prone_idle_light', 'aim_prone_light', 'fade'],
+  ['aim_repair', 'use_repair', 'cut'], ['use_repair', 'aim_repair', 'cut'], ['ready_charge', 'stick_charge_wall', 'fade'], ['ready_charge', 'stick_charge_ground', 'fade'], ['ready_detonator', 'press_detonator', 'cut'], ['press_detonator', 'ready_detonator', 'cut'],
+  ['aim_prone_light', 'fire_prone_light', 'cut'], ['fire_prone_light', 'aim_prone_light', 'cut'], ['prone_idle_light', 'reload_prone_light', 'fade'], ['reload_prone_light', 'prone_idle_light', 'cut'],
+  ['draw_prone_light', 'prone_idle_light', 'cut'], ['prone_idle_light', 'stow_prone_light', 'fade'], ['stow_prone_light', 'draw_prone_light', 'cut'],
   ['idle', 'vehicle_enter_driver', 'fade'], ['vehicle_enter_driver', 'vehicle_drive', 'cut'], ['vehicle_drive', 'vehicle_exit_driver', 'fade'], ['vehicle_exit_driver', 'idle', 'cut'],
   ['stow_medium', 'idle', 'fade'], ['stow_light', 'idle', 'fade'], ['stow_heavy', 'idle', 'fade'], ['grenade_throw', 'idle', 'fade'],
 ];

@@ -275,7 +275,7 @@ if mode == "measure":
         if a or b:
             print(f"  contact {n}: cm {a} {b}")
     soft = (f"seat_cushion_{seat}", f"seat_back_{seat}", "gunner_s")
-    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post", *CHECK.get("touch", ()))
+    touch = ("steering_rim", "steering_spoke", "pedal_", "cab_floor", "mat_", "mount_post", "mg_grip_", *CHECK.get("touch", ()))
     lim = lambda n: 0.045 if n.startswith(soft) else 0.018 if n.startswith(touch) else 0.004     # noqa: E731
     print(f"\n=== {seat}: hip {[round(v, 3) for v in (-hip.y, hip.z, hip.x)]} eye {[round(v, 3) for v in (-eye.y, eye.z, eye.x)]}")
     for k, s in stats.items():
