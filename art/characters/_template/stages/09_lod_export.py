@@ -511,7 +511,7 @@ def optimize_all(report):
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "gear=1024" if C.IRON else "cloth=1024,gear=1024")),   # a covered face
+                  *((() if C.OUTFIT.get("class") else ("--set-tex", "skin=1024")) if C.REBEL else ("--normal-tex", "gear=1024" if C.IRON else "cloth=1024,gear=1024")),   # a covered face
                  
                   "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.

@@ -25,6 +25,7 @@ Pass 05a:
 Output: textures_master/*_basecolor.png, *_orm.png, renders/05a_*.png, renders/05_texture_report.json
 """
 import importlib.util
+import json
 import os
 import sys
 from pathlib import Path
@@ -61,6 +62,8 @@ BROW = tuple(C.CHARACTER["look"]["brow_srgb"])               # sRGB brows (chara
 SKIN_TARGET = tuple(C.CHARACTER["look"]["skin_target_srgb"])  # sRGB mean of the skin (character.json)
 ROUGH.update({"M_rebel_jacket": 0.94, "M_rebel_trousers": 0.93, "M_rebel_under": 0.95, "M_rebel_wrap": 0.95, "M_rebel_accent": 0.92, "M_rebel_gear": 0.88,
               "M_rebel_canvas": 0.92, "M_rebel_leather": 0.66, "M_rebel_helmet": 0.74, "M_rebel_metal": 0.45, "M_rebel_glass": 0.10})
+ROUGH.update({"M_rebel_steel": 0.50, "M_rebel_rust": 0.82, "M_rebel_charge": 0.90, "M_rebel_hide": 0.68, "M_rebel_wire": 0.55, "M_rebel_pack": 0.60,
+              "M_rebel_packtop": 0.60, "M_rebel_packmark": 0.60, "M_rebel_white": 0.85})
 ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
               "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12})
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
@@ -296,6 +299,26 @@ def gauss(x, s):
 
 
 # ------------------------------------------------------------------ texture synthesis
+def REPORT_PACK():
+    """Where stage 03 put the pack of cigarettes, if the outfit has one."""
+    f = C.ASSET_DIR / "renders" / "03_gear_report.json"
+    return json.loads(f.read_text()).get("cigarette_pack") if f.exists() else None
+
+
+FONT = {"V": (17, 17, 17, 17, 17, 10, 4), "O": (14, 17, 17, 17, 17, 17, 14), "S": (15, 16, 16, 14, 1, 1, 30), "T": (31, 4, 4, 4, 4, 4, 4),
+        "R": (30, 17, 17, 30, 20, 18, 17), "E": (31, 16, 16, 30, 16, 16, 31), "L": (16, 16, 16, 16, 16, 16, 31)}      # rows of 5 dots, top first
+
+
+def lettering(text, u, v):
+    """True where the points (u to the right, v up, 0 to 1 over the whole text) lie on a letter."""
+    n = len(text)
+    c = np.floor(u * n).astype(int)
+    i, j = np.floor((u * n - c) * 6 - 0.5).astype(int), 6 - np.floor(v * 7).astype(int)
+    ok = (c >= 0) & (c < n) & (i >= 0) & (i < 5) & (j >= 0) & (j < 7)
+    rows = np.array([FONT[ch] for ch in text])
+    return ok & ((rows[np.clip(c, 0, n - 1), np.clip(j, 0, 6)] >> (4 - np.clip(i, 0, 4))) & 1).astype(bool)
+
+
 def camo(p):
     """Generic multi-tone camouflage in linear colour, for points p (N, 3) in metres."""
     P = {k: lin(v) for k, v in PAL.items()}
@@ -387,6 +410,32 @@ def synth(name, objs, report):
         col[paint] = c_[paint]
         rough[paint] = (rough + 0.12 * rust - 0.14 * chip)[paint]
         relief += np.where(paint, -0.00022 * chip + 0.00016 * (fbm(p, 120.0, 421, 2) - 0.5), 0.0)
+    steel, rusty = is_({"M_rebel_steel"}), is_({"M_rebel_rust"})
+    if steel.any():                                         # scrap: rolled steel, scratched, rust creeping in from the edges and the bolts
+        edge_ = sstep(np.percentile(cv, 88), np.percentile(cv, 97), cv)
+        old = np.clip(sstep(0.56, 0.70, fbm(p, 21.0, 441, 4)) + 0.6 * edge_ * sstep(0.42, 0.58, fbm(p, 40.0, 443, 3)), 0, 1)
+        scr_ = sstep(0.71, 0.75, fbm(p * np.array((0.35, 1.0, 1.6), np.float32), 150.0, 445, 2)) * sstep(0.42, 0.58, fbm(p, 12.0, 447, 2))
+        c_ = col * (0.86 + 0.30 * fbm(p, 9.0, 449, 3))[:, None]
+        c_ = mix(c_, np.broadcast_to(lin((0.31, 0.185, 0.115)), c_.shape), old * 0.75)
+        c_ = mix(c_, np.broadcast_to(lin((0.62, 0.61, 0.59)), c_.shape), np.maximum(scr_, 0.5 * edge_ * (1 - old)) * 0.8)
+        col[steel] = c_[steel]
+        rough[steel] = (rough + 0.30 * old - 0.10 * scr_)[steel]
+        relief += np.where(steel, 0.00018 * old * fbm(p, 210.0, 451, 2) - 0.00012 * scr_, 0.0)
+    if rusty.any():                                         # a plate that has lain outdoors: orange-brown scale, darker pits, a rest of paint
+        t_ = fbm(p, 30.0, 453, 4)
+        c_ = col * (0.70 + 0.62 * t_)[:, None]
+        c_ = mix(c_, np.broadcast_to(lin((0.215, 0.135, 0.10)), c_.shape), sstep(0.58, 0.68, fbm(p, 55.0, 455, 3)) * 0.7)
+        c_ = mix(c_, np.broadcast_to(lin((0.33, 0.35, 0.34)), c_.shape), sstep(0.60, 0.63, fbm(p, 13.0, 457, 4)) * 0.75)
+        c_ = mix(c_, np.broadcast_to(lin((0.52, 0.47, 0.42)), c_.shape), sstep(np.percentile(cv, 93), np.percentile(cv, 98), cv) * 0.45)
+        col[rusty] = c_[rusty]
+        relief += np.where(rusty, 0.00030 * (fbm(p, 120.0, 459, 3) - 0.5), 0.0)
+    pack_ = REPORT_PACK()
+    if name == "gear" and pack_:                            # the brand on the cigarettes, an invented one
+        q = p - np.array(pack_["o"], np.float32)
+        x_, y_, d_ = (q @ np.array(pack_[k], np.float32) for k in ("s", "u", "n"))
+        front = is_({"M_rebel_packtop"}) & (d_ > pack_["d"] * 0.7)
+        ink = lettering("VOSTREL", x_ / (pack_["w"] * 0.88) + 0.5, (y_ + 0.0015) / 0.0115 + 0.5) & front
+        col[ink] = lin((0.86, 0.83, 0.74))
     gear_camo = is_({"M_carrier", "M_pouch"})              # coyote nylon with a faint print
     if gear_camo.any():
         col[gear_camo] = mix(np.broadcast_to(P["coyote"], (gear_camo.sum(), 3)), col[gear_camo], 0.42)

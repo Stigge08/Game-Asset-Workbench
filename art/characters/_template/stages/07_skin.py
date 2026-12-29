@@ -153,6 +153,15 @@ def rebel_rules():
     ANCHORS["rag_hem_low"] = [(n, "thigh_r") for n in pick("holster_thigh_strap", "holster_buckle_0", "holster_buckle_1")]
     LAYERS["shirt_low"] += pick("rag_vest", "rig_belt", "rig_bandolier", "rag_wrist", "rag_armband", "rag_sash")
     LAYERS["pants_low"] += pick("rag_hem", "rag_shin")
+    # The classes (rebel_class.py): scrap plates that follow the arm, and what hangs on the chest strap as one piece.
+    SOFT.update({n: (SPINE, 4, 4) for n in pick("kit_strap")})
+    FIXED.update({n: {"spine_03": 0.7, "spine_02": 0.3} for n in pick("kit_") if n != "kit_strap_low"})
+    RIGID["thigh_l"] += pick("hold_pack")            # holders go with the places for packs and smoke (contract, section 3)
+    RIGID["spine_03"] += pick("hold_smoke")
+    for s in SIDES:
+        FIXED.update({n: {f"clavicle_{s}": 0.35, f"helper_deltoid_{s}": 0.65} for n in pick(f"guard_top_{s}")})
+        FIXED.update({n: {f"helper_deltoid_{s}": 0.65, f"upperarm_{s}": 0.35} for n in pick(f"guard_arm_{s}")})
+    LAYERS["shirt_low"] += pick("kit_strap")
     prune_rules(here, pick("rag_wrist"))
 
 
