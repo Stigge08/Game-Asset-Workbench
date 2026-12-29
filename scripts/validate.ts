@@ -32,6 +32,7 @@ const BUDGET = {
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   attack_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 4, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
+  transport_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 5, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
   tank: { tris: [100_000, 35_000, 8_000, 1_500], materials: 1, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
   wreck: { tris: [45_000, 15_000, 4_000], materials: 1, joints: 128, tex: [1024, 1024, 512], packageBytes: 3 * 1024 * 1024 },
   tree: { lodTris: [7_000, 2_000, 600], materials: 3, tex: 2048, packageBytes: 6 * 1024 * 1024 },
@@ -100,6 +101,8 @@ interface VehicleRecord {
   links?: { bone: string; target: string }[];
   propshafts?: { bone: string }[];
   joints?: { bone: string; axis: number[]; minDeg?: number; maxDeg?: number; continuous?: boolean; kind?: string; rpm?: number }[];
+  /** Parts that slide, metres along a bone-local axis. */
+  slides?: { bone: string; axis: number[]; min: number; max: number; kind?: string }[];
   /** Tanks: take the place of `wheels`. */
   tracks?: { side: number; roll: string; pitch: number; links: number; sprocket: string; teeth: number; idler: string; idlerRadius: number; wheels: { wheel: string; arm: string; track: string; centre: number[]; radius: number }[] }[];
   gun?: { bone: string; recoil: number; muzzle: string };
@@ -755,7 +758,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     checkGround(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.ground.packageBytes / 1024), ' KB');
   } else {
-    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : BUDGET.vehicle, found: GlbStats[] = [];
+    const B = m.wreck ? BUDGET.wreck : m.vehicleClass === 'attack_helicopter' ? BUDGET.attack_helicopter : m.vehicleClass === 'transport_helicopter' ? BUDGET.transport_helicopter : m.vehicleClass === 'tank' ? BUDGET.tank : BUDGET.vehicle, found: GlbStats[] = [];
     if (!m.files.lods?.length) report('error', where, 'files.lods is empty', 'List at least LOD0.');
     for (const lod of m.files.lods ?? []) {
       const s = await load(where, dir, lod.file, `lods[${lod.level}].file`);
@@ -841,6 +844,11 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
     name(j.bone, 'joints');
     if (!j.continuous && !(j.minDeg! <= 0 && j.maxDeg! >= 0 && j.minDeg! < j.maxDeg!)) report('error', where, `joint '${j.bone}' has limits ${j.minDeg}..${j.maxDeg}`, 'Limits enclose the rest angle 0.');
     if (Math.abs(Math.hypot(...(j.axis ?? [])) - 1) > 1e-3) report('error', where, `joint '${j.bone}' axis is not a unit vector`, 'Use e.g. [0, 1, 0].');
+  }
+  for (const j of v.slides ?? []) {
+    name(j.bone, 'slides');
+    if (!(j.min <= 0 && j.max >= 0 && j.min < j.max)) report('error', where, `slide '${j.bone}' has limits ${j.min}..${j.max}`, 'Limits in metres enclose the rest place 0.');
+    if (Math.abs(Math.hypot(...(j.axis ?? [])) - 1) > 1e-3) report('error', where, `slide '${j.bone}' axis is not a unit vector`, 'Use e.g. [0, 0, -1].');
   }
   for (const x of v.secondary ?? []) {
     for (const b of x.bones) name(b, 'secondary');

@@ -299,7 +299,7 @@ class Vehicle:
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.parts:
             o.select_set(True)
-        bpy.context.view_layer.objects.active = self.parts[0]
+        bpy.context.view_layer.objects.active = next(o for o in self.parts if o.data.materials[0] == self.mats["body"])      # the body is material 0, whatever was built first
         bpy.ops.object.join()
         self.mesh = bpy.context.view_layer.objects.active
         self.mesh.name = self.mesh.data.name = self.name
@@ -464,6 +464,17 @@ class Vehicle:
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0, 0, 0), plane_no=(1, 0, 0))
+        bm.to_mesh(o.data)
+        bm.free()
+        return o
+
+    def slice(self, o, fwds, half=True):
+        """Cut a long solid into lengths (and down the middle), so its flat pieces fit the texture sheet and the sides can share it."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        for co, no in [*((W(f, 0, 0), (0, 1, 0)) for f in fwds), *([((0, 0, 0), (1, 0, 0))] if half else [])]:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])            # walls with holes: every piece has its middle on the wall, so the two sides find each other
         bm.to_mesh(o.data)
         bm.free()
         return o

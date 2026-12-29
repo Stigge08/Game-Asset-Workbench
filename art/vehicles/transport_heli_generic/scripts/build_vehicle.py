@@ -53,7 +53,7 @@ v.bone("entry_pilot", (6.25, 0, 2.1), "root")
 for i in range(7):                                                                        # people on their feet in the hold, as the game places them
     v.bone(f"stand_{i + 1}", (1.9 - (i // 2) * 1.3, H["floor"], -0.75 if i % 2 else 0.75))
 v.bone("light_landing", (7.0, 0.52, 0))
-v.bone("light_nav_tail", (-10.03, 3.085, 0))
+v.bone("light_nav_tail", (-10.03, 3.22, 0))
 v.bone("socket_smoke_tail", (-7.8, 4.9, 0))
 
 # ---------------------------------------------------------------- shape

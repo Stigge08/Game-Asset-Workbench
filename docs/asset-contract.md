@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.25 (draft) · Manifest version: 1**
+**Contract version: 0.28 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -26,6 +26,7 @@
 0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once.
 0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`.
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
+0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places. (0.26 and 0.27 belong to clip work on other branches.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -452,6 +453,15 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 **Still or spinning rotor.** Both looks are in the mesh and the game shows one: scale the `blur` bone to 0.0001 when slow, or the `blades` bones when fast (about half speed). Hub, grips and links are on the rotor bone and always show. If neither is scaled, blades and disc both show. The disc is the material `M_<name>_blur`; its texture holds the transparency, so fade the material's `opacity` from 0 to 1 and turn depth writing off.
 
 **Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
+
+**Transport helicopters.** `vehicleClass` is `transport_helicopter`. As above, with these differences:
+
+- **Rotors:** two large ones, front and rear, in `rotors[]`, both with `tilt`. They turn opposite ways (`axis` +Y and −Y). Turn both by the same angle at the same time and lean them alike, since their circles overlap.
+- **`slides[]`:** parts that slide. `axis` is bone-local, `min` and `max` are metres from rest. The side doors are shut at 0.
+- **Ramp:** the joint of kind `ramp` is shut at 0 and on the ground at `minDeg`. `levelDeg` holds it level with the floor.
+- **Materials:** `M_<name>_ext` and `M_<name>_int` in place of `_body`, since players stand inside, with the two glasses and `_blur`: five in all.
+- **Far levels:** LOD2 and LOD3 keep walls, floor and ceiling of the hold, so nobody looks through the open doors into nothing.
+- **Nodes:** `stand_<n>` (feet of someone standing in the hold), `stand_rope_<l|r><1|2>` (at a side door's sill), `socket_rope_<l|r><1|2>` (where the rope hangs from), `light_side_red_<l|r>`, `light_side_green_<l|r>`, `light_ramp_red`, `light_ramp_green`, `socket_ramp_edge`, `socket_muzzle_<l|r>`.
 
 **Tanks.** `vehicleClass` is `tank`. The origin is on the ground halfway between the first and last road wheel. There is no `wheels` list; instead:
 

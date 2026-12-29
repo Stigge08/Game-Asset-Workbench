@@ -10,7 +10,7 @@ N = 36
 NOSE = 2.65             # the nose and cockpit are written around fwd 2.3 to 5.3 and sit this much further forward
 # fwd, half width, underside, top, roundness: nose to tail. Squarer over the hold, whose corners must stay inside the skin.
 OUTER = [(f + NOSE, *s) for f, *s in ((5.27, .16, 1.10, 1.34, .85), (5.22, .34, .97, 1.46, .72), (5.08, .62, .81, 1.64, .58), (4.78, .92, .62, 1.92), (4.25, 1.16, .50, 2.32), (3.62, 1.33, .44, 2.76, .42), (2.80, 1.43, .42, 2.97, .33), (2.20, 1.45, .42, 3.02, .29))] + [
-         (-4.90, 1.45, .42, 3.02, .29), (-5.80, 1.43, 1.34, 3.06, .31), (-6.90, 1.36, 2.50, 3.16, .38), (-7.90, 1.24, 2.46, 3.26, .40), (-9.00, 1.02, 2.50, 3.32, .42), (-9.60, .74, 2.61, 3.31), (-9.88, .48, 2.75, 3.25), (-10.0, .24, 2.90, 3.17)]
+         (-4.90, 1.45, .42, 3.02, .29), (-5.80, 1.43, 1.34, 3.06, .31), (-6.90, 1.36, 2.50, 3.18, .38), (-7.90, 1.22, 2.69, 3.30, .42), (-9.00, .96, 2.87, 3.40), (-9.60, .67, 2.98, 3.41), (-9.88, .42, 3.07, 3.37), (-10.0, .20, 3.15, 3.29)]
 COCKPIT = [(f + NOSE, *s) for f, *s in ((5.14, .28, 1.00, 1.42, .75), (5.00, .56, .87, 1.58, .58), (4.74, .86, .69, 1.85), (4.23, 1.10, .57, 2.25), (3.61, 1.27, .51, 2.67), (2.60, 1.37, .50, 2.84))]
 
 
@@ -147,7 +147,7 @@ def build(v, SPEC):
     for n, make in cutters.items():
         pane(v, n, v.boolean(v.copy(shell), make(), "INTERSECT"))
     v.boolean(shell, [m() for m in cutters.values()])
-    v.part("hull_shell", shell, bevel=0, smooth=32)
+    v.part("hull_shell", v.slice(shell, (3.12, 1.25, -1.30, -3.20)), bevel=0, smooth=32)
     ramp(v, H)
     gun_windows(v, GW)
     side_doors(v, D)
@@ -159,8 +159,8 @@ def build(v, SPEC):
 def ramp(v, H):
     w = H["rampHalf"]
     face = lambda t0, t1, o0, o1, l0, l1: v.hull([ramp_point(H, t, o, l) for t in (t0, t1) for o in (o0, o1) for l in (l0, l1)])           # noqa: E731
-    v.part("ramp_plate", face(.0155, 1, 0, .035, w, -w), "ramp", "floor", .006)
-    v.part("ramp_skin", face(.022, .985, .035, .10, w - .02, -w + .02), "ramp", "paint", .015)
+    v.part("ramp_plate", v.slice(face(.0155, 1, 0, .035, w, -w), ()), "ramp", "floor", .006)
+    v.part("ramp_skin", v.slice(face(.022, .985, .035, .10, w - .02, -w + .02), ()), "ramp", "paint", .015)
     for q in (1, -1):
         v.part(f"ramp_rim_{q}", face(.02, .98, -.05, .03, q * w, q * (w - .045)), "ramp", "interior", .008)
     for i in range(9):
@@ -218,9 +218,9 @@ def top(v, SPEC):
     R = lambda f, w, u0, u1, e=.6: ring(f, w, u0, u1, e)                                   # noqa: E731
     spine = [R(6.42, .24, 2.52, 2.65), R(6.33, .35, 2.55, 2.82), R(6.18, .42, 2.58, 3.01), R(5.98, .47, 2.63, 3.24), R(5.70, .505, 2.72, 3.50), R(5.35, .52, 2.80, 3.65), R(4.80, .52, 2.82, 3.65), R(4.20, .46, 2.82, 3.49), R(3.60, .39, 2.82, 3.35), R(3.00, .34, 2.82, 3.27), R(2.30, .31, 2.82, 3.24), R(-4.2, .31, 2.82, 3.24), R(-6.0, .30, 2.90, 3.30)]
     cab = v.loft([ring(f, w + .03, u0, u1 + .03, *e) for f, w, u0, u1, *e in dense(COCKPIT, lambda a, b: 3)])          # keep it out of the cockpit
-    v.part("front_pylon", v.boolean(v.loft(spine), cab), bevel=0, smooth=40)
+    v.part("front_pylon", v.slice(v.boolean(v.loft(spine), cab), (1.2, -0.6, -2.4)), bevel=0, smooth=40)
     sec = lambda u, f0, f1, t: [(f0 + (f1 - f0) * x, u, y * t) for x, y in ((0, .0), (.02, .30), (.07, .60), (.16, .86), (.30, 1), (.46, .98), (.64, .78), (.82, .46), (1, .10), (1, -.10), (.82, -.46), (.64, -.78), (.46, -.98), (.30, -1), (.16, -.86), (.07, -.60), (.02, -.30))]       # noqa: E731
-    v.part("rear_pylon", v.loft([sec(2.98, -4.30, -9.92, .62), sec(3.35, -4.95, -9.85, .58), sec(3.90, -5.65, -9.70, .54), sec(4.45, -6.20, -9.55, .52), sec(4.88, -6.60, -9.40, .51), sec(5.02, -6.80, -9.25, .46)]), bevel=0, smooth=40)
+    v.part("rear_pylon", v.slice(v.loft([sec(3.00, -4.32, -9.20, .62), sec(3.35, -4.95, -9.85, .58), sec(3.90, -5.65, -9.70, .54), sec(4.45, -6.20, -9.55, .52), sec(4.88, -6.60, -9.40, .51), sec(5.02, -6.80, -9.25, .46)]), ()), bevel=0, smooth=40)
     df, C = -6.60, 3.62
     for k, s in SIDES:
         cl = s * .90
@@ -234,7 +234,7 @@ def top(v, SPEC):
         v.box(f"engine_fairing_{k}", (-.35 + df, 3.24, s * .74), (2.5, .36, .52), bevel=.06)
         for i in range(4):
             v.box(f"engine_louvre_{k}{i}", (-.45 - i * .17 + df, C + .04, cl + s * .405), (.09, .30, .03), colour="dark", bevel=.004)
-    v.cyl("nav_tail", (-9.97, 3.085, 0), (-10.03, 3.085, 0), .035, colour="lamp", segs=12)
+    v.cyl("nav_tail", (-9.97, 3.22, 0), (-10.03, 3.22, 0), .035, colour="lamp", segs=12)
     v.box("aerial_top", (-2.6, 3.33, 0), (.24, .26, .03), top=(.6, 1), bevel=.006, colour="dark")
 
 

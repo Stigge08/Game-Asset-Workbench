@@ -21,12 +21,14 @@ def build(v, SPEC):
 def hold(v, H, GW, D):
     F, C, f0, f1 = H["floor"], H["ceiling"], H["hinge"], H["front"]
     m, L = (f0 + f1) / 2, f1 - f0
-    v.box("floor", (m, F - .02, 0), (L - .01, .04, 2.64), colour="floor", bevel=0)
+    slab = lambda u0, u1, w: v.slice(v.hull([(f, u, q * w) for f in (f0 + .005, f1 - .005) for u in (u0, u1) for q in (1, -1)]), cuts)          # noqa: E731
+    cuts = (3.0, 1.0, -1.0, -3.0)
+    v.part("floor", slab(F - .04, F, 1.32), colour="floor", bevel=0)
     for q in (.36, -.36):                                                                  # non-slip lanes and cargo rings set into the floor
         v.box(f"floor_lane_{q}", (m, F + .001, q * 1.7), (L - .3, .004, .34), colour="dark", bevel=0)
         for i in range(9):
             v.ring(f"floor_ring_{q}{i}", (f0 + .7 + i * 1.08, F + .002, q), .045, .007, "up", "body", "steel", 14, 5)
-    v.box("ceiling", (m, C - .008, 0), (L - .01, .016, 2.6), colour="interior", bevel=0)
+    v.part("ceiling", slab(C - .016, C, 1.30), colour="interior", bevel=0)
     v.box("bulkhead_l", (f1 - .012, (F + C) / 2, .83), (.024, C - F, .98), colour="interior", bevel=0)
     v.box("bulkhead_r", (f1 - .012, (F + C) / 2, -.83), (.024, C - F, .98), colour="interior", bevel=0)
     v.box("bulkhead_top", (f1 - .012, 2.675, 0), (.024, .19, .70), colour="interior", bevel=0)
@@ -34,12 +36,12 @@ def hold(v, H, GW, D):
         lining = v.hull([(f, u, s * l) for f in (f0, f1) for u in (F, C) for l in (1.303, 1.322)])
         holes = [rounded([(f - .26, 1.96), (f + .26, 1.96), (f + .26, 2.44), (f - .26, 2.44)], .10, 4) for f in HU.REAR_WINDOWS]
         holes += [rounded(HU.outline(GW), .10, 4), rounded(HU.outline(D), .06, 3)]
-        v.part(f"lining_{k}", v.boolean(lining, [v.prism(h, lambda f, u: (f, u, s * 1.28), lambda f, u: (f, u, s * 1.35)) for h in holes]), colour="interior", bevel=0)
+        v.part(f"lining_{k}", v.slice(v.boolean(lining, [v.prism(h, lambda f, u: (f, u, s * 1.28), lambda f, u: (f, u, s * 1.35)) for h in holes]), (2.75, -.25, -2.42), False), colour="interior", bevel=0)
         for i, h in enumerate(holes[:2]):
             v.pipe(f"window_rim_{k}{i}", [(f, u, s * 1.300) for f, u in h], .013, colour="rubber", segs=6, closed=True)
         for i, f in enumerate((-4.72, -3.525, -2.45, -1.25, -.08, 2.58, 3.22, 4.78)):                              # frames of the hull, flat against the lining
             v.box(f"rib_{k}{i}", (f, (F + C) / 2, s * 1.285), (.07, C - F - .02, .045), colour="interior", bevel=.008)
-        v.pipe(f"duct_{k}", [(f0 + .1, C - .075, s * 1.225), (f1 - .06, C - .075, s * 1.225)], .055, colour="webbing", segs=12)
+        v.pipe(f"duct_{k}", [(f, C - .075, s * 1.225) for f in (f0 + .1, *reversed(cuts), f1 - .06)], .055, colour="webbing", segs=12)
         for i in range(3):                                                                  # cables end in the frames beside the openings
             for j, (a, b) in enumerate(((f0 + .1, D["fwd"][0] - .10), (D["fwd"][1] + .10, GW["fwd"][0] - .10))):
                 v.pipe(f"cable_{k}{i}{j}", [(a, C - .16 - i * .028, s * 1.285), (b, C - .16 - i * .028, s * 1.285)], .010, colour="dark", segs=6)
@@ -53,7 +55,7 @@ def hold(v, H, GW, D):
                 v.box(f"seat_belt_{k}{i}{q}", (f + q, 1.62, s * 1.248), (.040, .46, .008), colour="webbing", bevel=0)
         for i in range(7):
             v.box(f"hold_lamp_{k}{i}", (-4.3 + i * 1.45, C - .025, s * .86), (.34, .022, .07), colour="lamp", bevel=.006)
-        v.pipe(f"hand_rail_{k}", [(f0 + .15, C - .035, s * .62), (f1 - .10, C - .035, s * .62)], .015, colour="strip", segs=8)
+        v.pipe(f"hand_rail_{k}", [(f, C - .035, s * .62) for f in (f0 + .15, *reversed(cuts), f1 - .10)], .015, colour="strip", segs=8)
     # lamp box beside the ramp, on the left as one looks out
     v.box("ramp_lamp_box", (-4.72, 2.20, 1.262), (.13, .36, .055), colour="dark", bevel=.012)
     for n, u in (("red", 2.28), ("green", 2.12)):
