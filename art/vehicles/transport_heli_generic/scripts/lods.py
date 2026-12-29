@@ -4,7 +4,7 @@ SMALL = ("_louvre", "flare_cell", "wiper", "_latch", "_belt", "cable_", "_ring_"
 FAR = ("hull_shell", "front_pylon", "rear_pylon", "engine_l", "engine_r", "engine_exhaust", "engine_fan", "engine_fairing", "sponson", "ramp_plate", "ramp_skin", "door_panel", "door_inside", "rope_beam", "rope_arm", "gun_receiver", "gun_jacket", "gun_barrel", "gun_box_l", "gun_box_r", "gun_post_l", "gun_post_r",
        "floor", "ceiling", "bulkhead", "lining", "duct", "seat_back", "seat_pan_l", "seat_pan_r", "cab_back", "cab_floor", "cab_seat_shell", "dash", "gear_arm", "nose_leg", "nose_fork", "wheel_", "rotor_")
 OUTLINE = ("hull_shell", "front_pylon", "rear_pylon", "engine_l", "engine_r", "engine_exhaust", "sponson", "ramp_skin", "door_panel", "wheel_l_tyre", "wheel_r_tyre", "wheel_nose_tyre")      # the hold is dark behind small openings: nothing of it shows this far off
-TURNS = ("_blade_", "_hub", "_mast", "_fairing", "_disc", "_blur")
+TURNS = ("_blade_", "_cuff_", "_hub", "_mast", "_fairing", "_disc", "_blur")
 
 
 def keep(n, zone, size, lod, wreck):

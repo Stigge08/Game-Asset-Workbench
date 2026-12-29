@@ -139,6 +139,49 @@ def boxed(bm, part):
     return vs
 
 
+def plain(bm, part, kind):
+    """Swap a part for the simplest thing that looks the same from far off: a blade for a flat strip that shows from both sides ("strips"), a wheel for an eight-sided disc ("discs"). Returns the new corners."""
+    pl, dl, uvl = bm.faces.layers.int["part"], bm.verts.layers.deform.active, bm.loops.layers.uv.active
+    fs = [f for f in bm.faces if f[pl] == part]
+    big = max(fs, key=lambda f: f.calc_area())
+    w, mat = dict(big.verts[0][dl].items()), big.material_index
+    X = np.array([v.co for v in {v for f in fs for v in f.verts}])
+    mid = (X.min(0) + X.max(0)) / 2
+    if kind == "strips":
+        ax = np.linalg.svd(X - X.mean(0), full_matrices=False)[2]                          # along, across, thickness
+        t = (X - X.mean(0)) @ ax.T
+        lo, hi = t.min(0), t.max(0)
+        P = [X.mean(0) + ax[0] * a + ax[1] * b for a, b in ((lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1]))]
+        flat = [f for f in fs if abs(np.dot(f.normal, ax[2])) > 0.8] or [big]
+        flat = [f for f in flat if np.dot(f.normal, ax[2]) * np.dot(flat[0].normal, ax[2]) > 0]
+        rings = [(0, 1, 2, 3), (3, 2, 1, 0)]
+    else:
+        r = (X.max(0) - X.min(0))[1:].max() / 2
+        P = [np.array((x, mid[1] + r * np.cos(a), mid[2] + r * np.sin(a))) for x in (X[:, 0].min(), X[:, 0].max()) for a in np.arange(8) * np.pi / 4 + np.pi / 8]
+        flat = [big]
+        rings = [tuple(range(8)), tuple(range(15, 7, -1))] + [(i, i + 8, (i + 1) % 8 + 8, (i + 1) % 8) for i in range(8)]
+    L = [l for f in flat for l in f.loops]
+    A, T = np.array([l.vert.co for l in L]), np.array([l[uvl].uv for l in L])
+    M = np.linalg.lstsq(A - A.mean(0), T - T.mean(0), rcond=1e-3)[0] * (kind == "strips")
+    lo, hi, ca, ct = T.min(0), T.max(0), A.mean(0), T.mean(0)
+    bmesh.ops.delete(bm, geom=fs, context="FACES")
+    out = []
+    for k, ring in enumerate(rings):                                                       # corners of their own: every face stays flat
+        vs = [bm.verts.new(P[i]) for i in ring]
+        for v in vs:
+            for g, x in w.items():
+                v[dl][g] = x
+        f = bm.faces.new(vs)
+        f.normal_update()
+        if kind == "discs" and np.dot(f.normal, np.array(f.calc_center_median()) - mid) < 0:
+            f.normal_flip()
+        f[pl], f.smooth, f.material_index = part, False, mat
+        for l in f.loops:
+            l[uvl].uv = np.clip((np.array(l.vert.co) - ca) @ M + ct, lo, hi)
+        out += vs
+    return out
+
+
 def heal(data):
     """Merging edges drags the texture across seams. Give every stretched face the picture of the nearest original surface again."""
     uvs = np.empty(len(me.loops) * 2)
@@ -177,15 +220,17 @@ def heal(data):
     print(f"[heal] {fixed} of {len(data.polygons)} faces", flush=True)
 
 
-def rematch(q):
+def rematch(q, px):
     """A merged face can reach across a texture seam into the picture of another part. Compare its colours with those of the original surface; where they differ, put its corners on the nearest places within one connected piece of the picture, the piece that fits best."""
-    pix = {}
+    pix, small = {}, {}
     for i, m in enumerate(me.materials):
         if m in mats.values():
             im = m.node_tree.nodes["base"].image
-            pix[i] = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)[::4, ::4, :3]
-    def colour(i, uv):
-        a = pix[i]
+            full = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)[..., :3]
+            pix[i], k = full[::4, ::4], im.size[0] // px
+            small[i] = full.reshape(px, k, px, k, 3).mean((1, 3))                          # as it ships at this level, with what bleeds in
+    def colour(i, uv, src=pix):
+        a = src[i]
         k = np.clip((np.atleast_2d(uv) * (a.shape[1], a.shape[0])).astype(int), 0, (a.shape[1] - 1, a.shape[0] - 1))
         return a[k[:, 1], k[:, 0]]
     uvs, new = np.empty(len(me.loops) * 2), np.empty(len(q.loops) * 2)
@@ -244,7 +289,7 @@ def rematch(q):
         near = [mine[k][h[2]] for h in hits]
         want = np.concatenate([colour(k[1], flat(g)(h[0])) for g, h in zip(near, hits)])
         # a scrap of picture made for a hidden spot must not be drawn out over a face that shows: its neighbours on the sheet bleed in
-        off = lambda uv: float(np.abs(colour(k[1], W3 @ uv) - want).max(1).mean()) + 0.2 * (dense(V, uv) < 0.35 * usual[k[1]])          # noqa: E731
+        off = lambda uv: float(np.abs(colour(k[1], W3 @ uv, small) - want).max(1).mean()) + 0.2 * (dense(V, uv) < 0.35 * usual[k[1]])          # noqa: E731
         have = off(new[ls])
         if have < 0.035:
             continue
@@ -367,6 +412,9 @@ for lod in only:
             continue
         if ok[p] and parts[p].startswith(tuple(SPEC.get("lods", {}).get("boxes", ["\0"]))) and "bolts" not in parts[p]:
             held += boxed(bm, p)
+        for kind in ("strips", "discs") if lod >= 3 else ():
+            if ok[p] and any(k in parts[p] for k in SPEC.get("lods", {}).get(kind, ())):
+                held += plain(bm, p, kind)
     if tracked and lod == 1:
         TK.thin(bm, parts)
     elif tracked and lod >= 2:
@@ -400,10 +448,11 @@ for lod in only:
         if tracked:
             heal(ob.data)
         elif SPEC.get("lods", {}).get("reshade"):
-            rematch(ob.data)
+            rematch(ob.data, BUD[lod][2])
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if collapse and SPEC.get("lods", {}).get("reshade"):
-        reshade(ob.data, SPEC["lods"]["reshade"])
+        deg = SPEC["lods"]["reshade"]
+        reshade(ob.data, deg[lod] if isinstance(deg, list) else deg)
     if collapse and "part" in ob.data.attributes:                                          # merging edges bends the shading of flat panes: make them flat again
         q = ob.data
         nor, at = np.empty(len(q.loops) * 3, np.float32), np.empty(len(q.polygons), int)
