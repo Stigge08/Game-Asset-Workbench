@@ -102,6 +102,24 @@ def corners(wid):
     return pts
 
 
+BARREL = []          # points along the barrel of the rifle on the back, in its own space; empty when it is in the hand
+
+
+def barrel_room(rig):
+    """(lowest point of the stowed barrel, its least distance to a thigh bone), metres."""
+    if not BARREL:
+        return 1.0, 1.0
+    M_ = WA.stowed(rig, "medium")
+    pts = [M_ @ p for p in BARREL]
+    near = 1.0
+    for s in "lr":
+        a, b = rig.pose.bones[f"thigh_{s}"].head, rig.pose.bones[f"thigh_{s}"].tail
+        for p in pts:
+            t = max(0.0, min(1.0, (p - a).dot(b - a) / (b - a).length_squared))
+            near = min(near, (p - a - t * (b - a)).length)
+    return min(p.z for p in pts), near
+
+
 def lay_down(rig, name, idle, W0, sup, elbow, pts):
     """The weapon lowered about the left elbow until it rests on the ground, the left hand still round it."""
     reach = rig.data.bones["lowerarm_l"].length
@@ -140,10 +158,11 @@ LIM = {"roll": (-34, 6), "twist": (-40, 34), "lean": (-14, 14), "ext": (-40, -8)
 BODY = ("spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r")
 
 
-def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=0.0, up=0.0, eyes=0.12, level=None):
+def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=0.0, up=0.0, eyes=0.12, level=None, knee=0.0):
     """Trunk, shoulders and head that keep the left elbow on its place, bring the right hand to hand() (a hand frame, or a point for
     a straight wrist) and look along `look`. up: how much a high right shoulder is worth; eyes: how much the look is;
-    level: how far above the shoulder the right elbow should be, metres. mid: where the search starts and is drawn to."""
+    level: how far above the shoulder the right elbow should be, metres;
+    knee: how far the right knee is drawn up then, for the room round the rifle on the back. mid: where the search starts and is drawn to."""
     P = rig.pose.bones
     px, py, pz, yaw, _ = idle["pelvis"]
     head0 = rig.data.bones["head"].matrix_local.to_3x3().inverted() @ V((0.0, -1.0, 0.0))
@@ -153,7 +172,7 @@ def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=
         return dict(idle, pelvis=(px, py, pz + 0.001 * abs(v["roll"]), yaw, v["roll"]), gnd_l=0.0, gnd_r=0.0, phi_r=v["phi"], floor=1.0, at_l=elbow, **{k: x for k, x in v.items() if k not in ("roll", "phi")})
 
     def put(v):
-        b = full(v)
+        b = rolled_legs(drawn_up(full(v), idle, knee)) if BARREL else full(v)
         H.pose(rig, b, None, L)
         T = hand()
         if isinstance(T, Vector):
@@ -170,7 +189,7 @@ def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=
     def cost(v):
         p = parts(v)
         low = max(0.0, H.ELBOW_Z - P["lowerarm_r"].head.z)
-        return (0.5 * p["elbow"] + 0.5 * p["left"] + 0.5 * p["hand"] + 0.5 * p["wrist"] + 1.5 * p["limits"] + eyes * p["look"] + 300 * low - 100 * up * P["upperarm_r"].head.z + (0.0 if level is None else 60 * abs(P["lowerarm_r"].head.z - P["upperarm_r"].head.z - level))
+        return (0.5 * p["elbow"] + 0.5 * p["left"] + 0.5 * p["hand"] + 0.5 * p["wrist"] + 1.5 * p["limits"] + eyes * p["look"] + 300 * low + 400 * max(0.0, 0.06 - barrel_room(rig)[0]) + 600 * max(0.0, 0.10 - barrel_room(rig)[1]) - 100 * up * P["upperarm_r"].head.z + (0.0 if level is None else 60 * abs(P["lowerarm_r"].head.z - P["upperarm_r"].head.z - level))
                 + 0.05 * sum(abs(v[k] - start[k]) for k in LIM if k != "phi"))
     start = dict({k: idle[k] for k in ("twist", "lean", "ext", "clav_r", "clav_l", "neck_z", "head_z", "neck", "head_x")}, roll=0.0, phi=60.0)
     start.update(mid)
@@ -179,7 +198,7 @@ def solve(rig, name, idle, L, elbow, mid, hand, look=V((0.0, -1.0, 0.05)), bend=
     out = {k: round(x, 1) for k, x in parts(v).items()}
     b, T = put(v)
     C.log("pose", name, round(c, 2), json.dumps(out), json.dumps({k: round(x, 1) for k, x in v.items()}), "shoulder", round(P["upperarm_r"].head.z, 3))
-    b = {k: x for k, x in b.items() if k != "at_l"}
+    b = {k: x for k, x in full(v).items() if k != "at_l"}
     return b, ("g", T.copy())
 
 
@@ -195,9 +214,9 @@ def throw_clip(rig, wpn, idle, W0, sup, name, tail, pts):
     ring = L1.translation + (V((-0.180, 0.085, 0.095)) if wpn.slot == "medium" else V((-0.185, 0.10, 0.105)))        # right of and behind the left thumb
     pin, p_hand = f("pin", idle, L1, elbow, dict(roll=-6.0, phi=60.0), lambda: ring, look=V((0.0, -1.0, -0.35)))
     pull, q_hand = f("pull", idle, L1, elbow, dict(roll=-14.0, twist=-10.0, phi=80.0), lambda: ring + V((-0.16, 0.07, 0.06)), look=V((0.0, -1.0, -0.05)))
-    cock, c_hand = f("cock", idle, L1, elbow, dict(roll=-26.0, twist=-26.0, ext=-32.0, phi=110.0), lambda: sh() + V((-0.22, 0.18, 0.29)), bend=-15.0, up=0.3, eyes=0.4, level=0.06)
-    rel, r_hand = f("release", idle, L1, elbow, dict(roll=-10.0, twist=12.0, ext=-32.0, clav_r=8.0, phi=110.0), lambda: sh() + V((-0.10, -0.43, 0.36)), up=0.3, eyes=0.4)
-    foll, f_hand = f("follow", idle, L1, elbow, dict(roll=-5.0, twist=5.0, ext=idle["ext"], clav_r=8.0, phi=50.0), lambda: sh() + (V((-0.13, -0.40, -0.03)) if wpn.slot == "medium" else V((-0.17, -0.42, -0.01))), bend=15.0, up=0.4, eyes=0.3)          # past the right side of the weapon
+    cock, c_hand = f("cock", idle, L1, elbow, dict(roll=-26.0, twist=-26.0, ext=-32.0, phi=110.0), lambda: sh() + V((-0.22, 0.18, 0.29)), bend=-15.0, up=0.3, eyes=0.4 if wpn.slot == "medium" else 0.7, level=0.06, knee=1.0)
+    rel, r_hand = f("release", idle, L1, elbow, dict(roll=-10.0, twist=12.0, ext=-32.0, clav_r=8.0, phi=110.0), lambda: sh() + V((-0.10, -0.43, 0.36)), up=0.3, eyes=0.4, knee=0.8)
+    foll, f_hand = f("follow", idle, L1, elbow, dict(roll=-5.0, twist=5.0, ext=idle["ext"], clav_r=8.0, phi=50.0), lambda: sh() + (V((-0.13, -0.40, -0.03)) if wpn.slot == "medium" else V((-0.17, -0.42, -0.01))), bend=0.0, up=0.4, eyes=0.3, knee=0.35)          # past the right side of the weapon
     hold = lambda b, r, l=2.2: dict(b, curl_r=r, curl_l=l)   # noqa: E731
     left, s_ = ("w", sup), ("g", L1)
     key = J.key
@@ -213,15 +232,15 @@ def throw_clip(rig, wpn, idle, W0, sup, name, tail, pts):
     whip = dict(cock)                              # the hips and the trunk start first, the hand still behind
     px, py, pz, yaw, roll = cock["pelvis"]
     whip.update(pelvis=(px, py, pz, yaw, roll + 3.0), twist=cock["twist"] + 6.0)
-    thru = WA.mix(rel, foll, 0.45)                           # the arm goes on forward and down, the chest still up
+    thru = WA.mix(rel, foll, 0.45 if wpn.slot == "medium" else 0.8)                           # the arm goes on forward and down, the chest still up
     H.pose(rig, thru, None, L1)
-    t_hand = ("g", neutral(rig, thru, L1, sh() + V((-0.13, -0.49, 0.10)), 20.0))
+    t_hand = ("g", neutral(rig, thru, L1, sh() + V((-0.13, -0.49, 0.10)), 5.0))
     land = dict(foll, head_x=foll["head_x"] + 1.5)
     up = lambda b, k: drawn_up(b, idle, k)                   # noqa: E731
     keys = [key(0.00, base, W0, left), key(0.24, dict(WA.mix(base, grab, 0.22), curl_r=2.4), H.moved(W1, dz=0.010), left), key(0.30, dict(WA.mix(base, grab, 0.30), curl_r=2.0), W1, left), key(0.46, away, W1, left, side), key(0.62, hold(grab, 1.4), W1, left, g_hand), key(0.72, hold(grab, 2.7), W1, left, g_hand),
             key(0.86, hold(lift, 2.7), W1, left, out), key(1.02, hold(pin, 2.7, 1.9), W1, left, p_hand), key(1.10, hold(pin, 2.7, 2.6), W1, left, p_hand), key(1.24, hold(up(pull, 0.45), 2.7, 2.6), W1, left, q_hand),
-            key(1.48, hold(up(cock, 1.0), 2.7), W1, left, c_hand), key(1.57, hold(up(whip, 1.0), 2.7), W1, left, c_hand), key(1.70, hold(up(rel, 0.8), 1.6), W1, left, r_hand), key(1.84, hold(up(thru, 0.6), 0.7), W1, left, t_hand),
-            key(2.08, hold(up(land, 0.35), 0.9), W1, left, f_hand), key(2.26, dict(up(WA.mix(base, foll, 0.35), 0.12), curl_r=1.6), W1, left, near), key(2.40, base, W1, left, grip),
+            key(1.48, hold(up(cock, 1.0), 2.7), W1, left, c_hand), key(1.57, hold(up(whip, 1.0), 2.7), W1, left, c_hand), key(1.70, hold(up(rel, 0.8), 1.6), W1, left, r_hand), key(1.84, hold(up(thru, 0.6), 1.0), W1, left, t_hand),
+            key(2.08, hold(up(land, 0.35), 1.6), W1, left, f_hand), key(2.26, dict(up(WA.mix(base, foll, 0.35), 0.12), curl_r=1.6), W1, left, near), key(2.40, base, W1, left, grip),
             key(2.70, base, W0, left), key(2.80, base, W0, left)]
     c = Throw(name, keys, markers=[("attach_hand_l", T_LEFT), ("grenade_spawn", T_SPAWN), ("grenade_pin", T_PIN), ("grenade_release", T_RELEASE), ("attach_grip", T_GRIP)],
               meta={"note": f"from and to prone_idle{tail}'s first pose; the weapon stays in the left hand meanwhile"})
@@ -308,12 +327,21 @@ def main():
                 continue
             wpn = WA.Weapon(WA.LOADOUT[slot])
             wpn.slot = slot
+            BARREL.clear()
+            if slot == "light":
+                rifle = corners(WA.LOADOUT["medium"])
+                tip = max(rifle, key=lambda p: p.length)
+                BARREL.extend(tip * k for k in (1.0, 0.85, 0.7))
+                C.log("barrel tip", [round(x, 3) for x in tip])
             idle, W0, L0 = next(c for c in mod.define(rig, body, wpn, names, crouch_pz)[0] if c.name == "prone_idle" + tail).at(0.0)
             clips.append(throw_clip(rig, wpn, idle, W0, W0.inverted() @ L0, name, tail, corners(WA.LOADOUT[slot])))
+            clips[-1].barrel = list(BARREL)
     props = Props(rig)
     report, acts = {"stage": "08m_prone_throw", "pass": PASS, "fps": FPS, "clips": {}}, {}
     for clip in clips:
         frames, miss, slide = [], {"l": 0.0, "r": 0.0}, 0.0
+        BARREL[:] = clip.barrel
+        room = {}
         with C.rig_only():
             for f in range(clip.N + 1):
                 _, W, L = clip.pose(rig, f)
@@ -323,6 +351,7 @@ def main():
                     if e > miss[s]:
                         miss[s], miss[f"{s}_at"] = round(e, 1), f
                 slide = max(slide, (P["lowerarm_l"].head - clip.elbow).length * 1000)
+                room[f] = [round(x * 1000) for x in barrel_room(rig)]
                 frames.append(A.capture(rig, names))
         H.blend_joins(rig, clip, frames, names)
         old = bpy.data.actions.get(clip.name)
@@ -345,7 +374,7 @@ def main():
                 if n:
                     crossed[f] = n
         A.stop(rig)
-        out.update(right_hand_faces_in_weapon=crossed, weapon_lowest_mm_at=min(low), left_elbow_slide_mm=round(slide, 1), hand_target_miss_mm=miss, markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=dict(clip.meta, pairedWith=clip.wpn.id))
+        out.update(stowed_barrel_mm={"lowest": min((v[0], f) for f, v in room.items()), "to_thigh": min((v[1], f) for f, v in room.items()), "to_thigh_at_start": room[0][1], "to_thigh_each": [v[1] for v in room.values()][30:70]}, right_hand_faces_in_weapon=crossed, weapon_lowest_mm_at=min(low), left_elbow_slide_mm=round(slide, 1), hand_target_miss_mm=miss, markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=dict(clip.meta, pairedWith=clip.wpn.id))
         report["clips"][clip.name] = out
         C.log(clip.name, json.dumps({k: v for k, v in out.items() if k not in ("meta", "markers", "additive", "loop")}))
     path = C.RENDERS / "08m_prone_throw_report.json"
