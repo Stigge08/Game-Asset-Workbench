@@ -1,6 +1,6 @@
 # vehicle.transport_heli_generic
 
-Transport helicopter with a rotor at each end, wide sliding side doors for ropes, a rear ramp and a machine gun in a window on each side, used by both sides. Our own fictional design: no real type, maker or marking. **Stage: textures approved.** Detail levels, the package and the wreck come next.
+Transport helicopter with a rotor at each end, wide sliding side doors for ropes, a rear ramp and a machine gun in a window on each side, used by both sides. Our own fictional design: no real type, maker or marking. **Stage: package 0.2.0 with four detail levels, textures approved.** The wreck comes next.
 
 - **Size:** body 17.9 m long (nose at +7.9, tail at -10.0), 2.9 m wide, 6.1 m high. Two rotors of 14 m, hubs at (fwd 5.1, up 4.55) and (fwd -7.9, up 5.9). With the blades it is 27 m long.
 - **Origin:** on the ground, 5.1 m behind the front hub. Front is +Z.

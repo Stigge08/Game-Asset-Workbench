@@ -177,6 +177,104 @@ def heal(data):
     print(f"[heal] {fixed} of {len(data.polygons)} faces", flush=True)
 
 
+def rematch(q):
+    """A merged face can reach across a texture seam into the picture of another part. Compare its colours with those of the original surface; where they differ, put its corners on the nearest places within one connected piece of the picture, the piece that fits best."""
+    pix = {}
+    for i, m in enumerate(me.materials):
+        if m in mats.values():
+            im = m.node_tree.nodes["base"].image
+            pix[i] = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)[::4, ::4, :3]
+    def colour(i, uv):
+        a = pix[i]
+        k = np.clip((np.atleast_2d(uv) * (a.shape[1], a.shape[0])).astype(int), 0, (a.shape[1] - 1, a.shape[0] - 1))
+        return a[k[:, 1], k[:, 0]]
+    uvs, new = np.empty(len(me.loops) * 2), np.empty(len(q.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uvs), q.uv_layers.active.data.foreach_get("uv", new)
+    uvs, new, now = uvs.reshape(-1, 2), new.reshape(-1, 2), np.empty(len(q.polygons), int)
+    q.attributes["part"].data.foreach_get("value", now)
+    mine, trees, maps, points, fixed, left = {}, {}, {}, [v.co.copy() for v in me.vertices], 0, 0
+    for p in me.polygons:
+        if p.material_index in pix and p.area > 1e-6:
+            mine.setdefault((pid[p.index], p.material_index), []).append(p)
+    def flat(p):                                                                            # place in the vehicle -> place in the picture, for one original face
+        if p.index not in maps:
+            P, T = np.array([points[i] for i in p.vertices]), uvs[p.loop_start:p.loop_start + p.loop_total]
+            maps[p.index] = P.mean(0), T.mean(0), np.linalg.lstsq(P - P.mean(0), T - T.mean(0), rcond=1e-3)[0]
+        c, t, M = maps[p.index]
+        return lambda x: (np.asarray(x) - c) @ M + t
+    lead = list(range(len(me.polygons)))                                                    # connected pieces of the picture
+    def root(i):
+        while lead[i] != i:
+            lead[i] = i = lead[lead[i]]
+        return i
+    seen = {}
+    for p in me.polygons:
+        for a in p.loop_indices:
+            key = (me.loops[a].vertex_index, round(uvs[a][0] * 8192), round(uvs[a][1] * 8192))
+            lead[root(p.index)] = root(seen.setdefault(key, p.index))
+    pieces, ptrees = {}, {}
+    for (part, mat), fs in mine.items():
+        for g in fs:
+            pieces.setdefault((part, mat, root(g.index)), []).append(g)
+    def placed(k, V):
+        if k not in ptrees:
+            ptrees[k] = BVHTree.FromPolygons(points, [tuple(g.vertices) for g in pieces[k]])
+        out = []
+        for x in V:
+            h = ptrees[k].find_nearest(Vector(x))
+            out.append(flat(pieces[k][h[2]])(h[0]))
+        return np.array(out)
+    W3 = np.array([(1, 1, 1), (4, 1, 1), (1, 4, 1), (1, 1, 4), (3, 3, 1), (1, 3, 3), (3, 1, 3)], float)
+    W3 /= W3.sum(1, keepdims=True)
+    def dense(V, T):                                                                       # pixels per metre, as a share of the sheet
+        x, y = V[1] - V[0], V[2] - V[0]
+        a, b = T[1] - T[0], T[2] - T[0]
+        return (abs(a[0] * b[1] - a[1] * b[0]) / max(1e-9, np.linalg.norm(np.cross(x, y)))) ** 0.5
+    usual = {i: np.median([dense(np.array([points[v] for v in g.vertices[:3]]), uvs[g.loop_start:g.loop_start + 3]) for g in me.polygons if g.material_index == i and g.area > 0.01]) for i in pix}
+    for p in q.polygons:
+        k = (now[p.index], p.material_index)
+        if p.area < 0.004 or k not in mine:
+            continue
+        if k not in trees:
+            trees[k] = BVHTree.FromPolygons(points, [tuple(g.vertices) for g in mine[k]])
+        ls = list(p.loop_indices)[:3]
+        V = np.array([q.vertices[q.loops[a].vertex_index].co for a in ls])
+        at = W3 @ V
+        hits = [trees[k].find_nearest(Vector(x)) for x in at]
+        near = [mine[k][h[2]] for h in hits]
+        want = np.concatenate([colour(k[1], flat(g)(h[0])) for g, h in zip(near, hits)])
+        # a scrap of picture made for a hidden spot must not be drawn out over a face that shows: its neighbours on the sheet bleed in
+        off = lambda uv: float(np.abs(colour(k[1], W3 @ uv) - want).max(1).mean()) + 0.2 * (dense(V, uv) < 0.35 * usual[k[1]])          # noqa: E731
+        have = off(new[ls])
+        if have < 0.035:
+            continue
+        tries = [(j, placed((*k, j), V)) for j in sorted({root(g.index) for g in near + [mine[k][h[2]] for h in trees[k].find_nearest_range(p.center, 0.5) if h[1].dot(p.normal) > 0.6]})]
+        best, j = min((off(uv), j) for j, uv in tries)
+        left += min(best, have) > 0.10
+        if best < 0.75 * have:
+            fixed += 1
+            new[list(p.loop_indices)] = placed((*k, j), [q.vertices[q.loops[a].vertex_index].co for a in p.loop_indices])
+    q.uv_layers.active.data.foreach_set("uv", new.ravel())
+    print(f"[match] {fixed} changed, {left} still off, of {len(q.polygons)} faces", flush=True)
+
+
+def reshade(q, deg):
+    """Shading worked out anew from the simplified faces: smooth across edges below deg degrees, within one part. What came along from the detailed mesh leaves light patches on big panels."""
+    at, limit = np.empty(len(q.polygons), int), np.cos(np.radians(deg))
+    q.attributes["part"].data.foreach_get("value", at)
+    around = {}
+    for p in q.polygons:
+        for i in p.vertices:
+            around.setdefault((at[p.index], tuple(round(x, 4) for x in q.vertices[i].co)), []).append(p)
+    nor = np.empty((len(q.loops), 3), np.float32)
+    for p in q.polygons:
+        for a in p.loop_indices:
+            near = around[(at[p.index], tuple(round(x, 4) for x in q.vertices[q.loops[a].vertex_index].co))]
+            n = sum((f.normal * f.area for f in near if f.normal.dot(p.normal) >= limit), Vector())
+            nor[a] = n.normalized() if n.length > 1e-9 else p.normal
+    q.normals_split_custom_set(nor.tolist())
+
+
 def patches(shades, px):
     """Places on the body sheet that still show an even tone after it is shrunk to px and compressed: one for each shade of the chain's colour swatch."""
     k = 2048 // px
@@ -301,7 +399,11 @@ for lod in only:
             ob.vertex_groups.remove(ob.vertex_groups["soft"])
         if tracked:
             heal(ob.data)
+        elif SPEC.get("lods", {}).get("reshade"):
+            rematch(ob.data)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if collapse and SPEC.get("lods", {}).get("reshade"):
+        reshade(ob.data, SPEC["lods"]["reshade"])
     if collapse and "part" in ob.data.attributes:                                          # merging edges bends the shading of flat panes: make them flat again
         q = ob.data
         nor, at = np.empty(len(q.loops) * 3, np.float32), np.empty(len(q.polygons), int)

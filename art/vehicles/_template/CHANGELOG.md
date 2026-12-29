@@ -4,6 +4,7 @@
 
 - Sliding parts: `vehicle.slides[]` in the manifest (`bone`, bone-local `axis`, `min` and `max` in metres, `kind`). `motion_check.py` pushes them through their range, and a view's turns may hold `"slide": { "<bone>": [left, up, fwd] }`.
 - Several large rotors: blades may be named `<rotor>_blade_<n>`, and `motion_check.py` measures each rotor against the hull and leaves the other rotors out, since their timing keeps them apart.
+- New `lods` setting `reshade` (degrees): the far levels get their shading worked out anew from the simplified faces, and every face whose colours differ from the original surface, or that draws out a scrap of texture made for a hidden spot, gets its texture place again within one connected piece. Without the setting nothing changes.
 - `Vehicle.slice` cuts long solids into lengths for the texture sheet. `paint_lib.py` has `Seams` (panel lines, rivets, hatches) and the picture of spinning rotors.
 - Nothing changes for the vehicles we have. No rebuild needed.
 

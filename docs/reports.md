@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Transport helicopter, longer and with two rotors, textured · `feat/transport-heli`
+## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · `feat/transport-heli`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. Detail levels, the package and the wreck are next.
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3). The wreck is next.
 
 **The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
 
@@ -26,7 +26,9 @@ The commit is the newest one on the branch with this report in it. **For the own
 4. **Rotors:** `rotor_front` about +Y and `rotor_rear` about -Y, always by the same angle. `main_rotor` and `tail_rotor` are gone.
 5. Landing places need about 27 by 14 m.
 
-There is no package to load yet. All nodes are in the asset's README.
+6. **Door height:** the opening is 1.88 m high. Our soldiers are 1.88 to 1.91 m with a helmet, so a man who stands fully upright brushes the top edge by up to 2.5 cm. Let them duck a little in the side doors. The hold has 2.05 m.
+
+All nodes are in the asset's README.
 
 **Checks**
 

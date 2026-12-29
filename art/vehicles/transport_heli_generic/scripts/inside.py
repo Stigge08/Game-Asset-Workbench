@@ -116,8 +116,9 @@ def cockpit(v):
     v.box("cab_back_r", (2.615, 1.7, -.86), (.02, 1.9, .95), colour="interior", bevel=0)
     for k, s in SIDES:
         l = s * .48
-        v.part(f"cab_seat_shell_{k}", v.hull([(f, u, l + q * w) for q in (1, -1) for f, u, w in ((3.78, 1.36, .23), (3.80, 1.42, .23), (3.32, 1.33, .24), (3.18, 1.36, .24), (3.02, 2.05, .23), (3.10, 2.06, .23))]), colour="dark", bevel=.02)
-        v.box(f"cab_seat_pan_{k}", (3.56, 1.425, l), (.42, .07, .40), colour="webbing", bevel=.025, rot=(0, 3, 0))
+        v.part(f"cab_seat_shell_{k}", v.hull([(f, u, l + q * .205) for q in (1, -1) for f, u in ((3.78, 1.345), (3.79, 1.370), (3.24, 1.33), (3.26, 1.370))]), colour="dark", bevel=.012)
+        v.part(f"cab_seat_shell_back_{k}", v.hull([(f, u, l + q * .23) for q in (1, -1) for f, u in ((3.29, 1.35), (3.23, 1.35), (3.07, 2.06), (3.13, 2.07))]), colour="dark", bevel=.015)
+        v.box(f"cab_seat_pan_{k}", (3.56, 1.392, l), (.42, .06, .40), colour="webbing", bevel=.025, rot=(0, 3, 0))
         v.box(f"cab_seat_back_{k}", (3.24, 1.76, l), (.08, .62, .40), colour="webbing", bevel=.03, rot=(0, 13, 0))
         v.box(f"cab_seat_head_{k}", (3.11, 2.17, l), (.08, .18, .24), colour="dark", bevel=.03, rot=(0, 13, 0))
         v.box(f"cab_seat_post_{k}", (3.42, 1.17, l), (.34, .36, .26), colour="dark", bevel=.02)
