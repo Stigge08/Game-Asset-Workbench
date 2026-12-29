@@ -304,8 +304,8 @@ def shoulders(kit):
             F = top.frame(.40, k, 1, 1)
             put(kit, f"guard_top_{side}_patch_{q}", "accent", lambda tag, F=F: D.slab(F, 0, 0, 0.054, 0.078, -0.001, 0.0034, r=0.002, seg=1 if tag == "low" else 3), sharp=40)
         d = (e - j).normalized()
-        arm = Sheet(kit, j + d * 0.050, j + d * 0.212, base + [f"guard_top_{side}_low"], [-96, -52, 0, 56, 106], 0.020, sx, flare=0.024)
-        plate(kit, f"guard_arm_{side}", arm, [(.26, .80), (.04, .97), (.0, 1.0), (.04, .97), (.26, .80)], "rust", 0.0030, 11 + sx)
+        arm = Sheet(kit, j + d * 0.050, j + d * 0.212, base + [f"guard_top_{side}_low"], [-96, -52, 0, 54, 96], 0.020, sx, flare=0.024)
+        plate(kit, f"guard_arm_{side}", arm, [(.26, .80), (.04, .97), (.0, 1.0), (.04, .95), (.26, .70)], "rust", 0.0030, 11 + sx)
         bolts(kit, f"guard_arm_{side}_bolt", arm, [(.14, 1.0), (.84, .95), (.50, .20), (.14, 3.0), (.84, 3.05), (.50, 3.80)])
 
 
@@ -370,6 +370,19 @@ def _corner(x, tag):
     return pts if x > 0 else pts[::-1]
 
 
+def _gusset(F, x):
+    """The side of a corner pocket: high at the panel, sloping down to the front."""
+    side = [(0.004, -0.0515), (0.0525, -0.0515), (0.0525, -0.0135), (0.030, 0.004), (0.004, 0.022)]
+    bm = bmesh.new()
+    a, b = ([bm.verts.new(F.at(x * q, y, z)) for z, y in side] for q in (0.0620, 0.0650))
+    for k in range(5):
+        m = (k + 1) % 5
+        bm.faces.new((a[k], a[m], b[m], b[k]))
+    bm.faces.new(a)
+    bm.faces.new(b)
+    return bm
+
+
 def _wrap(F, tag):
     """The thigh panel: flat where the packs lie, its two wings bent back round the leg, corners cut."""
     n = 2 if tag == "low" else 12
@@ -420,7 +433,7 @@ def holders(kit):
                 hit, *_ = legs.ray_cast(o + n * 0.3, -n, 0.4)
                 if hit is not None:
                     far.append((hit - o).dot(n))
-        gaps.append(max(far) - 0.0045)
+        gaps.append(max(far) + 0.0015)                                        # clear of the trousers when he crouches
     kit.report["pack_places_moved_in_m"] = [round(x, 4) for x in gaps]
     at = [Vector(p) + n * max(gaps) for p in at]
     both = frame((at[0] + at[1]) / 2 + lift, Vector(out), 1, 1, 1, up=Vector(up))
@@ -435,7 +448,7 @@ def holders(kit):
         F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
         for side, x in (("a", 1), ("b", -1)):                                 # a leather pocket for each lower corner of the pack
             put(kit, f"hold_pack_foot_{k}{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0475, -0.0500, 0.035, 0.003, 0.004, 0.0525, r=0.001))
-            put(kit, f"hold_pack_wall_{k}{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0635, -0.0325, 0.003, 0.038, 0.004, 0.0525, r=0.001))
+            put(kit, f"hold_pack_wall_{k}{side}", "leather", lambda tag, F=F, x=x: _gusset(F, x))
             put(kit, f"hold_pack_corner_{k}{side}", "gear", lambda tag, F=F, x=x: _poly(F, _corner(x, tag), 0.0505, 0.0530))
     for k, (p, up, out) in enumerate(CANS):
         F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
