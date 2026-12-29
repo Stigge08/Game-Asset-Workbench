@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Car with a machine gun on the roof · `feat/car-crew`
+## 2026-12-29 · Car with a machine gun on the roof · in `main`
 
-Job 4 in the orders. **It waits for the owner's yes to go into `main`.** `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
+Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
 
 ![The car, the gun and the tyres](pictures/car-gun.jpg)
 ![The wreck](pictures/car-gun-wreck.jpg)
