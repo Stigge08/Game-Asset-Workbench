@@ -63,6 +63,7 @@ In this order, for the shared skeleton:
 2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Also lying down.
 3. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
 4. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
+   Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
 5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
