@@ -5,6 +5,7 @@ shell as the openings they close, so both follow one surface.
 """
 import math
 
+import roof_gun
 import vehicle_lib as VL
 from vehicle_lib import between, rect, rounded, spline
 
@@ -133,7 +134,7 @@ def build(v, X):
         octo = [(0.135 * a, 0.135 * b) for a, b in ((-0.62, 1), (0.62, 1), (1, 0.62), (1, -0.62), (0.62, -1), (-0.62, -1), (-1, -0.62), (-1, 0.62))]
         hole = [(0.103 * math.cos(math.tau * i / 28), 0.103 * math.sin(math.tau * i / 28)) for i in range(28)]
         v.sheet(f"lamp_box_{k}", octo, lambda a, b, LL=LL: (2.325, LU + b, LL + a), (-1, 0, 0), 0.07, colour="dark", holes=(hole,), bevel=0.006)
-        v.turned(f"lamp_bowl_{k}", (2.255, LU, LL), [(0.0, 0.008), (0.04, 0.012), (0.08, 0.034), (0.100, 0.062)], (1, 0, 0), colour="chrome")
+        v.turned(f"lamp_bowl_{k}", (2.255, LU, LL), [(0.0, 0.008), (0.04, 0.012), (0.08, 0.034), (0.100, 0.062)], (1, 0, 0), colour="chrome", segs=20)
         v.turned(f"lamp_bezel_{k}", (2.325, LU, LL), [(0.112, -0.004), (0.110, 0.012), (0.098, 0.012), (0.090, -0.004)], (1, 0, 0), colour="dark", closed=True)
         v.turned(f"lamp_{k}", (2.318, LU, LL), [(0.096, 0), (0.080, 0.012), (0.045, 0.022), (0, 0.025)], (1, 0, 0), colour="lamp")
         for o in (-0.036, 0.036):
@@ -146,10 +147,10 @@ def build(v, X):
         v.box(f"tail_ind_{k}", (-2.405, 0.922, s * 0.9525), (0.024, 0.112, 0.112), colour="amber", bevel=0.008)
 
         # roof spot lights
-        v.box(f"spot_{k}", (0.265, 2.002, s * 0.62), (0.085, 0.085, 0.145), colour="dark", bevel=0.014)
-        v.box(f"spot_foot_{k}", (0.262, 1.953, s * 0.62), (0.05, 0.022, 0.09), colour="dark", bevel=0.004)
-        v.turned(f"spot_rim_{k}", (0.305, 2.002, s * 0.62), [(0.041, 0), (0.041, 0.010), (0.034, 0.010), (0.034, 0)], (1, 0, 0), closed=True, segs=20)
-        v.turned(f"spot_lens_{k}", (0.305, 2.002, s * 0.62), [(0.036, 0.003), (0.02, 0.008), (0, 0.009)], (1, 0, 0), colour="lamp", segs=20)
+        v.box(f"spot_{k}", (0.255, 1.998, s * 0.725), (0.070, 0.075, 0.105), colour="dark", bevel=0.014)
+        v.box(f"spot_foot_{k}", (0.252, 1.953, s * 0.725), (0.045, 0.022, 0.07), colour="dark", bevel=0.004)
+        v.turned(f"spot_rim_{k}", (0.288, 1.998, s * 0.725), [(0.036, 0), (0.036, 0.010), (0.030, 0.010), (0.030, 0)], (1, 0, 0), closed=True, segs=20)
+        v.turned(f"spot_lens_{k}", (0.288, 1.998, s * 0.725), [(0.032, 0.003), (0.018, 0.008), (0, 0.009)], (1, 0, 0), colour="lamp", segs=20)
 
         # ---------------------------------------------------- recovery lugs and shackles
         for e, f0, u0, l0, sg in (("f", 2.63, 0.71, 0.46, 1), ("r", -2.60, 0.68, 0.50, -1)):
@@ -225,8 +226,8 @@ def build(v, X):
     v.boolean(bump, [v.prism(rect(2.515, -0.27, 2.75, 0.27), lambda a, b: (a, 0.600, b), lambda a, b: (a, 0.768, b)),
                      v.prism(rect(2.20, -0.99, 2.56, 0.99), lambda a, b: (min(a, 2.40) if abs(b) > 0.9 else a, 0.40, b), lambda a, b: (min(a, 2.40) if abs(b) > 0.9 else a, 0.572, b))])
     v.part("bumper_f", bump)
-    v.turned("winch_drum", (2.555, 0.684, -0.20), [(0, 0), (0.058, 0), (0.058, 0.012), (0.036, 0.012), *[(r, 0.024 + 0.0155 * i + o) for i in range(23) for r, o in ((0.034, -0.0070), (0.042, 0.0))], (0.036, 0.388), (0.058, 0.388), (0.058, 0.40), (0, 0.40)],
-             (0, 0, 1), colour="steel", segs=14, smooth=50)
+    v.turned("winch_drum", (2.555, 0.684, -0.20), [(0, 0), (0.058, 0), (0.058, 0.012), (0.036, 0.012), *[(r, 0.024 + 0.0297 * i + o) for i in range(12) for r, o in ((0.034, -0.0070), (0.042, 0.0))], (0.036, 0.388), (0.058, 0.388), (0.058, 0.40), (0, 0.40)],
+             (0, 0, 1), colour="steel", segs=12, smooth=60)
     v.sheet("winch_fairlead", rounded(rect(-0.165, 0.617, 0.165, 0.750), 0.012, 2), lambda a, b: (2.628, b, a), (-1, 0, 0), 0.026, colour="dark", holes=(rounded(rect(-0.130, 0.650, 0.130, 0.717), 0.008, 2),), bevel=0.004)
     for s in (1, -1):
         v.cyl(f"winch_roller_{s}", (2.612, 0.650, s * 0.122), (2.612, 0.717, s * 0.122), 0.010, colour="steel", segs=10)
@@ -253,7 +254,7 @@ def build(v, X):
     # Load cover: quilted canvas, seven padded ribs across the bed.
     import bmesh
     bm = bmesh.new()
-    nx, ny = 43, 9
+    nx, ny = 43, 7
     f0, f1, lw = -2.315, -1.328, 1.002
     grid = []
     for i in range(nx):
@@ -292,33 +293,33 @@ def build(v, X):
     v.pipe("cargo_bag_zip", [(-2.04, 1.627, 0.12), (-2.04, 1.632, 0.40), (-2.04, 1.627, 0.68)], 0.006, "cargo_bag", "dark", 6)
     v.pipe("cargo_bag_grip", spline([(-1.95, 1.60, 0.31), (-1.92, 1.655, 0.35), (-1.92, 1.655, 0.45), (-1.95, 1.60, 0.49)], 3), 0.009, "cargo_bag", "dark", 6)
     prof = [(0, -0.72), (0.085, -0.72)]
-    prof += [(0.115 + 0.009 * abs(math.sin(math.pi * i / 4)) - (0.016 if abs(abs(-0.70 + 1.40 * i / 32) - 0.42) < 0.03 else 0), -0.70 + 1.40 * i / 32) for i in range(33)] + [(0.085, 0.72), (0, 0.72)]
-    v.turned("cargo_roll_m", (-1.60, 1.572, 0), prof, (0, 0, 1), "cargo_roll", "fabric", 20, smooth=70)
+    prof += [(0.115 + 0.009 * abs(math.sin(math.pi * i / 2)) - (0.016 if abs(abs(-0.70 + 1.40 * i / 20) - 0.42) < 0.03 else 0), -0.70 + 1.40 * i / 20) for i in range(21)] + [(0.085, 0.72), (0, 0.72)]
+    v.turned("cargo_roll_m", (-1.60, 1.572, 0), prof, (0, 0, 1), "cargo_roll", "fabric", 13, smooth=70)
     for l in (-0.42, 0.42):
         v.turned(f"cargo_strap_{l}", (-1.60, 1.572, l - 0.02), [(0.107, 0), (0.114, 0.002), (0.114, 0.038), (0.107, 0.04)], (0, 0, 1), "cargo_roll", "dark", 20, closed=True)
         v.box(f"cargo_strap_buckle_{l}", (-1.67, 1.665, l), (0.035, 0.012, 0.05), "cargo_roll", "steel", 0.003, rot=(0, -38, 0))
 
     # ------------------------------------------------------------ snorkel
-    path = spline([(1.20, 1.215, -1.078), (1.12, 1.255, -1.098), (1.00, 1.375, -1.106), (0.70, 1.690, -1.020), (0.46, 1.940, -0.950), (0.405, 2.030, -0.940), (0.400, 2.100, -0.940)], 4)
-    v.pipe("snorkel", path, 0.038, segs=14)
+    path = spline([(1.20, 1.215, -1.078), (1.12, 1.255, -1.098), (1.00, 1.375, -1.106), (0.70, 1.690, -1.020), (0.46, 1.925, -0.950), (0.405, 1.950, -0.940), (0.400, 1.965, -0.940)], 4)
+    v.pipe("snorkel", path, 0.038, segs=11)
     v.turned("snorkel_end", (1.20, 1.215, -1.078), [(0.040, -0.012), (0.046, 0), (0.044, 0.020), (0, 0.026)], (0.80, -0.55, 0.12), segs=16)
-    v.box("snorkel_head", (0.392, 2.155, -0.940), (0.150, 0.145, 0.120), colour="dark", bevel=0.022)
+    v.box("snorkel_head", (0.392, 2.000, -0.940), (0.150, 0.120, 0.120), colour="dark", bevel=0.022)
     for i in range(4):
-        v.box(f"snorkel_slot_{i}", (0.469, 2.115 + i * 0.027, -0.940), (0.006, 0.010, 0.080), colour="rubber", bevel=0)
+        v.box(f"snorkel_slot_{i}", (0.469, 1.960 + i * 0.027, -0.940), (0.006, 0.010, 0.080), colour="rubber", bevel=0)
     for p, n in ((path[10], 0.045), (path[17], 0.045)):
         v.box(f"snorkel_clamp_{p[0]:.2f}", (p[0] - 0.012, p[1] - 0.006, p[2] + 0.02), (0.075, 0.030, 0.10), colour="dark", bevel=0.005, rot=(0, -46, 0))
 
     # ------------------------------------------------------------ antenna
     v.box("antenna_plate", (-1.33, 1.385, 1.015), (0.07, 0.016, 0.07), colour="dark", bevel=0.004)
-    v.turned("antenna_mount", (-1.33, 1.385, 1.03), [(0, 0), (0.026, 0), (0.026, 0.035), (0.017, 0.045), *[(r, 0.05 + 0.011 * i + o) for i in range(6) for r, o in ((0.014, 0), (0.019, 0.0055))], (0.013, 0.12), (0.013, 0.15), (0, 0.152)], (0, 1, 0), segs=12)
+    v.turned("antenna_mount", (-1.33, 1.385, 1.03), [(0, 0), (0.026, 0), (0.026, 0.035), (0.017, 0.045), *[(r, 0.05 + 0.011 * i + o) for i in range(6) for r, o in ((0.014, 0), (0.019, 0.0055))], (0.013, 0.12), (0.013, 0.15), (0, 0.152)], (0, 1, 0), segs=9)
     for i in range(5):
         v.cyl(f"antenna_seg_{i}", ANT[i], ANT[i + 1], (0.011, 0.009, 0.006, 0.005, 0.004)[i], f"antenna_{i + 1:02d}", segs=8, r2=(0.009, 0.007, 0.005, 0.004, 0.003)[i])
 
     # ------------------------------------------------------------ turret
     T = X.TURRET
-    v.turned("turret_ring_fixed", (T, ROOF - 0.004, 0), [(0.435, 0), (0.525, 0), (0.525, 0.028), (0.515, 0.034), (0.435, 0.034)], (0, 1, 0), closed=True, segs=44)
+    v.turned("turret_ring_fixed", (T, ROOF - 0.004, 0), [(0.435, 0), (0.525, 0), (0.525, 0.028), (0.515, 0.034), (0.435, 0.034)], (0, 1, 0), closed=True, segs=36)
     v.turned("turret_ring", (T, ROOF, 0), [(0.43, 0.032), (0.51, 0.032), (0.51, 0.064), (0.502, 0.070), (0.43, 0.070)], (0, 1, 0), "turret", "steel", 44, closed=True)
-    v.bolts("turret_bolts", [((T + 0.470 * math.cos(a), ROOF + 0.070, 0.470 * math.sin(a)), (0, 1, 0)) for a in (math.tau * i / 20 for i in range(20))], 0.012, 0.008, "turret", "dark")
+    v.bolts("turret_bolts", [((T + 0.470 * math.cos(a), ROOF + 0.070, 0.470 * math.sin(a)), (0, 1, 0)) for a in (math.tau * i / 20 for i in range(20))], 0.0100, 0.008, "turret", "dark")
     PLAN = [(-0.30, 0.55), (0.24, 0.55), (0.53, 0.26), (0.53, 0.10)]
     for s in (1, -1):
         for i, (a, b) in enumerate(zip(PLAN, PLAN[1:])):
@@ -337,10 +338,11 @@ def build(v, X):
             else:
                 v.box(f"shield_foot_{s}{i}", (T + 0.505, 2.035, s * 0.18), (0.055, 0.045, 0.05), "turret", "steel", 0.005)
         v.box(f"shield_foot_{s}b", (T - 0.02, 2.035, s * 0.525), (0.10, 0.045, 0.055), "turret", "steel", 0.005)
-        v.box(f"shield_gusset_{s}", (T + 0.350, 2.10, s * 0.340), (0.030, 0.16, 0.030), "turret", "steel", 0.004)
-    v.box("shield_sill", (T + 0.533, 2.08, 0), (0.020, 0.12, 0.215), "turret", bevel=0.003)
-    v.cyl("mount_post", (T + 0.47, 2.02, 0), (T + 0.47, 2.14, 0), 0.03, "turret", "steel", 18, bevel=0.004)
+        v.box(f"shield_gusset_{s}", (T + 0.372, 2.10, s * 0.366), (0.026, 0.16, 0.026), "turret", "steel", 0.004)
+    v.box("shield_sill", (T + 0.533, 2.054, 0), (0.020, 0.060, 0.215), "turret", bevel=0.003)
+    v.cyl("mount_post", (T + 0.47, 2.02, 0), (T + 0.47, ROOF + 0.092, 0), 0.03, "turret", "steel", 18, bevel=0.004)
     v.cyl("mount_collar", (T + 0.47, 2.018, 0), (T + 0.47, 2.045, 0), 0.050, "turret", "steel", 18, bevel=0.005)
     v.box("mount_beam", (T + 0.475, 2.028, 0), (0.085, 0.022, 0.52), "turret", "steel", 0.005)
+    roof_gun.build(v, T, ROOF)
 
     VL.bpy.data.objects.remove(skin)

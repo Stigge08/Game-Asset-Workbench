@@ -121,7 +121,7 @@ def build(v, X):
     # ------------------------------------------------------------ steering
     q = Vector((0, 0, 1)).rotation_difference(VL.W(*COLUMN).normalized()).to_matrix().to_4x4()
     turn = lambda o: (o.data.transform(Matrix.Translation(VL.W(*STEER)) @ q), o)[1]      # noqa: E731
-    turn(v.ring("steering_rim", (0, 0, 0), 0.19, 0.0145, "up", "steering_wheel", "rubber", 36, 10))
+    turn(v.ring("steering_rim", (0, 0, 0), 0.19, 0.0145, "up", "steering_wheel", "rubber", 28, 8))
     for i, a in enumerate((0, 180, 270)):                                              # left, right, bottom
         c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
         for o in (-0.014, 0.014):

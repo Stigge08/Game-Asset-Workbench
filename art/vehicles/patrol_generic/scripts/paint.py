@@ -31,9 +31,9 @@ T0 = time.time()
 # colour key: roughness, metalness, share of dust it holds
 SURF = {"paint": (0.60, 0, 1), "dark": (0.56, 0, 0.9), "rubber": (0.88, 0, 1), "steel": (0.50, 0.75, 1), "fabric": (0.93, 0, 0.7), "interior": (0.72, 0, 0.5), "spring": (0.45, 0, 1),
         "red": (0.42, 0, 0.7), "lamp": (0.12, 0, 0.15), "amber": (0.16, 0, 0.2), "chrome": (0.14, 1, 0.1), "mirror": (0.05, 1, 0.05), "lining": (0.92, 0, 0.3), "screen": (0.10, 0, 0),
-        "strap": (0.88, 0, 0.4), "shaft": (0.36, 0.9, 1)}
+        "strap": (0.88, 0, 0.4), "shaft": (0.36, 0.9, 1), "brass": (0.34, 0.9, 0.4), "olive": (0.62, 0, 0.8)}
 SURF["glass"] = (0.1, 0, 0)
-METAL = {"steel": (0.27, 0.265, 0.26), "shaft": (0.50, 0.49, 0.47), "chrome": (0.80, 0.81, 0.82), "mirror": (0.72, 0.74, 0.76)}
+METAL = {"steel": (0.27, 0.265, 0.26), "shaft": (0.50, 0.49, 0.47), "chrome": (0.80, 0.81, 0.82), "mirror": (0.72, 0.74, 0.76), "brass": (0.62, 0.45, 0.19)}
 
 
 for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):

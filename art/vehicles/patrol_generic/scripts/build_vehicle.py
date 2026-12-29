@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "_template" / "stages")]
 import exterior  # noqa: E402
 import interior  # noqa: E402
+import roof_gun  # noqa: E402
 import running_gear  # noqa: E402
 import suspension as SU  # noqa: E402
 import vehicle_lib as VL  # noqa: E402
@@ -48,6 +49,7 @@ for k, (f, s) in DOORS.items():
 v.bone("hood", (0.99, 1.38, 0))
 v.bone("turret", (-0.42, ROOF, 0))
 v.bone("socket_turret_weapon", (0.05, 2.16, 0), "turret")
+roof_gun.rig(v, -0.42, ROOF)
 STEER, COLUMN = (0.34, 1.28, 0.50), (-0.722, 0.692)          # wheel centre; column direction (fwd, up), square to the rim
 v.bone("steering_wheel", STEER, axis=(*COLUMN, 0))
 for k, s in SIDES.items():
@@ -101,7 +103,7 @@ for k, (f, s) in CORNERS.items():
 # Interaction frames: seats (hip point), hands, feet, grips and door-side standing points for the enter and exit clips.
 # Placed with seat_check.py. The gunner hangs from the turret ring and turns with it.
 SEATS = {"driver": (-0.10, 0.95, 0.50, "fl"), "passenger": (-0.10, 0.95, -0.50, "fr"),
-         "rear_l": (-0.88, 0.95, 0.60, "rl"), "rear_r": (-0.88, 0.95, -0.60, "rr"), "gunner": (-0.50, 1.61, 0, None)}
+         "rear_l": (-0.88, 0.95, 0.60, "rl"), "rear_r": (-0.88, 0.95, -0.60, "rr"), "gunner": (-0.55, 1.61, 0, None)}
 seats = []
 for n, (f, u, l, door) in SEATS.items():
     v.bone(f"seat_{n}", (f, u, l), "turret" if n == "gunner" else "body")
@@ -160,10 +162,10 @@ for k, (f, s) in CORNERS.items():
         v.box(f"upper_mount_{k}{g}", (f + g * su, up_u, s * (up_l - .03)), (0.08, 0.07, 0.06), colour="dark")
     v.box(f"lower_plate_{k}", (f + e * 0.05, cb_u - .012, s * cb_l), (0.20, 0.02, 0.09), f"arm_lower_{k}", "steel")
     v.box(f"knuckle_{k}", L((lb + ub) / 2, kp - .012), (0.09, ub - lb + .03, 0.05), f"upright_{k}", "steel", 0.012)
-    v.cyl(f"brake_disc_{k}", L(R, kp + .035), L(R, kp + .055), 0.214, f"wheel_{k}", "steel", 28)
+    v.cyl(f"brake_disc_{k}", L(R, kp + .035), L(R, kp + .055), 0.214, f"wheel_{k}", "steel", 18)
     v.box(f"caliper_{k}", (f - e * 0.17, R + .02, s * (kp + .045)), (0.08, 0.15, 0.06), f"upright_{k}", "dark", 0.012)
-    v.cyl(f"dust_shield_{k}", L(R, kp + .018), L(R, kp + .026), 0.232, f"upright_{k}", "dark", 28)            # closes the view through the rim
-    v.weighted(v.lathe(f"drum_{k}", L(R, kp), [(0.232, .022), (0.232, HT - kp - .012), (0.228, HT - kp - .012), (0.228, .022)], f"upright_{k}", "dark", 28, s))
+    v.cyl(f"dust_shield_{k}", L(R, kp + .018), L(R, kp + .026), 0.232, f"upright_{k}", "dark", 20)            # closes the view through the rim
+    v.weighted(v.lathe(f"drum_{k}", L(R, kp), [(0.232, .022), (0.232, HT - kp - .012), (0.228, HT - kp - .012), (0.228, .022)], f"upright_{k}", "dark", 20, s))
     v.cyl(f"stub_{k}", L(R, kp - .05), L(R, HT), 0.04, f"wheel_{k}", "steel")
     # coilover: body above, rod below, coil stretches between them
     top, bot = (f + e * S["coilOffset"], ct_u, s * ct_l), (f + e * S["coilOffset"], cb_u, s * cb_l)
@@ -178,10 +180,10 @@ for k, (f, s) in CORNERS.items():
     x = ax.orthogonal().normalized()
     y = ax.cross(x)
     pts = []
-    for i in range(6 * 9 + 1):
-        p = A + (B - A) * i / 54 + (x * math.cos(i * math.pi / 4.5) + y * math.sin(i * math.pi / 4.5)) * S["coilRadius"]
+    for i in range(6 * 7 + 1):
+        p = A + (B - A) * i / 42 + (x * math.cos(i * math.pi / 3.5) + y * math.sin(i * math.pi / 3.5)) * S["coilRadius"]
         pts.append((-p.y, p.z, p.x))
-    v.pipe(f"coil_{k}", pts, 0.0085, f"spring_{k}", "spring", 6)
+    v.pipe(f"coil_{k}", pts, 0.0085, f"spring_{k}", "spring", 5)
     v.cyl(f"shaft_{k}", (f, 0.52, s * 0.16), L(R, 0.76), 0.02, f"halfshaft_{k}", "shaft", 12)
     v.cyl(f"boot_i_{k}", (f, 0.52, s * 0.15), (f, 0.517, s * 0.24), 0.048, f"halfshaft_{k}", "rubber", 14, r2=0.026)
     v.cyl(f"boot_o_{k}", (f, 0.494, s * 0.67), L(R, 0.76), 0.026, f"halfshaft_{k}", "rubber", 14, r2=0.045)
@@ -206,7 +208,7 @@ groups = {}
 for o in v.parts:                                                                      # where the triangles go
     g = o.name.split("_")[0].rstrip("0123456789-.")
     groups[g] = groups.get(g, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
-big = sorted(((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in v.parts), reverse=True)[:14]
+big = sorted(((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in v.parts), reverse=True)[:14 if "all" not in sys.argv else 90]
 print("[largest] " + ", ".join(f"{n} {k}" for k, n in big), flush=True)
 print("[triangles] " + ", ".join(f"{k} {n}" for k, n in sorted(groups.items(), key=lambda x: -x[1])[:26]), flush=True)
 v.assemble()
@@ -219,6 +221,7 @@ kin = SU.table(S, R)
 deg = lambda b, axis, lo, hi, **k: {"bone": b, "axis": axis, "minDeg": lo, "maxDeg": hi, **k}            # noqa: E731
 joints = [deg(f"door_{k}", [0, 1, 0], *((0, 68) if s < 0 else (-68, 0)), kind="door") for k, (_, s) in DOORS.items()]
 joints += [deg("hood", [1, 0, 0], -55, 0, kind="hood"), deg("turret", [0, 1, 0], -180, 180, kind="turret", continuous=True),
+           deg("mg_yaw", [0, 1, 0], -roof_gun.YAW, roof_gun.YAW, kind="turret"), deg("mg_pitch", [1, 0, 0], -roof_gun.UP, roof_gun.DOWN, kind="gun"),
            deg("steering_wheel", [0, 1, 0], -450, 450, kind="steering"),
            deg("wiper_l", [0, 1, 0], -80, 0, kind="wiper"), deg("wiper_r", [0, 1, 0], 0, 80, kind="wiper")]
 swing = lambda b, hz, z, lever, lim, kind="mount": {"bones": [b], "kind": kind, "hz": hz, "damping": z, "leverM": lever, "maxDeg": lim}  # noqa: E731
