@@ -2,7 +2,22 @@
 
 ## 1.7.0
 
-- `views` in `vehicle.json` may be of kind `eye`: a camera at a point that looks at a point, for insides. The review pictures show rotor blades hanging by `rotor.droopDeg` at rest. (1.5.0 and 1.6.0 are on the tank's branch.)
+- `views` in `vehicle.json` may be of kind `eye`: a camera at a point that looks at a point, for insides. The review pictures show rotor blades hanging by `rotor.droopDeg` at rest.
+
+## 1.6.0
+- `motion_check.py`: a tank's swaying parts (`secondary`) are turned to their limits as well.
+- `secondary` entries may set `maxRollDeg`, a smaller limit sideways. The workbench player (`rig.ts`) follows it.
+- New `texture` settings `lift` (turrets and hatches leave no shadow behind) and `own` (look-alike parts with dirt of their own). Shape keys are baked at rest.
+- `export.py` ships tracked vehicles: on the near levels the chains are a mesh of their own (`<name>_tracks`) with the shape keys, on the far ones a plain belt. New `lods` setting `boxes`: thin parts become boxes instead of being simplified away. Parts in `hold` keep their straight edges. Far levels of tracked vehicles get stretched texture repaired, and the belt takes its two tones from places on the sheet that stay even when it is shrunk.
+- Wrecks: `carries` (parts that go along with a loose part), `rest: "stable"` (thrown parts lie on a side that can carry them, worked out from their hull) and `crushed` (thin parts that do not hold one up). `collapse` may be a list, one number per level.
+- Nothing changes for the truck and the helicopter. No rebuild needed.
+
+## 1.5.0
+- New `tracks.py` for tracked vehicles: a chain of separate links around idler, road wheels and sprocket, rolled by one shape key per side and following the road wheels. The sprocket's size is worked out so that its teeth always meet a link.
+- `vehicle_lib.py`: `solid` makes a part from plain points and faces.
+- `motion_check.py`: joints with `continuous` are turned all the way round, and for a tank it lists how far down the gun may point at each turret angle.
+- `render.py`: `track_travel` in a view's pose sets the travel of each road wheel.
+- Nothing changes for the truck and the helicopter. No rebuild needed.
 
 ## 1.4.0
 - Wrecks work for any vehicle. `wreck_lib.py` holds the shared tools (strip, cut, tear, bend, thin, manifest record), taken out of the truck's `wreck.py`. `wreck_render.py` and `wreck_views.sh` moved here from the truck.

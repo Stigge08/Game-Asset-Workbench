@@ -88,7 +88,7 @@ When a weapon is in hand, the character is split into two layers. The lower body
 These are simple so that the assets can be seen. The game owns the real ones.
 
 - **Collision:** the body is a 0.3 m radius against axis-aligned boxes. Dummies block you, but you can always move away from one that walks into you. Projectiles use gravity at 9.81 m/s².
-- **Damage and ammunition:** rifle 30 rounds, pistol 15, launcher 1 with a 2.5 s reload. Dummies have 100 hp, go down at 0 and come back after 4 s.
+- **Damage and ammunition:** rifle 30 rounds, pistol 15, launcher 1, grenade launcher (pick it as the medium weapon) 3, loaded round by round. Dummies have 100 hp, go down at 0 and come back after 4 s.
 - **Ragdoll:** there is no physics; a seeded loose pose stands in for the settled ragdoll, as in the testbed.
 - **Projectiles and effects:** hitscan with a tracer, a simple rocket and a bouncing grenade, flash and smoke spheres, and noise-burst sounds on the markers.
 

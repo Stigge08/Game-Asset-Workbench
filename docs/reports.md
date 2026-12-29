@@ -25,6 +25,204 @@ The commit is the newest one on the branch with this report in it. **For the own
 
 - No check yet that nothing touches while guns, ramp and wheels move, or that people fit the seats.
 
+## 2026-12-28 · Rocket launcher and grenade launcher, in every stance · `feat/launchers`
+
+The commit is the newest one on the branch with this report in it. In `main` since 28 December.
+
+**Done**
+
+- `weapon.launcher_generic` 0.2.0: the finished rocket launcher in place of the blockout. Same hands, shoulder and muzzle; the older clips fit. The nozzle (`breech`) swings up and the rocket (`rocket`) is a part of its own.
+- `weapon.grenadier_generic` 0.1.0, new: a pump-action 40 mm grenade launcher, loaded like a shotgun, three rounds. It replaces the shortened rocket launcher.
+- `animations.male_operator` 1.6.0, 17 new clips; no older clip changed:
+
+| | Standing and crouching | Lying down |
+|---|---|---|
+| Rocket launcher | `fire_heavy`, `reload_heavy` | `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy`, `reload_prone_heavy` |
+| Grenade launcher | `fire_pump`, `reload_shell_start`, `reload_shell_load`, `reload_shell_end` | `fire_prone_pump`, `reload_prone_shell_start`, `_load`, `_end` |
+
+**What the game has to do**
+
+1. **Moving parts.** The clips carry `nodeTracks` and `handItem`: plain numbers for how the pump, the nozzle, the rocket and the rounds move. Apply them each frame to the weapon in hand (asset contract section 6; `updateParts` in `workbench/src/main.ts` is about 25 lines to copy).
+2. **Grenade launcher:** its slot is `medium`. Hold, aim, draw, stow and lie down with the clips of the main guns. It may keep its own key.
+3. **Loading it:** `reload_shell_start`, then `reload_shell_load` once per round (count it at `round_in`), then `reload_shell_end`. No fade between them. To fire during loading, go to `reload_shell_end` after the round.
+4. **Rocket reload:** `reload_heavy` takes 4.7 s, lying down 4.8 s. The launcher goes to the left hand at `attach_hand_l` and back at `attach_grip`, a new marker. Count the rocket at `rocket_home`. Show the `rocket` node only while one is loaded.
+5. **Crouching:** play the clips over the crouch legs as you do for the other weapons. There are no separate crouch clips.
+
+**Known:** in the standing aim (`aim_heavy`, unchanged since earlier versions) the tube sits partly inside the right shoulder, up to 4–5 cm; it is hidden in most views.
+
+**Not in it:** the pistol has no lying-down clips, and the other guns have no shooting clip (the game makes their kick).
+
+**Checks run:** type check, validator tests, build, and `npm run validate` (41 packages, 0 errors, the known warning about the radio voices). The parts and the clips were looked at in the workbench in Chrome on Windows. Not measured: performance in the game.
+
+## 2026-12-26 · Radio voices for the bases · `feat/base-voices`
+
+The commit is the newest one on the branch with this report in it. In `main` since 27 December.
+
+**Done:** `sounds.radio` 1.1.0 has eight new lines, all in the voice of the command, with the words from the order.
+
+| Sound | When | Seconds |
+|---|---|---|
+| `command_base_attack` | The base is attacked | 2.7 |
+| `command_base_half` | Half of the guns are left | 2.9 |
+| `command_base_low` | Few guns left | 3.2 |
+| `command_base_lost` | All guns gone | 5.2 |
+| `command_heli_fuel_lost` | Helicopters' depot destroyed | 4.9 |
+| `command_vehicle_fuel_lost` | Vehicles' depot destroyed | 4.4 |
+| `command_heli_fuel_back` | Helicopters' depot repaired | 3.5 |
+| `command_vehicle_fuel_back` | Vehicles' depot repaired | 3.2 |
+
+**Know before you start**
+
+- One wording each. The files of the older lines are untouched.
+- The game needs a line for each in `LINES` and `SPOKEN` in `public/js/radio.js`.
+- The radio voices are now 353 s by the validator's count, over the budget of 300 s (323 s before). They take 2.9 MB of ogg, just under the 3 MB budget.
+
+**Checks**
+
+- `make.py - check`: 121 files, all pass (loudness, clipping, start, end, length).
+- An approved older line, spoken again with this installation, came out the same length and nearly identical, so the voice is the same.
+- Type check and tests pass. `npm run validate`: 34 packages, 0 errors, 1 warning (the length above).
+
+**Not tested:** nobody has listened to the new lines yet, and they have not been played in the game.
+
+## 27 December: the bases' guns (orders 6 and the sentry from 7) · `feat/base-guns`
+
+In `main` since 27 December. **`aa_gun_generic` is not approved for the bases:** it comes along unused, and a new one is on its way. The other two are approved. Picture: `docs/pictures/base-guns.jpg` (whole on the left, destroyed on the right).
+
+**Done**
+
+1. `emplacement.aa_gun_generic` (twin barrels), `emplacement.at_gun_generic` (long barrel behind a shield) and `emplacement.sentry_generic` (tripod), all 0.1.0, each whole and destroyed.
+2. A new package type, `emplacement`: contract 0.24, section 12. Three still meshes under `foot`, `turn` > `tilt`, one material, so all guns of a kind can be drawn with instances.
+3. Marks for the muzzles, the side's lamp, the player's camera, his place on the floor and his hands.
+
+**Know before you start**
+
+- Set `turn.rotation.y = yaw` and `tilt.rotation.x = -pitch`. The ranges are in `joints`.
+- A destroyed gun has the same nodes. Swap the meshes and keep the aim. **The sentry is different:** it is tipped over a folded leg, so turn its root and leave `turn` and `tilt` at 0.
+- `lamp` is a place, not a light: the game puts the side's colour there.
+
+**Checks**
+
+- Type check, tests, build and integration build pass. `npm run validate`: 37 packages, 0 errors, 1 warning (the known one from `sounds.radio`).
+- All three whole guns were turned through their full range in Blender: nothing touches. So was the destroyed anti-tank gun.
+- Reference reviewer: all three pass, whole and destroyed, no high or medium finding.
+- All three load in the workbench.
+
+**Missing or not tested**
+
+- Not loaded in the game or in a separate scene, and nothing measured on an M1.
+- No clip yet for a person at the gun; the hands' marks are there for it.
+- The far level is about 1,000 to 2,100 triangles, because the texture seams stop it going lower.
+- The destroyed anti-air gun's torn metal brushes its cradle above 67° of tilt.
+- Low findings are in each gun's `reviews/` folder.
+
+## 2026-12-27 · Iron Medic · `feat/iron-medic`
+
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
+
+**Done**
+
+1. `character.iron_medic` 0.1.0: the soldier with the medic's outfit from the approved drawing. Bag at the left hip, two dressing pouches,
+   tourniquets and shears on the vest, helmet with lamp. White crosses on green, no red cross. Nothing on the back.
+2. Same skeleton, sockets, clips, `helmet` node and `stowFit` as the others. Two materials. 38,267 triangles near, 11,854 far.
+3. Character template 1.10.0 with the outfit style `iron`, for the other classes of this side. Contract 0.23.
+
+**Texture memory** (calculated for 8 bits per pixel with mipmaps, not measured on a Mac)
+
+| | Near | Far |
+|---|---|---|
+| Skin, shared with `character.rugged_operator` | 12.6 MB | 0.4 MB |
+| The medic's own sheet | 8.4 MB | 0.4 MB |
+
+The skin images are the operator's own, byte for byte, so load them once: use the hash or the image name to find them. Each further look on
+this skin then costs 8.4 MB near. Ten looks that all shared this skin would be about 97 MB; without sharing about 210 MB. The rebels have their own skins.
+
+**Checks**
+
+- Type check, tests and build pass. `npm run validate`: 35 packages, 0 errors, 1 warning, the known one from `sounds.radio`.
+- In the workbench: idle, walk, run, sprint, crouch and crawl, with carbine, launcher, pistol and grenades stowed.
+- Reference reviewer: pass in the third round. Five low findings are in the asset's `reviews/`.
+
+**Missing or not tested**
+
+- Not loaded in the game. The bag was not checked in vehicle seats: it hangs about 10 cm below the seat line.
+- Nothing measured on an M1.
+
+## 2026-12-26 · Tank wreck · `feat/vehicle-tank`
+
+`vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck are in `main` since 27 December. The commit the game is pinned to is untouched.
+
+![The tank, its wreck, and the wreck with its parts thrown off](images/tank_and_wreck.jpg)
+
+| Level | Triangles | File | Use while its share of the screen height is over |
+|---|---|---|---|
+| 0 | 43,691 | 1.7 MB | 0.30 |
+| 1 | 14,642 | 0.6 MB | 0.09 |
+| 2 | 3,799 | 0.2 MB | below that |
+
+- One material and one mesh. Textures 1024, on the last level 512.
+- Same origin, scale and bones as the tank: hide one, show the other in the same frame.
+- The turret is off its ring and lies across the hull. The right track is snapped and lies on the ground.
+- Eight loose parts with mass and box in the manifest: `turret` (11 t; the gun and the loader's hatch go with it), `hatch_loader`, `hatch_driver`, `plate_r1`, `plate_r4`, `plate_l0`, `wheel_r1`, `wheel_r2`. You choose whether the turret flies off.
+- The wreck has its own `collision` boxes for hull, turret and gun, since the turret has moved. Leave out `turret` and `gun` once the turret is thrown.
+- `effects` gives five places for fire and smoke.
+- The snapped track is shaped for flat ground. It sinks in or hangs a little on uneven ground.
+- To try it: `/tank.html`, key B.
+
+**Checks:** 36 packages with 0 errors and 1 warning (the radio voices' length, known before), type check, tests and build pass. Blown up in Chrome at levels 0 and 2, with and without thrown parts. Frame rate not measured.
+
+## 2026-12-26 · Tank: notes for the game · `feat/vehicle-tank`
+
+The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is in `main` since 27 December.
+
+**Package** (`art/vehicles/tank_generic/export/`; the manifest has every number below)
+
+| Level | Triangles | File | Texture memory, compressed | Use while its share of the screen height is over |
+|---|---|---|---|---|
+| 0 | 99,196 | 2.6 MB | 8.4 MB | 0.30 |
+| 1 | 34,986 | 0.8 MB | 1.7 MB | 0.09 |
+| 2 | 7,898 | 0.3 MB | 0.4 MB | 0.03 |
+| 3 | 1,479 | 0.1 MB | 0.1 MB | below that |
+
+- One material. Levels 0 and 1 have two meshes, since the tracks have shape keys; levels 2 and 3 have one. Colour is 2048, normal and the shared
+  roughness/metal map 1024. The memory figures assume BC7 or ASTC 4x4 with mipmaps, and are calculated, not measured.
+- Size: 9.69 m long with the gun, 3.68 m wide, 4.19 m high with the aerials. The hull box is 7.0 x 3.5 m.
+- Origin on the ground, halfway between the first and last road wheel. Ahead is +z, left is +x. 104 bones.
+
+**Moving parts**
+
+| Part | Bone | Limits |
+|---|---|---|
+| Turret | `turret` | all round, 40 degrees a second suggested |
+| Gun | `gun` | -18 (muzzle up) to 8 (down); down only to 4 while the turret points between 145 and 215 |
+| Recoil | `gun_barrel` | 0.38 m back |
+| Machine gun | `mg_yaw`, `mg_pitch` | all round; -35 (up) to 10 |
+| Commander's sight | `sight_commander` | all round |
+| Radar | `radar_dish` | all round, 12 turns a minute |
+| Hatches | `hatch_driver`, `hatch_loader`, `hatch_commander` | driver's swings sideways to -105; the others lift to -100 and -92 |
+
+- **Muzzles:** `socket_muzzle` (main gun), `socket_coax` (gun beside it), `socket_mg_muzzle`. Smoke launchers: `socket_smoke_l`, `socket_smoke_r`.
+- **Seats:** `seat_driver` drives and is hidden inside; `seat_gunner` is hidden; `seat_commander` is seen in the hatch. Each has an `entry_*` node on the ground
+  and a hatch. The gunner uses the loader's hatch.
+- **Tracks:** `vehicle.tracks[]`, 87 links a side, pitch 0.162 m, six road wheels a side with 0.22 m up and 0.10 m down. The links roll with shape keys on levels
+  0 and 1. `workbench/src/vehicle/tank.ts` shows how to play them.
+- **Radar mast:** `radar` is the part that can be shot off: 26 kg, with its own box in `breakable[]`.
+- **Collision:** three boxes, on `body`, `turret` and `gun`. The last two follow their bones.
+- **Swaying parts:** aerials, flaps, boxes and the radar mast are in `secondary[]`.
+- **Fire and dust:** `socket_fire_engine`, `socket_exhaust`, `socket_dust_l`, `socket_dust_r`.
+
+**Known faults**
+
+- The aerials are gone at about 100 m, where they are thinner than a pixel. The running gear looks a little harsher there.
+- A faint pale line on the turret roof.
+- No clips for getting in, sitting or getting out, and the commander's sitting pose is not tried with a character.
+
+**What may still change:** textures, small details, triangle counts and the suggested driving numbers. Bone names, origin and collision are meant to stay.
+
+**Checks:** on 8214da6: 35 packages, 0 errors, 1 warning (the known one from `sounds.radio`); type check, tests and build pass.
+
+**Not tested:** in the game, on an M1, or with crew in the seats. The last changes to the detail levels were compared by the author, not by the reviewer.
+
 ## 2026-12-26 · Three class guns, and weapons that lie against the back · `feat/class-guns`
 
 The commit is the newest one on the branch with this report in it. Waiting for the owner's approval to merge.

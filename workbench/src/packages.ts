@@ -23,7 +23,12 @@ export interface ClipInfo {
   vehicle?: { class: string; seat: string; door?: string; doorTrack?: [number, number][];
               holds?: { hand: 'l' | 'r'; point: string; from: number; to: number }[];
               start: VehiclePlace; end?: VehiclePlace };
+  /** Weapon clip: how the weapon's own parts move, [seconds, value] eased between (contract §6, moving parts of a weapon). */
+  nodeTracks?: Record<string, NodeTrack>;
+  /** Weapon clip: a part that a hand holds between two times, with its place in that hand's socket. */
+  handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
 }
+export interface NodeTrack { along?: [number, number][]; up?: [number, number][]; turnDeg?: [number, number][]; visible?: [number, number][] }
 export interface VehiclePlace { node?: string; fwdUpLeft?: [number, number, number]; headingDeg: number }
 /** Draft ragdoll profile (asset contract §6): shapes in bone-local frames, joint limits in degrees. */
 export interface Ragdoll {
@@ -35,12 +40,14 @@ export interface StowFit { position: number[]; quaternion: number[] }
 export interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'emplacement';
   /** Character: its body class's animation package (contract 0.9), which holds the clips and clip info. */
   animations?: { id: string; versions: string };
   bodyClass?: string;
   /** Template that built the package, e.g. "humanoid_base@1.2.0". */
   template?: string;
+  /** Weapon: measures, for example the rounds a tube holds. */
+  referenceDimensions?: { tubeRounds?: number };
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
   slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
   /** Character: how each long gun lies in its stow socket (asset contract §3); `over`: with that gun under the launcher. */

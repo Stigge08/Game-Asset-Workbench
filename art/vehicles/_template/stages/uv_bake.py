@@ -23,7 +23,7 @@ ASSET, SIZE = Path(args[0]).resolve(), int(args[1]) if len(args) > 1 else 2048
 NAME = ASSET.name
 SPEC = VL.load_spec(ASSET)
 WRECK = "wreck" in SPEC
-TX = SPEC.get("texture", {})                                                               # sheets: names; mirror: parts whose right half reuses the left; apart: copies that differ in their picture; weights: more or less space by part name; bend: degrees one flat piece may cover; tiny: below this size (m) a piece gets one even colour; sight: how far a face must see to count as visible (m); reach: longest piece along the vehicle, from its middle (m)
+TX = SPEC.get("texture", {})                                                               # sheets: names; mirror: parts whose right half reuses the left; apart: copies that differ in their picture; weights: more or less space by part name; bend: degrees one flat piece may cover; tiny: below this size (m) a piece gets one even colour; sight: how far a face must see to count as visible (m); own: copies that each get a place of their own; lift: bones whose parts must not shade what they stand on; reach: longest piece along the vehicle, from its middle (m)
 SHEETS = TX.get("sheets", ["ext"] if WRECK else ["ext", "int"])
 ONE = len(SHEETS) == 1                                                                     # one sheet for everything
 TEXELS = SIZE // 2 if WRECK else SIZE                                                      # a wreck is painted at twice its final size
@@ -81,7 +81,7 @@ for p, fs in sorted(of.items(), key=left_first):
     X = co[vs]
     d = np.stack([np.linalg.norm(X - X[k], axis=1) for k in (0, len(vs) // 3, 2 * len(vs) // 3)], 1)
     b = bones[vbone[vs[0]]]
-    panel = b.startswith("spare") or "mirror" not in TX and (keys[p] == "paint" and area[fs].sum() > 0.003 and not b.startswith("wheel_"))    # panels keep their own paint
+    panel = parts[p].startswith(tuple(TX.get("own", ["\0"]))) or b.startswith("spare") or "mirror" not in TX and (keys[p] == "paint" and area[fs].sum() > 0.003 and not b.startswith("wheel_"))    # panels keep their own paint
     info[p] = (d, [tuple(sorted(at[v] for v in faces[f])) for f in fs], at)
     for q in ([] if panel else groups[(len(vs), len(fs), keys[p], zones[p], look(parts[p]))]):
         if info[q][1] == info[p][1] and np.abs(info[q][0] - d).max() < 1.5e-3:
@@ -338,7 +338,23 @@ for i, b in enumerate(bones):
 for p, n in enumerate(parts):                                                              # copies of a seat share its shading: keep the belts out of it
     if n.startswith(("belt_front", "belt_tongue", "belt_over", "belt_driver", "belt_pass", "belt_rear")):
         move[list({v for f in of[p] for v in faces[f]})] = (0, 0, -9)
+lift = TX.get("lift", [])                                                                  # turrets, hatches and the like: each stands clear, with everything it carries
+if lift:
+    B, chain = bpy.data.objects[f"{NAME}_rig"].data.bones, {}
+    for n in bones:
+        b, up = B.get(n), []
+        while b:
+            up.append(b.name)
+            b = b.parent
+        chain[n] = [x for x in lift if x in up]
+    for i, n in enumerate(bones):
+        for x in chain[n]:
+            move[vbone == i] += (0, 0, 7.0 * (lift.index(x) + 1))
 base = me.copy()
+if base.shape_keys:                                                                        # rolling tracks: bake them at rest
+    x = bpy.data.objects.new("rest", base)
+    x.shape_key_clear()
+    base = x.data
 a = base.attributes.new("opos", "FLOAT_VECTOR", "POINT")
 a.data.foreach_set("vector", co.ravel())
 c = base.attributes.new("ids", "FLOAT_VECTOR", "FACE")

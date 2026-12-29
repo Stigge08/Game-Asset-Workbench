@@ -21,7 +21,7 @@ Set `BLENDER` to the Blender binary. All files are in `_template/stages/`.
 | `package.sh` | detail levels, paint schemes and manifest |
 | `preview.mjs <vehicle dir>` | early package without textures or detail levels, for a `-preview` version |
 
-`seat_check.sh`, `textures.sh` and `package.sh` take the vehicle folder in `ASSET_DIR`. `vehicle_lib.py`, `paint_lib.py`, `suspension.py`, `wreck_lib.py` and `wreck_settle.py` are libraries. A vehicle with a `wreck` record brings its own `wreck.py` (a subclass of `Wreck` in `wreck_lib.py`) and `paint_wreck.py`; `wreck_views.sh` renders its review pictures.
+`seat_check.sh`, `textures.sh` and `package.sh` take the vehicle folder in `ASSET_DIR`. `vehicle_lib.py`, `paint_lib.py`, `suspension.py`, `tracks.py`, `wreck_lib.py` and `wreck_settle.py` are libraries. A vehicle with a `wreck` record brings its own `wreck.py` (a subclass of `Wreck` in `wreck_lib.py`) and `paint_wreck.py`; `wreck_views.sh` renders its review pictures.
 
 ## Texture and detail settings
 
@@ -33,12 +33,15 @@ Both blocks in `vehicle.json` are optional. Without them a vehicle has two sheet
 | `mirror`, `apart` | parts whose right half reuses the left half's space; parts that keep a picture of their own, with a fixed scale |
 | `weights` | more or less space, by the start of the part name |
 | `bend`, `reach` | how far one flat piece may turn (degrees) and stretch (m) |
+| `own` | look-alike parts that still get a place of their own, so their dirt does not repeat |
+| `lift` | bones (turret, hatches) that are taken off for the shading, so no shadow stays behind when they turn |
 | `tiny`, `sight` | pieces below this size (m) get one even colour; how far a face must see to count as visible (m) |
 
 | `lods` | One entry per level |
 |---|---|
 | `triangles`, `simplify` | target; and `[ratio, largest error, texture size]` |
 | `collapse` | merge edges down to this many triangles before simplifying, for far levels |
+| `boxes` | thin or small parts that become plain boxes from the third level on, and are not simplified |
 | `screenHeightMin` | switch heights, one fewer than the levels |
 
 ## Views

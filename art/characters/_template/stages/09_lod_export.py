@@ -77,7 +77,7 @@ SURFACE = {"skin": (0.55, 0.0), "cloth": (0.85, 0.0), "gear": (0.65, 0.0)}   # r
 
 
 def tex_set(n):
-    if C.REBEL:
+    if C.TWO_SETS:
         return "skin" if n in SKIN else "gear"
     return "skin" if n in SKIN else "cloth" if CLOTH_RE.match(n) else "gear"
 
@@ -86,7 +86,7 @@ def node_of(n):
     for node, rule in NODES.items():
         if rule(n):
             return node
-    return "clothing" if C.REBEL else "gear"        # rebels: one mesh for all they wear, the helmet apart
+    return "clothing" if C.TWO_SETS else "gear"     # rebel and iron: one mesh for all they wear, the helmet apart
 
 
 def shipped():
@@ -256,7 +256,7 @@ def export_material(name, base, orm=None):
     grp = nt.nodes.new("ShaderNodeGroup")
     grp.node_tree = gltf_output_group()
     nt.links.new(sep.outputs[0], grp.inputs["Occlusion"])
-    m.use_backface_culling = name == "gear" and not C.REBEL
+    m.use_backface_culling = name == "gear" and not C.TWO_SETS
     return m
 
 
@@ -511,7 +511,7 @@ def optimize_all(report):
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "cloth=1024,gear=1024")),   # a covered face
+                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "gear=1024" if C.IRON else "cloth=1024,gear=1024")),   # a covered face
                  
                   "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
@@ -540,7 +540,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08i reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08j reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -557,10 +557,14 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup"):   # 08c: turns, jump/fall/land, downed, hits;
-        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers
         mpath = C.RENDERS / f"{stage}_report.json"
-        motion.update(json.loads(mpath.read_text())["clips"] if mpath.exists() else {})
+        rep = json.loads(mpath.read_text()) if mpath.exists() else {"clips": {}}
+        motion.update(rep["clips"])
+        weapon["pairings"] += rep.get("pairings", [])
+        for pr in weapon["pairings"]:
+            pr["versions"] = rep.get("versions", {}).get(pr["with"], pr["versions"])
     for name, d in motion.items():
         c = {"name": name, "loop": d["loop"]}
         meta = d.get("meta", {})
@@ -571,7 +575,7 @@ def class_clips():
             c["turnDeg"] = meta["turnDeg"]
         if meta.get("holdLastFrame"):
             c["holdLastFrame"] = True
-        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle", "workPoint"):   # contract section 8
+        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle", "workPoint", "nodeTracks", "handItem"):   # contract section 8
             if k in meta:
                 c[k] = meta[k]
         if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand
@@ -654,7 +658,7 @@ def animations_manifest(bones, clips):
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "clips": clips,
         "provenance": {
-            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08i) "
+            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08j) "
                         f"on the {CLASS} skeleton"],
             "license": "Original work of this project",
             "authoredWith": f"Blender {bpy.app.version_string}",
@@ -665,33 +669,42 @@ def animations_manifest(bones, clips):
     (ANIM_EXPORT / "manifest.json").write_text(json.dumps(a, indent=2) + "\n")
 
 
+def repair(path, m, pairings):
+    """Bring a published manifest's pairings up to date; everything else in it stays."""
+    old = {p["with"]: p for p in m["pairings"]}
+    changed = [p["with"] for p in pairings if p["with"] not in old or p["versions"] != old[p["with"]]["versions"]
+               or set(p["clips"]) != set(old[p["with"]]["clips"])]
+    if not changed:
+        return
+    if m["version"] == VERSION:
+        raise SystemExit(f"CLIPS_ONLY: the pairings of {changed} change: raise the package version in character.json")
+    m["pairings"] = [{**old.get(p["with"], {}), **p} for p in pairings]
+    m["version"] = VERSION
+    m["animations"]["versions"] = f"^{ANIM_VERSION}"
+    m["notes"] = " ".join(f'{e["version"]}: {e["notes"]}' for e in C.CHARACTER["package"]["changelog"])
+    path.write_text(json.dumps(m, indent=2) + "\n")
+    C.log("character manifest", VERSION, "pairings of", changed)
+
+
 def clips_only():
     """CLIPS_ONLY=1 (reference character): export the class animation package and nothing else. The
     character's meshes, textures and manifest stay as they are, so its other sources need not be here.
     Only the pairings' clip lists follow in the character's manifest, with the version and changelog of
-    character.json, when a clip is played with a weapon: give the character a new version there first."""
+    character.json, when a clip is played with a weapon: give the character a new version there first.
+    A character that is not the reference only takes over the reference's pairings, in the same way."""
+    now = C.EXPORT / "manifest.json"
+    m = json.loads(now.read_text())
     if not IS_REFERENCE:
-        raise SystemExit("CLIPS_ONLY: only the class's reference character exports clips")
+        ref = C.REPO / "art" / "characters" / C.BODY["reference_character"] / "export" / "manifest.json"
+        repair(now, m, json.loads(ref.read_text())["pairings"])
+        return
     C.load_stage(C.animated_stage())
     rig = bpy.data.objects["rig"]
     strip_rig(rig)
     RAW.mkdir(parents=True, exist_ok=True)
     gltf(RAW / f"{NAME}_anims.glb", [rig], animations=True)
     clips, pairings = class_clips()
-    now = C.EXPORT / "manifest.json"
-    m = json.loads(now.read_text())
-    new = {p["with"].split(".")[-1]: p["clips"] for p in pairings}
-    changed = [p for p in m["pairings"] if set(new[p["with"].split(".")[-1]]) != set(p["clips"])]
-    if changed:
-        if m["version"] == VERSION:
-            raise SystemExit(f"CLIPS_ONLY: the pairings of {[p['with'] for p in changed]} get other clips: raise the package version in character.json")
-        for p in changed:
-            p["clips"] = new[p["with"].split(".")[-1]]
-        m["version"] = VERSION
-        m["animations"]["versions"] = f"^{ANIM_VERSION}"
-        m["notes"] = " ".join(f'{e["version"]}: {e["notes"]}' for e in C.CHARACTER["package"]["changelog"])
-        now.write_text(json.dumps(m, indent=2) + "\n")
-        C.log("character manifest", VERSION, "pairings of", [p["with"] for p in changed])
+    repair(now, m, pairings)
     animations_manifest([b.name for b in rig.data.bones], clips)
     node_run("scripts/optimize.ts", RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
     C.log("clips only:", len(clips), "clips,", round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024), "KB")

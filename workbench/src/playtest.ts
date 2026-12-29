@@ -41,6 +41,8 @@ export interface PlayHost {
   spawnClone(): THREE.Object3D;
   /** A new copy of the item paired for a slot ('grenade' for the thrown grenade), if it was loaded. */
   itemScene(slot: string): THREE.Object3D | undefined;
+  /** Rounds in the medium weapon's tube when it is loaded round by round (the grenade launcher). */
+  tubeRounds?: number;
   exit(): void;
 }
 
@@ -392,6 +394,7 @@ export class Playtest {
     this.rig = new Rig(h.mixers, h.clips);
     this.base = new Layer(this.rig);
     this.upper = new Layer(this.rig);
+    this.ammo.medium = this.cap('medium');
     for (const c of h.clipInfos) this.info.set(c.name, c);
     for (const p of h.manifest.pairings ?? []) if (p.slot) this.slotItem.set(p.slot, p.with);
     h.mixers.forEach((m) => m.stopAllAction());
@@ -1130,8 +1133,8 @@ export class Playtest {
     if (inp.fire && this.equipped && !this.upperShot && this.fireCd <= 0) this.fire();
   }
 
-  private startUpper(name: string, onEnd: () => void) {
-    if (!this.upper.play(name, 'upper', { fade: 0.15, loop: false })) { this.note(`clip '${name}' missing: skipped`); onEnd(); return; }
+  private startUpper(name: string, onEnd: () => void, fade = 0.15) {
+    if (!this.upper.play(name, 'upper', { fade, loop: false })) { this.note(`clip '${name}' missing: skipped`); onEnd(); return; }
     this.upperShot = { name, t: 0, dur: this.upper.duration, onEnd };
   }
 
@@ -1143,18 +1146,31 @@ export class Playtest {
     return pick(`aim_${e}`);
   }
 
+  private cap(slot: Slot) { return slot === 'medium' ? this.h.tubeRounds ?? MAG.medium : MAG[slot]; }
+
   private reload() {
     const e = this.equipped;
-    if (!e || e === 'heavy' || this.upperShot || this.ammo[e] >= MAG[e] || this.mode === 'downed') return;
+    if (!e || this.upperShot || this.ammo[e] >= this.cap(e) || this.mode === 'downed') return;
+    if (e === 'heavy' && !this.rig.has('reload_heavy')) return;
+    if (e === 'medium' && this.h.tubeRounds) {
+      // Round by round: get ready, one clip per round, pump.
+      const next = () => {
+        if (this.ammo.medium >= this.cap('medium')) this.startUpper('reload_shell_end', () => {}, 0);
+        else this.startUpper('reload_shell_load', () => { this.ammo.medium++; next(); }, 0);
+      };
+      this.startUpper('reload_shell_start', next);
+      return;
+    }
     this.startUpper(`reload_${e}`, () => { this.ammo[e] = MAG[e]; });
   }
 
   // ---------------------------------------------------------------- firing (hitscan, rocket, grenade)
   private fire() {
     const slot = this.equipped!;
-    if (slot !== 'medium' && !this.mouse.leftEdge) return;            // pistol and launcher: one shot per click
+    const tube = slot === 'medium' && !!this.h.tubeRounds;
+    if ((slot !== 'medium' || tube) && !this.mouse.leftEdge) return;            // pistol and launchers: one shot per click
     if (this.ammo[slot] <= 0) {
-      if (this.mouse.leftEdge) { this.sfx.play('click'); if (slot !== 'heavy') this.reload(); }
+      if (this.mouse.leftEdge) { this.sfx.play('click'); this.reload(); }
       return;
     }
     this.ammo[slot]--;
@@ -1164,8 +1180,9 @@ export class Playtest {
     const aim = this.aimHit();
     this.flash.position.copy(muzzle);
     this.flash.intensity = 4;
-    if (slot === 'heavy') {
-      this.heavyReload = 2.5;
+    if (slot === 'heavy' || tube) {
+      this.startUpper(tube ? 'fire_pump' : 'fire_heavy', () => {}, 0.05);
+      if (!tube && !this.rig.has('reload_heavy')) this.heavyReload = 2.5;
       this.sfx.play('rocket');
       this.kick += deg(3);
       const dir = aim.point.clone().sub(muzzle).normalize();
@@ -1570,7 +1587,7 @@ export class Playtest {
       `${fps.toFixed(0)} fps · playtest ${this.frameMs.toFixed(1)} ms · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris`,
       `body    ${body} · ${speed.toFixed(2)} m/s${this.crouched ? ' · crouched' : ''}${this.crouchHint()}`,
       `upper   ${this.upper.active ? this.upper.name : '—'}${this.aiming ? ' · aiming' : this.aimFacing ? ' · aim offset' : ''}`,
-      `in hand ${e ? `${SLOT_NAME[e]} ${this.ammo[e]}/${MAG[e]}${e === 'heavy' && this.heavyReload > 0 ? ' (reloading)' : ''}` : this.grenade ? 'grenade' : '—'}`,
+      `in hand ${e ? `${SLOT_NAME[e]} ${this.ammo[e]}/${this.cap(e)}${e === 'heavy' && this.heavyReload > 0 ? ' (reloading)' : ''}` : this.grenade ? 'grenade' : '—'}`,
       `markers ${this.markerLog.join(' · ') || '—'}`,
       ...this.log.map((l) => `· ${l}`),
     ].join('\n');

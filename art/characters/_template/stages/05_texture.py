@@ -61,11 +61,13 @@ BROW = tuple(C.CHARACTER["look"]["brow_srgb"])               # sRGB brows (chara
 SKIN_TARGET = tuple(C.CHARACTER["look"]["skin_target_srgb"])  # sRGB mean of the skin (character.json)
 ROUGH.update({"M_rebel_jacket": 0.94, "M_rebel_trousers": 0.93, "M_rebel_under": 0.95, "M_rebel_wrap": 0.95, "M_rebel_accent": 0.92, "M_rebel_gear": 0.88,
               "M_rebel_canvas": 0.92, "M_rebel_leather": 0.66, "M_rebel_helmet": 0.74, "M_rebel_metal": 0.45, "M_rebel_glass": 0.10})
+ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
+              "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12})
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
 DYED = {"M_rebel_jacket", "M_rebel_trousers", "M_rebel_under", "M_rebel_wrap", "M_rebel_accent"}
 CAMO = {"M_clothing", "M_carrier", "M_helmet", "M_pouch"}
-NYLON = {"M_pouch", "M_webbing", "M_patch", "M_carrier", "M_rebel_gear", "M_rebel_canvas"}
-HARD = {"M_hardware", "M_holster", "M_padcap", "M_magazine", "M_headset", "M_glove_guard", "M_rebel_metal"}
+NYLON = {"M_pouch", "M_webbing", "M_patch", "M_carrier", "M_rebel_gear", "M_rebel_canvas", "M_iron_carrier", "M_iron_bag", "M_iron_strap"}
+HARD = {"M_hardware", "M_holster", "M_padcap", "M_magazine", "M_headset", "M_glove_guard", "M_rebel_metal", "M_iron_black"}
 
 # camouflage, wear and hair colours (sRGB): character.json "palette"
 PAL = {k: tuple(v) for k, v in C.CHARACTER["palette"].items()}
@@ -344,6 +346,8 @@ def synth(name, objs, report):
     if name == "gear" and (MASTER / "gear_detailid.png").exists():
         did = load_master("gear", "detailid")[sel]
         for mn, v in (("M_webbing", 0.25), ("M_hardware", 0.50), ("M_patch", 0.75)):
+            if C.IRON and mn == "M_patch":              # no loop panel on the plate
+                continue
             names[np.abs(did - v) < 0.10] = mn
     for mn in sorted(set(names)):
         rough[names == mn] = ROUGH.get(mn, 0.7)
@@ -365,6 +369,12 @@ def synth(name, objs, report):
         up_ = sstep(1.25, 1.62, z)
         col[dyed] = (col * (1.0 + 0.30 * (fbm(p, 4.5, 401, 3) - 0.5) + 0.16 * (fbm(p, 19.0, 403, 3) - 0.5) + 0.10 * up_)[:, None])[dyed]
         cm = cm | dyed
+    shell_ = is_({"M_iron_helmet"})
+    if shell_.any():                                        # matt sand paint, rubbed at the edges
+        tone_ = 1.0 + 0.16 * (fbm(p, 14.0, 431, 4) - 0.5) + 0.10 * (fbm(p, 90.0, 433, 2) - 0.5)
+        rub = sstep(0.66, 0.72, fbm(p, 70.0, 435, 3)) * sstep(0.50, 0.62, fbm(p, 9.0, 437, 2))
+        col[shell_] = mix(col * tone_[:, None], col * 0.70, rub * 0.7)[shell_]
+        relief += np.where(shell_, 0.00012 * (fbm(p, 300.0, 439, 1) - 0.5), 0.0)
     paint = is_({"M_rebel_helmet"})
     if paint.any():                                         # old steel: brushed-on paint over a darker coat, chipped to bare metal
         old = sstep(0.50, 0.60, fbm(p, 15.0, 411, 4))
@@ -469,6 +479,8 @@ def synth(name, objs, report):
         dust = np.where(is_({"M_boot"}), 0.10 + 0.16 * sstep(0.30, 0.06, z), dust)
         dust = np.where(leg_strap & ~knee_strap, 0.05, dust)
         dust = np.where(is_({"M_rebel_glass"}), 0.10 * sstep(0.5, 0.7, n_mid), dust)
+        marks = is_({"M_iron_field", "M_iron_cross", "M_iron_marker", "M_iron_lamp"})       # the signs stay readable
+        dust = np.where(marks, 0.05 + 0.12 * sstep(0.5, 0.75, n_mid), np.where(is_({"M_iron_helmet"}), dust * 0.6, dust))
         if C.REBEL:                                     # the set colours stay readable
             dust = dust * 0.45
             low = sstep(0.90, 0.74, z + 0.10 * (fbm(p, 14.0, 195, 4) - 0.5)) * sstep(0.30, 0.70, fbm(p, 31.0, 197, 4))
@@ -546,8 +558,13 @@ def synth(name, objs, report):
             side_ = np.abs(loc[:, 0]) < half_[0] + 0.012
             box_ = np.maximum(np.abs(loc[:, 1]) / hw, np.abs(loc[:, 2]) / hl)
             fld = side_ & (box_ < 1.0) & cm
-            col[fld] = np.broadcast_to(lin((0.47, 0.395, 0.275)), (fld.sum(), 3)) * (0.72 + 0.5 * fbm(p[fld], 420.0, 311, 1))[:, None]
-            brd = side_ & (np.abs(box_ - 1.0) < 0.05) & cm
+            if C.IRON:                                           # the side's small blue mark
+                fld = side_ & (box_ < 0.72) & cm
+                rear = 1.0 if ax_[1, 1] > 0 else -1.0            # and on round the arm, so that it shows from behind
+                turn_ = loc[:, 1] * rear
+                fld |= (np.abs(loc[:, 2]) < hl * 0.72) & (turn_ > 0) & (turn_ < hw * 0.72 + 0.045) & (np.linalg.norm(p - c_, axis=1) < 0.115) & cm & (np.sign(p[:, 0]) == np.sign(c_[0]))
+            col[fld] = np.broadcast_to(lin(tuple(C.OUTFIT["colors"]["marker"]) if C.IRON else (0.47, 0.395, 0.275)), (fld.sum(), 3)) * (0.72 + 0.5 * fbm(p[fld], 420.0, 311, 1))[:, None]
+            brd = side_ & (np.abs(box_ - (0.72 if C.IRON else 1.0)) < 0.05) & cm
             col[brd] = col[brd] * 0.55
             rough[fld] = 0.96
             relief += np.where(fld, 0.0006, 0.0)
@@ -736,6 +753,9 @@ def main():
     only = os.environ.get("ONLY")
     for s in C.SETS:
         if only and s not in only.split(","):
+            continue
+        if C.IRON and s == "skin":
+            C.shared_skin()
             continue
         synth(s, [o for o in objs if L.tex_set(o.name) == s], report)
     C.write_report("05_texture_report", report)

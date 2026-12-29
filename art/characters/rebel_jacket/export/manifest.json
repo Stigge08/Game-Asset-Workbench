@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "character.rebel_jacket",
   "type": "character",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.9.1",
   "animations": {
     "id": "animations.male_operator",
-    "versions": "^1.5.0"
+    "versions": "^1.6.0"
   },
   "files": {
     "lods": [
@@ -178,7 +178,7 @@
     },
     {
       "with": "weapon.launcher_generic",
-      "versions": "^0.1.3",
+      "versions": "^0.2.0",
       "slot": "heavy",
       "stowSockets": [
         "socket_back_heavy"
@@ -188,7 +188,16 @@
       "clips": [
         "aim_heavy",
         "draw_heavy",
-        "stow_heavy"
+        "stow_heavy",
+        "fire_heavy",
+        "reload_heavy",
+        "prone_idle_heavy",
+        "aim_prone_heavy",
+        "prone_crawl_heavy",
+        "crouch_to_prone_heavy",
+        "prone_to_crouch_heavy",
+        "fire_prone_heavy",
+        "reload_prone_heavy"
       ],
       "offset": null
     },
@@ -206,6 +215,36 @@
         "grenade_throw"
       ],
       "offset": null
+    },
+    {
+      "with": "weapon.grenadier_generic",
+      "versions": "^0.1.0",
+      "slot": "medium",
+      "stowSockets": [
+        "socket_back"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "ready_medium",
+        "aim_medium",
+        "draw_medium",
+        "stow_medium",
+        "prone_idle",
+        "aim_prone_medium",
+        "prone_crawl",
+        "crouch_to_prone",
+        "prone_to_crouch",
+        "fire_pump",
+        "reload_shell_start",
+        "reload_shell_load",
+        "reload_shell_end",
+        "fire_prone_pump",
+        "reload_prone_shell_start",
+        "reload_prone_shell_load",
+        "reload_prone_shell_end"
+      ],
+      "offset": null
     }
   ],
   "provenance": {
@@ -216,8 +255,21 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
+  "notes": "0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.1: stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged. 0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
   "stowFit": {
+    "weapon.grenadier_generic": {
+      "position": [
+        -0.0258,
+        0,
+        0
+      ],
+      "quaternion": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
     "weapon.lmg_generic": {
       "position": [
         -0.0335,
@@ -272,8 +324,8 @@
     },
     "weapon.launcher_generic": {
       "position": [
-        -0.0651,
-        0.0237,
+        -0.0663,
+        0.0241,
         0
       ],
       "quaternion": [
@@ -283,23 +335,36 @@
         0.99756
       ],
       "over": {
-        "weapon.lmg_generic": {
+        "weapon.grenadier_generic": {
           "position": [
-            -0.0715,
-            0.026,
+            -0.0575,
+            0.0209,
             0
           ],
           "quaternion": [
-            0.01789,
-            0.04918,
+            0.0298,
+            0.0819,
             0,
-            0.99863
+            0.99619
+          ]
+        },
+        "weapon.lmg_generic": {
+          "position": [
+            -0.068,
+            0.0247,
+            0
+          ],
+          "quaternion": [
+            0.02385,
+            0.06555,
+            0,
+            0.99756
           ]
         },
         "weapon.marksman_generic": {
           "position": [
-            -0.0776,
-            0.0282,
+            -0.0782,
+            0.0284,
             0
           ],
           "quaternion": [
@@ -311,8 +376,8 @@
         },
         "weapon.rifle_generic": {
           "position": [
-            -0.0651,
-            0.0237,
+            -0.0663,
+            0.0241,
             0
           ],
           "quaternion": [
@@ -324,8 +389,8 @@
         },
         "weapon.smg_generic": {
           "position": [
-            -0.0789,
-            0.0287,
+            -0.0801,
+            0.0291,
             0
           ],
           "quaternion": [
