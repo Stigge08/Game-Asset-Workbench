@@ -40,17 +40,27 @@ Everyone shall see how much a soldier has left, so each thing has a place of its
 Put the places on all characters we have (`rugged_operator`, `iron_medic`, the three rebels) and keep their other nodes, clips and `stowFit` as they are. Nothing on the back.
 They must not cut into the gun when aiming, or into the ground lying down. If a place does not work, choose a better one, keep the name and say so.
 
-### 3. The other class outfits
+### 3. Transport helicopter
+
+Finish `feat/transport-heli` (a1ee2e6): the owner approved the shape. Left: textures, detail levels and the wreck. The game flies it today as grey blocks, so keep the measures, the ramp, the door guns and
+the places in the hold as they are on the branch, and name in the report every node the game needs. **Show the owner** the textured one.
+
+### 4. Car with a machine gun on the roof
+
+Finish `feat/car-crew` (89d6661), then add a machine gun with its mount on the roof, fired by one of the riders: gun and mount as parts of their own that turn and tilt, a node where the bullets leave, and room for
+the one who stands or sits at it. Plain shape of gun and mount first, **show the owner**, then textures, detail levels and wreck.
+
+### 5. The other class outfits
 
 The second round of drawings (`feat/class-looks`, 075e009) is approved: build them, with the places from job 2 built in. In this order: Rebel Assault, Rebel Medic, Iron Support, Rebel Support, Iron Engineer,
 Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel Recon `rebel_recon`.
 
-- One at a time. **Show the owner** each before beginning the next; while you wait, go on with jobs 4 and 5.
+- One at a time. **Show the owner** each before beginning the next; while you wait, go on with jobs 6 and 7.
 - No wrench on the Engineers. Nothing on the back, no red cross, a scarf only on the rebel Recon. The drawings are the last word on the rest.
 - As `iron_medic`: same skeleton, sockets, clips, `helmet` node and `stowFit`, two materials, no more triangles than today, skin images shared byte for byte. Write the texture memory in the report.
 - With them: the hair on `rugged_operator` shines too much in the sun, and the dark patch on `rebel_vest`'s right shoulder must not come back.
 
-### 4. Clips
+### 6. Clips
 
 In this order, for the shared skeleton:
 
@@ -61,7 +71,7 @@ In this order, for the shared skeleton:
 5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 5. Parachute
+### 7. Parachute
 
 Made in code today. Canopy with lines, folded pack with harness worn on the body, and clips: falling, opening, steering left and right, landing. The canopy is seen from below by the one who hangs in it, and from far
 off by everyone, up to 32 at once in the first wave, so it needs light far levels.
@@ -73,8 +83,6 @@ The far level (lod2) of `sentry_generic` and `at_gun_generic`, whole and destroy
 ## Later, in no fixed order
 
 - Anti-air gun of the bases: dark twin barrels in a dome that turns with them, like an observatory's. `feat/heavy-aa-gun` is only a reference. Plain shape first, **show the owner**.
-- Car (`feat/car-crew`, 89d6661): finish it, and add a machine gun with mount on the roof.
-- Transport helicopter (`feat/transport-heli`): the shape is approved; textures, detail levels and wreck.
 - Buildings and furniture for the bases. The look on `feat/base-buildings` was **not** approved; the game has a new layout in grey, and new orders come when it is time.
 - Drone that drops bombs, binoculars, flare gun. More trees and ground textures.
 
