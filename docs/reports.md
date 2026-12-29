@@ -1,29 +1,42 @@
 # Reports to the game
 
-## 2026-12-26 · Transport helicopter, plain shape · `feat/transport-heli`
+## 2026-12-29 · Transport helicopter, longer and with two rotors, plain shape · `feat/transport-heli`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](transport-heli/shape.jpg). Textures, detail levels and the wreck wait for a yes to the shape.
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](transport-heli/shape.jpg). Textures, detail levels and the wreck wait for a yes to the new shape.
 
-**Done**
+**The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
 
-1. `vehicle.transport_heli_generic`, shape only: hull, cockpit, hold with folded seats, ramp with its red and green lamp, a gun in each
-   side door, two engines, five-blade rotor, tail rotor, wheels. About 33,900 triangles.
-2. It is built on the measures in `shared/transport.js`: hold, ramp hinge and slope, doors, gun pivots, wheels, rotor and seats.
-3. Vehicle template 1.7.0: cameras for insides, and blades that hang at rest in the review pictures.
+| | Before | Now |
+|---|---|---|
+| Body | 15 m | 17.9 m: nose at +7.9, tail at -10.0 |
+| Rotors | one of 15.2 m and a tail rotor | two of 14 m, at fwd +5.1 / up 4.55 and fwd -7.9 / up 5.9. 27 m long with the blades |
+| Hold | +2.35 to -2.9 | +5.0 to -5.0. Same width, floor and ceiling |
+| Ramp | hinge -2.9, edge -5.3 | hinge -5.0, edge -7.4. Same width and slope |
+| Guns | fwd 1.35 | fwd 4.0, in windows of their own. Same height and range |
+| Side doors | none that move | opening fwd 0.05 to 2.45, from the floor to 2.60 |
+| Wheels | main -1.5, nose 3.9 | main -3.6, nose 6.55 |
+| Seats | pilot 3.55, gunners 1.35 | pilot 6.20, gunners 4.0. Same height and side |
+| Standing places | rows 0.95 m apart from 0.6 | rows 1.3 m apart from 1.9 |
 
-**Know before you start**
+**What the game has to do**
 
-- There is no package to load yet. The nodes and joints are listed in the asset's README.
-- The bone `ramp` is shut at rest and turns 59 degrees to touch the ground.
-- The guns rest straight out. The side doors are always open and do not move.
+1. **Side doors:** `door_l` and `door_r` are shut at rest and slide 2.42 m along -Z. Open them on the pilot's command, and light `light_side_red_*` or `light_side_green_*`: they are places, not lights.
+2. **Ropes:** hang them from `socket_rope_l1`, `l2`, `r1`, `r2`. The men stand at `stand_rope_*`. Rope and clips are not made.
+3. **Ramp:** the owner suggests it is always open. Keep `ramp` at -43.5° in the air (level with the floor) and -59.4° on the ground.
+4. **Rotors:** `rotor_front` about +Y and `rotor_rear` about -Y, always by the same angle. `main_rotor` and `tail_rotor` are gone.
+5. Landing places need about 27 by 14 m.
+
+There is no package to load yet. All nodes are in the asset's README.
 
 **Checks**
 
-- Reference reviewer: pass in the second round. Its last three points were changed after that and looked at by eye.
+- Every joint and both doors were moved through their full range: nothing touches. The rotors clear the hull by at least 0.7 m when leaning 6°.
+- About 44,000 triangles. Vehicle template 1.8.0 (sliding parts, several large rotors); no other vehicle is changed by it.
+- Reference reviewer: pass in the second round. One low point is open, the shape of the tail over the ramp; the gun bracket was changed after it.
 
 **Missing or not tested**
 
-- No check yet that nothing touches while guns, ramp and wheels move, or that people fit the seats.
+- Not loaded in the workbench or the game. No check yet that people fit the seats or can use the doors.
 
 ## 2026-12-28 · Rocket launcher and grenade launcher, in every stance · `feat/launchers`
 

@@ -19,7 +19,7 @@ import vehicle_lib as VL  # noqa: E402
 ASSET = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 SPEC = VL.load_spec(ASSET)
 v = VL.Vehicle(SPEC, ASSET)
-H, D = SPEC["hold"], SPEC["door"]
+H, D, ROPES = SPEC["hold"], SPEC["sideDoor"], SPEC["ropes"]
 
 # ---------------------------------------------------------------- rig
 v.bone("root", (0, 0, 0), None)
@@ -27,8 +27,8 @@ v.bone("body", (0, SPEC["tuning"]["cogUp"], 0), "root")
 wheels = gear_rotor.rig(v, SPEC)
 v.bone("ramp", (H["hinge"], H["floor"], 0))
 v.bone("socket_ramp_edge", hull.ramp_point(H, 1.0, 0.0), "ramp")
-v.bone("light_ramp_red", (-2.72, 2.28, 1.20))
-v.bone("light_ramp_green", (-2.72, 2.12, 1.20))
+v.bone("light_ramp_red", (-4.72, 2.28, 1.20))
+v.bone("light_ramp_green", (-4.72, 2.12, 1.20))
 g = SPEC["doorGun"]
 for k, s in (("l", 1), ("r", -1)):
     f, u, l = g["pivot"]
@@ -37,18 +37,24 @@ for k, s in (("l", 1), ("r", -1)):
     v.bone(f"socket_muzzle_{k}", (f, u, s * (l + g["muzzle"])), f"gun_{k}_pitch")
     v.bone(f"eye_gunner_{k}", (f, u + 0.27, s * (l - 0.42)), f"gun_{k}_pitch")
     v.bone(f"entry_gunner_{k}", (f, 0, s * 2.3), "root")
-    v.bone(f"light_nav_{k}", (-0.95, 1.05, s * 1.98))
-    v.bone(f"socket_smoke_engine_{k}", (-2.35, 3.42, s * 1.12))
-    v.bone(f"socket_flare_{k}", (-4.9, 2.95, s * 1.15))
+    v.bone(f"light_nav_{k}", (-3.35, 1.05, s * 1.98))
+    v.bone(f"socket_smoke_engine_{k}", (-9.0, 3.62, s * 1.18))
+    v.bone(f"socket_flare_{k}", (-7.6, 2.90, s * 1.33))
+    v.bone(f"door_{k}", (sum(D["fwd"]) / 2, D["sill"], s * 1.48))
+    v.bone(f"light_side_red_{k}", (2.90, 2.20, s * 1.21))
+    v.bone(f"light_side_green_{k}", (2.90, 2.04, s * 1.21))
+    for i, f in enumerate(ROPES["fwd"]):                                                  # where a rope hangs from, and where its man stands with his heels on the sill
+        v.bone(f"socket_rope_{k}{i + 1}", (f, 2.75, s * ROPES["out"]))
+        v.bone(f"stand_rope_{k}{i + 1}", (f, D["sill"], s * 1.30))
 for n, p in SPEC["seats"].items():
     v.bone(f"seat_{n}", p)
-v.bone("eye_pilot", (3.62, 2.26, 0.48))
-v.bone("entry_pilot", (3.6, 0, 2.1), "root")
+v.bone("eye_pilot", (6.27, 2.26, 0.48))
+v.bone("entry_pilot", (6.25, 0, 2.1), "root")
 for i in range(7):                                                                        # people on their feet in the hold, as the game places them
-    v.bone(f"stand_{i + 1}", (0.6 - (i // 2) * 0.95, H["floor"], -0.75 if i % 2 else 0.75))
-v.bone("light_landing", (4.35, 0.52, 0))
-v.bone("light_nav_tail", (-9.85, 5.05, 0))
-v.bone("socket_smoke_tail", (-8.6, 3.2, 0))
+    v.bone(f"stand_{i + 1}", (1.9 - (i // 2) * 1.3, H["floor"], -0.75 if i % 2 else 0.75))
+v.bone("light_landing", (7.0, 0.52, 0))
+v.bone("light_nav_tail", (-10.03, 3.085, 0))
+v.bone("socket_smoke_tail", (-7.8, 4.9, 0))
 
 # ---------------------------------------------------------------- shape
 hull.build(v, SPEC)
@@ -59,7 +65,7 @@ gear_rotor.build(v, SPEC)
 v.mats["body"].use_backface_culling = True
 v.assemble()
 tris, bounds = v.triangles(), v.bounds()
-RO, TR = SPEC["rotor"], SPEC["tailRotor"]
+RO = SPEC["rotor"]
 deg = lambda b, axis, lo, hi, kind: {"bone": b, "axis": axis, "minDeg": lo, "maxDeg": hi, "kind": kind}            # noqa: E731
 open_ = round(math.degrees(math.atan(H["shutSlope"]) + math.atan((H["floor"] - 0.04) / (H["hinge"] - H["edge"]))), 1)
 manifest = {
@@ -68,9 +74,9 @@ manifest = {
     "nodes": sorted(n for n in v.bones if n.startswith(("seat_", "entry_", "stand_", "light_", "socket_", "eye_"))),
     "vehicle": {
         "body": "body", "bounds": bounds, "wheels": wheels, "links": [], "gear": {"bump": SPEC["gear"]["bump"], "droop": SPEC["gear"]["droop"]},
-        "rotors": [{"bone": "main_rotor", "axis": [0, 1, 0], "rpm": RO["rpm"], "radius": RO["radius"], "blades": [f"blade_{i + 1}" for i in range(RO["blades"])], "blur": "main_rotor_blur", "tilt": "rotor_tilt", "tiltDeg": RO["tiltDeg"], "droopDeg": RO["droopDeg"], "coneDeg": RO["coneDeg"]},
-                   {"bone": "tail_rotor", "axis": [1, 0, 0], "rpm": TR["rpm"], "radius": TR["radius"], "blades": ["tail_rotor_blades"], "blur": "tail_rotor_blur"}],
-        "joints": [deg("ramp", [1, 0, 0], -open_, 0, "ramp"), *(deg(f"gun_{k}_yaw", [0, 1, 0], *g["yawDeg"], "turret") for k in "lr"), *(deg(f"gun_{k}_pitch", [0, 0, 1], *(g["pitchDeg"] if k == "l" else [-x for x in reversed(g["pitchDeg"])]), "gun") for k in "lr"), deg("caster_nose", [0, 1, 0], -180, 180, "caster")],
+        "rotors": [{"bone": r["name"], "axis": [0, r["spin"], 0], "rpm": RO["rpm"], "radius": RO["radius"], "blades": [f"{r['name']}_blade_{i + 1}" for i in range(RO["blades"])], "blur": f"{r['name']}_blur", "tilt": f"{r['name']}_tilt", "tiltDeg": RO["tiltDeg"], "droopDeg": RO["droopDeg"], "coneDeg": RO["coneDeg"]} for r in SPEC["rotors"]],
+        "slides": [{"bone": f"door_{k}", "axis": [0, 0, -1], "min": 0, "max": D["slide"], "kind": "door"} for k in "lr"],
+        "joints": [{**deg("ramp", [1, 0, 0], -open_, 0, "ramp"), "levelDeg": -round(math.degrees(math.atan(H["shutSlope"])), 1)}, *(deg(f"gun_{k}_yaw", [0, 1, 0], *g["yawDeg"], "turret") for k in "lr"), *(deg(f"gun_{k}_pitch", [0, 0, 1], *(g["pitchDeg"] if k == "l" else [-x for x in reversed(g["pitchDeg"])]), "gun") for k in "lr"), deg("caster_nose", [0, 1, 0], -180, 180, "caster")],
         "seats": [{"name": n, "node": f"seat_{n}", "entry": f"entry_{n}", "eye": f"eye_{n}", "controls": n == SPEC["controls"]} for n in SPEC["seats"]],
         "collision": SPEC["collision"], "tuning": SPEC["tuning"]},
     "triangles": tris,

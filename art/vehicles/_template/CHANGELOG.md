@@ -1,5 +1,11 @@
 # Vehicle template changelog
 
+## 1.8.0
+
+- Sliding parts: `vehicle.slides[]` in the manifest (`bone`, bone-local `axis`, `min` and `max` in metres, `kind`). `motion_check.py` pushes them through their range, and a view's turns may hold `"slide": { "<bone>": [left, up, fwd] }`.
+- Several large rotors: blades may be named `<rotor>_blade_<n>`, and `motion_check.py` measures each rotor against the hull and leaves the other rotors out, since their timing keeps them apart.
+- Nothing changes for the vehicles we have. No rebuild needed.
+
 ## 1.7.0
 
 - `views` in `vehicle.json` may be of kind `eye`: a camera at a point that looks at a point, for insides. The review pictures show rotor blades hanging by `rotor.droopDeg` at rest.

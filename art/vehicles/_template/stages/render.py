@@ -26,16 +26,19 @@ rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 def pose(turns):
     """turns: bone -> degrees about its own x, y, z; "lift" raises the vehicle (m). "spin" shows the blurred rotor discs instead of the blades."""
     for b in rig.pose.bones:
-        if b.name in turns or b.name.endswith("_blur") or b.name + "_blur" in rig.pose.bones or b.name.startswith("blade_") or b.name in ("tail_rotor_blades",):
-            hidden = b.name.endswith("_blur") if not turns.get("spin") else b.name.startswith("blade_") or b.name == "tail_rotor_blades"
+        if b.name in turns or b.name.endswith("_blur") or b.name + "_blur" in rig.pose.bones or "blade_" in b.name or b.name in ("tail_rotor_blades",):
+            hidden = b.name.endswith("_blur") if not turns.get("spin") else "blade_" in b.name or b.name == "tail_rotor_blades"
             b.scale = (0.0001,) * 3 if hidden else (1, 1, 1)
         b.rotation_mode = "XYZ"
         b.rotation_euler = [math.radians(a) for a in turns.get(b.name, REST.get(b.name, (0, 0, 0)))]
     for b in rig.pose.bones:                                                               # blades at rest hang by the rotor's droop
-        if b.name.startswith("blade_") and DROOP:
+        if "blade_" in b.name and DROOP:
             y = b.bone.matrix_local.to_3x3().col[1]
             b.rotation_mode = "QUATERNION"
             b.rotation_quaternion = Quaternion(b.bone.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1)).cross(y), 0 if turns.get("spin") else math.radians(DROOP))
+    for n, p in {**{s: (0, 0, 0) for s in SLIDES}, **turns.get("slide", {})}.items():                 # sliding parts, metres along the bone's own axes
+        rig.pose.bones[n].location = p
+        SLIDES.add(n)
     rig.pose.bones["root"].location = (0, turns.get("lift", 0), 0)
     travel = turns.get("track_travel", ())                                                # tracked vehicles: wheel travel in metres, front to rear
     if travel or TRACKED:
@@ -51,6 +54,7 @@ def pose(turns):
     bpy.context.view_layer.update()
 
 
+SLIDES = set()
 DROOP = VL.load_spec(Path(asset).resolve()).get("rotor", {}).get("droopDeg", 0)
 TRACKED = VL.load_spec(Path(asset).resolve()).get("running")
 REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})
