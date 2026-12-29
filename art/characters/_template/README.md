@@ -75,6 +75,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08h_prone` | lying on the front with the carbine: ready, aim, crawl, reload, and down to it and up from the crouch; `PROBE=1` shows the key poses, `AIMSCAN=1` prints the aim's trade-offs |
 | `08i_getup` | the fallen soldier gets up from `downed_wave` into `idle`; `PROBE=1` shows the key poses, `FR=0,5,...` any frames |
 | `08j_launchers` | the two launchers: shooting and reloading on the feet (shown in the crouch too), and everything lying down; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
+| `08k_pistol_prone` | lying down with the pistol: hold, aim, one shot, crawl, down and up, reload, drawing and stowing; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -133,6 +134,8 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.12.0** (2026-12-29): new stage `08k_pistol_prone`: nine clips for lying down with the pistol. 08h can keep an elbow from sinking into the
+  ground (`floor`). `clip-sheets` works on Windows. `animations.male_operator` 1.8.0.
 - **1.11.1** (2026-12-29): `08b`: the standing aim with the rocket launcher (`AIM_HEAVY`) keeps the tube out of the right shoulder and the
   wrist inside its limits. `npm run hold:check` measures how deep a held weapon goes into the body. `animations.male_operator` 1.7.0.
 - **1.11.0** (2026-12-28): new stage `08j_launchers`: 17 clips for the rocket launcher and the pump-action grenade launcher, whose moving parts

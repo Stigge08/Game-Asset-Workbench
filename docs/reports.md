@@ -1,5 +1,38 @@
 # Reports to the game
 
+## 2026-12-29 · Pistol lying down · in `main`
+
+In `main` since 29 December. Part of job 6.4 in the orders.
+
+**Done:** `animations.male_operator` 1.8.0 with nine new clips, on top of 1.7.0. No older clip changed.
+
+| Clip | What | Seconds |
+|---|---|---|
+| `prone_idle_light` | On both elbows, pistol low in both hands (loop) | 4.0 |
+| `aim_prone_light` | Chest up, eye behind the sights (loop) | 3.0 |
+| `prone_crawl_light` | Crawl at 0.5 m/s, also backwards (loop) | 1.0 |
+| `crouch_to_prone_light`, `prone_to_crouch_light` | Down from and up to the crouch, `ready_light` in the arms | 1.4 / 1.33 |
+| `reload_prone_light` | Times of `reload_light`; `mag_out` 0.40, `mag_in` 1.65 | 2.1 |
+| `fire_prone_light` | One shot, from and to the first pose of `aim_prone_light` | 0.43 |
+| `draw_prone_light` | From empty hands to `prone_idle_light`; `attach_hand` 0.60 | 1.5 |
+| `stow_prone_light` | The way back; `attach_stow` 0.90 | 1.5 |
+
+**What the game has to do**
+
+1. Use these as the carbine's prone clips when the pistol is in hand. All are full body.
+2. For a change of weapon lying down, put the long weapon on its stow socket, then play `draw_prone_light`. There is no clip for putting a long weapon away lying down.
+3. If the game makes the pistol's kick in code, leave out `fire_prone_light`, or it kicks twice.
+
+**Known:** the brim of the helmet covers part of his view when he aims, as with the carbine. The neck does not bend further back. It is not seen from outside.
+
+**Small touches in draw and stow:** the pistol crosses the stowed carbine's magazine on one frame, the right sleeve crosses the grenade on the hip, and the holstered pistol crosses the stowed launcher while he lies flat. The hand itself stays clear of both long weapons.
+
+**Size:** the first download of `rugged_operator` with the clips is now 7,173 KB, 5 KB over the budget of 7 MB. The next clips need a higher budget or a split of the clip package; that is a question to the owner.
+
+**Not in it:** the other parts of job 6.4 (placing a charge, detonator, mending, binoculars). They need the tools of job 1.
+
+**Checks run:** type check, validator tests, build, `npm run validate`, `npm run blend-check` (the new clips meet each other exactly; a few joins are over the limit on finger and elbow speed only), and a comparison with 1.7.0: the 75 older clips are the same. Looked at in the workbench in Chrome on `iron_medic`. Not tried in the game.
+
 ## 2026-12-29 · Rocket launcher off the shoulder · `feat/rocket-shoulder`
 
 The commit is the newest one on the branch with this report in it. In `main` since 29 December.
