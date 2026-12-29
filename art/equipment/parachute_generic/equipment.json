@@ -5,7 +5,7 @@
   "canopy": {
     "cells": 9, "span": 8.4, "chord": 3.3, "lines": 5.0, "nose": 1.25, "trimDeg": 6, "thick": 0.155, "intake": [0.055, 0.30], "bulge": [0.055, 0.045], "taper": 0.10,
     "rows": [0.05, 0.31, 0.58, 0.84], "join": 1.9, "stabiliser": 0.42, "brakeDrop": 0.90,
-    "riser": { "length": 0.58, "at": [0.0, 0.0, 0.17], "top": 0.23, "gap": 0.13 },
+    "riser": { "length": 0.58, "at": [0.0, 0.0, 0.17], "top": 0.23, "gap": 0.13, "pull": [0.18, 0.80, 0.13], "bow": [0.16, 0.04, 0.19] },
     "slider": { "up": 0.74, "size": [0.44, 0.56] },
     "pilot": { "bridle": 2.3, "radius": 0.36 }
   },
@@ -16,7 +16,8 @@
   ],
   "screenHeightMin": { "comment": "Share of the picture height from which each level is used: the canopy with the man under it (8 m), and the man for his pack.", "canopy": [0.35, 0.10], "harness": [0.25, 0.08] },
   "states": {
-    "open": {}, "packed": { "fill": 0.0 }, "half": { "fill": 0.42 }, "turn_l": { "brake": [1, 0] }, "turn_r": { "brake": [0, 1] }, "flare": { "brake": [1, 1] }
+    "open": {}, "packed": { "fill": 0.0 }, "half": { "fill": 0.42 }, "turn_l": { "brake": [1, 0] }, "turn_r": { "brake": [0, 1] }, "flare": { "brake": [1, 1] },
+    "bow_l": { "bow": [1, 0] }, "bow_r": { "bow": [0, 1] }
   },
   "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004,
     "levels": [

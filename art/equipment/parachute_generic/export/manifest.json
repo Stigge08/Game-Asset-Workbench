@@ -23,7 +23,7 @@
  },
  "canopy": {
   "origin": "between the shoulders, where the risers are fixed",
-  "shapes": ["open", "packed", "half", "turn_l", "turn_r", "flare"],
+  "shapes": ["open", "packed", "half", "turn_l", "turn_r", "flare", "bow_l", "bow_r"],
   "lods": [
    {
     "level": 0,

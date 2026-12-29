@@ -3,7 +3,7 @@
 Square parachute with lines, pack and harness, used by both sides. Our own design. **Stage: package.** The owner approved the plain shape and the textures on 29 December 2026. The clips (falling, opening, steering, landing) and a canopy lying on the ground come next.
 
 - **Canopy:** 9 cells, 8.4 m along the cloth, 3.3 m deep, 5.6 m above the shoulders. Its origin lies between the shoulders where the risers are fixed. Front is +Z.
-- **States:** `open`, `packed`, `half`, `turn_l`, `turn_r`, `flare`. All have the same vertices, lines included, so they can become shape keys.
+- **States:** `open`, `packed`, `half`, `turn_l`, `turn_r`, `flare`, and `bow_l`, `bow_r` (the handles only: halfway down the hands go out round the shoulders). All have the same vertices, lines included, so they can become shape keys.
 - **Pack and harness:** the same vertices for every character in `fits`, laid on that one's clothes. Straps run under pouches that stand out far. After the canopy has come out, the lower half hangs open and empty.
 
 `equipment.json` holds all measures. `scripts/canopy.py` is the canopy, `scripts/harness.py` the pack and harness, `scripts/paint.py` paints the textures, `scripts/build.py` builds everything and makes the pictures:

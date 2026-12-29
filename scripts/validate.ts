@@ -95,6 +95,8 @@ interface Clip {
   nodeTracks?: Record<string, Record<string, [number, number][]>>;
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
   placed?: { position: number[]; quaternion: number[] };
+  /** Parachute clips: the canopy's shapes over the clip. */
+  canopy?: Record<string, number[][]>;
 }
 /** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
 const FLAT_TYRES = [5_000, 1_200, 1_000];
@@ -304,6 +306,12 @@ function checkNodeTracks(clip: Clip, at: string, duration: number | undefined) {
   const put = clip.placed;
   if (put && (put.position?.length !== 3 || put.quaternion?.length !== 4 || Math.abs(Math.hypot(...put.quaternion) - 1) > 1e-3)) report('error', at, 'placed needs a position and a unit quaternion', see);
   if (put && !clip.markers?.some((m) => m.name === 'charge_stick')) report('error', at, 'placed without a charge_stick marker', see);
+  for (const [shape, keys] of Object.entries(clip.canopy ?? {})) {        // asset-contract §13: the canopy's shapes over the clip
+    const w = `canopy.${shape}`, sec = 'asset-contract §13: clips.';
+    if (!['packed', 'half', 'turn_l', 'turn_r', 'flare', 'bow_l', 'bow_r'].includes(shape)) report('error', at, `${w} is not a shape of the canopy`, sec);
+    else if (!keys.length || keys.some((k, i) => k.length !== 2 || !k.every(Number.isFinite) || k[0] < 0 || k[1] < 0 || k[1] > 1 || (i > 0 && k[0] <= keys[i - 1][0]))) report('error', at, `${w} must be [seconds, 0 to 1] pairs in rising time order`, sec);
+    else if (duration !== undefined && keys[keys.length - 1][0] > duration + 1e-3) report('error', at, `${w} runs past the clip end`, sec);
+  }
   const h = clip.handItem;
   if (!h) return;
   if (!clip.nodeTracks?.[h.node]) report('error', at, `handItem.node '${h.node}' has no nodeTracks`, see);

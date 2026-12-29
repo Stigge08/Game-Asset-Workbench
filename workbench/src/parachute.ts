@@ -3,6 +3,8 @@
  *
  *   /parachute.html?who=rugged_operator&side=olive&view=whole|back|front|under|player|crowd|…&clip=fall&t=0.4&gun=rifle_generic&level=auto&out=1&half=1&dist=40&still=1
  *
+ * clip=jump plays the whole jump: falling, opening, steering left and right, braking, landing. steer=-1..1 blends the turns (+ is left).
+ *
  * `crowd` hangs 32 people 25 to 220 m away, each with the level its size in the picture asks for.
  */
 import * as THREE from 'three';
@@ -12,6 +14,13 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { animationPackageOf, packages } from './packages';
+
+interface JumpClip { name: string; loop?: boolean; markers?: { name: string; time: number }[]; canopy?: Record<string, [number, number][]> }
+/** A value of a clip's `canopy` track at time t. */
+const track = (k: [number, number][], t: number) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
+/** The jump as the game would play it: [clip, seconds, steering at the start and the end, fade in]. */
+const JUMP: [string, number, number, number, number][] = [['skydive_idle', 2.5, 0, 0, 0], ['skydive_dive', 2.5, 0, 0, 0.6], ['skydive_idle', 1.5, 0, 0, 0.6], ['parachute_open', 3, 0, 0, 0.15], ['parachute_idle', 1.5, 0, 0, 0], ['parachute_idle', 1, 0, 1, 0], ['parachute_idle', 2, 1, 1, 0], ['parachute_idle', 1.6, 1, -1, 0], ['parachute_idle', 2, -1, -1, 0], ['parachute_idle', 1, -1, 0, 0], ['parachute_idle', 0.8, 0, 0, 0], ['parachute_flare', 1.1, 0, 0, 0.12], ['parachute_land', 1.8, 0, 0, 0], ['idle', 2, 0, 0, 0]];
+const JUMP_LENGTH = JUMP.reduce((s, j) => s + j[1], 0);
 
 interface Place { position: number[]; quaternion: number[] }
 interface Level { level: number; node?: string; screenHeightMin?: number }
@@ -63,16 +72,30 @@ async function jumper(who: string, side: string, gun: string) {
   const canopies = byLevel(wing, 'canopy'); canopies.forEach((x) => { x.material = materials[side]; x.morphTargetInfluences = x.morphTargetInfluences!.slice(); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; });
   const chest = new THREE.Group();
   if (gun) { const g = idOf('weapon', gun); chest.add((await load(g.url(g.manifest.files.model)!)).scene.clone(true)); chest.traverse((o) => { o.castShadow = true; }); }
+  const meta = new Map((animationPackageOf(c.manifest)!.manifest.clips as unknown as JumpClip[]).map((k) => [k.name, k]));
   const mixers = bodies.map((b) => new THREE.AnimationMixer(b)), clips = (await load(animationPackageOf(c.manifest)!.url(animationPackageOf(c.manifest)!.manifest.files.animations)!)).animations;
-  const show = (body: number, pack: number, canopy: number, out: boolean) => {
-    bodies.forEach((b, i) => { b.visible = i === body; hang[i].worn.forEach((x, l) => { x.visible = !out && l === pack; }); hang[i].empty.forEach((x, l) => { x.visible = out && l === pack; }); });
+  const actions = mixers.map((x) => new Map(clips.map((k) => [k.name, x.clipAction(k)])));
+  /** Sets the pose from clips with their weights, and gives what the parachute does then (section 13, "Clips"). */
+  const mix = (list: [string, number, number][], steer = 0) => {
+    const v: Record<string, number> = {}, st = { out: false, worn: true, empty: false, v }, turn = Math.abs(steer), all: [string, number, number][] = [];
+    for (const [n, t, w] of list) { const s = n === 'parachute_idle' ? turn : 0; all.push([n, t, w * (1 - s)]); if (s) all.push([steer > 0 ? 'parachute_turn_l' : 'parachute_turn_r', t, w * s]); }
+    mixers.forEach((x, i) => { actions[i].forEach((a) => { a.enabled = false; }); for (const [n, t, w] of all) { const a = actions[i].get(n); if (!a || w <= 0) continue; a.enabled = true; a.paused = true; a.time = meta.get(n)?.loop ? t % a.getClip().duration : Math.min(t, a.getClip().duration); a.setEffectiveWeight(w); a.play(); } x.update(0); });
+    const [n, t] = list[list.length - 1], mark = (k: string) => meta.get(n)?.markers?.find((q) => q.name === k)?.time;
+    if (n.startsWith('parachute')) { st.out = t >= (mark('pilot_out') ?? -1) && t < (mark('canopy_release') ?? 1e9); st.empty = t >= (mark('pilot_out') ?? -1); st.worn = t < (mark('harness_off') ?? 1e9); }
+    if (!meta.has(n) || !/^(sky|para)/.test(n)) st.worn = false;
+    if (n === 'parachute_land') v.flare = 1; else for (const [k, tr] of Object.entries(meta.get(n)?.canopy ?? {})) v[k] = track(tr, t);
+    if (n === 'parachute_idle' && turn) { v[steer > 0 ? 'turn_l' : 'turn_r'] = turn; v[steer > 0 ? 'bow_l' : 'bow_r'] = 4 * turn * (1 - turn); }
+    return st;
+  };
+  const show = (body: number, pack: number, canopy: number, out: boolean, worn = true, empty = out) => {
+    bodies.forEach((b, i) => { b.visible = i === body; hang[i].worn.forEach((x, l) => { x.visible = worn && !empty && l === pack; }); hang[i].empty.forEach((x, l) => { x.visible = worn && empty && l === pack; }); });
     canopies.forEach((x, l) => { x.visible = out && l === canopy; });
     bodies[body].getObjectByName(w.canopy.bone)!.add(at(wing, w.canopy));
     if (gun) bodies[body].getObjectByName(w.chest.bone)!.add(at(chest, w.chest.places[`weapon.${gun}`]));
   };
   /** The canopy keeps upright while the man moves under it: only its foot follows the bone. */
   const upright = () => { const b = wing.parent!; b.updateWorldMatrix(true, false); const r = new THREE.Quaternion(), g = new THREE.Quaternion(); b.getWorldQuaternion(r); group.getWorldQuaternion(g); wing.quaternion.copy(r.invert().multiply(g)); };
-  return { group, canopies, clips, show, upright,
+  return { group, canopies, clips, show, upright, mix,
     play: (name: string, t: number | null) => mixers.forEach((x) => { x.stopAllAction(); const k = clips.find((v) => v.name === name); if (k) { x.clipAction(k).play(); x.setTime(t ?? 0); } }),
     step: (dt: number) => mixers.forEach((x) => x.update(dt)),
     shape: (v: Record<string, number>) => canopies.forEach((x) => { for (const [n, i] of Object.entries(x.morphTargetDictionary!)) x.morphTargetInfluences![i] = v[n] ?? 0; }) };
@@ -104,21 +127,30 @@ async function rebuild() {
   const [from, to, fov] = VIEWS[view]; camera.position.fromArray(from); controls.target.fromArray(to); camera.fov = fov; camera.updateProjectionMatrix();
   if (q.has('dist')) camera.position.sub(controls.target).setLength(+q.get('dist')!).add(controls.target);
   controls.update();
-  const s = $<HTMLSelectElement>('clip'); if (!s.options.length) { fill('clip', ['', ...people[0].clips.map((c) => c.name)], people[0].clips.some((c) => c.name === 'fall') ? 'fall' : ''); s.addEventListener('change', () => people.forEach((p) => p.play(s.value, null))); }
+  const s = $<HTMLSelectElement>('clip'); if (!s.options.length) { fill('clip', ['', 'jump', ...people[0].clips.map((c) => c.name)], people[0].clips.some((c) => c.name === 'skydive_idle') ? 'jump' : 'fall'); s.addEventListener('change', () => people.forEach((p) => p.play(s.value, null))); }
   people.forEach((p) => p.play(s.value, q.has('t') ? +q.get('t')! : null)); ready = true;
 }
 if (still) $('bar').style.display = 'none';
 const pick = (lods: Level[], share: number) => { const i = lods.findIndex((l) => l.screenHeightMin === undefined || share >= l.screenHeightMin); return i < 0 ? lods.length - 1 : i; };
 const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-let last = performance.now(), frames = 0, shown = 0, fps = 0;
+let clock = 0, last = performance.now(), frames = 0, shown = 0, fps = 0;
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; controls.update();
   if (!ready) return;
   const level = $<HTMLSelectElement>('level').value, out = $<HTMLInputElement>('out').checked, used: Record<string, number> = {};
-  for (const p of people) {
+  clock = q.has('t') ? +q.get('t')! : clock + dt;
+  for (const [i, p] of people.entries()) {
+    const name = $<HTMLSelectElement>('clip').value, steer = +(q.get('steer') ?? 0);
+    let st: ReturnType<Jumper['mix']> | null = null;
+    if (name === 'jump') {
+      let t = (clock + i * 0.77) % JUMP_LENGTH, k = 0; while (t > JUMP[k][1]) t -= JUMP[k++][1];
+      const j = JUMP[k], b = JUMP[k - 1]; let same = 0; for (let n = k - 1; n >= 0 && JUMP[n][0] === j[0]; n--) same += JUMP[n][1];
+      const f = t / j[1], s = j[2] + (j[3] - j[2]) * f * f * (3 - 2 * f), w = j[4] && b ? Math.min(1, t / j[4]) : 1;
+      st = p.mix(w < 1 ? [[b[0], b[1] + t, 1 - w], [j[0], t + same, w]] : [[j[0], t + same, 1]], s);
+    } else if (/^(skydive|parachute)/.test(name)) st = p.mix([[name, clock, 1]], steer);
     const d = camera.position.distanceTo(p.group.position), share = (h: number) => h / (2 * Math.max(d, 0.1) * Math.tan(camera.fov * Math.PI / 360));
     const pack = level === 'auto' ? pick(m.harness.lods, share(1.85)) : +level, canopy = level === 'auto' ? pick(m.canopy.lods, share(8)) : +level;
-    p.show(Math.min(1, pack), pack, canopy, out); if (!q.has('t')) p.step(dt); p.shape(value); p.upright(); p.group.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.layers.set($<HTMLSelectElement>('view').value === 'under' ? 1 : 0); }); used[`pack ${pack}, canopy ${canopy}`] = (used[`pack ${pack}, canopy ${canopy}`] ?? 0) + 1;
+    if (st) { p.show(Math.min(1, pack), pack, canopy, st.out, st.worn, st.empty); p.shape(st.v); } else { p.show(Math.min(1, pack), pack, canopy, out); if (!q.has('t')) p.step(dt); p.shape(value); } p.upright(); p.group.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.layers.set($<HTMLSelectElement>('view').value === 'under' ? 1 : 0); }); used[`pack ${pack}, canopy ${canopy}`] = (used[`pack ${pack}, canopy ${canopy}`] ?? 0) + 1;
   }
   renderer.render(scene, camera); frames++; if (now - shown > 500) { fps = frames * 1000 / (now - shown); shown = now; frames = 0; }
   $('info').textContent = `${renderer.info.render.triangles.toLocaleString('en')} triangles with shadows · ${renderer.info.render.calls} draw calls · ${fps.toFixed(0)} fps\n${Object.entries(used).map(([k, n]) => `${n} × ${k}`).join(' · ')}`;

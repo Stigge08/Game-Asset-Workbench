@@ -15,7 +15,7 @@ def smooth(x, a=0.0, b=1.0):
 class Canopy:
     def __init__(self, C, state=None):
         s = state or {}
-        self.C, self.fill, self.brake = C, s.get("fill", 1.0), s.get("brake", (0, 0))
+        self.C, self.fill, self.brake, self.bow = C, s.get("fill", 1.0), s.get("brake", (0, 0)), s.get("bow", (0, 0))
         self.L = C["lines"] + C["riser"]["length"]                          # every line is about as long: the arc's radius
         self.half = C["span"] / 2 / self.L
         self.across = []                                                    # -1 right to 1 left, for the darker cells
@@ -164,7 +164,7 @@ class Canopy:
                 self.cord(self.at(s * u, 0.985, False), j, "line")
             hand = self.toggle(s, pull)
             self.cord(j, eye, "line")
-            self.cord(eye, hand + A([0, 0.10, 0]), "line", 0.003)
+            self.cord(eye, hand + A([0, 0.055, 0]), "line", 0.003)
 
     def far_lines(self):
         """From afar: one flat strip for each group of lines, so the man still hangs in something."""
@@ -186,8 +186,10 @@ class Canopy:
         self.add([a - x, a + x, b + x, b - x], [[0, 1, 2, 3]], part, [(kind, 0, 0), (kind, 1, 0), (kind, 1, 1), (kind, 0, 1)])
 
     def toggle(self, s, pull):
-        t = self.riser_top(s, True)
-        return A([t[0] - 0.02 + 0.10 * pull, t[1] - 0.07 - 0.50 * pull, t[2] + s * (0.02 + 0.05 * pull)])
+        t, k = self.riser_top(s, True), self.bow[0 if s > 0 else 1]
+        fwd, down, out = self.C["riser"]["pull"]                              # how far a pulled handle comes, to the side of the chest
+        b = [k * v for v in self.C["riser"]["bow"]]                           # and halfway down, where the hand swings out round the shoulder
+        return A([t[0] - 0.02 + fwd * pull + b[0], t[1] - 0.07 - down * pull + b[1], t[2] + s * (0.02 + out * pull + b[2])])
 
     def strap(self, a, b, w, t, part, wide=(1, 0, 0)):
         a, b = A(a, float), A(b, float)

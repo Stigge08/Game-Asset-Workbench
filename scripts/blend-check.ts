@@ -51,6 +51,7 @@ const JOINS: [string, string, Kind][] = [
   ['aim_prone_light', 'fire_prone_light', 'cut'], ['fire_prone_light', 'aim_prone_light', 'cut'], ['prone_idle_light', 'reload_prone_light', 'fade'], ['reload_prone_light', 'prone_idle_light', 'cut'],
   ['draw_prone_light', 'prone_idle_light', 'cut'], ['prone_idle_light', 'stow_prone_light', 'fade'], ['stow_prone_light', 'draw_prone_light', 'cut'],
   ['idle', 'vehicle_enter_driver', 'fade'], ['vehicle_enter_driver', 'vehicle_drive', 'cut'], ['vehicle_drive', 'vehicle_exit_driver', 'fade'], ['vehicle_exit_driver', 'idle', 'cut'],
+  ['skydive_idle', 'parachute_open', 'fade'], ['parachute_open', 'parachute_idle', 'cut'], ['parachute_idle', 'parachute_flare', 'fade'], ['parachute_flare', 'parachute_land', 'cut'], ['parachute_land', 'idle', 'cut'],
   ['stow_medium', 'idle', 'fade'], ['stow_light', 'idle', 'fade'], ['stow_heavy', 'idle', 'fade'], ['grenade_throw', 'idle', 'fade'],
 ];
 /** The vaults carry the carbine in the right hand, and locomotion has free arms, so arm bones are left out there. */

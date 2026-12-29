@@ -77,6 +77,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08j_launchers` | the two launchers: shooting and reloading on the feet (shown in the crouch too), and everything lying down; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `08k_pistol_prone` | lying down with the pistol: hold, aim, one shot, crawl, down and up, reload, drawing and stowing; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `08l_tools` | the engineers' tools: repair tool, charges and detonator in the hands, for the upper body (shown over the crouch too); `ONLY=<clips>`, `VIEWS=front,...` |
+| `08n_parachute` | the parachute jump: falling, opening, hanging, steering, braking, landing; hands on the handles of `equipment.parachute_generic` (its pictures need that package's `source/raw`); `PROBE=1` shows the keys only |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -135,6 +136,8 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.15.0** (2026-12-29): new stage `08n_parachute`: eight clips for the parachute jump, with the canopy's shapes over the clip in the manifest
+  (`canopy`, contract 0.31). `animations.male_operator` 1.11.0.
 - **1.13.0** (2026-12-29): new stage `08l_tools`: the repair tool, the charges and the detonator in the hands, nine clips for the upper body.
   A charge is held by its `hand` node (contract 0.27). `animations.male_operator` 1.9.0.
 - **1.12.0** (2026-12-29): new stage `08k_pistol_prone`: nine clips for lying down with the pistol. 08h can keep an elbow from sinking into the

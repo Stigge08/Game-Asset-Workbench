@@ -18,7 +18,7 @@ import { resolve } from 'node:path';
 /** Build order. 05_texture reads the animated file, so it runs after the 08 stages. */
 export const STAGES = [
   '01_body', '02_clothing', '03_gear', '04_uv_bake', '06_rig', '07_skin', '08_anim',
-  '08b_weapon_anim', '08c_motion', '08d_motion', '08e_locomotion', '08f_vehicle', '08g_revive', '08h_prone', '08i_getup', '08j_launchers', '08k_pistol_prone', '08l_tools', '05_texture', '09_lod_export', '10_pairing',
+  '08b_weapon_anim', '08c_motion', '08d_motion', '08e_locomotion', '08f_vehicle', '08g_revive', '08h_prone', '08i_getup', '08j_launchers', '08k_pistol_prone', '08l_tools', '08n_parachute', '05_texture', '09_lod_export', '10_pairing',
 ];
 
 const root = resolve(import.meta.dirname, '..');
