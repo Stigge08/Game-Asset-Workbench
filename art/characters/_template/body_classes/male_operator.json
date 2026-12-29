@@ -15,8 +15,12 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.8.0",
+    "version": "1.9.0",
     "changelog": [
+      {
+        "version": "1.9.0",
+        "notes": "Tools and charges in the hands, for the upper body: ready_repair, aim_repair, use_repair, ready_charge, aim_charge, stick_charge_wall, stick_charge_ground, ready_detonator and press_detonator are new. All other clips are unchanged."
+      },
       {
         "version": "1.8.0",
         "notes": "Lying down with the pistol: prone_idle_light, aim_prone_light, prone_crawl_light (0.5 m/s), crouch_to_prone_light, prone_to_crouch_light, reload_prone_light, fire_prone_light, draw_prone_light and stow_prone_light are new. All other clips are unchanged."

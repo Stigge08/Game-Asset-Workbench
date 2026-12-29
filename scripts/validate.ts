@@ -91,6 +91,7 @@ interface Clip {
   vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
   nodeTracks?: Record<string, Record<string, [number, number][]>>;
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
+  placed?: { position: number[]; quaternion: number[] };
 }
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
@@ -152,7 +153,7 @@ interface Manifest {
   nodes?: string[];
   clips?: Clip[];
   hitRegions?: Record<string, string[]>;
-  pairings?: { with: string; versions?: string; clips?: string[]; offset?: unknown }[];
+  pairings?: { with: string; versions?: string; handNode?: string; clips?: string[]; offset?: unknown }[];
   vehicle?: VehicleRecord;
   formats?: string[];
   sounds?: Record<string, { files?: string[]; gain?: number; seconds?: number; samples?: number[]; alternativeTo?: string; source?: { prompt?: string; seed?: number; voice?: string; speed?: number }[] }>;
@@ -288,6 +289,9 @@ function checkNodeTracks(clip: Clip, at: string, duration: number | undefined) {
       else if (kind === 'visible' && keys.some((k) => k[1] !== 0 && k[1] !== 1)) report('error', at, `${w} must be 0 or 1`, see);
     }
   }
+  const put = clip.placed;
+  if (put && (put.position?.length !== 3 || put.quaternion?.length !== 4 || Math.abs(Math.hypot(...put.quaternion) - 1) > 1e-3)) report('error', at, 'placed needs a position and a unit quaternion', see);
+  if (put && !clip.markers?.some((m) => m.name === 'charge_stick')) report('error', at, 'placed without a charge_stick marker', see);
   const h = clip.handItem;
   if (!h) return;
   if (!clip.nodeTracks?.[h.node]) report('error', at, `handItem.node '${h.node}' has no nodeTracks`, see);
@@ -940,6 +944,7 @@ async function main() {
           'Re-test the pairing and update its versions, or restore a compatible package version (asset-contract §2).');
         else if (ok === null && other) report('warn', `${m.id} pairings[${i}]`, `version range '${p.versions}' is not checked`, 'Use an exact version or ^x.y.z.');
       }
+      if (p.handNode && weaponNodes.has(p.with) && !weaponNodes.get(p.with)!.has(p.handNode)) report('error', `${m.id} pairings[${i}]`, `handNode '${p.handNode}' is not a node of '${p.with}'`, 'Fix the name (asset-contract §3, Tools).');
       for (const c of p.clips ?? []) {
         if (!(clipSource.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that ${clipSource === m ? 'the package' : clipSource.id} does not list`, 'Add the clip or fix the name.');
         const has = weaponNodes.get(p.with);

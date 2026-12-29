@@ -1,5 +1,49 @@
 # Reports to the game
 
+## 2026-12-29 · Tools and charges, and how he holds them · in `main`
+
+Job 1 in the orders. In `main` since 29 December, on the owner's yes.
+
+**Models**, all version 0.1.0, each with a close-up file for first person:
+
+| Package | What | Size |
+|---|---|---|
+| `weapon.repair_tool` | Cordless arc torch with a gas bottle | Held like a pistol |
+| `weapon.detonator` | Grip with a squeeze lever, guarded button and aerial | Held like a pistol |
+| `weapon.breach_pack` | Three canvas blocks on a sticky sheet, for walls and vehicles | 23 × 28 × 9 cm |
+| `weapon.proximity_bomb` | Round case on three feet, for the ground | 20 cm across |
+
+**Clips**, in `animations.male_operator` 1.9.0. The 84 older clips are the same as in 1.8.0.
+
+| Clip | What | Seconds |
+|---|---|---|
+| `ready_repair`, `aim_repair` | Carried low, held up to the work (loops) | 4.0 |
+| `use_repair` | Mending (loop), from and to the first pose of `aim_repair` | 3.0 |
+| `ready_charge`, `aim_charge` | Pack or bomb in both hands, held out in front (loops) | 4.0 |
+| `stick_charge_wall` | The pack onto a wall 0.68 m in front; `charge_stick` 0.73 | 2.33 |
+| `stick_charge_ground` | The bomb onto the ground, over the legs of `crouch_idle`; `charge_stick` 0.93 | 2.6 |
+| `ready_detonator` | In the right hand (loop) | 4.0 |
+| `press_detonator` | One press; `detonate` 0.73 | 1.8 |
+
+**What the game has to do** (asset contract 0.27, section 3, "Tools")
+
+1. Play these on the upper body and take the legs from the clips you have, as with the weapons.
+2. **Hold a charge by its node `hand`, not by its origin:** `charge.root.world = socket_hand_r.world × inverse(hand.local)`. The pairing says so with `"handNode": "hand"`. The repair tool and the detonator hang by their origin.
+3. At `charge_stick`, take the charge out of the hand and ease it to the clip field `placed` in 0.14 s. The bomb has 24° left to fall then; the pack is in its place.
+4. Stand him 0.68 m from the wall for `stick_charge_wall`, or move the hands with IK. The pack sticks with its handle to his right.
+5. The placing clips end with empty hands. Start the next item, or `ready_charge` with a new charge, from there.
+
+**Known**
+
+- On a real wall the fingertips and the side of the right fist are a little inside it.
+- There are no clips for taking these items out or putting them away, and none for lying down.
+- If the repair tool's tip shows past its shield in first person is not known until that view exists.
+
+- Crouched, some items touch him in the carry pose: the detonator goes up to 31 mm into the thigh and the trunk on `rugged_operator` only; the repair tool goes 21 mm into the thigh on `rugged_operator` and 8–10 mm on the others. The pack and the bomb touch nobody.
+- The left upper arm goes 3.6° past its limit in `ready_repair` and 2.9° in `stick_charge_wall`.
+
+**Checks run:** type check, validator tests, build, `npm run validate` (45 packages, no errors, one known warning: the length of the radio voices), `npm run blend-check` (every new join and loop is inside the limits, except the fades from a carry pose to its aim pose, which are left out as for the carbine), `npm run hold:check` on all five characters standing and crouched (standing: all clear; crouched: see above), and a comparison with 1.8.0: the 84 older clips are the same. Looked at in the workbench in Chrome on `iron_medic`, before the last small change to his head in `press_detonator` and to the look of the detonator and the repair tool. Not tried in the game.
+
 ## Far level of the sentry gun and the anti-tank gun mended
 
 Branch `fix/gun-far-levels`. `emplacement.sentry_generic` and `emplacement.at_gun_generic` 0.1.1, whole and destroyed: the far level (lod2) has its whole barrel again. The game can go back to showing it at the `screenHeightMin` of the manifest, instead of the middle level.

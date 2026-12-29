@@ -1,0 +1,79 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.repair_tool",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "tool",
+  "template": "weapon_base@1.5.0",
+  "files": {
+    "model": "repair_tool.glb",
+    "closeUp": "repair_tool_close.glb"
+  },
+  "nodes": [
+    "muzzle"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.069,
+      0.24
+    ],
+    "up_m": [
+      -0.101,
+      0.114
+    ],
+    "left_m": [
+      -0.033,
+      0.033
+    ],
+    "length_m": 0.309,
+    "height_m": 0.215,
+    "width_m": 0.066
+  },
+  "use": "repair",
+  "referenceDimensions": {
+    "gripAngleDeg": 18
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "muzzle": {
+      "origin_fwd_up_left_m": [
+        0.238,
+        0.035,
+        0.0
+      ],
+      "forward": [
+        0.821,
+        -0.571,
+        0.0
+      ],
+      "up": [
+        0.571,
+        0.821,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/repair_tool, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}
