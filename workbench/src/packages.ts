@@ -64,7 +64,7 @@ export interface Manifest {
   /** Gear the game can remove in play; the worn copy is toggled by node visibility. */
   removable?: { node: string; bone: string; socket?: string; hairWhenWorn?: string; hairWhenRemoved?: string }[];
   /** Tested pairings (asset contract §3 and §6): which clips play with which item. */
-  pairings?: { with: string; versions?: string; slot?: string; stowSockets?: string[]; handSocket?: string; clips?: string[] }[];
+  pairings?: { with: string; versions?: string; slot?: string; stowSockets?: string[]; handSocket?: string; handNode?: string; clips?: string[] }[];
 }
 
 export interface Package {

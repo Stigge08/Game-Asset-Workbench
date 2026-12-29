@@ -25,9 +25,10 @@ BODY = {                     # natural frequency (rad/s), damping, share of the 
 WEAPON = {"light": dict(w=25.0, z=0.62, pos=0.010, rot=3.0, push=0.10),
           "medium": dict(w=17.0, z=0.55, pos=0.016, rot=3.5, push=0.28),
           "heavy": dict(w=12.0, z=0.55, pos=0.030, rot=5.0, push=0.45),
-          "grenade": dict(w=26.0, z=0.65, pos=0.008, rot=3.0, push=0.08)}
+          "grenade": dict(w=26.0, z=0.65, pos=0.008, rot=3.0, push=0.08),
+          "tool": dict(w=24.0, z=0.62, pos=0.010, rot=3.0, push=0.10), "charge": dict(w=18.0, z=0.60, pos=0.012, rot=3.0, push=0.20)}
 # Living hold in the aim and ready loops: sag of the muzzle and drift, growing with the mass.
-HOLD = {"light": (0.0012, 0.25), "medium": (0.0022, 0.45), "heavy": (0.0045, 0.90), "grenade": (0.0, 0.0)}
+HOLD = {"light": (0.0012, 0.25), "medium": (0.0022, 0.45), "heavy": (0.0045, 0.90), "grenade": (0.0, 0.0), "tool": (0.0014, 0.30), "charge": (0.0025, 0.35)}
 
 
 def ease(a, b, x):

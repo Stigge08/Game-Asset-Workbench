@@ -27,6 +27,7 @@
 0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`.
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
 0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
+0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -152,6 +153,25 @@ Every character is designed and animated for the same loadout, so weapons and ch
   - `mag_out` and `mag_in` (reloads): at `mag_out` the magazine node moves to `socket_hand_l`, keeping its world transform; at `mag_in` it returns to the weapon at its own local transform. The clip brings the hand back to the same place relative to the weapon, so the magazine seats exactly. What happens to ammunition is the game's decision.
   - As with all markers, the game owns which item is equipped and every outcome.
 
+### Tools
+
+Four items fill the slot `tool`. The manifest's `use` says what each is for: `repair` (`weapon.repair_tool`), `detonator` (`weapon.detonator`) and `charge` (`weapon.breach_pack` on walls and vehicles, `weapon.proximity_bomb` on the ground).
+
+- **In the hand.** The repair tool and the detonator hang on `socket_hand_r` by their origin, like a pistol. A charge's origin is the middle of the side that sticks, so the hand holds it by the node `hand` instead: the pairing says `"handNode": "hand"`, and `charge.root.world = socket_hand_r.world × inverse(hand.local)`.
+- **Clips.** All are for the upper body: play the legs from any standing, walking or crouched clip (section 6, "Weapon clips over locomotion legs").
+
+  | Clip | Use |
+  |---|---|
+  | `ready_repair`, `aim_repair` | the repair tool carried low, and held up to the work with both hands |
+  | `use_repair` | mending, a 3 s loop from and to the first pose of `aim_repair`. The flame and sparks are the game's, at `muzzle` |
+  | `ready_charge`, `aim_charge` | a charge carried in front of the belly in both hands, and held out in front |
+  | `stick_charge_wall` | the breach pack onto a wall in front, from `ready_charge` to empty hands |
+  | `stick_charge_ground` | the proximity bomb onto the ground, from `ready_charge` to empty hands. Made for the legs of `crouch_idle` |
+  | `ready_detonator`, `press_detonator` | the detonator in the right hand; thumb up, one press, and back to `ready_detonator` |
+
+- **`charge_stick`** marks when the charge is in its place. At the marker take it out of the hand and ease it from there to its place in 0.14 s. The bomb lands on its front edge, so it still has 24° to go; the pack is there already. The clip field `placed` says where that is from the character's origin: `position` (metres) and `quaternion` (x, y, z, w) of the charge's root in glTF axes. The pack sticks on with its handle to the character's right and a little up. For the wall, stand the character so that its face is `placed.position[2]` in front; for a place nearer, farther or higher the game moves the hands (IK) or eases the charge there at the marker. `placed` of the ground clip counts for the legs of `crouch_idle`.
+- **`detonate`** marks the press. The game decides what blows up, and when.
+
 ### Weapon nodes
 
 | Node | Meaning |
@@ -167,6 +187,8 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `pump`, `lifter`, `round`, `load_port` | Pump-action grenade launcher: the sliding grip (`bolt` moves with it), the plate under the port, one round, and the port it goes in by. `round` rests inside the receiver behind `lifter`. |
 | `optic` | Sight or scope, a part of its own with its mounts. Hide it together with the lens nodes to show the gun without it. |
 | `bipod` | Folded legs. Turn the node about its left axis (+X) by `referenceDimensions.bipodStandDeg` to stand them. |
+| `hand` | Charges: the middle of the handle, where the right hand holds it (see "Tools"). |
+| `lamp`, `button` | Charges and detonator: the light in the side's colour, and the button under the thumb. |
 | `eject` | Ejection port. +Z is the direction a spent case leaves in. |
 | `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). An open sight has only `lens_front`, a see-through pane (alpha blended). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
 

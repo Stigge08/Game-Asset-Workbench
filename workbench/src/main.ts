@@ -373,6 +373,13 @@ async function attachWeapon() {
     };
     const hand = make('socket_hand_r');
     if (!hand) continue;
+    const by = current.pkg.manifest.pairings?.find((p) => p.with === w.manifest.id)?.handNode;
+    const grip = by ? hand.getObjectByName(by) : undefined;
+    if (grip) { // held by a node of its own instead of the origin (asset contract §3, Tools)
+      hand.updateMatrixWorld(true);
+      const local = hand.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert();
+      local.decompose(hand.position, hand.quaternion, hand.scale);
+    }
     const stowed = (STOW[w.manifest.slot ?? 'medium'] ?? []).flatMap((socket) => {
       const root: THREE.Object3D | null = make(socket);
       return root ? [{ socket, root }] : [];
