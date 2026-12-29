@@ -14,10 +14,16 @@
   "gear": { "main": { "at": [-3.6, 1.5], "radius": 0.42, "width": 0.26, "pivot": [-2.85, 0.86] }, "nose": { "at": [6.55, 0], "radius": 0.29, "width": 0.17, "pivot": [6.1, 0.72] }, "bump": 0.16, "droop": 0.14 },
   "seats": { "pilot": [6.20, 1.50, 0.48], "gunner_l": [4.0, 1.30, 0.62], "gunner_r": [4.0, 1.30, -0.62] },
   "seating": {
-    "comment": "Static check pose, not animation. Degrees: + leans forward. Hands: a palm point with finger and thumb-side directions. The gunners stand at their windows and have no seat to check.",
-    "pilot": { "pelvis": -17, "spine": [-13, -8, -4, 2, 2], "shoulders_fwd": 12, "legs": { "r": { "heel": [6.93, 1.0, 0.38], "toes_up": 28, "out": 0.1 }, "l": { "heel": [6.93, 1.0, 0.58], "toes_up": 28, "out": 0.1 } }, "hands": { "r": { "on": "stick", "palm": [6.553, 1.63, 0.442], "fingers": [1, 0, 0.25], "thumb": [-0.1, 1, 0], "curl": [60, 105, 130] }, "l": { "on": "lever", "palm": [6.27, 1.425, 0.77], "fingers": [1, -0.25, 0], "thumb": [0, 0, -1], "curl": [62, 105, 115] } } }
+    "comment": "Static check pose, not animation. Degrees: + leans forward. Hands: a palm point with finger and thumb-side directions. The gunners stand with bent knees at their windows; their points are (out, up, left of where they look).",
+    "pilot": { "pelvis": -17, "spine": [-13, -8, -4, 2, 2], "shoulders_fwd": 12, "legs": { "r": { "heel": [6.93, 1.0, 0.38], "toes_up": 28, "out": 0.1 }, "l": { "heel": [6.93, 1.0, 0.58], "toes_up": 28, "out": 0.1 } }, "hands": { "r": { "on": "stick", "palm": [6.553, 1.63, 0.442], "fingers": [1, 0, 0.25], "thumb": [-0.1, 1, 0], "curl": [60, 105, 130] }, "l": { "on": "lever", "palm": [6.27, 1.425, 0.77], "fingers": [1, -0.25, 0], "thumb": [0, 0, -1], "curl": [62, 105, 115] } } },
+    "gunner_l": { "faces": "left", "pelvis": -4, "spine": [0, 4, 8, 6, 2], "shoulders_fwd": 10,
+      "legs": { "l": { "heel": [0.80, 0.72, -3.86], "toes_up": 0 }, "r": { "heel": [0.36, 0.72, -4.16], "toes_up": 0, "yaw": 20 } },
+      "hands": { "l": { "on": "grip", "palm": [1.045, 1.845, -3.933], "fingers": [1, 0.7, -0.25], "thumb": [-0.7, 1, 0], "curl": [60, 105, 130] }, "r": { "on": "grip", "palm": [1.045, 1.845, -4.067], "fingers": [1, 0.7, 0.25], "thumb": [-0.7, 1, 0], "curl": [60, 105, 130] } } },
+    "gunner_r": { "faces": "right", "pelvis": -4, "spine": [0, 4, 8, 6, 2], "shoulders_fwd": 10,
+      "legs": { "l": { "heel": [0.80, 0.72, 4.14], "toes_up": 0 }, "r": { "heel": [0.36, 0.72, 3.84], "toes_up": 0, "yaw": 20 } },
+      "hands": { "l": { "on": "grip", "palm": [1.045, 1.845, 4.067], "fingers": [1, 0.7, -0.25], "thumb": [-0.7, 1, 0], "curl": [60, 105, 130] }, "r": { "on": "grip", "palm": [1.045, 1.845, 3.933], "fingers": [1, 0.7, 0.25], "thumb": [-0.7, 1, 0], "curl": [60, 105, 130] } } }
   },
-  "seatCheck": { "touch": ["stick_", "lever_", "cab_seat_", "cab_belt_", "pedal_"], "roof": { "pilot": ["hull_shell", "overhead"] }, "open": ["hull_shell", "front_pylon", "windscreen_"], "cut": ["window_", "lining_", "door_", "gun_"] },
+  "seatCheck": { "touch": ["floor", "gun_grip_", "stick_", "lever_", "cab_seat_", "cab_belt_", "pedal_"], "roof": { "pilot": ["hull_shell", "overhead"], "gunner_l": ["hull_shell", "ceiling"], "gunner_r": ["hull_shell", "ceiling"] }, "open": ["hull_shell", "front_pylon", "windscreen_"], "cut": ["window_", "lining_", "door_", "gun_"] },
   "restPose": { "ramp": [-59.3, 0, 0] },
   "controls": "pilot",
   "colours": {

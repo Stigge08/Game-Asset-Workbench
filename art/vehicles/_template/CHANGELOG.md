@@ -1,5 +1,9 @@
 # Vehicle template changelog
 
+## 1.9.1
+- `seat_check.py`: a seat may set `"faces": "left"` or `"right"` for a gunner who looks out to a side. His points are then (out, up, left of where he looks).
+- Nothing changes for the other seats. No rebuild needed.
+
 ## 1.9.0
 - New vehicle setting `glassAlpha`: clear outer panes at every detail level, so the people inside are seen.
 - Bones that end in `_flat` (rubber without air) are baked apart from the round tyre and start at size 0.0001 in the package (`--hide` in `scripts/optimize.ts`). `render.py`: `tyres` in a view's pose shows a wheel `flat` or `off`.
