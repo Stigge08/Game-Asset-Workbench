@@ -8,7 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix
 
 HERE = Path(__file__).resolve().parent
@@ -21,7 +23,7 @@ SCALE = SPEC.get("scale", 10)                                       # the big gu
 EXPORT.mkdir(exist_ok=True)
 for f in EXPORT.glob("*.glb"):
     f.unlink()
-jobs, info = [], {}
+jobs, info, PARTS = [], {}, {}
 
 
 def grown(state):
@@ -33,6 +35,8 @@ def grown(state):
     at = {o.name: o.matrix_world.copy() for o in bpy.data.objects}
     for o in bpy.data.objects:
         if o.type == "MESH":
+            part = o.data.attributes.get("part")
+            PARTS[o.name] = [x.value for x in part.data] if part else [0] * len(o.data.polygons)      # which part each face belongs to
             for n in ("part", "isl"):
                 if o.data.attributes.get(n):
                     o.data.attributes.remove(o.data.attributes[n])
@@ -53,11 +57,68 @@ def grown(state):
             place(c)
     place(root)
     bpy.data.objects["body_mesh"].name = "foot"
+    PARTS["foot"] = PARTS.pop("body_mesh")
     for o in bpy.data.objects:
         o.select_set(True)
-    raw = ASSET / "source" / state / f"{NAME}_raw.glb"
+    return write(state, "raw")
+
+
+def write(state, tag):
+    raw = ASSET / "source" / state / f"{NAME}_{tag}.glb"
     bpy.ops.export_scene.gltf(filepath=str(raw), export_format="GLB", use_selection=True, export_yup=True, export_apply=True, export_animations=False, export_extras=False, export_cameras=False, export_lights=False)
     return raw
+
+
+def by_part(goal, smallest):
+    """Thin the open state part by part to about `goal` triangles, in place. Parts under `smallest` of the gun's length go.
+    Long thin parts such as barrels and legs keep their full length and at least 16 triangles; thinning the whole gun at once collapses them."""
+    lone, meshes = [], [o for o in bpy.data.objects if o.type == "MESH"]
+    whole = np.array([(o.matrix_world @ v.co)[:] for o in meshes for v in o.data.vertices])
+    size = float(np.ptp(whole, 0).max())
+    for o in meshes:
+        ids = PARTS[o.name]
+        for k in sorted(set(ids)):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if ids[f.index] != k], context="FACES")
+            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=size * 1e-5)
+            bmesh.ops.triangulate(bm, faces=bm.faces[:])
+            c = np.array([v.co[:] for v in bm.verts])
+            axes = np.linalg.svd(c - c.mean(0), full_matrices=False)[2]
+            d = np.ptp((c - c.mean(0)) @ axes.T, 0)
+            if d[0] >= smallest * size:
+                lone.append([o, bm, len(bm.faces), float(np.sqrt(d[0] * max(d[1], .02 * size))), 16 if d[0] > 4 * d[1] else 8])
+            else:
+                bm.free()
+    want = lambda k: [min(n, max(low, round(k * s))) for _, _, n, s, low in lone]                                   # noqa: E731
+    lo, hi = 0.0, 1e6
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if sum(want(mid)) < goal else (lo, mid)
+    joined = {o.name: bmesh.new() for o in meshes}
+    for (o, bm, n, *_), t in zip(lone, want(lo)):
+        me = bpy.data.meshes.new("part")
+        bm.to_mesh(me)
+        bm.free()
+        for a in ("custom_normal", "sharp_edge", "sharp_face"):
+            if a in me.attributes:
+                me.attributes.remove(me.attributes[a])
+        tmp = bpy.data.objects.new("part", me)
+        bpy.context.scene.collection.objects.link(tmp)
+        if t < n:
+            tmp.modifiers.new("thin", "DECIMATE").ratio = t / n
+        done = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        joined[o.name].from_mesh(done)
+        bpy.data.objects.remove(tmp)
+    for o in meshes:
+        joined[o.name].to_mesh(o.data)
+        joined[o.name].free()
+        for a in ("custom_normal",):
+            if a in o.data.attributes:
+                o.data.attributes.remove(o.data.attributes[a])
+        o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+        o.data.set_sharp_from_angle(angle=0.75)
 
 
 def tris():
@@ -84,7 +145,11 @@ for state in ("", "wreck"):
     for i, lod in enumerate(SPEC["lods"]):
         out = EXPORT / f"{NAME}{'_' + state if state else ''}_lod{i}.glb"
         cmd = [str(raw), str(out), "--tex", str(lod["texture"]), "--ao-tex", str(lod["small"])]
-        if lod["triangles"]:
+        if lod.get("byPart"):
+            by_part(lod["triangles"], lod["byPart"])
+            print(f"[package] level {i}{' ' + state if state else ''} thinned part by part: {tris()} triangles", flush=True)
+            cmd[0] = str(write(state, f"lod{i}_raw"))
+        elif lod["triangles"]:
             cmd += ["--simplify", f"{min(1, lod['triangles'] / n):.4f}", "--simplify-error", str(lod["error"])]
         if i == len(SPEC["lods"]) - 1:
             cmd.append("--drop-normals")
