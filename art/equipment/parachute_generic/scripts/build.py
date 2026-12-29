@@ -11,7 +11,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from mathutils.kdtree import KDTree
 
-args = sys.argv[sys.argv.index("--") + 1:] + ["", "", ""]
+args = sys.argv[sys.argv.index("--") + 1:] + ["", "", "", ""]
 ASSET, TAG = Path(args[0]).resolve(), args[1] or "01"
 WANT, WEARER = [v for v in args[2].split(",") if v], args[3]
 ROOT = ASSET.parents[2]
@@ -118,8 +118,10 @@ VIEWS = {  # name: (what is shown, kind, target, direction to the camera, width)
     "whole": ("hang:open", "persp", (-0.2, 2.7, 0), (1, -0.12, 0.75), 11), "front": ("hang:open", "ortho", (0, 3.2, 0), (1, 0, 0), 11.5), "side": ("hang:open", "ortho", (-0.5, 3.2, 0), (0, 0, 1), 11.5), "above": ("hang:open", "persp", (-0.3, 4.3, 0), (-0.9, 0.75, 0.7), 11),
     "under": ("hang:open", "eye", (1.1, 4.0, 0.0), (0.08, 0.12, 0.0), 95), "player": ("hang:open", "eye", (1.2, 2.2, 0), (-4.6, 0.7, 0), 75), "risers": ("hang:open", "persp", (-0.05, 0.45, 0), (0.9, 0.05, 0.7), 1.9),
     "turn": ("hang:turn_l", "persp", (-0.2, 2.7, 0), (-1, 0.05, 0.75), 11), "flare": ("hang:flare", "persp", (-0.2, 2.7, 0), (1, 0.1, 1.1), 11), "packed": ("hang:packed", "persp", (-0.2, 3.6, 0), (1, 0.0, 0.8), 13), "half": ("hang:half", "persp", (-0.2, 3.4, 0), (1, -0.05, 0.75), 13),
+    "gfront": ("worn:gun", "ortho", (0, 1.18, 0), (1, 0, 0), 1.75), "gside": ("worn:gun", "ortho", (0, 1.18, 0), (0, 0, 1), 1.75), "g34": ("worn:gun", "persp", (0, 1.18, 0), (1, 0.1, 0.7), 1.75), "ghang": ("hang:open", "persp", (0, -0.15, 0), (1, 0.05, 0.6), 2.3),
     "wback": ("worn", "persp", (0, 1.18, 0), (-1, 0.2, 0.65), 1.75), "wside": ("worn", "ortho", (0, 1.18, 0), (0, 0, 1), 1.75), "wfront": ("worn", "persp", (0, 1.18, 0), (1, 0.1, 0.45), 1.75), "wrear": ("worn", "ortho", (0, 1.18, 0), (-1, 0, 0), 1.75), "wempty": ("empty", "persp", (0, 1.18, 0), (-1, 0.2, 0.65), 1.75),
 }
+GUN = args[4] or spec["chest"]["guns"][0]
 views = {n: v for n, v in VIEWS.items() if not WANT or n in WANT}
 arm, body = load(WHO)
 for o in body:
@@ -162,7 +164,78 @@ def wear(name, k):
 
 
 pack, open_pack = wear("harness", worn), wear("harness_empty", used)
-wings = {n: mesh(n, near[n], RISER) for n in {v[0].split(":")[1] for v in views.values() if ":" in v[0]}}
+wings = {n: mesh(n, near[n], RISER) for n in {v[0].split(":")[1] for v in views.values() if v[0].startswith("hang")}}
+
+
+# ---------------------------------------------------------------- the gun across the chest
+from mathutils.bvhtree import BVHTree  # noqa: E402
+
+CH = spec["chest"]
+q_ = math.radians(CH["angle"])
+fwd, up_ = W((0, -math.cos(q_), math.sin(q_))), W((0, math.sin(q_), math.cos(q_)))
+TURN = Matrix((up_.cross(fwd), -fwd, up_)).transposed().to_4x4()             # the gun's left side lies against him: columns left, back, up
+
+
+def gun_mesh(name):
+    f = ASSET / "source" / f"{name}_plain.glb"
+    src = ROOT / f"art/weapons/{name}/export/{name}.glb"
+    if not f.exists() or f.stat().st_mtime < src.stat().st_mtime:
+        subprocess.run(["node", str(ROOT / "art/vehicles/_template/stages/unpack.mjs"), str(src), str(f)], check=True, capture_output=True)
+    old = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(f))
+    new = [o for o in bpy.data.objects if o not in old]
+    bpy.context.view_layer.update()
+    co, fa = [], []
+    for o in new:
+        if o.type == "MESH":
+            o.data.calc_loop_triangles()
+            k = len(co)
+            co += [o.matrix_world @ v.co for v in o.data.vertices]
+            fa += [[k + i for i in t.vertices] for t in o.data.loop_triangles]
+    for o in new:
+        bpy.data.objects.remove(o)
+    lo, hi = min(p.y for p in co), max(p.y for p in co)
+    return co, fa, Vector((0, (lo + hi) / 2, (min(p.z for p in co) + max(p.z for p in co)) / 2))
+
+
+def chest_fit(co, fa, mid, who):
+    """Matrix of the gun: pushed out until it only just presses into clothes and harness."""
+    pts, faces, lead = bodies[spec["fits"].index(who)]
+    off = [any(k in g for k in ("arm", "hand", "thumb", "index", "middle", "ring", "pinky")) for g in lead]
+    k = fitted[who][0]
+    n = len(pts)
+    wall = BVHTree.FromPolygons([Vector(p) for p in pts] + [W(p) for p in k.v], [f for f in faces if not any(off[i] for i in f)] + [[n + i for i in f] for f in k.f])
+    M = Matrix.Translation(W((0, CH["at"][0], CH["at"][1]))) @ TURN @ Matrix.Translation(-mid)
+    g = BVHTree.FromPolygons([M @ p for p in co], fa)
+    need, where = -9, None
+    for x in np.arange(-0.45, 0.45, 0.01):
+        for z in np.arange(0.75, 1.8, 0.01):
+            a = g.ray_cast(Vector((x, 2, z)), Vector((0, -1, 0)))[0]          # back of the gun, front of the man
+            b = wall.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0)))[0]
+            if a and b and -b.y + a.y > need:
+                need, where = -b.y + a.y, (round(float(x), 2), round(float(z), 2))
+    return Matrix.Translation(W((need - CH["press"], 0, 0))) @ M, need, where
+
+
+gun = None
+if any(v[0] == "worn:gun" or n == "ghang" for n, v in views.items()):
+    for name in CH["guns"]:
+        G = gun_mesh(name)
+        for who in spec["fits"]:
+            M, need, where = chest_fit(*G, who)
+            P_ = [M @ p for p in G[0]]
+            print("chest", name, who, "front of the gun %.3f, touches at left %.2f up %.2f" % (max(-p.y for p in P_), *where), "up %.2f..%.2f left %.2f..%.2f" % (min(p.z for p in P_), max(p.z for p in P_), min(p.x for p in P_), max(p.x for p in P_)))
+            if name == GUN and who == WHO:
+                me = bpy.data.meshes.new("gun")
+                me.from_pydata([M @ p for p in G[0]], [], G[1])
+                m = bpy.data.materials.new("gun")
+                m.use_nodes = True
+                m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.06, .06, .065, 1)
+                me.materials.append(m)
+                gun = bpy.data.objects.new("gun", me)
+                bpy.context.scene.collection.objects.link(gun)
+                gun.vertex_groups.new(name="spine_03").add(range(len(me.vertices)), 1, "REPLACE")
+                gun.modifiers.new("rig", "ARMATURE").object = arm
 
 
 def aim(bone, child, d):
@@ -219,7 +292,11 @@ cam = sc.camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 sc.collection.objects.link(cam)
 for n, (show, kind, at, d, width) in sorted(views.items(), key=lambda v: v[1][0]):
     what, _, state = show.partition(":")
+    show_gun = state == "gun" or n == "ghang"
+    state = "" if state == "gun" else state
     pose(state)
+    if gun:
+        gun.hide_render = not show_gun
     pack.hide_render, open_pack.hide_render = what != "worn", what == "worn"
     for q, o in wings.items():
         o.hide_render = q != state

@@ -19,5 +19,6 @@
   },
   "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004 },
   "harness": { "web": 0.044, "thick": 0.004, "gap": 0.007 },
+  "chest": { "comment": "The gun across the chest while the pack is worn: angle of the barrel from straight down towards his left, the point its middle lies on, and how far it may press into cloth.", "angle": 42, "at": [1.24, 0.0], "press": 0.008, "guns": ["rifle_generic", "smg_generic", "lmg_generic", "marksman_generic", "grenadier_generic"] },
   "fits": ["rugged_operator", "iron_medic", "rebel_jacket", "rebel_recon", "rebel_vest"]
 }
