@@ -1,5 +1,17 @@
 # Reports to the game
 
+## 2026-12-29 · Parachute, plain shape · `feat/parachute`
+
+Job 5 in the orders. **For the owner to look at:** [canopy](parachute/shape.jpg), [pack on all five](parachute/pack.jpg). Nothing for the game to take yet.
+
+- **Canopy:** the measures the game has today: 9 cells, 8.4 m along the cloth, 3.3 m deep. It is flatter, since all lines are about as long. The states packed, half open, open, turning left and right, and braking share their vertices, lines included.
+- **Pack and harness:** fitted to each character, with a whole and an emptied pack.
+- **Triangles:** canopy with lines 3,988 / 1,700 / 276. Pack with harness about 3,500 close up, before it is made lighter. Materials and textures come later.
+
+**Question to the owner:** where the guns on the back go while the pack is worn.
+
+**Checks:** reference reviewer pass in the second round; small fixes after it were not reviewed again. Not packed, so not tried in the workbench or the game.
+
 ## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
 
 In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.

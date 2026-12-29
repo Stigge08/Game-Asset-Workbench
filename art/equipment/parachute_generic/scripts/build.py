@@ -1,0 +1,254 @@
+"""Plain shape of the parachute: canopy in all its states, pack and harness, with review pictures.
+blender -b --factory-startup --python scripts/build.py -- <asset dir> [tag] [views,...] [character]"""
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Quaternion, Vector
+from mathutils.kdtree import KDTree
+
+args = sys.argv[sys.argv.index("--") + 1:] + ["", "", ""]
+ASSET, TAG = Path(args[0]).resolve(), args[1] or "01"
+WANT, WEARER = [v for v in args[2].split(",") if v], args[3]
+ROOT = ASSET.parents[2]
+sys.path.insert(0, str(ASSET / "scripts"))
+import canopy  # noqa: E402
+import harness  # noqa: E402
+
+W = harness.W
+spec = json.loads((ASSET / "equipment.json").read_text())
+for d in ("source", "renders"):
+    (ASSET / d).mkdir(exist_ok=True)
+CLAY = {"top": (.21, .23, .15), "side": (.21, .23, .15), "bottom": (.17, .19, .125), "rib": (.09, .10, .07), "flap": (.19, .20, .135), "line": (.45, .44, .38), "riser": (.33, .30, .21), "toggle": (.40, .10, .05), "metal": (.42, .42, .42),
+        "slider": (.13, .14, .10), "pilot": (.36, .34, .26), "web": (.33, .30, .21), "pad": (.24, .22, .16), "pack": (.17, .18, .12), "pack2": (.17, .18, .12), "handle": (.42, .09, .05), "handle2": (.10, .10, .09)}
+
+
+def mesh(name, k, move=(0, 0, 0)):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([W(p + np.array(move)) for p in k.v], [], k.f)
+    parts = sorted(set(k.part))
+    for p in parts:
+        m = bpy.data.materials.get(p) or bpy.data.materials.new(p)
+        m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (*CLAY[p], 1), 0.45 if p == "metal" else 0.9
+        me.materials.append(m)
+    me.polygons.foreach_set("material_index", [parts.index(p) for p in k.part])
+    me.polygons.foreach_set("use_smooth", [p not in ("rib", "metal", "side") for p in k.part])
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    if name.startswith("harness"):
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
+        o.select_set(False)
+    return o
+
+
+# ---------------------------------------------------------------- the people it must fit
+def load(name):
+    f = ASSET / "source" / f"{name}_plain.glb"
+    src = ROOT / f"art/characters/{name}/export/{name}_lod0.glb"
+    if not f.exists() or f.stat().st_mtime < src.stat().st_mtime:
+        subprocess.run(["node", str(ROOT / "art/vehicles/_template/stages/unpack.mjs"), str(src), str(f)], check=True, capture_output=True)
+    old = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(f), bone_heuristic="BLENDER")
+    new = [o for o in bpy.data.objects if o not in old]
+    arm = next(o for o in new if o.type == "ARMATURE")
+    arm.animation_data_clear()
+    for b in arm.pose.bones:
+        b.matrix_basis = Matrix()
+    meshes = [o for o in new if o.type == "MESH" and o.find_armature() is arm]
+    for o in new:
+        if o.type == "MESH" and o not in meshes:
+            bpy.data.objects.remove(o)
+    return arm, meshes
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+cache = ASSET / "source" / "bodies.npz"
+newest = max((ROOT / f"art/characters/{n}/export/{n}_lod0.glb").stat().st_mtime for n in spec["fits"])
+if not cache.exists() or cache.stat().st_mtime < newest:
+    save = {}
+    for n in spec["fits"]:
+        pts, faces, lead = [], [], []
+        for o in load(n)[1]:
+            if o.name.split(".")[0] in ("helmet", "headset", "hair", "hair_helmet"):
+                continue
+            g, k = [q.name for q in o.vertex_groups], len(pts)
+            pts += [tuple(o.matrix_world @ v.co) for v in o.data.vertices]
+            lead += [g[max(v.groups, key=lambda q: q.weight).group] if v.groups else "?" for v in o.data.vertices]
+            o.data.calc_loop_triangles()
+            faces += [[k + i for i in t.vertices] for t in o.data.loop_triangles]
+        save |= {f"{n}_p": np.array(pts), f"{n}_f": np.array(faces), f"{n}_l": np.array(lead)}
+    np.savez(cache, **save)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+Z = np.load(cache)
+bodies = [(Z[f"{n}_p"], Z[f"{n}_f"].tolist(), Z[f"{n}_l"].tolist()) for n in spec["fits"]]
+fitted = {n: harness.make(spec, harness.Hull([b])) for n, b in zip(spec["fits"], bodies)}
+assert len({len(k.v) for k, _ in fitted.values()}) == 1 and all(k.f == fitted[spec["fits"][0]][0].f for k, _ in fitted.values()), "the harnesses do not share their vertices"
+WHO = WEARER or spec["fits"][0]
+worn, marks = fitted[WHO]
+used, _ = harness.make(spec, harness.Hull([bodies[spec["fits"].index(WHO)]]), empty=1.0)
+RISER = (marks["riser_l"] + marks["riser_r"]) / 2
+spec["canopy"]["riser"]["at"][2] = round(float(marks["riser_l"][2] - marks["riser_r"][2]) / 2, 3)
+
+near = {n: canopy.Canopy(spec["canopy"], s).make(spec["levels"][0]) for n, s in spec["states"].items()}
+assert len({len(c.v) for c in near.values()}) == 1 and all(c.f == near["open"].f for c in near.values()), "the states do not share their vertices"
+print("canopy triangles:", [canopy.triangles(canopy.Canopy(spec["canopy"]).make(lv)) for lv in spec["levels"]], {p: canopy.triangles(near["open"], p) for p in dict.fromkeys(near["open"].part)})
+print("pack and harness triangles:", canopy.triangles(worn), "empty", canopy.triangles(used), "risers at", RISER.round(3))
+c = np.array(near["open"].v)
+print("canopy: wide %.2f deep %.2f top %.2f over the shoulders" % (np.ptp(c[:, 2]), np.ptp(c[[i for f, p in zip(near["open"].f, near["open"].part) if p in ("top", "bottom") for i in f]][:, 0]), c[:, 1].max()))
+for n, (pts, _, lead) in zip(spec["fits"], bodies):                          # how deep each body reaches into the straps
+    k = KDTree(len(pts))
+    keep = [i for i, g in enumerate(lead) if not any(q in g for q in ("arm", "hand", "0"))or "spine" in g]
+    k = KDTree(len(keep))
+    for i in keep:
+        k.insert(Vector(pts[i]), i)
+    k.balance()
+    print("fit", n, "nearest cloth to the harness, mm:", round(1000 * min(k.find(W(p))[2] for p in fitted[n][0].v)), "risers at", ((fitted[n][1]["riser_l"] + fitted[n][1]["riser_r"]) / 2).round(3))
+
+# ---------------------------------------------------------------- pictures
+VIEWS = {  # name: (what is shown, kind, target, direction to the camera, width)
+    "whole": ("hang:open", "persp", (-0.2, 2.7, 0), (1, -0.12, 0.75), 11), "front": ("hang:open", "ortho", (0, 3.2, 0), (1, 0, 0), 11.5), "side": ("hang:open", "ortho", (-0.5, 3.2, 0), (0, 0, 1), 11.5), "above": ("hang:open", "persp", (-0.3, 4.3, 0), (-0.9, 0.75, 0.7), 11),
+    "under": ("hang:open", "eye", (1.1, 4.0, 0.0), (0.08, 0.12, 0.0), 95), "player": ("hang:open", "eye", (1.2, 2.2, 0), (-4.6, 0.7, 0), 75), "risers": ("hang:open", "persp", (-0.05, 0.45, 0), (0.9, 0.05, 0.7), 1.9),
+    "turn": ("hang:turn_l", "persp", (-0.2, 2.7, 0), (-1, 0.05, 0.75), 11), "flare": ("hang:flare", "persp", (-0.2, 2.7, 0), (1, 0.1, 1.1), 11), "packed": ("hang:packed", "persp", (-0.2, 3.6, 0), (1, 0.0, 0.8), 13), "half": ("hang:half", "persp", (-0.2, 3.4, 0), (1, -0.05, 0.75), 13),
+    "wback": ("worn", "persp", (0, 1.18, 0), (-1, 0.2, 0.65), 1.75), "wside": ("worn", "ortho", (0, 1.18, 0), (0, 0, 1), 1.75), "wfront": ("worn", "persp", (0, 1.18, 0), (1, 0.1, 0.45), 1.75), "wrear": ("worn", "ortho", (0, 1.18, 0), (-1, 0, 0), 1.75), "wempty": ("empty", "persp", (0, 1.18, 0), (-1, 0.2, 0.65), 1.75),
+}
+views = {n: v for n, v in VIEWS.items() if not WANT or n in WANT}
+arm, body = load(WHO)
+for o in body:
+    if o.name.split(".")[0] == "hair":
+        o.hide_render = True
+    for m in o.data.materials:
+        b = m.node_tree.nodes.get("Principled BSDF") if m and m.use_nodes else None
+        if b:
+            for i in ("Base Color", "Normal", "Roughness", "Metallic"):
+                for q in list(b.inputs[i].links):
+                    m.node_tree.links.remove(q)
+            b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = (.42, .40, .36, 1), .9, 0
+kd = [(o, v.index, o.matrix_world @ v.co) for o in body for v in o.data.vertices if o.name.split(".")[0] in ("body", "clothing", "gear")]
+tree = KDTree(len(kd))
+for i, q in enumerate(kd):
+    tree.insert(q[2], i)
+tree.balance()
+RIGID = ("pack", "pack2", "flap", "handle2")
+
+
+def wear(name, k):
+    """Skin it: the pack stays stiff on the upper back, the straps follow the cloth under them."""
+    o = mesh(name, k)
+    stiff = {i for f, p in zip(k.f, k.part) if p in ("pack", "pack2", "flap") for i in f}
+    for v in o.data.vertices:
+        w = {"spine_03": 1.0}
+        if v.index not in stiff:
+            w = {}
+            for _, i, d in tree.find_n(v.co, 6):
+                src, j, _ = kd[i]
+                for g in src.data.vertices[j].groups:
+                    n = src.vertex_groups[g.group].name
+                    if not any(q in n for q in ("arm", "hand", "thumb", "index", "middle", "ring", "pinky")):
+                        w[n] = w.get(n, 0) + g.weight / (d + 0.01)
+        t = sum(w.values()) or 1
+        for n, x in w.items():
+            (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([v.index], x / t, "REPLACE")
+    o.modifiers.new("rig", "ARMATURE").object = arm
+    return o
+
+
+pack, open_pack = wear("harness", worn), wear("harness_empty", used)
+wings = {n: mesh(n, near[n], RISER) for n in {v[0].split(":")[1] for v in views.values() if ":" in v[0]}}
+
+
+def aim(bone, child, d):
+    """Turn a bone so its child lies in direction d (fwd, up, left)."""
+    bpy.context.view_layer.update()
+    p, M = arm.pose.bones[bone], arm.matrix_world
+    now = (M @ arm.pose.bones[child].head) - (M @ p.head)
+    q = now.rotation_difference(W(d))
+    h = M @ p.head
+    p.matrix = M.inverted() @ Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M @ p.matrix
+
+
+def pose(state):
+    for b in arm.pose.bones:
+        b.matrix_basis = Matrix()
+    if not state:
+        return
+    for s, n in ((1, "l"), (-1, "r")):
+        hand = near[state].toggle(s, spec["states"][state].get("brake", (0, 0))[0 if s > 0 else 1]) + RISER
+        aim(f"clavicle_{n}", f"upperarm_{n}", (-0.02, 0.10, s * 0.19))
+        bpy.context.view_layer.update()
+        sh = harness.F(arm.matrix_world @ arm.pose.bones[f"upperarm_{n}"].head)
+        l1, l2 = 0.339, 0.30
+        d = hand - sh
+        dist = min(np.linalg.norm(d), 0.995 * (l1 + l2))
+        d /= np.linalg.norm(d)
+        out = np.array([0.15, -0.2, s * 1.0])
+        out -= d * d.dot(out)
+        out /= np.linalg.norm(out)
+        x = (l1 * l1 + dist * dist - l2 * l2) / (2 * dist)
+        el = sh + d * x + out * math.sqrt(max(0, l1 * l1 - x * x))
+        aim(f"upperarm_{n}", f"lowerarm_{n}", el - sh)
+        bpy.context.view_layer.update()
+        el = harness.F(arm.matrix_world @ arm.pose.bones[f"lowerarm_{n}"].head)
+        aim(f"lowerarm_{n}", f"hand_{n}", hand - el)
+        aim(f"hand_{n}", f"middle_01_{n}", (0.1, 1, 0))
+        aim(f"thigh_{n}", f"calf_{n}", (0.22, -1, s * 0.14))
+        aim(f"calf_{n}", f"foot_{n}", (-0.20, -1, s * 0.05))
+    bpy.context.view_layer.update()
+
+
+sc = bpy.context.scene
+sc.render.engine, sc.eevee.taa_render_samples = "BLENDER_EEVEE", 32
+sc.view_settings.view_transform = "AgX"
+w = sc.world = bpy.data.worlds.new("w")
+w.use_nodes = True
+w.node_tree.nodes["Background"].inputs[0].default_value = (.50, .56, .64, 1)
+w.node_tree.nodes["Background"].inputs[1].default_value = 0.8
+sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+sun.data.energy, sun.data.angle = 3.6, 0.02
+sun.matrix_world = Matrix.Translation((0, 0, 9)) @ Vector((0.55, -0.55, 0.9)).to_track_quat("Z", "Y").to_matrix().to_4x4()
+sc.collection.objects.link(sun)
+cam = sc.camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+sc.collection.objects.link(cam)
+for n, (show, kind, at, d, width) in sorted(views.items(), key=lambda v: v[1][0]):
+    what, _, state = show.partition(":")
+    pose(state)
+    pack.hide_render, open_pack.hide_render = what != "worn", what == "worn"
+    for q, o in wings.items():
+        o.hide_render = q != state
+    base = RISER if state else np.zeros(3)
+    if state == "open" and not globals().get("stretched"):                  # no strap may be pulled long by the pose
+        bpy.context.view_layer.update()
+        ev = open_pack.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        stretched = max((ev.vertices[e.vertices[0]].co - ev.vertices[e.vertices[1]].co).length - (open_pack.data.vertices[e.vertices[0]].co - open_pack.data.vertices[e.vertices[1]].co).length for e in open_pack.data.edges)
+        print("pack and harness: longest stretch when hanging, mm:", round(stretched * 1000))
+    at, d = W(np.array(at, float) + base), W(np.array(d, float))
+    for o in body:
+        o.hide_render = o.name.split(".")[0] == "hair" or n == "under"
+    pack.hide_render = pack.hide_render or n == "under"
+    open_pack.hide_render = open_pack.hide_render or n == "under"
+    if kind == "eye":                                                       # d is where the camera stands
+        pos = W(np.array(VIEWS[n][3], float) + base)
+        cam.data.type, cam.data.lens_unit, cam.data.angle = "PERSP", "FOV", math.radians(width)
+        d = pos - at
+    else:
+        d.normalize()
+        cam.data.type = "ORTHO" if kind == "ortho" else "PERSP"
+        cam.data.lens_unit = "MILLIMETERS"
+        cam.data.lens, cam.data.ortho_scale = 60, width
+        pos = at + d * (width * 60 / 36 if kind == "persp" else 20)
+    cam.data.clip_start = 0.05
+    z = d.normalized()
+    x = (Vector((0, 0, 1)) if abs(z.z) < 0.98 else Vector((0, -1, 0))).cross(z).normalized()
+    cam.matrix_world = Matrix.Translation(pos) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
+    sc.render.resolution_x, sc.render.resolution_y = (1200, 1200) if what != "x" else (1600, 900)
+    sc.render.filepath = str(ASSET / "renders" / f"{TAG}_{n}.png")
+    bpy.ops.render.render(write_still=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(ASSET / "source" / "plain.blend"))

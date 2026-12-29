@@ -1,0 +1,23 @@
+{
+  "id": "equipment.parachute_generic",
+  "version": "0.1.0",
+  "comment": "Square parachute with pack and harness. Metres and degrees. Points are (fwd, up, left); the canopy's origin lies between the shoulders, where the risers are fixed, the pack's on the ground as the characters'.",
+  "canopy": {
+    "cells": 9, "span": 8.4, "chord": 3.3, "lines": 5.0, "nose": 1.25, "trimDeg": 6, "thick": 0.155, "intake": [0.055, 0.30], "bulge": [0.055, 0.045], "taper": 0.10,
+    "rows": [0.05, 0.31, 0.58, 0.84], "join": 1.9, "stabiliser": 0.42, "brakeDrop": 0.90,
+    "riser": { "length": 0.58, "at": [0.0, 0.0, 0.17], "top": 0.23, "gap": 0.13 },
+    "slider": { "up": 0.74, "size": [0.44, 0.56] },
+    "pilot": { "bridle": 2.3, "radius": 0.36 }
+  },
+  "levels": [
+    { "across": 4, "along": 10, "ribs": true, "lines": 3, "small": true },
+    { "across": 2, "along": 6, "ribs": true, "lines": 3, "small": false },
+    { "across": 1, "along": 3, "ribs": false, "lines": 0, "small": false }
+  ],
+  "states": {
+    "open": {}, "packed": { "fill": 0.0 }, "half": { "fill": 0.42 }, "turn_l": { "brake": [1, 0] }, "turn_r": { "brake": [0, 1] }, "flare": { "brake": [1, 1] }
+  },
+  "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004 },
+  "harness": { "web": 0.044, "thick": 0.004, "gap": 0.007 },
+  "fits": ["rugged_operator", "iron_medic", "rebel_jacket", "rebel_recon", "rebel_vest"]
+}
