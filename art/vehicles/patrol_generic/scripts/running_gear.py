@@ -63,12 +63,14 @@ def flat_tyre(v, name, c, bone, s, R, TW, rr):
             q0, q1, x = rr + .020, tread(a % math.tau) - .016, hw + .014
             ring = [[P(a, q0, x), P(a, q1, x), P(a, q1, x + .009), P(a, q0, x + .009)],
                     [P(a - e * tw * 2, q0 + .012, x + L * .30), P(a - e * tw * 2, q1 - .016, x + L * .22), P(a - e * tw * 2, q1 - .016, x + L * .22 + .008), P(a - e * tw * 2, q0 + .012, x + L * .30 + .008)]]
-            tip = P(a - e * tw * 4.4, (q0 + q1) / 2 + rnd.uniform(-.02, .02), x + L * .42)
+            m0, h2 = (q0 + q1) / 2 + rnd.uniform(-.015, .015), (q1 - q0) * .22                  # blunt, torn end
+            ring.append([P(a - e * tw * 3.2, m0 + dq, x + L * .36 + dx) for dq, dx in ((-h2, 0), (h2 * .7, 0), (h2 * .7, .008), (-h2, .008))])
             for j in range(4):
                 k = (j + 1) % 4
                 bm.faces.new((ring[0][j], ring[0][k], ring[1][k], ring[1][j]))
-                bm.faces.new((ring[1][j], ring[1][k], tip))
+                bm.faces.new((ring[1][j], ring[1][k], ring[2][k], ring[2][j]))
             bm.faces.new(ring[0][::-1])
+            bm.faces.new(ring[2])
     v._add(f"{name}_flat_rags", bm, bone, "rubber", 0, 30)
 
 
