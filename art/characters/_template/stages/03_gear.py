@@ -1783,7 +1783,7 @@ def main():
             for o in low + high:
                 if o.data.materials[0] == M_POUCH:
                     o.data.materials[0] = iron["bag"]
-            RIM_KEYS[:] = IG.RIM_KEYS
+            RIM_KEYS[:] = IG.rim_keys()
         plates = build_carrier(L, shirt_low, pants_low, belts["low"], (iron["carrier"] if C.IRON else M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH),
                                low, high, report, slim=C.IRON)
 

@@ -206,7 +206,7 @@ def layout_unwrapped(objs, keep_seams=(), boost=()):
     object_mode()
     for o in objs:
         if o.name.startswith(boost):
-            scale_uvs(o, CLOSE_UP_SCALE)
+            scale_uvs(o, CLOSE_UP_SCALE * (2.0 if o.name.startswith("helmet_packtop") else 1.0))       # small print
     edit_mode(objs)
     bpy.ops.uv.select_all(action="SELECT")
     # Concave packing fills the gaps between irregular islands (bounding boxes left 65 % empty).
@@ -590,7 +590,7 @@ def main():
     images = {}
     timings = {}
     for set_name, objs in S.items():
-        if C.IRON and set_name == "skin":                # the reference character's files, copied as they are
+        if C.SKIN_FROM and set_name == "skin":                # the reference character's files, copied as they are
             images[set_name] = C.shared_skin()
             continue
         imgs = {}

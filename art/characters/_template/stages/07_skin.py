@@ -112,7 +112,10 @@ def iron_rules():
     names = sorted(o.name for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_low"))
     pick = lambda *p: [n for n in names if n.startswith(p)]  # noqa: E731
     RIGID["head"] += pick("helmet_")
-    RIGID["spine_03"] += pick("kit_")
+    RIGID["spine_03"] += pick("kit_", "hold_smoke_")
+    RIGID["thigh_l"] += pick("hold_pack_")
+    FIXED.update({n: {"spine_01": 0.6, "pelvis": 0.4} for n in pick("flap_upper")})
+    RIGID["pelvis"] += pick("flap_lower")
     FIXED.update({n: {"pelvis": 0.94, "thigh_l": 0.06} for n in pick("bag_") if n != "bag_strap_low"})      # stays upright beside the hip when he sits
     SOFT["bag_strap_low"] = (["spine_01", "spine_02", "spine_03", "clavicle_r", "pelvis"], 4, 4)
     LAYERS["shirt_low"] += pick("bag_strap")
@@ -154,8 +157,12 @@ def rebel_rules():
     LAYERS["shirt_low"] += pick("rag_vest", "rig_belt", "rig_bandolier", "rag_wrist", "rag_armband", "rag_sash")
     LAYERS["pants_low"] += pick("rag_hem", "rag_shin")
     # The classes (rebel_class.py): scrap plates that follow the arm, and what hangs on the chest strap as one piece.
-    SOFT.update({n: (SPINE, 4, 4) for n in pick("kit_strap")})
-    FIXED.update({n: {"spine_03": 0.7, "spine_02": 0.3} for n in pick("kit_") if n != "kit_strap_low"})
+    SOFT.update({n: (SPINE, 4, 4) for n in pick("kit_strap", "kit_belt")})
+    FIXED.update({n: {"spine_03": 0.7, "spine_02": 0.3} for n in pick("kit_") if not n.startswith(("kit_strap", "kit_belt"))})
+    FIXED.update({n: {"pelvis": 0.94, "thigh_l": 0.06} for n in pick("bag_") if n != "bag_strap_low"})      # as the Iron Medic's
+    SOFT.update({n: (["spine_01", "spine_02", "spine_03", "clavicle_r", "pelvis"], 4, 4) for n in pick("bag_strap")})
+    SOFT.update({n: ([x.replace("<s>", "l") for x in LIMB], 4, 1) for n in pick("rag_sleeve_l")})
+    LAYERS["shirt_low"] += pick("bag_strap")
     RIGID["thigh_l"] += pick("hold_pack")            # holders go with the places for packs and smoke (contract, section 3)
     RIGID["spine_03"] += pick("hold_smoke")
     for s in SIDES:

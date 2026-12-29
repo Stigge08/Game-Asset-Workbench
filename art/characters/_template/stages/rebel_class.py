@@ -1,7 +1,7 @@
 """What each rebel class wears over the outfits of rebel_gear.py (rebel_gear.build() calls build()).
 
 outfit.class picks the kit: "assault" (steel helmet with a red stripe, a pack of cigarettes under its band, scrap-metal
-shoulders, breach charges on the chest, slim back). Approved by the owner as a drawing (docs/class-looks, 2026-12-29).
+shoulders, breach charges on the chest, slim back), "medic" (white helmet, patched coat, bandages, square bag on the left hip). Approved by the owner as a drawing (docs/class-looks, 2026-12-29).
 The brand on the cigarettes is invented. Faces are bare: no scarf.
 
 Names decide the skinning in stage 07: helmet_* goes with the head, guard_top_* with the shoulder, guard_arm_* with the
@@ -14,6 +14,7 @@ import bpy
 from mathutils import Vector, noise
 
 import gear_detail as D
+import iron_gear as IG
 import rebel_gear as RG
 from iron_gear import frame, put
 
@@ -29,12 +30,14 @@ def ears(deg):
     return st(24, 78, deg) * st(166, 104, deg)
 
 
-def steel_shell(kit, up=0.026, nape=0.012):
+def steel_shell(kit, up=0.026, nape=0.012, colour="helmet", dent=None, wide=1.0):
     """A close steel shell with the profile of a modern helmet (the owner, 2026-12-29: slimmer and more tactical, not a
-    round bowl): flat over the crown, a straight brow, cut up over the ears, lower at the nape."""
+    round bowl): flat over the crown, a straight brow, cut up over the ears, lower at the nape.
+    dent: degrees from the front to the left, height, radius and depth of a knock."""
     h = kit.hz
     R = [(1.748 + h, CENTRE, .1000, .1400, .1270), (1.7515 + h, CENTRE, .1015, .1415, .1290), (1.768 + h, CENTRE, .1025, .1415, .1310), (1.796 + h, CENTRE, .1005, .1370, .1290),
          (1.826 + h, CENTRE, .0925, .1240, .1180), (1.850 + h, CENTRE, .0760, .1010, .0970), (1.866 + h, CENTRE, .0500, .0670, .0640), (1.872 + h, CENTRE, .0170, .0230, .0220)]
+    R = [(z, c, x * wide, f * (1 + (wide - 1) * 0.6), b * wide) for z, c, x, f, b in R]
     head = kit.multi_bvh([bpy.data.objects["body_baked"]])
     for tag, n, sub in (("low", 40, 2), ("high", 224, 14)):
         o = RG.loft(kit, R, n, sub, cap=True, power=2.25)
@@ -49,6 +52,10 @@ def steel_shell(kit, up=0.026, nape=0.012):
             if tag == "high":                                                 # dents and an uneven, hammered surface
                 q = Vector((p.x, p.y, p.z)) * 26
                 p -= out * (0.0016 * max(0.0, noise.noise(q) - 0.15) * 2 + 0.0004 * noise.noise(q * 4))
+            if dent:
+                a = math.radians(dent[0])
+                far = math.hypot(math.atan2(p.x * math.cos(a) + (p.y - CENTRE) * math.sin(a), p.x * math.sin(a) - (p.y - CENTRE) * math.cos(a)) * 0.115, p.z - dent[1] - h) / dent[2]
+                p -= out * dent[3] * (1 - st(0.15, 1.0, far))
             p.z += 0.012 - 0.10 * (p.y - CENTRE)                              # clear of the eyes, tipped back a little
             c = Vector((0, CENTRE, 1.75 + h))
             d = (p - c).normalized()
@@ -57,7 +64,7 @@ def steel_shell(kit, up=0.026, nape=0.012):
                 near += 1
                 p += d * ((hit - c).length + 0.011 - (p - c).length)
         kit.report[f"helmet_pushed_off_the_head_{tag}"] = near
-        kit.add("helmet_shell", tag, o, "helmet", thick=0.006)
+        kit.add("helmet_shell", tag, o, colour, thick=0.006)
 
 
 def round_shell(kit, tree, height, width, tag, lift, thick, n):
@@ -133,11 +140,35 @@ def _poly(F, pts, z0, z1):
     return bm
 
 
+def band_line(kit):
+    """Height of the leather band's middle at an angle from the front: it follows the rim."""
+    h = kit.hz
+    return lambda deg: 1.783 + h + 0.012 + 0.10 * math.cos(math.radians(deg)) * 0.135 + 0.017 * ears(deg) - 0.010 * st(110, 180, deg)     # noqa: E731
+
+
+def trees(kit):
+    return {t: kit.multi_bvh([bpy.data.objects[f"helmet_shell_{t}"]]) for t in ("low", "high")}
+
+
+def harness(kit, band, under):
+    """The band round the shell, over the parts named in under, and the straps that hold the helmet on."""
+    h = kit.hz
+    for tag, n in (("low", 48), ("high", 144)):
+        over = kit.multi_bvh([bpy.data.objects[f"{x}_low"] for x in under] + [bpy.data.objects[f"helmet_shell_{tag}"]])
+        kit.add("helmet_band", tag, round_shell(kit, over, band, 0.019, tag, 0.0010, 0.0030, n), "leather", sharp=50)
+    face = kit.multi_bvh([bpy.data.objects["body_baked"]])
+    half = [(-6, 1.792, .083), (-9, 1.755, .077), (-13, 1.715, 0), (-22, 1.680, .080), (-42, 1.645, 0), (-66, 1.619, 0)]
+    path = half + [(-90, 1.612, 0)] + [(-180 - a, zz, m) for a, zz, m in reversed(half)]
+    for tag, s in (("low", 2), ("high", 12)):
+        kit.add("helmet_strap_chin", tag, RG.strap_on(kit, face, [(a, zz + h, least) for a, zz, least in path], 0.015, s, floor=0.0), "leather", sharp=50)
+        for side, m in (("l", lambda a: a), ("r", lambda a: -180 - a)):      # a second strap from behind the ear meets it below the ear
+            kit.add(f"helmet_strap_rear_{side}", tag, RG.strap_on(kit, face, [(m(52), 1.790 + h, 0), (m(26), 1.708 + h, 0), (m(-4), 1.668 + h, 0), (m(-30), 1.664 + h, 0)], 0.013, s, floor=0.0), "leather", sharp=50)
+
+
 def helmet(kit):
     steel_shell(kit)
     h = kit.hz
-    shell = {t: kit.multi_bvh([bpy.data.objects[f"helmet_shell_{t}"]]) for t in ("low", "high")}
-    band = lambda deg: 1.783 + h + 0.012 + 0.10 * math.cos(math.radians(deg)) * 0.135 + 0.017 * ears(deg) - 0.010 * st(110, 180, deg)     # noqa: E731
+    shell, band = trees(kit), band_line(kit)
     for tag, n, w in (("low", 20, 2), ("high", 120, 8)):                       # the red stripe, painted from brow to neck
         bm = bmesh.new()
         rows = []
@@ -163,9 +194,7 @@ def helmet(kit):
             o.data.flip_normals()
         kit.add("helmet_stripe", tag, o, "accent", thick=0.0045)
     cigarettes(kit, shell["low"], band)
-    for tag, n in (("low", 48), ("high", 144)):
-        over = kit.multi_bvh([bpy.data.objects[f"{x}_low"] for x in ("helmet_shell", "helmet_stripe", "helmet_pack")] + [bpy.data.objects[f"helmet_shell_{tag}"]])
-        kit.add("helmet_band", tag, round_shell(kit, over, band, 0.019, tag, 0.0010, 0.0030, n), "leather", sharp=50)
+    harness(kit, band, ("helmet_shell", "helmet_stripe", "helmet_pack"))
     B = kit.multi_bvh([bpy.data.objects["helmet_band_low"]])
     p, n = on(B, 180, band(180))
     put(kit, "helmet_clip", "metal", lambda tag: D.padded(frame(p - n * 0.001, n, 0.034, 0.027, 0.0055), tag, r=0.004, edge=0.002, bulge=0.0005))
@@ -182,13 +211,6 @@ def helmet(kit):
     for k, deg in enumerate((-52,)):                                          # a rivet of the liner
         p, n = on(shell["low"], deg, band(abs(deg)) + 0.030)
         put(kit, f"helmet_rivet_{k}", "metal", lambda tag, p=p, n=n: _dome(p, n, 0.0048, 0.0028, 6 if tag == "low" else 20))
-    face = kit.multi_bvh([bpy.data.objects["body_baked"]])
-    half = [(-6, 1.792, .083), (-9, 1.755, .077), (-13, 1.715, 0), (-22, 1.680, .080), (-42, 1.645, 0), (-66, 1.619, 0)]
-    path = half + [(-90, 1.612, 0)] + [(-180 - a, zz, m) for a, zz, m in reversed(half)]
-    for tag, s in (("low", 2), ("high", 12)):
-        kit.add("helmet_strap_chin", tag, RG.strap_on(kit, face, [(a, zz + h, least) for a, zz, least in path], 0.015, s, floor=0.0), "leather", sharp=50)
-        for side, m in (("l", lambda a: a), ("r", lambda a: -180 - a)):      # a second strap from behind the ear meets it below the ear
-            kit.add(f"helmet_strap_rear_{side}", tag, RG.strap_on(kit, face, [(m(52), 1.790 + h, 0), (m(26), 1.708 + h, 0), (m(-4), 1.668 + h, 0), (m(-30), 1.664 + h, 0)], 0.013, s, floor=0.0), "leather", sharp=50)
 
 
 def _dome(p, n, r, h, seg):
@@ -352,7 +374,7 @@ def charges(kit):
 # ------------------------------------------------------------------ holders
 # Where a pack's back and a can's middle sit in the build pose: at, up, out. From rebel_vest's places (places.json), same body and vest.
 PACKS = ((.2393, -.0153, .8832), (.2382, -.0022, .7740)), (-.0035, -.1157, .9933), (.962, -.2716, -.0283)
-CANS = (((.1773, .0525, 1.1894), (.0023, .0978, .9952), (.9297, .3663, -.0381)), ((.1280, .0958, 1.1852), (.0023, .0978, .9952), (.648, .7579, -.0759)))
+VEST_CANS = (((.1773, .0525, 1.1894), (.0023, .0978, .9952), (.9297, .3663, -.0381)), ((.1280, .0958, 1.1852), (.0023, .0978, .9952), (.648, .7579, -.0759)))
 
 
 def _plate(F, tag, x, y, w, h, z0, z1, r=0.004):
@@ -383,14 +405,14 @@ def _gusset(F, x):
     return bm
 
 
-def _wrap(F, tag):
+def _wrap(F, tag, tall):
     """The thigh panel: flat where the packs lie, its two wings bent back round the leg, corners cut."""
     n = 2 if tag == "low" else 12
     cols = [(-0.088 + 0.026 * k / n, 1 - k / n) for k in range(n)] + [(-0.062, 0), (0.062, 0)] + [(0.062 + 0.026 * k / n, k / n) for k in range(1, n + 1)]
     bm = bmesh.new()
     rows = []
     for x, t in cols:
-        z, half = 0.0065 - 0.026 * t * t, 0.108 - 0.020 * t * t
+        z, half = 0.0065 - 0.026 * t * t, tall - 0.020 * t * t
         rows.append([bm.verts.new(F.at(x, y - 0.003, q)) for y, q in ((-half, z), (half, z), (half, z - 0.0035), (-half, z - 0.0035))])
     for a, b in zip(rows, rows[1:]):
         for k in range(4):
@@ -416,10 +438,19 @@ def _hoop(F, r, wall, y0, y1, z, n, floor=False):
     return bm
 
 
-def holders(kit):
+def corners(kit, name, F):
+    """Two leather pockets for the lower corners of a pack whose back lies in F."""
+    for side, x in (("a", 1), ("b", -1)):                                 # a leather pocket for each lower corner of the pack
+        put(kit, f"{name}_foot_{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0475, -0.0500, 0.035, 0.003, 0.004, 0.0525, r=0.001))
+        put(kit, f"{name}_wall_{side}", "leather", lambda tag, F=F, x=x: _gusset(F, x))
+        put(kit, f"{name}_corner_{side}", "gear", lambda tag, F=F, x=x: _poly(F, _corner(x, tag), 0.0505, 0.0530))
+
+
+def holders(kit, cans=VEST_CANS, packs=PACKS[0], drop=0.0):
     """What stays on the clothes when a pack or a smoke can is taken (the owner, 2026-12-29). The middle of each place
     stays free, so that the item still rests on the back plate: npm run places measures there."""
-    at, up, out = PACKS
+    at, (up, out) = packs, PACKS[1:]
+    at = [Vector(p) - Vector((0, 0, drop)) for p in at]
     lift = Vector((0, 0, kit.pz))
     legs = kit.multi_bvh([bpy.data.objects["pants_low"]], keep=lambda c: c.x > 0.02)
     n, u = Vector(out).normalized(), Vector(up).normalized()
@@ -436,21 +467,22 @@ def holders(kit):
         gaps.append(max(far) + 0.0015)                                        # clear of the trousers when he crouches
     kit.report["pack_places_moved_in_m"] = [round(x, 4) for x in gaps]
     at = [Vector(p) + n * max(gaps) for p in at]
-    both = frame((at[0] + at[1]) / 2 + lift, Vector(out), 1, 1, 1, up=Vector(up))
+    both = frame((at[0] + at[-1]) / 2 + lift, Vector(out), 1, 1, 1, up=Vector(up))
     leg = kit.multi_bvh([o for o in (bpy.data.objects.get(n) for n in ("pants_low", "pocket_thigh_l_low")) if o], keep=lambda c: c.x > 0.02)
     axis = (kit.L.h["calf_l"] - kit.L.h["thigh_l"]).normalized()
     for k, p in enumerate(at):
         c = kit.L.h["thigh_l"] + axis * ((kit.L.h["thigh_l"].z - p[2] - lift.z) / -axis.z)
         for tag in ("low", "high"):
             kit.add(f"hold_pack_strap_{k}", tag, RG.strap(kit, leg, c, -axis, 0.026, tag, 0.0045, 0.003, keep=0.7, segs=(18, 96)), "leather", sharp=50)
-    put(kit, "hold_pack_back", "leather", lambda tag: _wrap(both, tag), sharp=40)
+    put(kit, "hold_pack_back", "leather", lambda tag: _wrap(both, tag, 0.053 + 0.055 * (len(at) - 1)), sharp=40)
     for k, p in enumerate(at):
-        F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
-        for side, x in (("a", 1), ("b", -1)):                                 # a leather pocket for each lower corner of the pack
-            put(kit, f"hold_pack_foot_{k}{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0475, -0.0500, 0.035, 0.003, 0.004, 0.0525, r=0.001))
-            put(kit, f"hold_pack_wall_{k}{side}", "leather", lambda tag, F=F, x=x: _gusset(F, x))
-            put(kit, f"hold_pack_corner_{k}{side}", "gear", lambda tag, F=F, x=x: _poly(F, _corner(x, tag), 0.0505, 0.0530))
-    for k, (p, up, out) in enumerate(CANS):
+        corners(kit, f"hold_pack_{k}", frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up)))
+    can_holders(kit, cans)
+
+
+def can_holders(kit, cans):
+    lift = Vector((0, 0, kit.pz))
+    for k, (p, up, out) in enumerate(cans):
         F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
         put(kit, f"hold_smoke_back_{k}", "leather", lambda tag, F=F: _plate(F, tag, 0, -0.006, 0.044, 0.128, -0.036, -0.0185, r=0.006))
         for name, y0, y1, colour, floor in (("loop", 0.019, 0.035, "gear", False), ("foot", -0.0715, -0.0565, "leather", True)):
@@ -467,5 +499,243 @@ def assault(kit):
     helmet(kit)
 
 
+# ------------------------------------------------------------------ medic
+COAT_CANS = (((.1773, .0525, 1.2174), (.0023, .0978, .9952), (.9297, .3663, -.0381)), ((.1280, .0958, 1.2152), (.0023, .0978, .9952), (.648, .7579, -.0759)))   # clear of the strap
+
+
+def cloth_patch(kit, name, on_, at, w, h, colour, up=UP, depth=0.0022):
+    """A piece of cloth sewn on: it lies on the garment. at is a point outside of it."""
+    for tag, g in (("low", 5), ("high", 10)):                                 # the plain one a little prouder: its corners must clear the coarse cloth
+        o = kit.G.surface_pocket(f"{name}_{tag}", bpy.data.objects[f"{on_}_{tag}"], Vector(at), Vector(up), w, h, depth + (0.0016 if tag == "low" else 0), g, flatness=0.0)
+        if tag == "high":
+            kit.G.subdivide(o, 1)
+            RG.crease(o, RG.ruffle(w * 500 + h * 90, (40, 40, 40), 0.0009))
+        kit.add(name, tag, o, colour)
+
+
+def facing(kit, name, x, z, back=False):
+    """A point just outside a garment, straight in front of or behind it."""
+    y = 1 if back else -1
+    hit, *_ = kit.multi_bvh([bpy.data.objects[f"{name}_low"]]).ray_cast(Vector((x, y * 0.6, z)), Vector((0, -y, 0)), 0.7)
+    return hit + Vector((0, y * 0.01, 0))
+
+
+def laid_cross(kit, name, on_, p, n, size):
+    """The white cross on green, bent to the surface it is painted on."""
+    cloth_patch(kit, f"{name}_field", on_, p + n * 0.02, size, size, "field", depth=0.0016)
+    F = frame(p, n, 1, 1, 1)
+
+    def white(tag):
+        bm = bmesh.new()
+        D.loft(bm, F, [(IG.plus(size * 0.70, size * 0.23), z) for z in (0.0005, 0.0056 if tag == "low" else 0.0034)])
+        if tag == "high":
+            bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+        for v in bm.verts:
+            z = (v.co - F.o).dot(F.n)
+            hit, *_ = tree.ray_cast(v.co + F.n * 0.05, -F.n, 0.1)
+            if hit is not None:
+                v.co = hit + F.n * z
+        return bm
+    tree = kit.multi_bvh([bpy.data.objects[f"{on_}_low"]])
+    put(kit, f"{name}_cross", "cross", white, sharp=30)
+
+
+def medic_helmet(kit):
+    """Dirty white, a little deeper than the Assault's, with a green cross left and behind, a patch and a dent."""
+    steel_shell(kit, up=0.015, nape=0.020, dent=(-12, 1.806, 0.030, 0.0060))
+    h = kit.hz
+    band = lambda deg: 1.783 + h + 0.011 + 0.10 * math.cos(math.radians(deg)) * 0.135 + 0.009 * ears(deg) - 0.012 * st(110, 180, deg)     # noqa: E731
+    shell = trees(kit)
+    harness(kit, band, ("helmet_shell",))
+    for name, deg, up_, size in (("left", 32, 0.036, 0.040), ("back", 180, 0.040, 0.048)):
+        p, n = on(shell["low"], deg, band(abs(deg)) + up_)
+        laid_cross(kit, f"helmet_{name}", "helmet_shell", p, n, size)
+    p, n = on(shell["low"], -50, band(50) + 0.040)
+    cloth_patch(kit, "helmet_patch", "helmet_shell", p + n * 0.02, 0.052, 0.040, "bag", up=(0.10, 0.10, 1))
+
+
+def bandages(kit):
+    """A canvas panel on the right of the chest with two rolled bandages and a green pouch."""
+    z = kit.pz
+    shirt = {t: bpy.data.objects[f"shirt_{t}"] for t in ("low", "high")}
+    RG.coat_pockets(kit, shirt, (("chest_panel", facing(kit, "shirt", -.108, 1.304 + z), .066, .240),), "canvas", depth=0.009, flap=0.0)
+    tree = kit.multi_bvh([bpy.data.objects["rag_chest_panel_low"], bpy.data.objects["shirt_low"]])
+
+    def at(x, zz):
+        hit, n, *_ = tree.ray_cast(Vector((x, -0.6, zz + z)), Vector((0, 1, 0)), 0.8)
+        n = n if n.y < 0 else -n
+        return hit, Vector((n.x * 0.6, n.y, 0)).normalized()
+    for k, zz in enumerate((1.378, 1.322)):
+        p, n = at(-.108, zz)
+        for tag, seg in (("low", 10), ("high", 40)):
+            prof = [(0.0240, -0.004), (0.0245, 0.032), (0.0220, 0.035), (0.0070, 0.035), (0.0050, 0.020), (0, 0.020)]
+            if tag == "high":                                                 # the turns of the roll
+                prof = [(0.0240, -0.004), (0.0245, 0.032)] + [q for r in (0.0225, 0.0175, 0.0125) for q in ((r, 0.0352), (r - 0.0014, 0.0352), (r - 0.0020, 0.0336), (r - 0.0044, 0.0336))] + [(0.0070, 0.0350), (0.0050, 0.020), (0, 0.020)]
+            kit.add(f"kit_roll_{k}", tag, kit.lathe("part", p, n, UP, prof, seg), "white", sharp=40)
+    p, n = at(-.108, 1.226)
+    RG.pouch(kit, "kit_pouch", p - n * 0.002, n, 0.070, 0.092, 0.032, "green")
+
+
+def strap_ends(kit, F, run, over, colour="strap", heights=(1.080, 0.995)):
+    """The two ends of a bag's strap, from the body to the bag's upper corners: the strap itself dives in behind the bag."""
+    z = kit.pz
+    o, d = Vector(run[0]), Vector(run[1]).normalized()
+    tree = kit.multi_bvh([bpy.data.objects[n] for n in over], keep=lambda c: abs(c.x) < 0.26)
+    for name, sy, height in (("fore", -1, heights[0]), ("rear", 1, heights[1])):
+        pts = []
+        for zz in (height + 0.030, height, height - 0.028):
+            y = sy * 0.13
+            for _ in range(4):                                               # where the strap's plane meets the clothes
+                x = o.x - ((y - o.y) * d.y + (zz - o.z) * d.z) / d.x
+                hit, *_ = tree.ray_cast(Vector((x, sy * 0.6, zz + z)), Vector((0, -sy, 0)), 0.7)
+                if hit is None:                                              # past the side of the body: the points above will do
+                    break
+                y = hit.y
+            if hit is not None:
+                pts.append(hit + Vector((0, sy * 0.0062, 0)))
+        sx = -1 if (F.at(-1, 0) - F.at(1, 0)).y * sy > 0 else 1                 # the corner on this side
+        end = [F.at(sx * (F.w / 2 + 0.0015), F.h / 2 - 0.010, F.d * 0.16), F.at(sx * (F.w / 2 + 0.0015), F.h / 2 - 0.052, F.d * 0.22)]
+        pts += [pts[-1].lerp(end[0], 0.55) + Vector((0, sy * 0.006, 0.0)), *end]
+        for tag, sub in (("low", 2), ("high", 12)):
+            line = [Vector(RG._spline([tuple(p) for p in pts], k / sub)) for k in range((len(pts) - 1) * sub + 1)]
+            bm, prev = bmesh.new(), None
+            for k, p in enumerate(line):
+                t = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
+                n = Vector((0, sy, 0)).lerp(F.s * sx, k / (len(line) - 1))
+                n = (n - t * n.dot(t)).normalized()
+                w = t.cross(n) * 0.018
+                row = [bm.verts.new(q) for q in (p - w, p + w, p + w + n * 0.0026, p - w + n * 0.0026)]
+                if prev:
+                    for i in range(4):
+                        bm.faces.new((prev[i], prev[(i + 1) % 4], row[(i + 1) % 4], row[i]))
+                else:
+                    bm.faces.new(row)
+                prev = row
+            bm.faces.new(prev[::-1])
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            kit.add(f"bag_end_{name}", tag, kit.from_bmesh("part", bm), colour, sharp=50)
+
+
+def medic(kit):
+    z = kit.pz
+    bandages(kit)
+    RG.grenade_cups(kit, "shirt")
+    for t, y, x, zz, w, h, colour in (("0", False, .112, 1.285, .094, .088, "green"), ("1", True, -.078, 1.255, .112, .100, "green")):
+        cloth_patch(kit, f"rag_chest_patch_{t}", "shirt", facing(kit, "shirt", x, zz + z, y), w, h, colour)
+    a, b = kit.L.h["upperarm_l"], kit.L.h["lowerarm_l"]
+    arm = (b - a).normalized()
+    out = (Vector((1, -0.35, 0.3)) - arm * arm.dot(Vector((1, -0.35, 0.3)))).normalized()
+    cloth_patch(kit, "rag_sleeve_l", "shirt", a.lerp(b, 0.62) + out * 0.2, .080, .082, "hide", up=-arm)
+    cloth_patch(kit, "rag_hem_patch", "rag_hem", facing(kit, "rag_hem", -.090, 0.915 + z), .080, .072, "accent")
+    run = (0, -0.03, 1.3155), (1.0, 0.254, 0.596)                             # to the bag in front, steeper behind, so that it passes the smoke cans; under the collar
+    F = IG.medic_bag(kit, names=("shirt_{}", "pants_low", "rag_hem_low", "rag_chest_panel_low", "rag_placket_low", "belt_low"), under=("belt_low", "pants_low", "rag_hem_low"),
+                 run=run, reach=0.27)
+    strap_ends(kit, F, run, ("shirt_low", "belt_low", "rag_hem_low"))
+    holders(kit, cans=COAT_CANS, drop=0.150)                                  # both packs on the thigh below the coat
+    RG.belt_pouches(kit, (("pouch_0", -38, 1.034, .084, .088, .034, "hide"), ("pouch_1", -146, 1.030, .080, .092, .030, "green")))
+    medic_helmet(kit)
+
+
+# ------------------------------------------------------------------ Support
+def support_helmet(kit):
+    """Heavy and wide, deep over the ears, with muffs outside of it, a riveted brow plate and a quilted guard over the nape."""
+    h = kit.hz
+    steel_shell(kit, up=0.004, nape=0.016, wide=1.09)
+    band = lambda deg: 1.783 + h + 0.014 + 0.10 * math.cos(math.radians(deg)) * 0.135 - 0.010 * st(110, 180, deg)     # noqa: E731
+    shell = trees(kit)
+    harness(kit, band, ("helmet_shell",))
+    B = kit.multi_bvh([bpy.data.objects["helmet_band_low"]])
+    p, n = on(B, 0, band(0))
+    M = frame(p - n * 0.002, n, 0.060, 0.036, 0.0075)
+    put(kit, "helmet_plate", "metal", lambda tag: D.padded(M, tag, r=0.004, edge=0.002, bulge=0.0))
+    for k, x in enumerate((-0.022, 0.022)):
+        put(kit, f"helmet_plate_bolt_{k}", "steel", lambda tag, x=x: _dome(M.at(x, 0, M.d + 0.0003), M.n, 0.0045, 0.0028, 6 if tag == "low" else 20))
+    for k, deg in enumerate((-46, 46, -128, 128)):
+        p, n = on(shell["low"], deg, band(abs(deg)) + 0.034)
+        put(kit, f"helmet_rivet_{k}", "metal", lambda tag, p=p, n=n: _dome(p, n, 0.0055, 0.0032, 6 if tag == "low" else 20))
+    for s, sx in (("l", 1), ("r", -1)):                                       # muffs hung from the band, over the ears
+        p = Vector((sx * 0.112, -0.060, 1.716 + h))
+        n = Vector((sx, -0.10, -0.06)).normalized()
+        for tag, seg in (("low", 12), ("high", 48)):
+            pad = [(0.020, -0.016), (0.036, -0.016), (0.040, -0.008), (0.040, 0.004), (0.036, 0.006)]
+            cup = [(0.036, 0.006), (0.038, 0.012), (0.036, 0.026), (0.026, 0.032), (0, 0.033)]
+            if tag == "high":
+                cup = [(0.0360, 0.006), (0.0378, 0.009), (0.0382, 0.018), (0.0368, 0.0255), (0.0320, 0.0300), (0.0300, 0.0296), (0.0290, 0.0310), (0.0200, 0.0328), (0, 0.0334)]
+            kit.add(f"helmet_pad_{s}", tag, kit.lathe("part", p, n, UP, pad, seg), "leather", sharp=50)
+            kit.add(f"helmet_cup_{s}", tag, kit.lathe("part", p, n, UP, cup, seg), "black", sharp=50)
+        C_ = frame(p + n * 0.0325, n, 1, 1, 1)
+        put(kit, f"helmet_cup_mark_{s}", "accent", lambda tag, F=C_: D.slab(F, 0, 0, 0.008, 0.030, -0.002, 0.0030, r=0.002, seg=1 if tag == "low" else 3))
+        top, nn = on(B, sx * 88, band(88))
+        put(kit, f"helmet_arm_{s}", "metal", lambda tag, a=top + nn * 0.003, b=p + n * 0.020 + UP * 0.030: D.tube_bm([a + UP * 0.010, a - UP * 0.006, (a + b) / 2 + n * 0.006, b], 0.0042, 5 if tag == "low" else 12, hint=nn))
+    for j in range(3):                                                        # three rolls of padded cloth, the lower under the upper
+        z0, z1 = 1.752 + h - 0.028 * j, 1.752 + h - 0.028 * j - 0.040
+        for tag, k, sub in (("low", 12, 2), ("high", 60, 10)):
+            bm, grid = bmesh.new(), []
+            for q in range(sub + 1):
+                t = q / sub
+                row = []
+                for i in range(k + 1):
+                    a = math.radians(108 + 144 * i / k)
+                    end = min(1.0, min(i, k - i) / k * 9)
+                    r = 1.0 + 0.055 * j - 0.02 * t + 0.045 * math.sin(math.pi * t) * end
+                    row.append(bm.verts.new(Vector((math.sin(a) * 0.112 * r, CENTRE - math.cos(a) * 0.128 * r, z0 + (z1 - z0) * t - 0.012 * (1 - math.cos(a)) / 2))))
+                grid.append(row)
+            for u, v in zip(grid, grid[1:]):
+                for i in range(k):
+                    bm.faces.new((u[i], u[i + 1], v[i + 1], v[i]))
+            o = RG._finish(kit, bm)
+            if tag == "high":
+                RG.crease(o, RG.ruffle(31.0 + j, (34, 34, 60), 0.0012))
+            kit.add(f"helmet_guard_{j}", tag, o, "jacket", thick=0.009)
+
+
+def chest_line(kit, over, a, b, steps, lift):
+    """Points on the front of the clothes from a to b (x, z), for a belt that lies on them."""
+    tree = kit.multi_bvh([bpy.data.objects[n] for n in over], keep=lambda c: abs(c.x) < 0.22)
+    out = []
+    for i in range(steps + 1):
+        x, z = a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps + kit.pz
+        hit, *_ = tree.ray_cast(Vector((x, -0.6, z)), Vector((0, 1, 0)), 0.9)
+        if hit is not None:
+            out.append(hit + Vector((0, -lift, 0)))
+    for _ in range(3):                                                        # taut between the high points
+        for i in range(1, len(out) - 1):
+            out[i].y = min(out[i].y, (out[i - 1].y + out[i + 1].y) / 2)
+    return out
+
+
+def support(kit):
+    """The widest: thick collar, leather over chest and back, a belt of rounds across it, a heavy green bag on the left hip."""
+    import iron_class as IC
+    z = kit.pz
+    shirt = {t: bpy.data.objects[f"shirt_{t}"] for t in ("low", "high")}
+    RG.grenade_cups(kit, "shirt")
+    RG.coat_pockets(kit, shirt, (("chest_apron", facing(kit, "shirt", 0.0, 1.305 + z), .236, .330),), "hide", depth=0.010, flap=0.0)
+    RG.coat_pockets(kit, shirt, (("chest_back", facing(kit, "shirt", 0.0, 1.300 + z, True), .250, .300),), "hide", depth=0.006, flap=0.0)
+    over = ("shirt_low", "rag_chest_apron_low", "rag_placket_low")
+    base = kit.multi_bvh([bpy.data.objects[n] for n in over])
+    for k, x in enumerate((-.086, -.030, .026)):                              # three pouches that do not quite match
+        hit, n, *_ = base.ray_cast(Vector((x, -0.6, 1.205 + z)), Vector((0, 1, 0)), 0.8)
+        n = n if n.y < 0 else -n
+        RG.pouch(kit, f"kit_pouch_{k}", hit - n * 0.002, Vector((n.x, n.y, 0)).normalized(), 0.052, 0.084 + 0.006 * (k % 2), 0.032, ("green", "canvas", "green")[k])
+    for tag, on_, at, w, hh, colour in (("sleeve_l", "shirt", None, .080, .082, "accent"), ("chest_patch_0", "shirt", facing(kit, "shirt", .130, 1.400 + z), .060, .070, "canvas")):
+        if at is None:
+            a, b = kit.L.h["upperarm_l"], kit.L.h["lowerarm_l"]
+            arm = (b - a).normalized()
+            out = (Vector((1, -0.35, 0.3)) - arm * arm.dot(Vector((1, -0.35, 0.3)))).normalized()
+            cloth_patch(kit, f"rag_{tag}", on_, a.lerp(b, 0.45) + out * 0.2, w, hh, colour, up=-arm)
+        else:
+            cloth_patch(kit, f"rag_{tag}", on_, at, w, hh, colour)
+    run = (0, -0.03, 1.3155), (1.0, 0.254, 0.596)
+    F = IC.side_bag(kit, "green", "strap", "black", "brass", "metal", ("shirt_{}", "pants_low", "rag_hem_low", "rag_chest_apron_low", "rag_chest_back_low", "rag_placket_low", "belt_low"),
+                    ("belt_low", "pants_low", "rag_hem_low"), run, 0.27)
+    strap_ends(kit, F, run, ("shirt_low", "belt_low", "rag_hem_low"))
+    line = chest_line(kit, over + ("bag_strap_low",), (-.128, 1.480), (.112, 1.120), 9, 0.0085)       # over the strap, from the right shoulder to the left side
+    IC.ammo_belt(kit, "kit_belt", (line, lambda p: Vector((p.x * 1.5, -1, 0.1)).normalized()), "brass", "metal", pitch=0.0160)
+    holders(kit, cans=COAT_CANS, drop=0.150)
+    RG.belt_pouches(kit, (("pouch_0", -40, 1.034, .084, .088, .034, "canvas"), ("pouch_1", -146, 1.030, .080, .092, .030, "hide")))
+    support_helmet(kit)
+
+
 def build(kit, name):
-    {"assault": lambda: assault(kit)}[name]()
+    {"assault": lambda: assault(kit), "medic": lambda: medic(kit), "support": lambda: support(kit)}[name]()

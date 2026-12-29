@@ -95,6 +95,8 @@ OUTFIT = CHARACTER.get("outfit") or {"style": "operator"}
 REBEL = OUTFIT["style"] == "rebel"
 IRON = OUTFIT["style"] == "iron"
 TWO_SETS = REBEL or IRON
+# Head, hands and hair use the finished skin images of this character, byte for byte (None: it makes its own).
+SKIN_FROM = BODY["reference_character"] if IRON else "rebel_assault" if REBEL and OUTFIT.get("class") and NAME != "rebel_assault" else None
 if OUTFIT["style"] not in ("operator", "rebel", "iron"):
     raise SystemExit(f"{NAME}/character.json: unknown outfit style {OUTFIT['style']!r}")
 LONG_SLEEVES = OUTFIT.get("sleeves") == "long"
@@ -338,8 +340,8 @@ def deg(x: float) -> float:
 
 
 def shared_skin():
-    """Copy the reference character's finished skin maps here (iron outfits). Returns the baked ones as images."""
-    src, dst = REPO / "art" / "characters" / BODY["reference_character"] / "textures_master", ASSET_DIR / "textures_master"
+    """Copy the reference character's finished skin maps here (SKIN_FROM). Returns the baked ones as images."""
+    src, dst = REPO / "art" / "characters" / SKIN_FROM / "textures_master", ASSET_DIR / "textures_master"
     dst.mkdir(parents=True, exist_ok=True)
     out = {}
     for k in ("normal", "ao", "basecolor", "orm", "normal_detail"):

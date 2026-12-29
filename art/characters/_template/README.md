@@ -111,7 +111,7 @@ is absent. Everything else in the stages is the template and applies to every ch
 | `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
 | `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
 | `look.hairline` | 03, 05 | hair shell edge: `heights` (azimuth°, z m) from front to nape around the ear at `ear_y` |
-| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`) and `colors` (sRGB). `style: "iron"` is the operator's own uniform with one class's kit from `iron_gear.py`: `class` (`medic`), `pouches` (which of the belt's pouches to keep), `knee_pads` and `colors` |
+| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`), `colors` (sRGB) and `class` (`assault`): one of the rebel classes, with its helmet and kit from `rebel_class.py` in place of the scarf and the old helmet. `pockets` takes a kind (`thigh`) or one side (`thigh_r`). `style: "iron"` is the operator's own uniform with one class's kit from `iron_gear.py`: `class` (`medic`), `pouches` (which of the belt's pouches to keep), `knee_pads` and `colors` |
 | `palette` | 05 | camouflage, wear, mud, stubble and hair colours (sRGB) |
 
 A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, mass, MakeHuman macros
@@ -135,6 +135,10 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.14.0** (2026-12-29): rebel classes (`outfit.style` `rebel` with `outfit.class`, new module `rebel_class`), first `assault`: a slim steel
+  helmet, scrap plates that follow the arm through `helper_deltoid`, breach charges, and holders that stay on the clothes when a pack or a
+  smoke can is taken. Bare face, no scarf. `05` paints scrap steel, rust and the lettering on the cigarettes. Characters without
+  `outfit.class` build as before.
 - **1.13.0** (2026-12-29): new stage `08l_tools`: the repair tool, the charges and the detonator in the hands, nine clips for the upper body.
   A charge is held by its `hand` node (contract 0.27). `animations.male_operator` 1.9.0.
 - **1.12.0** (2026-12-29): new stage `08k_pistol_prone`: nine clips for lying down with the pistol. 08h can keep an elbow from sinking into the

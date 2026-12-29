@@ -39,6 +39,7 @@ from mathutils import Vector  # noqa: E402
 import hair_detail as HD  # noqa: E402
 import skin_detail as SD  # noqa: E402
 import skin_layout as SL  # noqa: E402
+import class_wear as CW  # noqa: E402
 import common as C  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("lod09", HERE / "09_lod_export.py")
@@ -63,14 +64,15 @@ SKIN_TARGET = tuple(C.CHARACTER["look"]["skin_target_srgb"])  # sRGB mean of the
 ROUGH.update({"M_rebel_jacket": 0.94, "M_rebel_trousers": 0.93, "M_rebel_under": 0.95, "M_rebel_wrap": 0.95, "M_rebel_accent": 0.92, "M_rebel_gear": 0.88,
               "M_rebel_canvas": 0.92, "M_rebel_leather": 0.66, "M_rebel_helmet": 0.74, "M_rebel_metal": 0.45, "M_rebel_glass": 0.10})
 ROUGH.update({"M_rebel_steel": 0.50, "M_rebel_rust": 0.82, "M_rebel_charge": 0.90, "M_rebel_hide": 0.68, "M_rebel_wire": 0.55, "M_rebel_pack": 0.60,
-              "M_rebel_packtop": 0.60, "M_rebel_packmark": 0.60, "M_rebel_white": 0.85})
+              "M_rebel_packtop": 0.60, "M_rebel_packmark": 0.60, "M_rebel_white": 0.85, "M_rebel_bag": 0.92, "M_rebel_strap": 0.70, "M_rebel_black": 0.55,
+              "M_rebel_green": 0.92, "M_rebel_field": 0.88, "M_rebel_cross": 0.88})
 ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
               "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12})
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
 DYED = {"M_rebel_jacket", "M_rebel_trousers", "M_rebel_under", "M_rebel_wrap", "M_rebel_accent"}
 CAMO = {"M_clothing", "M_carrier", "M_helmet", "M_pouch"}
-NYLON = {"M_pouch", "M_webbing", "M_patch", "M_carrier", "M_rebel_gear", "M_rebel_canvas", "M_iron_carrier", "M_iron_bag", "M_iron_strap"}
-HARD = {"M_hardware", "M_holster", "M_padcap", "M_magazine", "M_headset", "M_glove_guard", "M_rebel_metal", "M_iron_black"}
+NYLON = {"M_pouch", "M_webbing", "M_patch", "M_carrier", "M_rebel_gear", "M_rebel_canvas", "M_rebel_charge", "M_rebel_bag", "M_rebel_green", "M_iron_carrier", "M_iron_bag", "M_iron_strap"}
+HARD = {"M_hardware", "M_holster", "M_padcap", "M_magazine", "M_headset", "M_glove_guard", "M_rebel_metal", "M_rebel_black", "M_iron_black"}
 
 # camouflage, wear and hair colours (sRGB): character.json "palette"
 PAL = {k: tuple(v) for k, v in C.CHARACTER["palette"].items()}
@@ -390,7 +392,8 @@ def synth(name, objs, report):
         col[coat] = lin(tuple(C.OUTFIT["colors"]["jacket"]))
     if dyed.any():                                          # sun-bleached on top, uneven dye, darker where it is damp
         up_ = sstep(1.25, 1.62, z)
-        col[dyed] = (col * (1.0 + 0.30 * (fbm(p, 4.5, 401, 3) - 0.5) + 0.16 * (fbm(p, 19.0, 403, 3) - 0.5) + 0.10 * up_)[:, None])[dyed]
+        wide_ = np.where(is_({"M_rebel_trousers"}), 0.08, 0.30) if C.OUTFIT.get("class") else 0.30
+        col[dyed] = (col * (1.0 + wide_ * (fbm(p, 4.5, 401, 3) - 0.5) + 0.16 * (fbm(p, 19.0, 403, 3) - 0.5) + 0.10 * up_)[:, None])[dyed]
         cm = cm | dyed
     shell_ = is_({"M_iron_helmet"})
     if shell_.any():                                        # matt sand paint, rubbed at the edges
@@ -431,7 +434,7 @@ def synth(name, objs, report):
         relief += np.where(rusty, 0.00030 * (fbm(p, 120.0, 459, 3) - 0.5), 0.0)
     pack_ = REPORT_PACK()
     if name == "gear" and pack_:                            # the brand on the cigarettes, an invented one
-        q = p - np.array(pack_["o"], np.float32)
+        q = p - np.array(pack_["o"], np.float32) - np.array((0, 0, SL.floor_lift()), np.float32)      # measured before stage 06 raised him
         x_, y_, d_ = (q @ np.array(pack_[k], np.float32) for k in ("s", "u", "n"))
         front = is_({"M_rebel_packtop"}) & (d_ > pack_["d"] * 0.7)
         ink = lettering("VOSTREL", x_ / (pack_["w"] * 0.88) + 0.5, (y_ + 0.0015) / 0.0115 + 0.5) & front
@@ -477,7 +480,9 @@ def synth(name, objs, report):
         depth = np.full(len(p), 0.66, np.float32)
         if C.REBEL:                                     # plain cloth: soft shading in the folds, no drawn lines
             soft_crease = np.clip((np.percentile(cv, 35) - cv) / max(np.percentile(cv, 35) - np.percentile(cv, 0.5), 0.02), 0, 1)
-            crease, depth = np.where(dyed, soft_crease, crease), np.where(dyed, 0.34, 0.50)
+            crease, depth = np.where(dyed, soft_crease, crease), np.where(dyed, 0.20 if C.OUTFIT.get("class") else 0.34, 0.50)
+            if C.OUTFIT.get("class"):                   # the folds are in the shape and in the AO map already: painted on top they read as blotches
+                cav = np.where(dyed, cav * 0.30, cav)
         col = col * (1.0 - depth * crease)[:, None]
         # Relief too fine for the high mesh. The atlas has about 1 mm per texel, so this is the
         # coarse grid of ripstop cloth and the grain of heavy nylon, not single threads.
@@ -486,7 +491,7 @@ def synth(name, objs, report):
         relief += np.where(fab_c, 0.00008 * rip + 0.00022 * (fbm(p, 230.0, 321, 2) - 0.5), 0.0)
         relief += np.where(fab_n, 0.00034 * (fbm(p, 330.0, 323, 2) - 0.5), 0.0)
         col = col * (1.0 + np.where(fab_c, 0.10 * (rip - 0.4), 0.0) + np.where(fab_c | fab_n, 0.22 * (fbm(p, 380.0, 325, 1) - 0.5), 0.0))[:, None]
-        leather = is_({"M_boot", "M_glove", "M_rebel_leather"})
+        leather = is_({"M_boot", "M_glove", "M_rebel_leather", "M_rebel_hide", "M_rebel_strap"})
         grain_l = fbm(p, 150.0, 327, 3)
         relief += np.where(leather, 0.00050 * (grain_l - 0.5) - 0.0005 * sstep(0.035, 0.0, np.abs(fbm(p, 42.0, 329, 2) - 0.5)), 0.0)
         relief += np.where(is_(HARD), 0.00012 * (fbm(p, 420.0, 331, 1) - 0.5), 0.0)
@@ -506,7 +511,7 @@ def synth(name, objs, report):
         # low-frequency brown wash on the seat, thighs and elbows
         wash = np.maximum.reduce([sstep(0.20, 0.0, np.abs(z - 0.80)) * 0.8,
                                   sstep(0.08, 0.0, np.abs(ax - 0.47)) * sstep(0.12, 0.0, np.abs(z - 1.18))])
-        col = mix(col, col * lin((0.62, 0.52, 0.40)) / lin((0.80, 0.80, 0.80)), wash * sstep(0.3, 0.7, fbm(p, 2.5, 143, 3)) * (0.15 if C.REBEL else 0.5))
+        col = mix(col, col * lin((0.62, 0.52, 0.40)) / lin((0.80, 0.80, 0.80)), wash * sstep(0.3, 0.7, fbm(p, 2.5, 143, 3)) * ((0.0 if C.OUTFIT.get("class") else 0.15) if C.REBEL else 0.5))
         # 3b. edge fading: fabric bleaches and frays, hard plastic scuffs lighter
         fab = is_(CAMO | NYLON | DYED | {"M_glove", "M_rebel_leather"})
         lum = (col @ np.array([0.2126, 0.7152, 0.0722], np.float32))[:, None]
@@ -528,7 +533,7 @@ def synth(name, objs, report):
         dust = np.where(is_({"M_boot"}), 0.10 + 0.16 * sstep(0.30, 0.06, z), dust)
         dust = np.where(leg_strap & ~knee_strap, 0.05, dust)
         dust = np.where(is_({"M_rebel_glass"}), 0.10 * sstep(0.5, 0.7, n_mid), dust)
-        marks = is_({"M_iron_field", "M_iron_cross", "M_iron_marker", "M_iron_lamp"})       # the signs stay readable
+        marks = is_({"M_rebel_field", "M_rebel_cross", "M_iron_field", "M_iron_cross", "M_iron_marker", "M_iron_lamp"})       # the signs stay readable
         dust = np.where(marks, 0.05 + 0.12 * sstep(0.5, 0.75, n_mid), np.where(is_({"M_iron_helmet"}), dust * 0.6, dust))
         if C.REBEL:                                     # the set colours stay readable
             dust = dust * 0.45
@@ -618,6 +623,11 @@ def synth(name, objs, report):
             rough[fld] = 0.96
             relief += np.where(fld, 0.0006, 0.0)
             report.setdefault("sleeve_patch_texels", {})[s_ + "_" + name] = int(fld.sum())
+        if C.REBEL and C.OUTFIT.get("class"):
+            CW.paint(sys.modules[__name__], p, names, col, rough, relief, cv, a, sel, SL.floor_lift(), C.OUTFIT)
+            if pack_:                                              # the print lies over the wear, a little rubbed
+                col[ink] = mix(col[ink], np.broadcast_to(lin((0.80, 0.77, 0.68)), col[ink].shape), 0.85)
+                report["brand_texels"] = int(ink.sum())
         relief += 0.0011 * mud * (0.35 + 0.65 * fbm(p, 95.0, 333, 3))          # caked mud stands proud
         report.setdefault("mud_cover", {})[name] = round(float((mud > 0.3).mean()), 3)
     else:
@@ -803,7 +813,7 @@ def main():
     for s in C.SETS:
         if only and s not in only.split(","):
             continue
-        if C.IRON and s == "skin":
+        if C.SKIN_FROM and s == "skin":
             C.shared_skin()
             continue
         synth(s, [o for o in objs if L.tex_set(o.name) == s], report)

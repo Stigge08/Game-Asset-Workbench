@@ -46,9 +46,9 @@
         0.075
       ],
       "helmet": [
-        0.335,
-        0.31,
-        0.275
+        0.285,
+        0.27,
+        0.235
       ],
       "steel": [
         0.45,
@@ -622,9 +622,9 @@
           1.1
         ]
       ],
-      "dirt": 0.62,
+      "dirt": 0.5,
       "beard_fade": 22,
-      "redness": 1.1,
+      "redness": 0.55,
       "beard_line": [
         [
           -35,
@@ -660,7 +660,8 @@
           ],
           "r": 11,
           "aspect": 0.7,
-          "angle": 20
+          "angle": 20,
+          "amount": 0.55
         },
         {
           "kind": "scrape",
@@ -671,7 +672,7 @@
           "r": 10,
           "aspect": 0.6,
           "angle": -15,
-          "amount": 0.8
+          "amount": 0.44
         },
         {
           "kind": "cut",
@@ -681,7 +682,8 @@
           ],
           "r": 5.5,
           "angle": -35,
-          "width": 1.3
+          "width": 1.3,
+          "amount": 1
         },
         {
           "kind": "scrape",
@@ -692,7 +694,7 @@
           "r": 10,
           "aspect": 0.7,
           "angle": -30,
-          "amount": 0.7
+          "amount": 0.39
         },
         {
           "kind": "scrape",
@@ -703,7 +705,7 @@
           "r": 7,
           "aspect": 0.6,
           "angle": 70,
-          "amount": 0.7
+          "amount": 0.39
         },
         {
           "kind": "cut",
@@ -798,7 +800,9 @@
           "aspect": 1.6,
           "amount": 0.7
         }
-      ]
+      ],
+      "flecks": 0.18,
+      "soft_hairline": true
     }
   },
   "look": {
