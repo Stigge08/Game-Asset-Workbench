@@ -18,7 +18,8 @@ class Canopy:
         self.C, self.fill, self.brake = C, s.get("fill", 1.0), s.get("brake", (0, 0))
         self.L = C["lines"] + C["riser"]["length"]                          # every line is about as long: the arc's radius
         self.half = C["span"] / 2 / self.L
-        self.v, self.f, self.part = [], [], []                              # part: name of the piece each face belongs to
+        self.across = []                                                    # -1 right to 1 left, for the darker cells
+        self.t, self.v, self.f, self.part = [], [], [], []                              # part: name of the piece each face belongs to
 
     # ------------------------------------------------------------ the cloth
     def section(self, v, up):
@@ -62,8 +63,11 @@ class Canopy:
         p[1] = self.L * math.cos(a) + k * math.cos(t) - p[0] * math.sin(t)
         return p
 
-    def add(self, pts, faces, part):
+    def add(self, pts, faces, part, t, across=None):
         o = len(self.v)
+        assert len(t) == len(pts), part
+        self.t += t
+        self.across += list(across) if across is not None else [0.0] * len(pts)
         self.v += [A(p, float) for p in pts]
         self.f += [[o + i for i in q] for q in faces]
         self.part += [part] * len(faces)
@@ -79,7 +83,8 @@ class Canopy:
                 for k in range(W):
                     a, b = i * (W + 1) + k, (i + 1) * (W + 1) + k
                     q.append([a, b, b + 1, a + 1] if up else [a, a + 1, b + 1, b])
-            self.add(pts, q, "top" if up else "bottom")
+            wave = [abs((i / lv["across"] + 1) % 2 - 1) for i in range(U + 1)]           # each half cell mirrors the one before
+            self.add(pts, q, "top" if up else "bottom", [("top" if up else "bottom", wave[i], v) for i in range(U + 1) for v in vs], [i / U * 2 - 1 for i in range(U + 1) for v in vs])
         n = (U + 1) * (W + 1)
         for i, flip in ((0, False), (U, True)):                             # the end walls
             q = [[o - n + i * (W + 1) + k, o - n + i * (W + 1) + k + 1, o + i * (W + 1) + k + 1, o + i * (W + 1) + k] for k in range(W)]
@@ -95,13 +100,13 @@ class Canopy:
                 t, b = [self.at(u, v, True) * 0.9965 for v in e], [self.at(u, v, False) * 1.001 for v in e]
                 t[0][0] -= 0.02
                 m = len(e)
-                self.add(t + b, [[i, i + 1, i + m + 1, i + m] for i in range(m - 1)], "rib")
+                self.add(t + b, [[i, i + 1, i + m + 1, i + m] for i in range(m - 1)], "rib", [("bottom", 0.5, v) for v in e] * 2)
         for s in (-1, 1):                                                   # flaps that hang from both ends
             e = vs                                  # along the skins' own points, so no slit opens
             t = [self.at(s, v, False) for v in e]
             low = [self.hem(s, v) for v in e]
             m = len(e)
-            self.add(t + low, [[i, i + 1, i + m + 1, i + m] for i in range(m - 1)], "flap")
+            self.add(t + low, [[i, i + 1, i + m + 1, i + m] for i in range(m - 1)], "flap", [("bottom", 0.04, v) for v in e] + [("bottom", 0.96, v) for v in e], [s] * (2 * m))
 
     def hem(self, s, v):
         """Lower edge of the flap at one end: deepest in the middle, nothing at the front and back corner."""
@@ -116,7 +121,7 @@ class Canopy:
         x /= np.linalg.norm(x)
         y = np.cross(d, x)
         ring = [x * math.cos(q) * r + y * math.sin(q) * r for q in (2 * math.pi * i / n for i in range(n))]
-        self.add([a + p for p in ring] + [b + p for p in ring], [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], part)
+        self.add([a + p for p in ring] + [b + p for p in ring], [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], part, [("cord", i / n, 0) for i in range(n)] + [("cord", i / n, float(np.linalg.norm(b - a))) for i in range(n)])
 
     def riser_top(self, s, back):
         R = self.C["riser"]
@@ -167,6 +172,7 @@ class Canopy:
 
     def strap(self, a, b, w, t, part, wide=(1, 0, 0)):
         a, b = A(a, float), A(b, float)
+        kind = {"toggle": "handle", "metal": "metal"}.get(part, "web")
         d = (b - a) / np.linalg.norm(b - a)
         x = A(wide, float)
         x -= d * d.dot(x)
@@ -174,7 +180,7 @@ class Canopy:
         y = np.cross(d, x)
         y *= t / 2 / np.linalg.norm(y)
         c = [x + y, x - y, -x - y, -x + y]
-        self.add([a + p for p in c] + [b + p for p in c], [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [3, 2, 1, 0], [4, 5, 6, 7]], part)
+        self.add([a + p for p in c] + [b + p for p in c], [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [3, 2, 1, 0], [4, 5, 6, 7]], part, [(kind, k, q * float(np.linalg.norm(b - a) if kind == "web" else 1)) for q in (0, 1) for k in (1, 1, 0, 0)])
 
     def fittings(self, lv):
         C = self.C
@@ -186,7 +192,7 @@ class Canopy:
         q = self.stowed()
         back = [A([-0.15 - 0.05 * i / n, 0.10 + 0.05 * math.sin(math.pi * i / n) - 0.05 * math.sin(math.pi * j / n), 0.15 - 0.30 * j / n]) for i in range(n + 1) for j in range(n + 1)]
         pts = [a * (1 - q) + b * q for a, b in zip(pts, back)]
-        self.add(pts, [[i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j] for i in range(n) for j in range(n)], "slider")
+        self.add(pts, [[i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j] for i in range(n) for j in range(n)], "slider", [("bottom", 0.15 + 0.7 * i / n, 0.12 + 0.15 * j / n) for i in range(n + 1) for j in range(n + 1)])
         for s in (-1, 1):
             foot = A([R["at"][0], R["at"][1], s * R["at"][2]])
             for back in (False, True):
@@ -217,7 +223,7 @@ class Canopy:
         pts = [b + d * h * r * 1.5 + (x * math.cos(g) + y * math.sin(g)) * r * w * size * (1 + 0.12 * math.sin(3 * g) * q) for h, w in rows for g in (2 * math.pi * i / n for i in range(n))]
         pts.append(b + d * 0.78 * r * 1.5)
         f = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(3) for i in range(n)]
-        self.add(pts, f + [[3 * n + i, 3 * n + (i + 1) % n, 4 * n] for i in range(n)], "pilot")
+        self.add(pts, f + [[3 * n + i, 3 * n + (i + 1) % n, 4 * n] for i in range(n)], "pilot", [("pilot", abs(2 * i / n - 1), j / 4) for j in range(4) for i in range(n)] + [("pilot", 0.5, 1)])
 
     def make(self, lv):
         self.skins(lv)

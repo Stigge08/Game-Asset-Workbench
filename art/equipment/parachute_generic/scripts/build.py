@@ -2,6 +2,7 @@
 blender -b --factory-startup --python scripts/build.py -- <asset dir> [tag] [views,...] [character]"""
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 args = sys.argv[sys.argv.index("--") + 1:] + ["", "", "", ""]
@@ -18,26 +20,143 @@ ROOT = ASSET.parents[2]
 sys.path.insert(0, str(ASSET / "scripts"))
 import canopy  # noqa: E402
 import harness  # noqa: E402
+import paint  # noqa: E402
 
 W = harness.W
 spec = json.loads((ASSET / "equipment.json").read_text())
 for d in ("source", "renders"):
     (ASSET / d).mkdir(exist_ok=True)
+TEX, SCHEME = os.environ.get("TEX"), os.environ.get("SCHEME", "olive")       # TEX=1: painted, SCHEME: whose colours
 CLAY = {"top": (.21, .23, .15), "side": (.21, .23, .15), "bottom": (.17, .19, .125), "rib": (.09, .10, .07), "flap": (.19, .20, .135), "line": (.45, .44, .38), "riser": (.33, .30, .21), "toggle": (.40, .10, .05), "metal": (.42, .42, .42),
-        "slider": (.13, .14, .10), "pilot": (.36, .34, .26), "web": (.33, .30, .21), "pad": (.24, .22, .16), "pack": (.17, .18, .12), "pack2": (.17, .18, .12), "handle": (.42, .09, .05), "handle2": (.10, .10, .09)}
+        "slider": (.13, .14, .10), "pilot": (.36, .34, .26), "web": (.33, .30, .21), "pad": (.24, .22, .16), "pack": (.17, .18, .12), "pack2": (.17, .18, .12), "handle": (.42, .09, .05), "handle2": (.10, .10, .09), "bind": (.33, .30, .21)}
+
+
+KIND = {"pack": "pack", "pack2": "pack", "flap": "pack", "pad": "pack", "web": "web", "bind": "web", "metal": "metal", "handle": "handle", "handle2": "handle2"}
+
+
+def painted():
+    """The one material, with its pictures from paint.py."""
+    m = bpy.data.materials.get("M_parachute")
+    if m:
+        return m
+    m = bpy.data.materials.new("M_parachute")
+    m.use_nodes = True
+    nt = m.node_tree
+    colours, normal, orm = paint.make()
+    out = ASSET / "textures_master"
+    out.mkdir(exist_ok=True)
+
+    def image(n, a, colour):
+        i = bpy.data.images.new(n, paint.N, paint.N, alpha=False)
+        i.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+        if colour:
+            a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055)
+        i.pixels.foreach_set(np.concatenate([a, np.ones_like(a[..., :1])], -1).astype(np.float32).ravel())
+        i.filepath_raw, i.file_format = str(out / f"{n}.png"), "PNG"
+        i.save()
+        i.pack()
+        return i
+
+    def tex(i):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = i
+        return t
+    base = {n: image(f"colour_{n}", a, True) for n, a in colours.items()}
+    b = nt.nodes["Principled BSDF"]
+    c, v, x = tex(base[SCHEME]), nt.nodes.new("ShaderNodeVertexColor"), nt.nodes.new("ShaderNodeMix")
+    v.layer_name = "Color"
+    x.data_type, x.blend_type = "RGBA", "MULTIPLY"
+    x.inputs["Factor"].default_value = 1
+    nt.links.new(c.outputs[0], x.inputs[6])
+    nt.links.new(v.outputs[0], x.inputs[7])
+    nt.links.new(x.outputs[2], b.inputs["Base Color"])
+    n, q = nt.nodes.new("ShaderNodeNormalMap"), nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(tex(image("normal", normal, False)).outputs[0], n.inputs["Color"])
+    nt.links.new(n.outputs[0], b.inputs["Normal"])
+    nt.links.new(tex(image("orm", orm, False)).outputs[0], q.inputs[0])
+    nt.links.new(q.outputs[1], b.inputs["Roughness"])
+    nt.links.new(q.outputs[2], b.inputs["Metallic"])
+    return m
+
+
+def lay_out(me, k):
+    """Texture places for every corner."""
+    uv = me.uv_layers.new(name="UVMap").data
+    for poly, part in zip(me.polygons, k.part):
+        vi = list(poly.vertices)
+        t = [k.t[i] for i in vi]
+        if None in t:                                                       # a solid piece: seen straight from the side it faces
+            p = [harness.F(me.vertices[i].co) for i in vi]
+            n = harness.F(poly.normal)
+            a, b = [(2, 1), (2, 0), (0, 1)][int(np.argmax(np.abs(n)))] if abs(n[1]) < 0.8 else (2, 0)
+            kind = KIND[part]
+            if kind == "web":
+                w = [q[a] for q in p], [q[b] for q in p]
+                long = int(np.ptp(w[0]) < np.ptp(w[1]))                      # its length runs the longer way
+                l, x = w[long], w[1 - long]
+                t = [(kind, (g - min(x)) / max(1e-4, np.ptp(x)), h) for g, h in zip(x, l)]
+            elif kind == "pack":
+                t = [(kind, q[a] / 0.35 + 0.5 if a == 2 else (q[a] + 0.35) / 0.35, q[b]) for q in p]
+            else:
+                lo, hi = np.min(p, 0), np.max(p, 0)
+                t = [(kind, (q[a] - lo[a]) / max(1e-4, hi[a] - lo[a]), (q[b] - lo[b]) / max(1e-4, hi[b] - lo[b])) for q in p]
+        elif getattr(k, "wrap", None) and any(i in k.wrap for i in vi) and min(q[2] for q in t) == 0:
+            t = [(q[0], q[1], k.wrap[max(vi)]) if q[2] == 0 else q for q in t]
+        for li, q in zip(poly.loop_indices, t):
+            uv[li].uv = paint.uv(part, *q)
+
+
+def shade(o, k, around=()):
+    """Darkness in corners and folds, and the darker cells of the canopy, as vertex colours."""
+    me = o.data
+    c = np.ones(len(me.vertices))
+    if hasattr(k, "fill"):
+        for f, p in zip(k.f, k.part):
+            for i in f:
+                if p == "rib":
+                    c[i] = 0.45
+    else:
+        co, fa = [v.co.copy() for v in me.vertices], [list(p.vertices) for p in me.polygons]
+        for pts, faces in around:
+            n = len(co)
+            co += [Vector(p) for p in pts]
+            fa += [[n + i for i in f] for f in faces]
+        tree, rng = BVHTree.FromPolygons(co, fa), np.random.default_rng(3)
+        rays = rng.normal(size=(40, 3))
+        rays = [Vector(r / np.linalg.norm(r)) for r in rays]
+        for i, v in enumerate(me.vertices):
+            hit = [tree.ray_cast(v.co + v.normal * 0.004, r if r.dot(v.normal) > 0 else -r, 0.14)[0] is not None for r in rays]
+            c[i] = 1 - (0.42 if k.empty else 0.66) * sum(hit) / len(hit)
+    col = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    dark = [(0.55 if not getattr(k, "empty", 0) else 0.85) if p == "bind" else 1.0 for p in k.part]                   # the binding is a darker tape
+    if hasattr(k, "fill"):                                                   # first, middle and last cell are darker
+        U = spec["canopy"]["cells"]
+        lat = lambda f: np.mean([k.across[i] for i in f])                    # noqa: E731
+        for j, (f, p) in enumerate(zip(k.f, k.part)):
+            if p in ("top", "bottom", "side", "flap"):
+                cell = int(min(U - 1, max(0, (lat(f) + 1) / 2 * U)))
+                dark[j] = (0.80 if cell in (0, U // 2, U - 1) or p == "flap" else 1.0) * (1 + 0.07 * math.sin(cell * 2.4 + 1))       # no two cells quite alike
+    for poly in me.polygons:
+        for li, i in zip(poly.loop_indices, poly.vertices):
+            q = c[i] * dark[poly.index]
+            col.data[li].color = (q, q, q, 1)
 
 
 def mesh(name, k, move=(0, 0, 0)):
     me = bpy.data.meshes.new(name)
     me.from_pydata([W(p + np.array(move)) for p in k.v], [], k.f)
     parts = sorted(set(k.part))
-    for p in parts:
+    for p in () if TEX else parts:
         m = bpy.data.materials.get(p) or bpy.data.materials.new(p)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (*CLAY[p], 1), 0.45 if p == "metal" else 0.9
         me.materials.append(m)
-    me.polygons.foreach_set("material_index", [parts.index(p) for p in k.part])
+    if TEX:
+        me.materials.append(painted())
+        lay_out(me, k)
+    else:
+        me.polygons.foreach_set("material_index", [parts.index(p) for p in k.part])
     me.polygons.foreach_set("use_smooth", [p not in ("rib", "metal", "side") for p in k.part])
     me.update()
     o = bpy.data.objects.new(name, me)
@@ -47,6 +166,9 @@ def mesh(name, k, move=(0, 0, 0)):
         o.select_set(True)
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
         o.select_set(False)
+    if TEX:
+        pts, faces, _ = bodies[spec["fits"].index(WHO)]
+        shade(o, k, [(pts, faces)])
     return o
 
 
@@ -145,7 +267,7 @@ RIGID = ("pack", "pack2", "flap", "handle2")
 def wear(name, k):
     """Skin it: the pack stays stiff on the upper back, the straps follow the cloth under them."""
     o = mesh(name, k)
-    stiff = {i for f, p in zip(k.f, k.part) if p in ("pack", "pack2", "flap") for i in f}
+    stiff = {i for f, p in zip(k.f, k.part) if p in ("pack", "pack2", "flap", "bind") for i in f}
     for v in o.data.vertices:
         w = {"spine_03": 1.0}
         if v.index not in stiff:
@@ -168,8 +290,6 @@ wings = {n: mesh(n, near[n], RISER) for n in {v[0].split(":")[1] for v in views.
 
 
 # ---------------------------------------------------------------- the gun across the chest
-from mathutils.bvhtree import BVHTree  # noqa: E402
-
 CH = spec["chest"]
 q_ = math.radians(CH["angle"])
 fwd, up_ = W((0, -math.cos(q_), math.sin(q_))), W((0, math.sin(q_), math.cos(q_)))
@@ -322,6 +442,8 @@ for n, (show, kind, at, d, width) in sorted(views.items(), key=lambda v: v[1][0]
         cam.data.lens, cam.data.ortho_scale = 60, width
         pos = at + d * (width * 60 / 36 if kind == "persp" else 20)
     cam.data.clip_start = 0.05
+    lamp = Vector((0.55, -0.55, 0.9)) if state else d.normalized() + Vector((0.5 if d.x >= 0 else -0.5, 0, 0.75))      # close-ups are lit from the camera's side
+    sun.matrix_world = Matrix.Translation((0, 0, 9)) @ lamp.to_track_quat("Z", "Y").to_matrix().to_4x4()
     z = d.normalized()
     x = (Vector((0, 0, 1)) if abs(z.z) < 0.98 else Vector((0, -1, 0))).cross(z).normalized()
     cam.matrix_world = Matrix.Translation(pos) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
