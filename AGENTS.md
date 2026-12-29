@@ -139,6 +139,9 @@ game owns gameplay rules, network replication and physics simulation.
   findings, with a recommendation for each. The user decides which of them
   are fixed, deferred or dismissed.
 - Do not move to the next pass or stage until the user has approved it.
+- If you find yourself waiting for an approval, go on with the next item on the
+  list until the user comes to give it. The item that waits stays where it is:
+  do not start its next stage or merge it before the approval.
 
 ## Tools and authorship
 
