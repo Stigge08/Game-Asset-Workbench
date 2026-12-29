@@ -28,7 +28,7 @@ const report = (level: Level, where: string, msg: string, fix?: string) => issue
 
 // ---- contract constants (keep in step with docs/asset-contract.md) --------------------
 const BUDGET = {
-  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 7 * 1024 * 1024 },
+  character: { lod0Tris: 40_000, lod1Tris: 12_000, materials: 3, joints: 80, lod0Tex: 2048, lod1Tex: 1024, packageBytes: 8 * 1024 * 1024 },
   weapon: { tris: 8_000, materials: 2, tex: 1024, closeTris: 16_000, closeTex: 2048, packageBytes: 6 * 1024 * 1024 },
   vehicle: { tris: [100_000, 35_000, 8_000], materials: 4, joints: 128, tex: [2048, 1024, 512], packageBytes: 8 * 1024 * 1024 },
   attack_helicopter: { tris: [80_000, 25_000, 6_000, 1_200], materials: 4, joints: 128, tex: [2048, 1024, 512, 256], packageBytes: 8 * 1024 * 1024 },
@@ -40,6 +40,8 @@ const BUDGET = {
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** Per block, near and far. The kit's textures are shared by every house on the map. */
   building: { nearTris: 500, farTris: 90, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
+  /** Fixed gun, whole or destroyed, near to far. One material each. */
+  emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
@@ -56,13 +58,13 @@ const CHARACTER_SOCKETS = [
 /** Required weapon nodes by loadout slot (asset contract §3). A manifest without a slot is a medium weapon. */
 const WEAPON_NODES: Record<string, string[]> = {
   heavy: ['grip', 'support_hand', 'muzzle', 'stock_butt'],
-  medium: ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt'],
+  medium: ['grip', 'support_hand', 'muzzle', 'magazine', 'stock_butt'],   // `load_port` in place of `magazine`: loaded round by round
   light: ['grip', 'muzzle', 'magazine'],
   grenade: ['grip'],
   tool: ['grip'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -87,6 +89,8 @@ interface Clip {
   additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean; moveDirection?: string;
   travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
   vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
+  nodeTracks?: Record<string, Record<string, [number, number][]>>;
+  handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
 }
 /** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
 const FLAT_TYRES = [5_000, 1_200, 1_000];
@@ -119,7 +123,10 @@ interface WreckRecord {
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building' | 'emplacement';
+  /** Fixed gun (docs/asset-contract.md section 12). */
+  kind?: string;
+  joints?: Record<string, { axis: number[]; continuous?: boolean; minDeg?: number; maxDeg?: number }>;
   /** Effect flipbook (docs/environment-contract.md §5). */
   flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
@@ -131,7 +138,7 @@ interface Manifest {
   builtFrom?: string;
   slot?: string;
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
   /** Building kit (docs/asset-contract.md section 11). */
   blocks?: Record<string, { near?: string; far?: string; triangles?: number[]; bounds?: { min: number[]; max: number[] } }>;
   surfaces?: { name: string; layer: number }[];
@@ -260,11 +267,35 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building', 'emplacement'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
   return ok;
+}
+
+/** Node names of every weapon that loaded, by id. */
+const weaponNodes = new Map<string, Set<string>>();
+
+/** A weapon clip's moving parts (asset-contract §6, "Moving parts of a weapon"). */
+function checkNodeTracks(clip: Clip, at: string, duration: number | undefined) {
+  const see = 'asset-contract §6: moving parts of a weapon.';
+  for (const [node, tracks] of Object.entries(clip.nodeTracks ?? {})) {
+    for (const [kind, keys] of Object.entries(tracks)) {
+      const w = `nodeTracks.${node}.${kind}`;
+      if (!['along', 'up', 'turnDeg', 'visible'].includes(kind)) report('error', at, `${w} is not along, up, turnDeg or visible`, see);
+      else if (!keys.length || keys.some((k, i) => k.length !== 2 || !k.every(Number.isFinite) || k[0] < 0 || (i > 0 && k[0] <= keys[i - 1][0]))) {
+        report('error', at, `${w} must be [seconds, value] pairs in rising time order`, see);
+      } else if (duration !== undefined && keys[keys.length - 1][0] > duration + 1e-3) report('error', at, `${w} runs past the clip end`, see);
+      else if (kind === 'visible' && keys.some((k) => k[1] !== 0 && k[1] !== 1)) report('error', at, `${w} must be 0 or 1`, see);
+    }
+  }
+  const h = clip.handItem;
+  if (!h) return;
+  if (!clip.nodeTracks?.[h.node]) report('error', at, `handItem.node '${h.node}' has no nodeTracks`, see);
+  if (h.socket !== 'socket_hand_l' && h.socket !== 'socket_hand_r') report('error', at, `handItem.socket '${h.socket}' is not a hand`, see);
+  if (!(h.from >= 0 && h.to > h.from && (duration === undefined || h.to <= duration + 1e-3))) report('error', at, `handItem runs from ${h.from} to ${h.to}`, see);
+  if (h.position?.length !== 3 || h.quaternion?.length !== 4 || Math.abs(Math.hypot(...h.quaternion) - 1) > 1e-3) report('error', at, 'handItem needs a position and a unit quaternion', see);
 }
 
 function checkClips(m: Manifest, where: string, anims: Map<string, number> | null) {
@@ -310,6 +341,7 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       if (clip.loop) report('error', at, 'travel on a looping clip', 'Traversal clips with travel play once.');
     }
     if (clip.traversal !== undefined && typeof clip.traversal.fixture !== 'string') report('error', at, 'traversal.fixture must name the reference fixture', 'See docs/traversal-testbed.md.');
+    checkNodeTracks(clip, at, duration);
     (clip.markers ?? []).forEach((mk, j) => {
       if (typeof mk.time !== 'number' || mk.time < 0) report('error', `${at} markers[${j}] '${mk.name}'`, `invalid time ${mk.time}`, 'Marker times are seconds ≥ 0.');
       else if (duration !== undefined && mk.time > duration + 1e-3) {
@@ -666,7 +698,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     if (!(slot in WEAPON_NODES)) report('error', where, `slot '${slot}' is not ${Object.keys(WEAPON_NODES).join('|')}`, 'Fix "slot" (asset-contract §3).');
     const s = await load(where, dir, m.files.model, 'model');
     if (s) {
+      weaponNodes.set(m.id, new Set(s.nodes));
       for (const n of [...(WEAPON_NODES[slot] ?? WEAPON_NODES.medium), ...(m.nodes ?? [])]) {
+        if (n === 'magazine' && s.nodes.has('load_port')) continue;
         if (!s.nodes.has(n)) report('error', where, `required node '${n}' missing`, 'Add an empty with this exact name in the weapon .blend.');
       }
       budget(where, 'triangles', s.tris, BUDGET.weapon.tris);
@@ -684,6 +718,24 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.weapon.packageBytes / 1024), ' KB');
       checkClips(m, where, s.animations.size ? s.animations : (m.clips?.length ? new Map() : null));
     }
+  } else if (m.type === 'emplacement') {
+    const B = BUDGET.emplacement;
+    for (const [what, lods] of [['lods', m.files.lods], ['wreck', m.files.wreck]] as const) {
+      if (lods?.length !== B.tris.length) report('error', where, `files.${what} needs ${B.tris.length} levels`, 'Run package.py (art/emplacements/_template).');
+      for (const [i, lod] of (lods ?? []).entries()) {
+        const s = await load(where, dir, lod.file, `${what} ${i}`), at = `${where} ${what} ${i}`;
+        if (!s) continue;
+        for (const n of new Set(['foot', 'turn', 'tilt', 'muzzle', ...(m.kind === 'sentry' ? [] : ['gunner']), ...(m.nodes ?? [])])) if (!s.nodes.has(n)) report('error', at, `required node '${n}' missing`, 'Name it in emplacement.json (asset-contract §12).');
+        budget(at, 'triangles', s.tris, B.tris[i] ?? B.tris[B.tris.length - 1]);
+        budget(at, 'materials', s.materials, 1);
+        budget(at, 'max texture size', s.maxTexture, B.tex, 'px');
+      }
+    }
+    for (const n of ['turn', 'tilt']) {
+      const j = m.joints?.[n];
+      if (!j || (!j.continuous && !((j.minDeg ?? 0) < (j.maxDeg ?? 0)))) report('error', where, `joints.${n} has no range`, 'Give minDeg and maxDeg, or continuous.');
+    }
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
@@ -893,6 +945,10 @@ async function main() {
       }
       for (const c of p.clips ?? []) {
         if (!(clipSource.clips ?? []).some((k) => k.name === c)) report('error', `${m.id} pairings[${i}]`, `references clip '${c}' that ${clipSource === m ? 'the package' : clipSource.id} does not list`, 'Add the clip or fix the name.');
+        const has = weaponNodes.get(p.with);
+        for (const n of Object.keys((clipSource.clips ?? []).find((k) => k.name === c)?.nodeTracks ?? {})) {
+          if (has && !has.has(n)) report('error', `${m.id} pairings[${i}]`, `clip '${c}' plays with '${p.with}', which has no node '${n}'`, 'Fix nodeTracks or the weapon (asset-contract §6).');
+        }
       }
     }
   }

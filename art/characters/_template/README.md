@@ -74,6 +74,8 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08g_revive` | kneeling by a fallen soldier, working on them, standing up |
 | `08h_prone` | lying on the front with the carbine: ready, aim, crawl, reload, and down to it and up from the crouch; `PROBE=1` shows the key poses, `AIMSCAN=1` prints the aim's trade-offs |
 | `08i_getup` | the fallen soldier gets up from `downed_wave` into `idle`; `PROBE=1` shows the key poses, `FR=0,5,...` any frames |
+| `08j_launchers` | the two launchers: shooting and reloading on the feet (shown in the crouch too), and everything lying down; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
+| `08k_pistol_prone` | lying down with the pistol: hold, aim, one shot, crawl, down and up, reload, drawing and stowing; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -108,7 +110,7 @@ is absent. Everything else in the stages is the template and applies to every ch
 | `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
 | `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
 | `look.hairline` | 03, 05 | hair shell edge: `heights` (azimuth°, z m) from front to nape around the ear at `ear_y` |
-| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`) and `colors` (sRGB) |
+| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`) and `colors` (sRGB). `style: "iron"` is the operator's own uniform with one class's kit from `iron_gear.py`: `class` (`medic`), `pouches` (which of the belt's pouches to keep), `knee_pads` and `colors` |
 | `palette` | 05 | camouflage, wear, mud, stubble and hair colours (sRGB) |
 
 A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, mass, MakeHuman macros
@@ -132,6 +134,17 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.12.0** (2026-12-29): new stage `08k_pistol_prone`: nine clips for lying down with the pistol. 08h can keep an elbow from sinking into the
+  ground (`floor`). `clip-sheets` works on Windows. `animations.male_operator` 1.8.0.
+- **1.11.1** (2026-12-29): `08b`: the standing aim with the rocket launcher (`AIM_HEAVY`) keeps the tube out of the right shoulder and the
+  wrist inside its limits. `npm run hold:check` measures how deep a held weapon goes into the body. `animations.male_operator` 1.7.0.
+- **1.11.0** (2026-12-28): new stage `08j_launchers`: 17 clips for the rocket launcher and the pump-action grenade launcher, whose moving parts
+  are written into the clips as `nodeTracks` and `handItem` (asset contract 0.25). 08h's crawl and its ways down and up take another weapon's hold.
+  `CLIPS_ONLY=1` on a character that is not the reference takes over the reference's pairings.
+- **1.10.0** (2026-12-26): outfit style `iron` (new module `iron_gear`): the operator's uniform, boots, gloves, belt and holster with one
+  class's kit, first `medic`. Two texture sets. The `skin` set is not baked or painted: stage 04 copies the reference character's
+  masters, so head, hands and hair use the very same images in every class (asset contract 0.23). Characters without an
+  `outfit`, and the rebels, build as before.
 - **1.9.1** (2026-12-25): a rebel's helmet no longer leaves a baked shadow of its straps on the scarf and head, and cropped
   hair is matt and tufted. `AO_ONLY=1` with `--stage 04` bakes only the shading again. Other characters build as before.
 - **1.9.0** (2026-12-24): outfits. A character spec can name an `outfit`; the first style is `rebel` (new module

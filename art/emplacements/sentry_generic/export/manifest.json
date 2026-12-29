@@ -1,0 +1,252 @@
+{
+  "manifestVersion": 1,
+  "id": "emplacement.sentry_generic",
+  "type": "emplacement",
+  "version": "0.1.0",
+  "kind": "sentry",
+  "template": "emplacement_base@1.0.0",
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "sentry_generic_lod0.glb",
+        "screenHeightMin": 0.2
+      },
+      {
+        "level": 1,
+        "file": "sentry_generic_lod1.glb",
+        "screenHeightMin": 0.06
+      },
+      {
+        "level": 2,
+        "file": "sentry_generic_lod2.glb"
+      }
+    ],
+    "wreck": [
+      {
+        "level": 0,
+        "file": "sentry_generic_wreck_lod0.glb",
+        "screenHeightMin": 0.2
+      },
+      {
+        "level": 1,
+        "file": "sentry_generic_wreck_lod1.glb",
+        "screenHeightMin": 0.06
+      },
+      {
+        "level": 2,
+        "file": "sentry_generic_wreck_lod2.glb"
+      }
+    ]
+  },
+  "nodes": [
+    "eye",
+    "hand",
+    "lamp",
+    "leg_a",
+    "leg_b",
+    "leg_c",
+    "muzzle",
+    "tilt",
+    "turn"
+  ],
+  "joints": {
+    "turn": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "continuous": true
+    },
+    "tilt": {
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "minDeg": -43,
+      "maxDeg": 43
+    }
+  },
+  "envelope": {
+    "fwd_m": [
+      -0.443,
+      0.62
+    ],
+    "up_m": [
+      0.0,
+      1.19
+    ],
+    "left_m": [
+      -0.39,
+      0.39
+    ]
+  },
+  "footRadiusM": 0.3,
+  "nodeFrames": {
+    "turn": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.676,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "tilt": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.86,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "muzzle": {
+      "origin_fwd_up_left_m": [
+        0.62,
+        0.86,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "eye": {
+      "origin_fwd_up_left_m": [
+        0.135,
+        0.896,
+        -0.114
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "lamp": {
+      "origin_fwd_up_left_m": [
+        -0.12,
+        0.978,
+        0.03
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "hand": {
+      "origin_fwd_up_left_m": [
+        0.005,
+        0.992,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "leg_a": {
+      "origin_fwd_up_left_m": [
+        -0.066,
+        0.56,
+        0.0
+      ],
+      "forward": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "leg_b": {
+      "origin_fwd_up_left_m": [
+        0.033,
+        0.56,
+        -0.0572
+      ],
+      "forward": [
+        0.5,
+        0.0,
+        -0.866
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "leg_c": {
+      "origin_fwd_up_left_m": [
+        0.033,
+        0.56,
+        0.0572
+      ],
+      "forward": [
+        0.5,
+        0.0,
+        0.866
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/emplacements/sentry_generic, art/emplacements/_template, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Our own fictional design."
+    ]
+  }
+}

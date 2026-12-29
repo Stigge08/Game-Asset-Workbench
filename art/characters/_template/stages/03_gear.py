@@ -35,6 +35,7 @@ import common as C  # noqa: E402
 import cloth_detail as CD  # noqa: E402
 import hair_detail as HD  # noqa: E402
 import gear_detail as D  # noqa: E402
+import iron_gear as IG  # noqa: E402
 import rebel_gear as RG  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("clothing02", HERE / "02_clothing.py")
@@ -734,13 +735,14 @@ def press_under(panel, cy, z0, z1, garments):
     return n
 
 
-def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
+def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report, slim=False):
     """Plate carrier: front and back plate bags, cummerbund, shoulder straps, front placard
-    (triple magazine pouch with magazines, admin pouch with patch), radio and a dangler. Generic design, no branding (realism reference section 11)."""
+    (triple magazine pouch with magazines, admin pouch with patch), radio and a dangler. Generic design, no branding (realism reference section 11).
+    slim: only the plates, the cummerbund and the straps, in plain cloth; the class kit follows in iron_gear.py."""
     M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH = mats
     # Review 03b-1: the carrier must separate from the shirt. Same generic camo, about 15 % darker
     # and slightly greyer (the nylon has faded differently from the cotton blend).
-    M_CAMO = carrier_camo(M_CAMO)
+    M_CAMO = M_CAMO if slim else carrier_camo(M_CAMO)
     torso = lambda c: abs(c.x) < 0.22  # noqa: E731
     stree = multi_bvh([shirt_low], keep=torso)
     cy = -0.035                                     # torso centre (front of chest -0.166, back +0.098)
@@ -788,6 +790,9 @@ def build_carrier(L, shirt_low, pants_low, belt_low, mats, low, high, report):
             assign(st, M_CAMO)
             (low if tag == "low" else high).append(st)
 
+    if slim:
+        rep["cummerbund_mid_z"] = round((cb_ts[0] + cb_ts[-1]) / 2, 3)
+        return plates
     for tag in ("low", "high"):
         fp = plates["front", tag]
         hh = fp.h
@@ -1064,9 +1069,10 @@ def tube(name, pts, radius, sides):
     return from_bmesh(name, bm)
 
 
-def build_helmet(baked, bones, co, hair, mats, low, high, report):
+def build_helmet(baked, bones, co, hair, mats, low, high, report, plain=False):
     """Generic high-cut ballistic helmet (no branding) with side rails, NVG shroud, hook-and-loop
-    panels and an electronic headset (ear cups on rail adapters, mic boom on the right)."""
+    panels and an electronic headset (ear cups on rail adapters, mic boom on the right).
+    plain: only the shell and the chin strap."""
     M_SHELL, M_RAIL, M_HARD, M_PATCH, M_CUP = mats
     rep = report.setdefault("helmet", {})
     head = [co[i] for i, b in enumerate(bones) if b == "head"]
@@ -1103,6 +1109,9 @@ def build_helmet(baked, bones, co, hair, mats, low, high, report):
         sh.data.set_sharp_from_angle(angle=math.radians(60))
         assign(sh, M_SHELL)
         parts = [sh]
+        if plain:
+            put(parts, tag)
+            continue
         # Side rails following the rim from the temple to behind the ear, 2.2 cm tall.
         for sx in (1, -1):
             n_ = 14 if tag == "low" else 48
@@ -1135,63 +1144,64 @@ def build_helmet(baked, bones, co, hair, mats, low, high, report):
         parts += [crown, back]
         put(parts, tag)
 
-    # Headset: oval ear cups over the ears, cushion against the head, hung from the rails.
-    cups = {}
-    for sx in (1, -1):
-        c, xo = ears[sx]
-        X = Vector((sx, 0, 0))
-        base = Vector((sx * (xo - 0.012), c.y + 0.004, c.z + 0.004))   # review 03c-1: up and back
-        for tag, segs in (("low", 14), ("high", 40)):
-            cush = lathe(f"headset_cushion_{'l' if sx > 0 else 'r'}_{tag}", base, X, UP,
-                         [(0.028, 0.0), (0.039, 0.0), (0.041, 0.007), (0.038, 0.014)], segs, squash=1.15)
-            cup = lathe(f"headset_cup_{'l' if sx > 0 else 'r'}_{tag}", base + X * 0.013, X, UP,
-                        [(0.038, 0.0), (0.039, 0.012), (0.035, 0.026), (0.025, 0.034), (0.0, 0.036)], segs,
-                        squash=1.12)
-            if tag == "high":
-                for o in (cush, cup):
-                    G.subdivide(o)
-            assign(cush, M_HARD)
-            assign(cup, M_CUP)
-            # Rail adapter arm: from the top of the cup up to the rail above the ear.
-            top = base + X * 0.024 + UP * (0.039 * 1.12 - 0.006)
-            rail_pt, d = shell.at(sx * 95, rim_theta(95) + 7, 0.009)
-            arm_u = (rail_pt - top)
-            length = arm_u.length
-            arm_u.normalize()
-            arm_n = (X - arm_u * X.dot(arm_u)).normalized()
-            arm = box(f"headset_arm_{'l' if sx > 0 else 'r'}_{tag}", top - arm_n * 0.003 + arm_u * (length / 2) - arm_u * 0.0,
-                      arm_u.cross(arm_n).normalized(), arm_u, arm_n, 0.014, length + 0.01, 0.005)
-            arm.data.set_sharp_from_angle(angle=math.radians(40))
-            assign(arm, M_HARD)
-            put([cush, cup, arm], tag)
-        cups[sx] = base
-        rep[f"cup_{'l' if sx > 0 else 'r'}_base"] = [round(x, 3) for x in base]
+    if not plain:
+        # Headset: oval ear cups over the ears, cushion against the head, hung from the rails.
+        cups = {}
+        for sx in (1, -1):
+            c, xo = ears[sx]
+            X = Vector((sx, 0, 0))
+            base = Vector((sx * (xo - 0.012), c.y + 0.004, c.z + 0.004))   # review 03c-1: up and back
+            for tag, segs in (("low", 14), ("high", 40)):
+                cush = lathe(f"headset_cushion_{'l' if sx > 0 else 'r'}_{tag}", base, X, UP,
+                             [(0.028, 0.0), (0.039, 0.0), (0.041, 0.007), (0.038, 0.014)], segs, squash=1.15)
+                cup = lathe(f"headset_cup_{'l' if sx > 0 else 'r'}_{tag}", base + X * 0.013, X, UP,
+                            [(0.038, 0.0), (0.039, 0.012), (0.035, 0.026), (0.025, 0.034), (0.0, 0.036)], segs,
+                            squash=1.12)
+                if tag == "high":
+                    for o in (cush, cup):
+                        G.subdivide(o)
+                assign(cush, M_HARD)
+                assign(cup, M_CUP)
+                # Rail adapter arm: from the top of the cup up to the rail above the ear.
+                top = base + X * 0.024 + UP * (0.039 * 1.12 - 0.006)
+                rail_pt, d = shell.at(sx * 95, rim_theta(95) + 7, 0.009)
+                arm_u = (rail_pt - top)
+                length = arm_u.length
+                arm_u.normalize()
+                arm_n = (X - arm_u * X.dot(arm_u)).normalized()
+                arm = box(f"headset_arm_{'l' if sx > 0 else 'r'}_{tag}", top - arm_n * 0.003 + arm_u * (length / 2) - arm_u * 0.0,
+                          arm_u.cross(arm_n).normalized(), arm_u, arm_n, 0.014, length + 0.01, 0.005)
+                arm.data.set_sharp_from_angle(angle=math.radians(40))
+                assign(arm, M_HARD)
+                put([cush, cup, arm], tag)
+            cups[sx] = base
+            rep[f"cup_{'l' if sx > 0 else 'r'}_base"] = [round(x, 3) for x in base]
 
-    # Mic boom from the front of the right cup to just ahead of the right mouth corner.
-    face = [p for p in head if abs(p.x) < 0.01 and 1.62 < p.z < 1.68]
-    lip = min(face, key=lambda p: p.y)
-    mouth = Vector((-0.026, lip.y + 0.018, lip.z - 0.004))
-    tip = mouth + Vector((-0.004, -0.016, 0))
-    start = cups[-1] + Vector((-0.030, -0.030, -0.012))
-    ctrl = Vector((start.x - 0.012, (start.y + tip.y) / 2 - 0.01, (start.z + tip.z) / 2))
-    path = []
-    for k in range(13):
-        t = k / 12
-        p = start * (1 - t) ** 2 + ctrl * 2 * t * (1 - t) + tip * t * t
-        hit, _, _, dist = tree.find_nearest(p)
-        if hit is not None and dist < 0.010:           # keep the boom off the cheek
-            p = hit + (p - hit).normalized() * 0.010
-        path.append(p)
-    rep["mic_min_clearance_m"] = round(min(tree.find_nearest(p)[3] for p in path), 4)
-    for tag, sides in (("low", 5), ("high", 10)):
-        boom = tube(f"headset_boom_{tag}", path, 0.0022, sides)
-        dirn = (path[-1] - path[-2]).normalized()
-        mic = lathe(f"headset_mic_{tag}", path[-1] - dirn * 0.004, dirn, UP,
-                    [(0.0065, 0.0), (0.0075, 0.006), (0.0075, 0.014), (0.0055, 0.020), (0.0, 0.021)],
-                    8 if tag == "low" else 16)
-        for o in (boom, mic):
-            assign(o, M_HARD)
-        put([boom, mic], tag)
+        # Mic boom from the front of the right cup to just ahead of the right mouth corner.
+        face = [p for p in head if abs(p.x) < 0.01 and 1.62 < p.z < 1.68]
+        lip = min(face, key=lambda p: p.y)
+        mouth = Vector((-0.026, lip.y + 0.018, lip.z - 0.004))
+        tip = mouth + Vector((-0.004, -0.016, 0))
+        start = cups[-1] + Vector((-0.030, -0.030, -0.012))
+        ctrl = Vector((start.x - 0.012, (start.y + tip.y) / 2 - 0.01, (start.z + tip.z) / 2))
+        path = []
+        for k in range(13):
+            t = k / 12
+            p = start * (1 - t) ** 2 + ctrl * 2 * t * (1 - t) + tip * t * t
+            hit, _, _, dist = tree.find_nearest(p)
+            if hit is not None and dist < 0.010:           # keep the boom off the cheek
+                p = hit + (p - hit).normalized() * 0.010
+            path.append(p)
+        rep["mic_min_clearance_m"] = round(min(tree.find_nearest(p)[3] for p in path), 4)
+        for tag, sides in (("low", 5), ("high", 10)):
+            boom = tube(f"headset_boom_{tag}", path, 0.0022, sides)
+            dirn = (path[-1] - path[-2]).normalized()
+            mic = lathe(f"headset_mic_{tag}", path[-1] - dirn * 0.004, dirn, UP,
+                        [(0.0065, 0.0), (0.0075, 0.006), (0.0075, 0.014), (0.0055, 0.020), (0.0, 0.021)],
+                        8 if tag == "low" else 16)
+            for o in (boom, mic):
+                assign(o, M_HARD)
+            put([boom, mic], tag)
 
     # Chin strap (user 2026-12-21, review 03c-1 later-stages note): from inside the rim in front of
     # each ear cup, down the cheek and under the chin, 1.8 cm webbing lying 3 mm off the skin.
@@ -1228,7 +1238,7 @@ def build_helmet(baked, bones, co, hair, mats, low, high, report):
             P.append([p - w, p + w])
             N.append([nrm, nrm])
         strap = sheet(f"helmet_chinstrap_{tag}", P, N, 0.002)
-        assign(strap, bpy.data.materials["M_pouch"])   # matte coyote webbing
+        assign(strap, bpy.data.materials["M_iron_strap" if C.IRON else "M_pouch"])   # matte coyote webbing
         put([strap], tag)
 
     # Hair under the helmet: a separate variant pressed inside the shell (the bare-head hair stays).
@@ -1711,6 +1721,8 @@ def main():
                ("pouch_ifak", 180, 0.170, 0.100, 0.030)]
     if C.REBEL:                               # the outfit brings its own pouches
         pouches = []
+    if C.IRON:
+        pouches = [p for p in pouches if p[0][6:] in C.OUTFIT["pouches"]]
     up = Vector((0, 0, 1))
     for name, ang, w, h, depth in pouches:
         n = Vector((math.sin(math.radians(ang)), -math.cos(math.radians(ang)), 0))
@@ -1765,19 +1777,30 @@ def main():
         # --- plate carrier (pass 03b)
         M_MAG = material("M_magazine", (0.09, 0.085, 0.075), 0.6)
         M_PATCH = material("M_patch", (0.33, 0.27, 0.19), 0.95)
-        plates = build_carrier(L, shirt_low, pants_low, belts["low"], (M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH), low, high, report)
+        if C.IRON:
+            rough = {"helmet": 0.7, "black": 0.6, "lamp": 0.15}
+            iron = {k: material(f"M_iron_{k}", v, rough.get(k, 0.88)) for k, v in C.OUTFIT["colors"].items()}
+            for o in low + high:
+                if o.data.materials[0] == M_POUCH:
+                    o.data.materials[0] = iron["bag"]
+            RIM_KEYS[:] = IG.RIM_KEYS
+        plates = build_carrier(L, shirt_low, pants_low, belts["low"], (iron["carrier"] if C.IRON else M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH),
+                               low, high, report, slim=C.IRON)
 
         # --- helmet and headset (pass 03c): a separate, removable asset; hair_helmet replaces the hair
         M_CUP = material("M_headset", (0.22, 0.21, 0.16), 0.6)
         # Review 03c-1: the helmet cover reads a little darker than the carrier.
-        M_HELMET = bpy.data.materials["M_carrier"].copy()
-        M_HELMET.name = "M_helmet"
-        next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Value"].default_value = 0.62
-        next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Saturation"].default_value = 0.9   # review 03c-2: warmer
+        if C.IRON:
+            M_HELMET = iron["helmet"]
+        else:
+            M_HELMET = bpy.data.materials["M_carrier"].copy()
+            M_HELMET.name = "M_helmet"
+            next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Value"].default_value = 0.62
+            next(n for n in M_HELMET.node_tree.nodes if n.type == "HUE_SAT").inputs["Saturation"].default_value = 0.9   # review 03c-2: warmer
         hair = build_hair(baked, bones, co, report)
         # (messy locks are added after build_helmet has taken its pressed copy of the plain shell)
         shell = build_helmet(baked, bones, co, hair, (M_HELMET, M_POUCH, M_HARD, M_PATCH, M_CUP),
-                     low, high, report)
+                     low, high, report, plain=C.IRON)
         ear_y = report["helmet"]["ear_centre_l"][1] if "helmet" in report else -0.072
         HD.add_locks(hair, lambda p: p.z - hairline_z(math.degrees(math.atan2(p.x, -(p.y - ear_y)))), report,
                      C.CHARACTER["look"])
@@ -1810,8 +1833,12 @@ def main():
         HD.build_brows(bpy.data.objects["eyebrows"], baked, C.CHARACTER["face"], report)
         D.build_shared(detail)
     else:
-        detail["mats"].update(patch=M_PATCH, carrier=bpy.data.materials["M_carrier"])
+        detail["mats"].update(patch=None if C.IRON else M_PATCH, carrier=iron["carrier"] if C.IRON else bpy.data.materials["M_carrier"])
         D.build({**detail, "plates": plates, "shell": shell, "rim_theta": rim_theta})
+        if C.IRON:
+            IG.build({"L": L, "G": G, "low": low, "high": high, "report": report, "mats": iron, "hips_y": hips_y, "belt": belts["low"],
+                      "assign": assign, "from_bmesh": from_bmesh, "multi_bvh": multi_bvh, "band": band, "box": box, "lathe": lathe,
+                      "tube": tube, "shell_patch": shell_patch}, plates, shell, rim_theta)
 
     # --- game body: remove skin inside gloves and boots
     gbones = G.dominant_bones(body_game)

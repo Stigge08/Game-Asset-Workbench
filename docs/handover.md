@@ -47,8 +47,8 @@ Game03's list, most important first:
 2. Strafe left and right and walk backwards at 1.4 m/s, then at run speed, under the `aim_*` and `ready_*` upper bodies.
 3. Ready loops for the pistol and the launcher.
 4. Revive: the helper is done (`revive_other_enter`, `_loop`, `_exit`, animations 1.3.0). The downed soldier standing up is done too (`downed_get_up`, animations 1.5.0).
-   Prone with the carbine is done (animations 1.4.0); crawling sideways, rolling and prone with the pistol and the launcher are not.
-5. Launcher reload with markers and a rocket node.
+   Prone with the carbine is done (animations 1.4.0); crawling sideways and rolling are not. Prone with both launchers is done (animations 1.6.0), and with the pistol (animations 1.8.0).
+5. Launcher reload with markers and a rocket node: done (`reload_heavy`, animations 1.6.0).
 6. Swim idle and forward.
 7. A 1.30 m wall vault, a 1.50 m ledge mantle, then ladder and slide.
 

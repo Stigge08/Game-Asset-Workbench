@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.25 (draft) · Manifest version: 1**
+**Contract version: 0.29 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -23,7 +23,11 @@
 0.20: a character may leave out mesh nodes it has no use for; `meshNodes` lists the ones it has.
 0.21: guns per soldier class in the medium slot: weapon field `class`, character field `stowFit`, optional nodes `optic` and `bipod`.
 0.22: tanks (section 10): `vehicleClass` `tank`, `vehicle.tracks[]` with rolling shape keys, `continuous` joints, `gun` with recoil, `overHull`, a turning `radar`, `breakable[]` parts and `secondary[].maxRollDeg`. A tank's wreck carries its own `collision` boxes, like a helicopter's.
-0.25: wheels with rubber that can sink or come off (section 10): `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen. (0.23 and 0.24 are on the branches of the Iron Medic and the bases' guns.)
+0.23: class outfits on one body: the skin images of such characters are the same bytes, so a game can load them once.
+0.24: fixed guns (section 12): type `emplacement`, whole and destroyed, with the nodes `foot`, `turn` and `tilt`.
+0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
+0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
+0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`). (0.27 and 0.28 belong to clips and the transport helicopter on other branches.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -108,6 +112,7 @@ Some gear can be removed in play, for example a helmet that is shot off.
 - **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
 - **Baked shading:** removable items never occlude in the baked maps of the parts that stay (skin, hair, clothing). Their AO would stay behind as dark shapes once they are removed. The worn item's own contact shadow comes from real-time lighting.
 - **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
+- **Shared skin images:** the class outfits of one soldier (`character.rugged_operator`, `character.iron_medic`) have the same head and hands, with the same UVs. The images of their material `M_<name>_skin` are the same bytes in every GLB of the same level. Compare the embedded images (length and content, or a hash) when loading and keep one texture for all.
 - **Fewer nodes:** a character ships only the nodes it needs. One whose hair is always covered has no `hair` or `hair_helmet`, and a uniform with one material for all that is worn has `clothing` and no `gear`. Read `meshNodes`; do not expect the full list.
 - **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
 - **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.
@@ -130,15 +135,20 @@ Every character is designed and animated for the same loadout, so weapons and ch
 - **Both back sockets at once.** The carbine and the launcher cross diagonally on the back without clipping each other, the carrier or the helmet. The launcher is the outer layer. Check this with blockouts in every compatible pose.
 - **Size envelopes.** Each slot has a maximum size so any weapon of that class fits its stow socket and the clips. Record the envelope in the pairing data when the first blockout of each class is made.
 - **More than one medium weapon.** `weapon.rifle_generic` (assault), `weapon.smg_generic` (medic), `weapon.lmg_generic` (support) and `weapon.marksman_generic` (recon) all fill the medium slot; a soldier carries one of them. Grip, support hand, magazine, stock and sight line are in the same places, so a pairing with the carbine and its `medium` clips serve them all. The manifest's `class` names the soldier class a gun was made for; the game may ignore it. Exception: `reload_medium` does not suit the machine gun's box, which is wider than a magazine.
+- **The grenade launcher** (`weapon.grenadier_generic`) is a medium weapon too: it is held, aimed, drawn, stowed and carried prone with the `medium` clips. Only shooting and loading are its own (`fire_pump`, `reload_shell_*` and their prone versions). It is loaded round by round, so it has `load_port` and `round` in place of `magazine`. The game may give it a key of its own.
 - **Stow fit.** Backs and guns differ, so a character's manifest carries `stowFit`: per gun a `position` (metres) and `quaternion` (x, y, z, w) in glTF axes, the local transform of the stowed gun under its stow socket. The launcher's entry has `over`, with a transform for each medium gun it can lie over; its own `position` and `quaternion` are for the carbine. A gun without an entry gets no offset. In the hand nothing changes. The draw and stow clips meet the gun at the bare socket: in a draw clip fade the fit out (position to zero, rotation to identity) from the start of the clip to its first `attach_hand*` marker, and in a stow clip fade it in over 0.3 s after `attach_stow`. `npm run stow:fit -- --write` computes the fits from the published meshes; run it after exporting a character or a long gun.
 - **No slings for now.** Weapons are stowed without slings (user decision, 2026-12-21). If slings are added later, they belong to the weapon model, never to the character.
 - **Clips per slot:** `draw_<slot>` and `stow_<slot>` (slots: `heavy`, `medium`, `light`, `tool`), plus `grenade_throw`. Slot changes chain a stow and a draw.
   - Held loops: `ready_medium` (low ready) and `aim_<slot>` (`aim_medium`, `aim_light`, `aim_heavy`). A draw ends in its held pose: `draw_medium` at `ready_medium`, `draw_light` at `aim_light`, `draw_heavy` at `aim_heavy`; a stow starts there.
-  - Reloads: `reload_medium` starts and ends at `ready_medium`; `reload_light` at `aim_light`. A single-shot heavy weapon has no reload clip.
+  - Reloads: `reload_medium` starts and ends at `ready_medium`; `reload_light` at `aim_light`; `reload_heavy` at `aim_heavy`.
+  - Loading round by round: `reload_shell_start` once from `ready_medium`, `reload_shell_load` once per round, `reload_shell_end` once (it works the pump) back to `ready_medium`. The three meet exactly, so play them without a fade. To break off after a round, go to `reload_shell_end`.
+  - Shooting: `fire_heavy` and `fire_pump` start and end in the aim's first pose, with `fire` at time 0. The other weapons have no shooting clip; the game makes their kick.
   - Loadout clips are in place, like locomotion. The lower body may be blended with locomotion by the game; that is its choice.
 - **Markers:**
   - `attach_hand` and `attach_stow` mark the frame the item moves between sockets.
   - `attach_hand_r` and `attach_hand_l` (`draw_heavy`, `stow_heavy`): that hand carries the item by the body of the weapon, not by the grip, between its stow socket and the grip. At the marker, parent the item to `socket_hand_r` or `socket_hand_l` keeping its world transform. The next marker moves it on: the other hand in the same way, `attach_hand` to `socket_hand_r` with the usual grip alignment, `attach_stow` to its stow socket with the usual alignment. `draw_heavy` runs `attach_hand_r`, `attach_hand_l`, `attach_hand`; `stow_heavy` runs `attach_hand_l`, `attach_hand_r`, `attach_stow`. The clip brings the item to within a few millimetres of each of those places, so the switch does not jump.
+  - `attach_grip` (`reload_heavy`, `reload_prone_heavy`): the launcher is in the right hand at the start. At `attach_hand_l` it goes to the left hand as above, and at `attach_grip` back to `socket_hand_r` with the usual grip alignment.
+  - `breech_open`, `rocket_take`, `rocket_in`, `rocket_home`, `breech_shut` (rocket launcher), `round_take`, `round_in`, `pump_back`, `pump_forward` (grenade launcher) are cues for sound and the ammunition count. The parts themselves move by `nodeTracks` (section 6).
   - `grenade_spawn` marks when the grenade appears in the hand; `grenade_pin` marks the left hand pulling the pin (presentation only); `grenade_release` marks when it leaves the hand.
   - `mag_out` and `mag_in` (reloads): at `mag_out` the magazine node moves to `socket_hand_l`, keeping its world transform; at `mag_in` it returns to the weapon at its own local transform. The clip brings the hand back to the same place relative to the weapon, so the magazine seats exactly. What happens to ammunition is the game's decision.
   - As with all markers, the game owns which item is equipped and every outcome.
@@ -154,6 +164,8 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | `stock_butt` | Shoulder contact reference (the butt pad, or the shoulder rest under a launcher tube). |
 | `sight` | Sight line: the eye looks along its +Z. Aim clips place the eye behind it. |
 | `bolt`, `charging_handle`, `slide`, … | Moving parts, if animated. The moving mesh is a child. |
+| `rocket`, `breech`, `backblast` | Rocket launcher: the rocket (hide it when fired; the same node can fly), the nozzle that swings up to load, and where the blast leaves (+Z points backwards). |
+| `pump`, `lifter`, `round`, `load_port` | Pump-action grenade launcher: the sliding grip (`bolt` moves with it), the plate under the port, one round, and the port it goes in by. `round` rests inside the receiver behind `lifter`. |
 | `optic` | Sight or scope, a part of its own with its mounts. Hide it together with the lens nodes to show the gun without it. |
 | `bipod` | Folded legs. Turn the node about its left axis (+X) by `referenceDimensions.bipodStandDeg` to stand them. |
 | `eject` | Ejection port. +Z is the direction a spent case leaves in. |
@@ -164,7 +176,7 @@ Every character is designed and animated for the same loadout, so weapons and ch
 | Slot | Required nodes |
 |---|---|
 | `heavy` | `grip`, `support_hand`, `muzzle`, `stock_butt` |
-| `medium` (default) | `grip`, `support_hand`, `muzzle`, `magazine`, `stock_butt` |
+| `medium` (default) | `grip`, `support_hand`, `muzzle`, `magazine` (or `load_port`), `stock_butt` |
 | `light` | `grip`, `muzzle`, `magazine` |
 | `grenade`, `tool` | `grip` |
 
@@ -256,6 +268,23 @@ Its animation package, shared by every character of the body class:
 - `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
 - `moveDirection` (`forward`, `backward`, `left` or `right`, in the character's frame) is the direction the game moves the entity at `referenceSpeed` while the clip plays. Missing means `forward`. The character keeps facing forward, so a sideways or backward clip plays with the body facing the aim. Every locomotion loop starts on `foot_l_down`, so loops of different directions blend in phase: carry the normalized time over when switching, or line up the `foot_l_down` markers.
 - **Weapon clips over locomotion legs.** The game may play the legs (`root`, `pelvis` and the legs) from a locomotion clip and the upper body (`spine_01` and everything under it) from a weapon clip (`ready_*`, `aim_*`, `reload_*`, …). Keep the upper body's rotation as the weapon clip authored it: set `spine_01`'s rotation to legs pelvis⁻¹ × weapon-clip pelvis × weapon-clip `spine_01` (local rotations, sampled from the two clips at their own times; a clip without a `pelvis` or `spine_01` track has that bone at its rest rotation). Without this, the weapon clip's own stance (the carbine and launcher aims turn the hips about 20° to the right) and the legs' pelvis turn and tilt swing the weapon: over square legs the carbine points about 20° left. With it, the weapon points where the clip aims it, and the upper body still moves with the pelvis position. The locomotion clips keep the pelvis facing forward, so the upper body stays over the hips.
+- **Moving parts of a weapon** (`nodeTracks`, `handItem`). A weapon clip may say how the weapon's own nodes move while it plays. Weapons ship no clips of their own for this; the game applies the numbers each frame, at the clip's own time, to the weapon in hand.
+
+  ```jsonc
+  "nodeTracks": {
+    "breech": { "turnDeg": [[1.02, 0], [1.28, 105]] },
+    "rocket": { "visible": [[0, 0], [1.66, 1]], "along": [[2.62, -0.56], [2.84, -0.39], [2.98, 0]] }
+  },
+  "handItem": { "node": "rocket", "socket": "socket_hand_r", "from": 1.66, "to": 2.42,
+                "position": [0.01, -0.02, 0.03], "quaternion": [0, 0, 0, 1] }
+  ```
+
+  - Each track is `[seconds, value]` in rising order. Before the first key it has the first value, after the last key the last. Between keys ease with `s²(3 − 2s)`.
+  - `along` and `up` are metres from the node's own place, along the weapon's +Z (forward) and +Y. `turnDeg` turns the node about its own +X (left): a positive angle swings the part behind the hinge up.
+  - `visible` is 0 or 1 and switches at its key without easing.
+  - `handItem`: from `from` until `to` the node is a child of `socket` at `position` and `quaternion` (x, y, z, w). Then it goes back to the weapon and its tracks. The two places meet, so nothing jumps.
+  - When the clip ends or is broken off, put every node back at its own place. The rocket's visibility is the game's: show it while a rocket is loaded.
+  - Three.js: see `updateParts` in `workbench/src/main.ts`.
 - **Markers** are presentation cues in seconds from clip start. Examples: `foot_l_down`, `foot_r_down`, `mag_out`, `mag_in`, `bolt_release`. Traversal and downed clips add `hand_l_down` (`vault_medium`: the left hand meets the obstacle top) and `downed_elbow` (`downed_recover`: the left elbow takes the weight). The game owns gameplay outcomes such as reload completion and ammo.
 - **Pairings** (in the character) list the item packages a character was tested with: `with` (asset id), `versions` (an exact version or `^x.y.z`; the validator fails a package outside the range), `slot`, `stowSockets`, `handSocket`, `supportNode`, the `clips` that play with it (names in its animation package), and `offset` (null: attaches with no offset). Retest and update a pairing when either package's geometry, transforms or markers change.
 - **Additive clips** (`"additive": true`) are stored as full poses. The pose at `referenceFrame` (seconds = frame / 30; `0` = the first frame) is the reference: play the clip as the difference from it, on top of whatever is playing (three.js: `AnimationUtils.makeClipAdditive(clip, referenceFrame)` and `AdditiveAnimationBlendMode`). The hit reactions `hit_head`, `hit_torso`, `hit_arm_l` and `hit_arm_r` move only the upper body, peak at 0.07 s and settle by 0.55 s, so they layer over idle, walk, run and the weapon clips.
@@ -280,6 +309,9 @@ Its animation package, shared by every character of the body class:
   - `crouch_to_prone` starts, and `prone_to_crouch` ends, in `crouch_idle`'s hips and legs under `ready_medium`'s upper body joined joint by joint (local rotations kept). Both meet `prone_idle`'s first frame. From a stand, play `stand_to_crouch` first.
   - `prone_crawl` moves right elbow with left leg, then the other pair; elbows and feet stay put on the ground at `referenceSpeed`. It may be played backwards to crawl back at the same speed.
   - `reload_prone_medium` starts and ends in `prone_idle`'s first pose; its length, `mag_out` and `mag_in` equal `reload_medium`'s.
+  - **Rocket launcher:** `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy` and `reload_prone_heavy` work as the carbine's do, with `aim_heavy`'s upper body in the crouch. For the reload the launcher is laid on its side on the ground before the chest. The blast leaves close over the legs; the game decides whether it matters.
+  - **Grenade launcher:** the carbine's prone clips, with `fire_prone_pump` (from `aim_prone_medium`) and `reload_prone_shell_start`, `_load` and `_end` (from `prone_idle`) for its own.
+  - **Pistol:** `prone_idle_light`, `aim_prone_light`, `prone_crawl_light`, `crouch_to_prone_light`, `prone_to_crouch_light` and `reload_prone_light` work as the carbine's do, with `ready_light`'s upper body in the crouch and `reload_light`'s times. `fire_prone_light` is one shot from and to `aim_prone_light`'s first pose. `draw_prone_light` starts in `prone_idle_light`'s first pose with empty hands and ends in it with the pistol (`attach_hand` at the holster); `stow_prone_light` is the way back (`attach_stow`). Drawing covers the pistol only: a longer weapon in the hands goes to its stow socket before, by the game.
   - Markers: `hand_l_down` (the left hand meets the ground), `prone_down` (the chest is down), `foot_l_down`, `elbow_r_down`, `elbow_l_down`.
 - **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`, `entryDistance`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8. The game moves the entity along the pitch line through the middles of the treads (height = rise × (distance / going + 0.5) from the foot of the flight, going up) at `referenceSpeed`. To line the feet up with the treads, start the loop with the entity `entryDistance` before the first riser (up) or the first nosing (down); the left foot lands on the first tread at time 0. From a walk, hand over at phase 0.8 of both cycles (right foot planted, left foot high in its swing): start the stair loop at 0.8 × its duration, with the entity `entryDistance` + 0.2 × `stepsPerCycle` × `going` before the first riser or nosing, and the walk at 0.8 of its own cycle. Leave the flight the same way, at phase 0.8 after the right foot lands on the top landing or the floor, and resume the walk at the same phase. Blend the root height between the floor and the pitch line over the crossfade, so the planted foot stays put. Off the standard, the game may add foot IK.
 - **Vehicle clips** (`vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`) carry `vehicle`: `class` (the vehicle class they fit, for example `light_4x4`), `seat`, `start` and `end` (where the character's root stands: a vehicle `node` or a point `fwdUpLeft` in metres from the vehicle's origin, with `headingDeg`, + to the vehicle's left), `door` (the vehicle's door bone) and `doorTrack`. They play in the vehicle's frame, so keep the character parented to the vehicle from the first frame of the enter clip to the last frame of the exit clip.
@@ -307,7 +339,7 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
 | Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
-| First download: character package plus its animation package | ≤ 7 MB total (6 MB before contract 0.8, 6.5 MB before 0.16; raised for the traversal, crouch, downed and prone clips). A further character of the same body class adds only its own package. | — |
+| First download: character package plus its animation package | ≤ 8 MB total (6 MB before contract 0.8, 6.5 MB before 0.16, 7 MB until 29 December 2026; raised for the traversal, crouch, downed, prone, launcher, pistol and class tool clips). A further character of the same body class adds only its own package. | — |
 | Clip file | ≤ 200 KB per clip, on average | — |
 
 | Item | Weapon (`files.model`) | Close-up level (`files.closeUp`) |
@@ -473,3 +505,14 @@ A building kit (type `building`, first package `building.village`) is one GLB wi
 - **`files.leaves`:** hinge and largest angles of the door leaves.
 - **Budget:** 500 triangles per near block, 90 per far block, 2 materials, textures 1024 px, model 1 MB, package 12 MB. The textures are shared by every house on a map.
 - **Not in the package:** solid parts and broken shapes. The game makes both itself.
+
+## 12. Fixed guns (type `emplacement`)
+
+A gun bolted to a floor that a player can take over, or a sentry gun (`kind` `sentry`) that a player puts down and that fires by itself. Nothing is skinned: three still meshes under a tree of nodes, one material, so a game can draw all guns of a kind with one `InstancedMesh` per mesh.
+
+- **Origin:** middle of the foot, on the floor. +Z is straight out, +X left, metres.
+- **Nodes:** `foot` (a mesh; does not move) and `turn` > `tilt`, each with its own mesh. Set `turn.rotation.y = yaw` and `tilt.rotation.x = -pitch`. The tilt axis crosses the turn axis, so a gun's muzzle is always `long` metres from that point.
+- **Marks:** `muzzle` (and `muzzle_l`, `muzzle_r` on a twin gun), `lamp` (the side's colour), `eye` (camera of the player at the gun), `gunner` (where he stands, on the floor, facing +Z), `grip_l`, `grip_r` (his hands). Positions at rest are in `nodeFrames`. A sentry gun has no `gunner` or grips; it has `hand` (where it is carried) and the leg hinges `leg_a`, `leg_b`, `leg_c`.
+- **`joints`:** the range of `turn` and `tilt` in degrees, up positive. Nothing touches inside that range.
+- **Destroyed:** `files.wreck` lists the same levels of the destroyed gun, with the same nodes and origin. Swap the meshes and keep yaw and pitch, or let the barrel sink. A destroyed sentry is tipped over: turn its root instead and leave `turn` and `tilt` at 0. Smoke and fire are the game's.
+- **Budget:** 9,000 / 3,000 / 2,200 triangles for each state, one material, textures 2048 / 1024 / 512, package 10 MB with both states. The far level is limited by the texture seams; a map holds few of these guns.

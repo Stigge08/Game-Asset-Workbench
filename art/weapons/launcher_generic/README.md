@@ -1,8 +1,16 @@
 # weapon.launcher_generic
 
-Generic, unbranded shoulder-fired tube launcher blockout: the **heavy** slot (asset contract §3), stowed on `socket_back_heavy`. Proportions follow the stowed-launcher reference sheet; no specific product is copied.
+Shoulder-fired rocket launcher for the **heavy** slot (asset contract §3), stowed on `socket_back_heavy`. Built with the [weapon template](../_template/README.md) from `weapon.json` and `model.py`.
 
-- Build: `npm run blender -- art/weapons/launcher_generic/scripts/build.py`
-- Dimensions: 1.00 m tube, 8.4 cm diameter, 11 cm end caps, rear grip raked 18°, front grip 22 cm ahead, tube axis 15 cm above the grip centre, shoulder rest 42 cm behind the grip. Single shot: no magazine.
-- Version 0.1.3: tube axis raised from 9.8 cm and shoulder rest moved back from 30 cm so the firing wrist stays inside its range in the character's aim pose (wrist about 6° off the grip frame).
-- Nodes: `grip`, `support_hand` (front grip), `muzzle`, `stock_butt` (shoulder rest under the tube), `sight`.
+- **Status:** finished, with textures and its own clips (`fire_heavy`, `reload_heavy` and seven prone clips, animations 1.6.0).
+- **Dimensions:** 101.5 cm overall, tube 8.2 cm across with its axis 15 cm above the grip centre, muzzle 40 cm ahead, shoulder rest 42 cm behind. Hands, shoulder, muzzle and scope height are where the blockout had them, so the older heavy clips fit unchanged.
+- **Nodes:** `grip`, `support_hand`, `muzzle`, `stock_butt`, `sight`, `optic` with its two lenses, and:
+  - `rocket`: the whole rocket. Hide it when fired; the same node can fly or be loaded.
+  - `breech`: the nozzle. Turn it up by `referenceDimensions.breechOpenDeg` about its left axis and the rocket goes in from behind.
+  - `backblast`: where the blast leaves, pointing backwards.
+- **Provenance:** authored in this repo by script. The owner's reference picture was looked at only; the markings are our own.
+
+## Versions
+
+- 0.2.0: new model on the weapon template with textures, a close-up level, and the moving `rocket` and `breech`.
+- 0.1.3: blockout.

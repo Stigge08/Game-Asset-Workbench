@@ -1,5 +1,9 @@
 # Weapon template changelog
 
+## 1.3.0
+
+- `VARIANT` builds another state of an asset, such as `wreck`, in its own source and render folders, with the settings of `variants` laid over the rest. The fixed guns (`art/emplacements`) use these stages with an `emplacement.json`. New paint settings `streaks`, `soil`, `soot` and `patina_step`; without them nothing changes. Stage 02 accepts up to 6 of a million texels used twice, for bent parts that touch themselves. Weapons are unchanged; no rebuild needed.
+
 ## 1.2.0
 - `parts.py`: parts that several long guns share (grip, trigger and guard, catches, selector, sight rail, ejection port, muzzle brake, telescope, window sight, box magazine, sling ring), called from `model.py` with the gun's own sizes.
 - Sights made with `parts.py` sit on their own node `optic`, so a gun can be shown without them.

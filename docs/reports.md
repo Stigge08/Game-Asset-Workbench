@@ -1,8 +1,192 @@
 # Reports to the game
 
+## 2026-12-29 · Pistol lying down · in `main`
+
+In `main` since 29 December. Part of job 6.4 in the orders.
+
+**Done:** `animations.male_operator` 1.8.0 with nine new clips, on top of 1.7.0. No older clip changed.
+
+| Clip | What | Seconds |
+|---|---|---|
+| `prone_idle_light` | On both elbows, pistol low in both hands (loop) | 4.0 |
+| `aim_prone_light` | Chest up, eye behind the sights (loop) | 3.0 |
+| `prone_crawl_light` | Crawl at 0.5 m/s, also backwards (loop) | 1.0 |
+| `crouch_to_prone_light`, `prone_to_crouch_light` | Down from and up to the crouch, `ready_light` in the arms | 1.4 / 1.33 |
+| `reload_prone_light` | Times of `reload_light`; `mag_out` 0.40, `mag_in` 1.65 | 2.1 |
+| `fire_prone_light` | One shot, from and to the first pose of `aim_prone_light` | 0.43 |
+| `draw_prone_light` | From empty hands to `prone_idle_light`; `attach_hand` 0.60 | 1.5 |
+| `stow_prone_light` | The way back; `attach_stow` 0.90 | 1.5 |
+
+**What the game has to do**
+
+1. Use these as the carbine's prone clips when the pistol is in hand. All are full body.
+2. For a change of weapon lying down, put the long weapon on its stow socket, then play `draw_prone_light`. There is no clip for putting a long weapon away lying down.
+3. If the game makes the pistol's kick in code, leave out `fire_prone_light`, or it kicks twice.
+
+**Known:** the brim of the helmet covers part of his view when he aims, as with the carbine. The neck does not bend further back. It is not seen from outside.
+
+**Small touches in draw and stow:** the pistol crosses the stowed carbine's magazine on one frame, the right sleeve crosses the grenade on the hip, and the holstered pistol crosses the stowed launcher while he lies flat. The hand itself stays clear of both long weapons.
+
+**Size:** the first download of `rugged_operator` with the clips is now 7,173 KB. The owner raised the budget from 7 to 8 MB on 29 December, so that the clips for the class tools fit too.
+
+**Not in it:** the other parts of job 6.4 (placing a charge, detonator, mending, binoculars). They need the tools of job 1.
+
+**Checks run:** type check, validator tests, build, `npm run validate`, `npm run blend-check` (the new clips meet each other exactly; a few joins are over the limit on finger and elbow speed only), and a comparison with 1.7.0: the 75 older clips are the same. Looked at in the workbench in Chrome on `iron_medic`. Not tried in the game.
+
+## 2026-12-29 · Rocket launcher off the shoulder · `feat/rocket-shoulder`
+
+The commit is the newest one on the branch with this report in it. In `main` since 29 December.
+
+**The order named the wrong weapon.** The owner says the fault was the rocket launcher going through the right shoulder. The grenade launcher is fine as it is, so there is no `ready_pump` and the game keeps `ready_medium` for it.
+
+![Aiming, standing and kneeling](pictures/rocket-shoulder.jpg)
+
+**Done:** `animations.male_operator` 1.7.0. In `aim_heavy` the tube lies on top of the shoulder and points level. Before, it was 4 to 7 cm inside the shoulder and pointed 14° up, because the wrist could not reach the angle.
+
+| Deepest contact in `aim_heavy` | Before | Now |
+|---|---|---|
+| `rugged_operator` | 66 mm | 3 mm |
+| `iron_medic` | 66 mm | 3 mm |
+| `rebel_vest` | 63 mm | 1 mm |
+| `rebel_recon` | 42 mm | 10 mm |
+| `rebel_jacket` | 67 mm | 12 mm |
+
+**What the game has to do:** take the new package, nothing else. Names, lengths and markers are the same. If the game turned the launcher down to make up for the 14°, take that away.
+
+Six more clips changed, because they start or end in the aim: `draw_heavy`, `stow_heavy`, `fire_heavy`, `reload_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`. The other 68 are the same as in 1.6.0.
+
+**Checks:** type check, validator tests and `npm run validate` pass (41 packages, 0 errors, the known warning about the radio voices). Contact measured on the exported files with the new `npm run hold:check`: standing on all five characters, kneeling on three (the same values as standing).
+
+**Known:** while it is drawn, the tube dips up to 17 mm into the shoulder for a moment as it lands.
+
+**Not done:** no round with the reference reviewer, since the owner asked for a quick fix. Not looked at in the browser workbench or in the game. Walking was not measured on its own.
+
+## 2026-12-28 · Rocket launcher and grenade launcher, in every stance · `feat/launchers`
+
+The commit is the newest one on the branch with this report in it. In `main` since 28 December.
+
+**Done**
+
+- `weapon.launcher_generic` 0.2.0: the finished rocket launcher in place of the blockout. Same hands, shoulder and muzzle; the older clips fit. The nozzle (`breech`) swings up and the rocket (`rocket`) is a part of its own.
+- `weapon.grenadier_generic` 0.1.0, new: a pump-action 40 mm grenade launcher, loaded like a shotgun, three rounds. It replaces the shortened rocket launcher.
+- `animations.male_operator` 1.6.0, 17 new clips; no older clip changed:
+
+| | Standing and crouching | Lying down |
+|---|---|---|
+| Rocket launcher | `fire_heavy`, `reload_heavy` | `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy`, `reload_prone_heavy` |
+| Grenade launcher | `fire_pump`, `reload_shell_start`, `reload_shell_load`, `reload_shell_end` | `fire_prone_pump`, `reload_prone_shell_start`, `_load`, `_end` |
+
+**What the game has to do**
+
+1. **Moving parts.** The clips carry `nodeTracks` and `handItem`: plain numbers for how the pump, the nozzle, the rocket and the rounds move. Apply them each frame to the weapon in hand (asset contract section 6; `updateParts` in `workbench/src/main.ts` is about 25 lines to copy).
+2. **Grenade launcher:** its slot is `medium`. Hold, aim, draw, stow and lie down with the clips of the main guns. It may keep its own key.
+3. **Loading it:** `reload_shell_start`, then `reload_shell_load` once per round (count it at `round_in`), then `reload_shell_end`. No fade between them. To fire during loading, go to `reload_shell_end` after the round.
+4. **Rocket reload:** `reload_heavy` takes 4.7 s, lying down 4.8 s. The launcher goes to the left hand at `attach_hand_l` and back at `attach_grip`, a new marker. Count the rocket at `rocket_home`. Show the `rocket` node only while one is loaded.
+5. **Crouching:** play the clips over the crouch legs as you do for the other weapons. There are no separate crouch clips.
+
+**Known:** in the standing aim (`aim_heavy`, unchanged since earlier versions) the tube sits partly inside the right shoulder, up to 4–5 cm; it is hidden in most views.
+
+**Not in it:** the pistol has no lying-down clips, and the other guns have no shooting clip (the game makes their kick).
+
+**Checks run:** type check, validator tests, build, and `npm run validate` (41 packages, 0 errors, the known warning about the radio voices). The parts and the clips were looked at in the workbench in Chrome on Windows. Not measured: performance in the game.
+
+## 2026-12-26 · Radio voices for the bases · `feat/base-voices`
+
+The commit is the newest one on the branch with this report in it. In `main` since 27 December.
+
+**Done:** `sounds.radio` 1.1.0 has eight new lines, all in the voice of the command, with the words from the order.
+
+| Sound | When | Seconds |
+|---|---|---|
+| `command_base_attack` | The base is attacked | 2.7 |
+| `command_base_half` | Half of the guns are left | 2.9 |
+| `command_base_low` | Few guns left | 3.2 |
+| `command_base_lost` | All guns gone | 5.2 |
+| `command_heli_fuel_lost` | Helicopters' depot destroyed | 4.9 |
+| `command_vehicle_fuel_lost` | Vehicles' depot destroyed | 4.4 |
+| `command_heli_fuel_back` | Helicopters' depot repaired | 3.5 |
+| `command_vehicle_fuel_back` | Vehicles' depot repaired | 3.2 |
+
+**Know before you start**
+
+- One wording each. The files of the older lines are untouched.
+- The game needs a line for each in `LINES` and `SPOKEN` in `public/js/radio.js`.
+- The radio voices are now 353 s by the validator's count, over the budget of 300 s (323 s before). They take 2.9 MB of ogg, just under the 3 MB budget.
+
+**Checks**
+
+- `make.py - check`: 121 files, all pass (loudness, clipping, start, end, length).
+- An approved older line, spoken again with this installation, came out the same length and nearly identical, so the voice is the same.
+- Type check and tests pass. `npm run validate`: 34 packages, 0 errors, 1 warning (the length above).
+
+**Not tested:** nobody has listened to the new lines yet, and they have not been played in the game.
+
+## 27 December: the bases' guns (orders 6 and the sentry from 7) · `feat/base-guns`
+
+In `main` since 27 December. **`aa_gun_generic` is not approved for the bases:** it comes along unused, and a new one is on its way. The other two are approved. Picture: `docs/pictures/base-guns.jpg` (whole on the left, destroyed on the right).
+
+**Done**
+
+1. `emplacement.aa_gun_generic` (twin barrels), `emplacement.at_gun_generic` (long barrel behind a shield) and `emplacement.sentry_generic` (tripod), all 0.1.0, each whole and destroyed.
+2. A new package type, `emplacement`: contract 0.24, section 12. Three still meshes under `foot`, `turn` > `tilt`, one material, so all guns of a kind can be drawn with instances.
+3. Marks for the muzzles, the side's lamp, the player's camera, his place on the floor and his hands.
+
+**Know before you start**
+
+- Set `turn.rotation.y = yaw` and `tilt.rotation.x = -pitch`. The ranges are in `joints`.
+- A destroyed gun has the same nodes. Swap the meshes and keep the aim. **The sentry is different:** it is tipped over a folded leg, so turn its root and leave `turn` and `tilt` at 0.
+- `lamp` is a place, not a light: the game puts the side's colour there.
+
+**Checks**
+
+- Type check, tests, build and integration build pass. `npm run validate`: 37 packages, 0 errors, 1 warning (the known one from `sounds.radio`).
+- All three whole guns were turned through their full range in Blender: nothing touches. So was the destroyed anti-tank gun.
+- Reference reviewer: all three pass, whole and destroyed, no high or medium finding.
+- All three load in the workbench.
+
+**Missing or not tested**
+
+- Not loaded in the game or in a separate scene, and nothing measured on an M1.
+- No clip yet for a person at the gun; the hands' marks are there for it.
+- The far level is about 1,000 to 2,100 triangles, because the texture seams stop it going lower.
+- The destroyed anti-air gun's torn metal brushes its cradle above 67° of tilt.
+- Low findings are in each gun's `reviews/` folder.
+
+## 2026-12-27 · Iron Medic · `feat/iron-medic`
+
+The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
+
+**Done**
+
+1. `character.iron_medic` 0.1.0: the soldier with the medic's outfit from the approved drawing. Bag at the left hip, two dressing pouches,
+   tourniquets and shears on the vest, helmet with lamp. White crosses on green, no red cross. Nothing on the back.
+2. Same skeleton, sockets, clips, `helmet` node and `stowFit` as the others. Two materials. 38,267 triangles near, 11,854 far.
+3. Character template 1.10.0 with the outfit style `iron`, for the other classes of this side. Contract 0.23.
+
+**Texture memory** (calculated for 8 bits per pixel with mipmaps, not measured on a Mac)
+
+| | Near | Far |
+|---|---|---|
+| Skin, shared with `character.rugged_operator` | 12.6 MB | 0.4 MB |
+| The medic's own sheet | 8.4 MB | 0.4 MB |
+
+The skin images are the operator's own, byte for byte, so load them once: use the hash or the image name to find them. Each further look on
+this skin then costs 8.4 MB near. Ten looks that all shared this skin would be about 97 MB; without sharing about 210 MB. The rebels have their own skins.
+
+**Checks**
+
+- Type check, tests and build pass. `npm run validate`: 35 packages, 0 errors, 1 warning, the known one from `sounds.radio`.
+- In the workbench: idle, walk, run, sprint, crouch and crawl, with carbine, launcher, pistol and grenades stowed.
+- Reference reviewer: pass in the third round. Five low findings are in the asset's `reviews/`.
+
+**Missing or not tested**
+
+- Not loaded in the game. The bag was not checked in vehicle seats: it hangs about 10 cm below the seat line.
+- Nothing measured on an M1.
+
 ## 2026-12-26 · Tank wreck · `feat/vehicle-tank`
 
-`vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck wait for the owner's yes before they go to `main`. The commit the game is pinned to is untouched.
+`vehicle.tank_generic_wreck` 0.1.0 is finished. Tank and wreck are in `main` since 27 December. The commit the game is pinned to is untouched.
 
 ![The tank, its wreck, and the wreck with its parts thrown off](images/tank_and_wreck.jpg)
 
@@ -25,7 +209,7 @@
 
 ## 2026-12-26 · Tank: notes for the game · `feat/vehicle-tank`
 
-The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is not in `main`: the wreck comes first, then the owner's yes.
+The game is pinned to 8214da6. `vehicle.tank_generic` 0.1.0 is the same package now. It is in `main` since 27 December.
 
 **Package** (`art/vehicles/tank_generic/export/`; the manifest has every number below)
 

@@ -243,6 +243,8 @@ def tube_bm(pts, radius, sides, flat=1.0, hint=UP):
 def detail_pouches(ob, M):
     """Belt pouches: padded body, wrapped flap, side-release buckle on a strap, seams, webbing."""
     for name in ("front_l", "front_r", "rear_l", "rear_r", "ifak"):
+        if f"pouch_{name}_low" not in bpy.data.objects:
+            continue
         body, flap, buckle = (ob(f"pouch_{name}{p}_low") for p in ("", "_flap", "_buckle"))
         Fb, Ff, Fk = Frame(body), Frame(flap), Frame(buckle)
         for tag in ("low", "high"):
@@ -355,7 +357,8 @@ def detail_carrier(ob, M, plates, band, tree_of):
                     tapes.faces.new((a, b, c, d))
             prev = col
     add(ob("plate_back_low"), tapes, M["carrier"])
-    add(ob("plate_back_high"), _panel(bpt, 0.150, 0.050, top - 0.062, 0.0030), M["patch"])
+    if M["patch"]:
+        add(ob("plate_back_high"), _panel(bpt, 0.150, 0.050, top - 0.062, 0.0030), M["patch"])
     add(ob("plate_front_high"), webbing(fpt, 0.170, [fp.h / 2 - 0.030], tape=0.022), M["carrier"])
     for pl, pt in ((bp, bpt), (fp, fpt)):
         edge, nrm = [], []
@@ -786,11 +789,13 @@ def build(ctx):
     ob = lambda n: bpy.data.objects[n]             # noqa: E731
     M = ctx["mats"]
     detail_pouches(ob, M)
-    detail_chest(ob, M)
+    if "mag_pouch_0_low" in bpy.data.objects:
+        detail_chest(ob, M)
     detail_carrier(ob, M, ctx["plates"], ctx["band"], ctx["tree_of"])
     detail_boots(ob, M, ctx["tree_of"], ctx["sole_bottom"], ctx["sole_top"])
     detail_knees(ob, M, ctx["domes"])
-    detail_helmet(ob, M, ctx["shell"], ctx["rim_theta"])
+    if "helmet_rail_l_low" in bpy.data.objects:
+        detail_helmet(ob, M, ctx["shell"], ctx["rim_theta"])
     detail_holster(ob, M)
     detail_belt(ob, M, ctx["tree_of"], ctx["hips_y"])
     detail_gloves(ob, M)

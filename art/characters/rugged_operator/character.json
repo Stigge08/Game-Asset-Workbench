@@ -3,8 +3,16 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.8.2",
+    "version": "0.9.1",
     "changelog": [
+      {
+        "version": "0.9.1",
+        "notes": "Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged."
+      },
+      {
+        "version": "0.9.0",
+        "notes": "Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged."
+      },
       {
         "version": "0.8.2",
         "notes": "stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged."
