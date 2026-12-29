@@ -2,7 +2,7 @@
 
 ## 2026-12-29 · Rocket launcher off the shoulder · `feat/rocket-shoulder`
 
-The commit is the newest one on the branch with this report in it. Not in `main` yet: it waits for the owner's yes.
+The commit is the newest one on the branch with this report in it. In `main` since 29 December.
 
 **The order named the wrong weapon.** The owner says the fault was the rocket launcher going through the right shoulder. The grenade launcher is fine as it is, so there is no `ready_pump` and the game keeps `ready_medium` for it.
 
