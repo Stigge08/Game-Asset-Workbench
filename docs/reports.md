@@ -27,7 +27,7 @@ In `main` since 29 December. Part of job 6.4 in the orders.
 
 **Small touches in draw and stow:** the pistol crosses the stowed carbine's magazine on one frame, the right sleeve crosses the grenade on the hip, and the holstered pistol crosses the stowed launcher while he lies flat. The hand itself stays clear of both long weapons.
 
-**Size:** the first download of `rugged_operator` with the clips is now 7,173 KB, 5 KB over the budget of 7 MB. The next clips need a higher budget or a split of the clip package; that is a question to the owner.
+**Size:** the first download of `rugged_operator` with the clips is now 7,173 KB. The owner raised the budget from 7 to 8 MB on 29 December, so that the clips for the class tools fit too.
 
 **Not in it:** the other parts of job 6.4 (placing a charge, detonator, mending, binoculars). They need the tools of job 1.
 
