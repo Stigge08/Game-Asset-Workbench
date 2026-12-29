@@ -165,7 +165,7 @@ def helmet(kit):
     cigarettes(kit, shell["low"], band)
     for tag, n in (("low", 48), ("high", 144)):
         over = kit.multi_bvh([bpy.data.objects[f"{x}_low"] for x in ("helmet_shell", "helmet_stripe", "helmet_pack")] + [bpy.data.objects[f"helmet_shell_{tag}"]])
-        kit.add("helmet_band", tag, round_shell(kit, over, band, 0.019, tag, 0.0004, 0.0030, n), "leather", sharp=50)
+        kit.add("helmet_band", tag, round_shell(kit, over, band, 0.019, tag, 0.0010, 0.0030, n), "leather", sharp=50)
     B = kit.multi_bvh([bpy.data.objects["helmet_band_low"]])
     p, n = on(B, 180, band(180))
     put(kit, "helmet_clip", "metal", lambda tag: D.padded(frame(p - n * 0.001, n, 0.034, 0.027, 0.0055), tag, r=0.004, edge=0.002, bulge=0.0005))
@@ -304,7 +304,7 @@ def shoulders(kit):
             F = top.frame(.40, k, 1, 1)
             put(kit, f"guard_top_{side}_patch_{q}", "accent", lambda tag, F=F: D.slab(F, 0, 0, 0.054, 0.078, -0.001, 0.0034, r=0.002, seg=1 if tag == "low" else 3), sharp=40)
         d = (e - j).normalized()
-        arm = Sheet(kit, j + d * 0.050, j + d * 0.212, base + [f"guard_top_{side}_low"], [-94, -52, 0, 56, 106], 0.016, sx, flare=0.012)
+        arm = Sheet(kit, j + d * 0.050, j + d * 0.212, base + [f"guard_top_{side}_low"], [-96, -52, 0, 56, 106], 0.020, sx, flare=0.024)
         plate(kit, f"guard_arm_{side}", arm, [(.26, .80), (.04, .97), (.0, 1.0), (.04, .97), (.26, .80)], "rust", 0.0030, 11 + sx)
         bolts(kit, f"guard_arm_{side}_bolt", arm, [(.14, 1.0), (.84, .95), (.50, .20), (.14, 3.0), (.84, 3.05), (.50, 3.80)])
 
@@ -352,13 +352,40 @@ def charges(kit):
 # ------------------------------------------------------------------ holders
 # Where a pack's back and a can's middle sit in the build pose: at, up, out. From rebel_vest's places (places.json), same body and vest.
 PACKS = ((.2393, -.0153, .8832), (.2382, -.0022, .7740)), (-.0035, -.1157, .9933), (.962, -.2716, -.0283)
-CANS = (((.1773, .0525, 1.1894), (.0023, .0978, .9952), (.9297, .3663, -.0381)), ((.1385, .0869, 1.1861), (.0023, .0978, .9952), (.648, .7579, -.0759)))
+CANS = (((.1773, .0525, 1.1894), (.0023, .0978, .9952), (.9297, .3663, -.0381)), ((.1280, .0958, 1.1852), (.0023, .0978, .9952), (.648, .7579, -.0759)))
 
 
 def _plate(F, tag, x, y, w, h, z0, z1, r=0.004):
     if tag == "high":
         return D.slab(F, x, y, w, h, z0, z1, r=r, seg=4, edge=min(0.0010, (z1 - z0) * 0.3))
     return _poly(F, [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)], z0, z1)
+
+
+def _corner(x, tag):
+    """The front of a corner pocket: a triangle over the corner, its long side a little hollow."""
+    a, b, c = Vector((0.065, -0.0515)), Vector((0.065, -0.0135)), Vector((0.030, -0.0515))
+    n = 1 if tag == "low" else 8
+    cut = [b.lerp(c, k / n) + Vector((1, -1)).normalized() * (0.004 * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    pts = [(x * p.x, p.y) for p in [a, *cut]]
+    return pts if x > 0 else pts[::-1]
+
+
+def _wrap(F, tag):
+    """The thigh panel: flat where the packs lie, its two wings bent back round the leg, corners cut."""
+    n = 2 if tag == "low" else 12
+    cols = [(-0.088 + 0.026 * k / n, 1 - k / n) for k in range(n)] + [(-0.062, 0), (0.062, 0)] + [(0.062 + 0.026 * k / n, k / n) for k in range(1, n + 1)]
+    bm = bmesh.new()
+    rows = []
+    for x, t in cols:
+        z, half = 0.0065 - 0.026 * t * t, 0.108 - 0.020 * t * t
+        rows.append([bm.verts.new(F.at(x, y - 0.003, q)) for y, q in ((-half, z), (half, z), (half, z - 0.0035), (-half, z - 0.0035))])
+    for a, b in zip(rows, rows[1:]):
+        for k in range(4):
+            m = (k + 1) % 4
+            bm.faces.new((a[k], a[m], b[m], b[k]))
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1])
+    return bm
 
 
 def _hoop(F, r, wall, y0, y1, z, n, floor=False):
@@ -403,13 +430,13 @@ def holders(kit):
         c = kit.L.h["thigh_l"] + axis * ((kit.L.h["thigh_l"].z - p[2] - lift.z) / -axis.z)
         for tag in ("low", "high"):
             kit.add(f"hold_pack_strap_{k}", tag, RG.strap(kit, leg, c, -axis, 0.026, tag, 0.0015, 0.003, keep=0.5, segs=(18, 96)), "leather", sharp=50)
-    put(kit, "hold_pack_back", "leather", lambda tag: _plate(both, tag, 0, -0.003, 0.130, 0.216, -0.010, 0.0065, r=0.012))
+    put(kit, "hold_pack_back", "leather", lambda tag: _wrap(both, tag), sharp=40)
     for k, p in enumerate(at):
         F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
-        put(kit, f"hold_pack_foot_{k}", "leather", lambda tag, F=F: _plate(F, tag, 0, -0.0515, 0.130, 0.006, 0.004, 0.0530, r=0.002))
-        for side, x in (("a", 1), ("b", -1)):
-            put(kit, f"hold_pack_wall_{k}{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0635, -0.034, 0.003, 0.040, 0.004, 0.0530, r=0.001))
-            put(kit, f"hold_pack_corner_{k}{side}", "gear", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0535, -0.034, 0.023, 0.040, 0.0510, 0.0535, r=0.003))
+        for side, x in (("a", 1), ("b", -1)):                                 # a leather pocket for each lower corner of the pack
+            put(kit, f"hold_pack_foot_{k}{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0475, -0.0500, 0.035, 0.003, 0.004, 0.0525, r=0.001))
+            put(kit, f"hold_pack_wall_{k}{side}", "leather", lambda tag, F=F, x=x: _plate(F, tag, x * 0.0635, -0.0325, 0.003, 0.038, 0.004, 0.0525, r=0.001))
+            put(kit, f"hold_pack_corner_{k}{side}", "gear", lambda tag, F=F, x=x: _poly(F, _corner(x, tag), 0.0505, 0.0530))
     for k, (p, up, out) in enumerate(CANS):
         F = frame(Vector(p) + lift, Vector(out), 1, 1, 1, up=Vector(up))
         put(kit, f"hold_smoke_back_{k}", "leather", lambda tag, F=F: _plate(F, tag, 0, -0.006, 0.044, 0.128, -0.036, -0.0185, r=0.006))

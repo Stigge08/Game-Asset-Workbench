@@ -609,7 +609,7 @@ def stand_collar(kit, colour):
     R = [(1.555 + z, -.036, .132, .112, .106), (1.59 + z, -.041, .130, .126, .116), (1.63 + z, -.046, .130, .132, .122), (1.648 + z, -.046, .127, .129, .119)]
     for tag, n, sub in (("low", 32, 2), ("high", 128, 8)):
         o = loft(kit, R, n, sub, cut=lambda p: p.y < -0.06 and abs(p.x) < 0.040)
-        drape(kit, o, 1.555, 0.05, 0.016 if C.OUTFIT.get("class") else 0.034, 0.014)
+        drape(kit, o, 1.555, 0.05, 0.034, 0.014)
         for v in o.data.vertices:                    # lower at the throat
             v.co.z -= 0.030 * st(-0.06, -0.17, v.co.y) * st(1.56 + z, 1.64 + z, v.co.z)
         if C.OUTFIT.get("class"):                    # no scarf over it: its two ends slope down and open outwards instead of standing up like posts
@@ -618,7 +618,11 @@ def stand_collar(kit, colour):
                 v.co += Vector((math.copysign(0.012, v.co.x) * w, -0.012 * w, -0.040 * w))
         if tag == "high":
             crease(o, ruffle(8.0, (12, 12, 22), 0.0025))
+        free = [v.co.copy() for v in o.data.vertices]
         lie_on(o, kit.multi_bvh([bpy.data.objects[f"rag_vest_{tag}"]]), 1.565 + z, 0.012)
+        if C.OUTFIT.get("class"):                    # its bare ends grow straight out of the vest: laid on it, they curled up into a hook
+            for v, p in zip(o.data.vertices, free):
+                v.co = v.co.lerp(p, st(0.125, 0.080, abs(p.x)) * st(-0.05, -0.09, p.y))
         kit.add("rag_collar", tag, o, colour, thick=0.014)
 
 

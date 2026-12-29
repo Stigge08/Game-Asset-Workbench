@@ -160,7 +160,7 @@ def rebel_rules():
     RIGID["spine_03"] += pick("hold_smoke")
     for s in SIDES:
         FIXED.update({n: {f"clavicle_{s}": 0.35, f"helper_deltoid_{s}": 0.65} for n in pick(f"guard_top_{s}")})
-        FIXED.update({n: {f"helper_deltoid_{s}": 0.65, f"upperarm_{s}": 0.35} for n in pick(f"guard_arm_{s}")})
+        FIXED.update({n: {f"helper_deltoid_{s}": 0.5, f"upperarm_{s}": 0.5} for n in pick(f"guard_arm_{s}")})
     LAYERS["shirt_low"] += pick("kit_strap")
     prune_rules(here, pick("rag_wrist"))
 
