@@ -130,7 +130,7 @@ def define(rig, body, pistol, names, crouch_pz):
            g(-0.20, 0.60, 0.29, yaw=6.0, pitch=2.0, cant=-18.0), g(-0.19, 0.50, 0.50, yaw=8.0, pitch=12.0, cant=-14.0), H.moved(Wc, 0.0, -0.02, -0.05, pitch=6.0))
     clips += H.moves(rig, crouch, crouch_pz, b0, W0, sup, way=way, tail="_light")
     clips.append(reload_clip(rig, body, pistol, b0, W0, sup, elbows))
-    fire = J.fire_lying("fire_prone_light", pistol, aim, W_aim, sup, [(0.067, 0.014, 0.012, -9.0, 1.2, None), (0.167, -0.003, -0.004, 1.5, -0.4, None)], None, [("fire", 0.0)])
+    fire = J.fire_lying("fire_prone_light", pistol, aim, W_aim, sup, [(0.067, 0.022, 0.018, -14.0, 1.8, None), (0.167, -0.004, -0.006, 2.4, -0.6, None)], None, [("fire", 0.0)])
     fire.meta["note"] = "one shot from aim_prone_light's first pose and back"
     clips.append(fire)
     clips += draw_clips(rig, pistol, b0, W0, sup)
@@ -200,12 +200,13 @@ def draw_clips(rig, pistol, idle, W0, sup):
     holster on the thigh and brings it back round the outside; stow_prone_light is the same way back."""
     L0 = ("g", W0 @ sup[1])
     at = L0[1].translation
-    flat = H.palm(rig, at.x + 0.05, -at.y + 0.02, 0.050, yaw=-8.0, tip=0.0)           # the free hand lies on the ground meanwhile
+    flat = H.palm(rig, at.x + 0.13, -at.y - 0.15, 0.050, yaw=-38.0, tip=0.0)           # the free forearm lies on the ground meanwhile and props him
     roll, half, W_side = solve_reach(rig, pistol, dict(idle), W0, flat[1])
     H.pose(rig, roll)
     W_h = WA.stowed(rig, "light")
     up = (W_h.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized()                 # out of the holster: back along the barrel
     W_lift = T3(up * 0.15 + Vector((-0.03, 0.0, 0.03))) @ W_h
+    roll, half = dict(roll, curl_l=0.5, gnd_l=1.0), dict(half, curl_l=0.8, gnd_l=1.0)
     grab, opened = dict(roll, curl_r=2.6), dict(roll, curl_r=0.8)
     keys = [H.Key(0.00, idle, W0, L0), H.Key(0.26, dict(half, curl_r=1.0), W_side, flat), H.Key(0.50, opened, W_h, flat), H.Key(0.60, grab, W_h, flat), H.Key(0.78, grab, W_lift, flat),
             H.Key(1.04, half, W_side, flat), H.Key(1.34, idle, W0, sup), H.Key(1.50, idle, W0, sup)]
@@ -219,7 +220,7 @@ def reload_clip(rig, body, pistol, idle, W0, sup, elbows):
     which takes the new magazine from the left pouch on the chest."""
     I = Matrix.Identity(4)
     mag_at = lambda z: ("w", WA.node_target(rig, "l", I, pistol.nodes["magazine"] @ T3(Vector((0.0, 0.0, z)))))      # noqa: E731
-    W_in = H.moved(W0, -0.02, 0.045, 0.085, pitch=-30.0, cant=28.0)
+    W_in = H.moved(W0, -0.02, 0.040, 0.085, pitch=-34.0, cant=40.0)
     W_tug, W_wait, W_seat = H.moved(W_in, 0.0, 0.0, -0.014, pitch=4.0), H.moved(W_in, -0.01, 0.0, -0.015, pitch=6.0, cant=4.0), H.moved(W_in, 0.0, 0.0, 0.020, pitch=-3.0)
     work = dict(idle, lean=idle["lean"] - 2.0, neck=idle["neck"] + 5.0, head_x=idle["head_x"] + 8.0, neck_z=2.0, head_z=2.0, gnd_l=0.0, phi_l=50.0, curl_l=1.8)
     side = dict(work, ext=idle["ext"] - 4.0, lean=idle["lean"] - 8.0, twist=idle["twist"] + 10.0, pelvis=(0.0, 0.0, H.HIP_Z + 0.012, idle["pelvis"][3], 10.0), neck_z=8.0, head_z=8.0, phi_l=80.0)
