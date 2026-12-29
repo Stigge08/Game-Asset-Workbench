@@ -3,6 +3,6 @@
   "socket_pack_r": {"on":"thigh_l","dir":85,"height":0.775},
   "socket_grenade_c": {"on":"spine_03","dir":-113,"height":1.2},
   "socket_smoke_l": {"on":"spine_03","dir":122,"height":1.2},
-  "socket_smoke_r": {"on":"spine_03","dir":152,"height":1.2},
+  "socket_smoke_r": {"on":"spine_03","dir":159,"height":1.2},
   "socket_flashlight": {"on":"spine_03","left":-0.225,"forward":0.01,"tilt":6,"sink":0.012}
 }

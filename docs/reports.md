@@ -38,7 +38,8 @@ Job 2 in the orders. Not in `main`: waits for the owner. The commit is the newes
 
 **Known**
 
-- On `iron_medic` the lower pack goes about 2 cm into his own bag while he crawls. Elsewhere what is left is 8 mm at most, between neighbours or against an arm.
+- On `iron_medic` the lower pack goes about 2 cm into his own bag while he crawls. Elsewhere what is left is 6 mm at most, against an arm, the head or a gun on the back.
+- On the pistol the lamp stands about 3 cm past the muzzle, since the fingers are behind it.
 - The items have no holder that stays on the clothes when they are taken. The owner decided on 29 December: the new class outfits get one, these five stay as they are.
 - There are no clips yet for taking a pack, a smoke grenade or the centre grenade from its place (jobs 4.1 to 4.3).
 
@@ -53,7 +54,7 @@ Job 2 in the orders. Not in `main`: waits for the owner. The commit is the newes
 
 Texture memory is worked out from the picture sizes at one byte per pixel, not measured in the game. The items have no far level. One of each on 32 soldiers is 136 000 triangles, and 4 draw calls each, so draw them as instances and leave them out beyond about 30 m, where they are a few pixels.
 
-**Checks run:** CHECKS
+**Checks run:** type check, validator tests and build pass; `npm run validate`: 51 packages, 0 errors and the known warning about the length of the radio voices. `npm run places -- --check`: 25 poses standing, walking, running, crouched, lying and aiming on all five, nothing in the gun in the hand or in the ground. The 24 changed character and gun files compared with `main`: only the new nodes differ. Two reviews, no high or medium finding left (`art/weapons/medpack/reviews`). The workbench was tried in Chrome on `iron_medic`, before the last small changes to places and models. Not tried in the game.
 ## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
 
 In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.

@@ -9,7 +9,7 @@ Verdict: pass with fixes. Reviewed: medpack, ammo pack, smoke grenade, flashligh
 | 3 | medium (check) | Thigh packs against the stowed launcher, crouched | Measured: clear. Nothing changed |
 | 4 | medium (check) | The swinging left arm against the packs | Walking was missing from the check. Added, with walking back and crouched. The packs were clear; the front smoke can and the medic's bag pack were not, and moved back |
 | 5 | medium | The lamp looks loose on `rebel_recon` | Seated 8 mm deeper |
-| 6 | medium | Packs and cans have nothing that holds them to the clothes | Packs got belt loops. A holder that stays when the item is gone changes the outfits. The owner: build it into the new outfits (job 5), leave these five |
+| 6 | medium | Packs and cans have nothing that holds them to the clothes | Packs got belt loops. A holder that stays when the item is gone changes the outfits. The owner: build it into the new outfits, leave these five |
 | 7 | medium | Ammo pack: rounds too big, straps hold nothing | Rounds a quarter smaller and set down between the lips; the straps end in a tab on the front of each magazine |
 | 8 | medium | Smoke grenade without a pull ring | It has one, on the left side, away from the pictures |
 | 9 | low | Smoke cans merge; the word is cut off | Moved apart; smaller word, three times round the can |
