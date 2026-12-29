@@ -74,4 +74,6 @@ The far level (lod2) of `sentry_generic` and `at_gun_generic`, whole and destroy
 ## Not yet
 
 - Fuel drop and rappel clips: not tried in the game yet.
+- Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, swimming and diving, motocross bikes, a transport boat with a machine gun,
+  an attack boat, horses. No work on these until the game has tried them and they are ordered here.
 - The transport plane is fine as it is. Cut pieces of house blocks.
