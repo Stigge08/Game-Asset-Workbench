@@ -59,13 +59,15 @@ Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel 
 
 In this order, for the shared skeleton:
 
-1. **Throwing a pack with the left hand:** it takes one from the body and throws it a short way, while the right hand keeps the gun. Upper body only, standing, crouched and lying down.
-2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Also lying down.
-3. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
-4. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
+1. **Throwing a grenade lying down** (the owner wants this first): the right hand takes it from its place on the vest, he rises on the left elbow, throws, and is back in `prone_idle`. The same for the smoke
+   grenade. The left hand keeps the long gun, and there is one for the pistol too. Today he has to get up to a crouch for it. Markers as in `grenade_throw`.
+2. **Throwing a pack with the left hand:** it takes one from the body and throws it a short way, while the right hand keeps the gun. Upper body only, standing, crouched and lying down.
+3. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Standing and crouched (lying down is number 1).
+4. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
+5. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
    Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
-5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
-6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
+6. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
+7. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
 ### 5. Parachute
 
