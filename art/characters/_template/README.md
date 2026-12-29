@@ -75,6 +75,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08h_prone` | lying on the front with the carbine: ready, aim, crawl, reload, and down to it and up from the crouch; `PROBE=1` shows the key poses, `AIMSCAN=1` prints the aim's trade-offs |
 | `08i_getup` | the fallen soldier gets up from `downed_wave` into `idle`; `PROBE=1` shows the key poses, `FR=0,5,...` any frames |
 | `08j_launchers` | the two launchers: shooting and reloading on the feet (shown in the crouch too), and everything lying down; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
+| `08k_pistol_prone` | lying down with the pistol: hold, aim, one shot, crawl, down and up, reload, drawing and stowing; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
