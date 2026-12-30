@@ -37,7 +37,7 @@ The owner wants this next (30 December). If you are in the middle of another job
 
 **Models**
 
-- **Bar:** a strong bar over each side door, outside, that the ropes hang from at `socket_rope_*` (1.80 m out, 2.75 m up). If the model has none, add it to the helicopter, and to the wreck if it shows. Nothing else about the helicopter changes: nodes, doors and measures stay.
+- **Bar:** the game finds that the model already has a bar with rope eyes over each side door. Check that it looks strong enough and that the hook fits it; build a new one only if not. Nothing else about the helicopter changes: nodes, doors and measures stay.
 - **Rope:** dark, about 4 cm thick, 20 m long, with a weighted end. It must sway, and shorten from the top, so make it a repeating piece or give it bones, whichever is lightest, and say which. Four hang at once. Also one coiled or folded piece that is kicked out of the door.
 - **Hook with a short sling:** in the hand while he hooks on, then between his harness and the rope. No new harness on the body: it must work on all five characters and the class outfits to come.
 
