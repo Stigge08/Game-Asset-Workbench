@@ -38,7 +38,7 @@ D = importlib.import_module("08d_motion")
 A, M, R, WA = D.A, D.M, D.R, D.WA
 Key, P_, foot, walk_body, smooth = D.Key, D.P_, D.foot, D.walk_body, D.smooth
 
-PASS = "08v-13"
+PASS = "08v-18"
 FPS = M.FPS
 WIN = {"sill": 1.00, "top": 2.25, "width": 1.20, "depth": 0.30, "lip": 0.065}
 RIFLE = D.RIFLE_HIGH
@@ -153,13 +153,13 @@ def window_walk(rig, E=0.90):
         air(0.70, 0.56, 0.06, -84.0, 0.15, (0.42, 0.78, -5.0, 0.06), None, back=12.0, head_z=30.0, plant_r=foot("r", ab(0.50), -40.0, yaw=64.0)),
         air(0.79, 0.67, 0.14, -86.0, 0.18, (0.62, 1.07, 0.0, 0.08), (0.12, 0.40, -30.0), back=26.0, head_z=34.0, flex=28.0),
         air(0.90, 0.80, 0.14, -82.0, 0.20, (0.66, 1.07), (0.44, 1.02, -12.0), back=26.0, head_z=36.0, flex=32.0),
-        air(1.02, 0.91, 0.11, -74.0, 0.20, (0.72, 1.05), (0.58, 1.05, -5.0), back=27.0, head_z=34.0, flex=36.0),
-        air(1.16, 1.00, 0.10, -50.0, 0.17, (0.74, 0.96), (0.72, 1.03), back=24.0, head_z=24.0, flex=35.0),
-        air(1.30, 1.11, 0.10, -24.0, 0.12, (0.68, 0.80), (0.72, 0.88), back=12.0, head_z=12.0, flex=26.0, arm_l=(30.0, -10.0, 80.0, 0.0)),
-        air(1.44, 1.29, 0.08, -8.0, 0.05, (0.56, 0.58), (0.58, 0.42, 4.0), back=-2.0, flex=24.0, ik_l=0.25, arm_l=(34.0, 8.0, 88.0, 0.0)),
-        air(1.57, 1.49, 0.01, -2.0, 0.02, (0.44, 0.36), (0.52, 0.12, 6.0), back=-18.0, ik_l=0.0, open_l=0.5, arm_l=(32.0, 5.0, 65.0, 0.0), flex=22.0),
-        step(1.68, 1.65, -0.13, w(0.6, hinge=28.0, flex=20.0, head_x=-8.0, arm_l=(28.0, -5.0, 60.0, 10.0)), gnd("l", 1.88, -10.0, 0.26), gnd("r", 2.05, 4.0)),
-        step(1.82, 1.79, -0.20, w(0.6, hinge=30.0, flex=20.0, head_x=-6.0, arm_l=(26.0, 0.0, 55.0, 10.0)), gnd("l", 2.02, -14.0, 0.12), gnd("r", 2.05)),
+        air(1.02, 0.91, 0.11, -74.0, 0.20, (0.74, 1.04), (0.52, 1.07, -5.0), back=27.0, head_z=34.0, flex=36.0),
+        air(1.16, 1.00, 0.10, -50.0, 0.17, (0.78, 0.90), (0.62, 1.06), back=24.0, head_z=24.0, flex=35.0),
+        air(1.30, 1.11, 0.10, -24.0, 0.12, (0.66, 0.70), (0.68, 0.96), back=12.0, head_z=12.0, flex=26.0, arm_l=(30.0, -10.0, 80.0, 0.0)),
+        air(1.44, 1.29, 0.08, -8.0, 0.05, (0.54, 0.50), (0.60, 0.50, 4.0), back=-2.0, flex=24.0, ik_l=0.25, arm_l=(34.0, 8.0, 88.0, 0.0)),
+        air(1.57, 1.49, 0.01, -2.0, 0.02, (0.40, 0.30), (0.52, 0.13, 6.0), back=-18.0, ik_l=0.0, open_l=0.5, arm_l=(32.0, 5.0, 65.0, 0.0), flex=22.0),
+        step(1.68, 1.65, -0.13, w(0.6, hinge=28.0, flex=20.0, head_x=-8.0, arm_l=(28.0, -5.0, 60.0, 10.0)), gnd("l", 1.84, -10.0, 0.17), gnd("r", 2.05, 4.0)),
+        step(1.82, 1.79, -0.20, w(0.6, hinge=30.0, flex=20.0, head_x=-6.0, arm_l=(26.0, 0.0, 55.0, 10.0)), gnd("l", 1.98, -14.0, 0.07), gnd("r", 2.05)),
         step(2.04, 1.95, -0.11, w(0.75, hinge=17.0, flex=11.0), gnd("l", 2.28, -8.0, 0.08), gnd("r", 2.05, -4.0)),
         step(2.24, 2.09, -0.04, w(0.9), gnd("l", 2.60, 6.0, 0.06), gnd("r", 2.05, -12.0), -2.0),
         step(TT, T, -0.02, R0, gnd("l", T + 0.55, 15.0), gnd("r", T - 0.18, -25.0), -4.0),
@@ -180,7 +180,7 @@ def window_run(rig, E=1.42):
     TT = 29 / FPS
     BREAK = round(8 / FPS, 4)                                           # the leading boot meets the glass (measured: glass_reached_at_frame)
     R0 = walk_body(0.0, run=True, arm_r=RIFLE, open_l=0.0)
-    tp, tr = round((E - 0.25) / v, 3), round((E + 0.22) / v, 3)
+    tp, tr = round((E - 0.25) / v, 3), round((E + 0.27) / v, 3)
 
     def rb(G=(0.0, 0.0, 0.0), **kw):
         return dict(R0, G=(*G, 0.0, 0.0, 0.0), **kw)
@@ -191,13 +191,13 @@ def window_run(rig, E=1.42):
             {"l": foot("l", 0.38, -52.0, lift=0.02), "r": foot("r", 0.55, -10.0, lift=0.72, dx=-0.10)}),
         Key(0.26, P_(rb(hinge=-30.0, flex=36.0, head_x=8.0, ik_l=1.0, open_l=1.0, G=(0.0, 8.0, -12.0)), pz=0.19, yaw=-4.0),
             {"l": foot("l", -0.06, -30.0, lift=0.74, dx=-0.12), "r": foot("r", 0.66, 0.0, lift=1.11, dx=-0.06)}),
-        Key(0.32, P_(rb(hinge=-28.0, flex=36.0, head_x=8.0, head_z=8.0, ik_l=1.0, open_l=1.0, G=(0.0, 12.0, -22.0)), pz=0.27, yaw=-4.0),
+        Key(0.32, P_(rb(hinge=-32.0, flex=38.0, head_x=8.0, head_z=8.0, ik_l=1.0, open_l=1.0, G=(0.0, 10.0, -22.0)), pz=0.22, yaw=-4.0),
             {"l": foot("l", 0.42, -10.0, lift=1.10, dx=-0.10), "r": foot("r", 0.72, 0.0, lift=1.10, dx=-0.06)}),
-        Key(0.39, P_(rb(hinge=-24.0, flex=34.0, head_x=8.0, head_z=12.0, ik_l=1.0, open_l=1.0, G=(0.0, 12.0, -26.0)), pz=0.28, yaw=-4.0),
-            {"l": foot("l", 0.66, 0.0, lift=1.05, dx=-0.06), "r": foot("r", 0.80, 0.0, lift=0.94, dx=-0.06)}),
-        Key(0.47, P_(rb(hinge=-8.0, flex=26.0, head_x=4.0, head_z=10.0, ik_l=1.0, open_l=0.6, arm_l=(30.0, 30.0, 30.0, 0.0), G=(0.0, 8.0, -18.0)), pz=0.22, yaw=-2.0),
-            {"l": foot("l", 0.60, 0.0, lift=0.80, dx=-0.02), "r": foot("r", 0.80, 5.0, lift=0.56)}),
-        Key(0.54, P_(rb(hinge=10.0, flex=20.0, head_z=5.0, arm_l=(24.0, -15.0, 40.0, 0.0), G=(0.0, 4.0, -8.0)), pz=0.11),
+        Key(0.39, P_(rb(hinge=-32.0, flex=34.0, head_x=8.0, head_z=12.0, ik_l=1.0, open_l=1.0, G=(0.0, 10.0, -26.0)), pz=0.21, yaw=-4.0),
+            {"l": foot("l", 0.76, 0.0, lift=1.04, dx=-0.06), "r": foot("r", 0.93, 0.0, lift=0.95, dx=-0.06)}),
+        Key(0.47, P_(rb(hinge=-12.0, flex=26.0, head_x=4.0, head_z=10.0, ik_l=1.0, open_l=0.8, arm_l=(34.0, 30.0, 50.0, 0.0), G=(0.0, 7.0, -18.0)), pz=0.195, yaw=-2.0),
+            {"l": foot("l", 0.72, 0.0, lift=0.76, dx=-0.02), "r": foot("r", 0.90, 5.0, lift=0.52)}),
+        Key(0.54, P_(rb(hinge=10.0, flex=20.0, head_z=5.0, ik_l=0.4, open_l=0.5, arm_l=(34.0, 5.0, 60.0, 0.0), G=(0.0, 4.0, -8.0)), pz=0.11),
             {"l": foot("l", 0.46, -5.0, lift=0.48), "r": foot("r", 0.70, 8.0, lift=0.20)}),
         Key(0.60, P_(rb(hinge=28.0, flex=18.0, head_x=-2.0, arm_l=(24.0, -20.0, 50.0, 10.0)), pz=-0.09),
             {"l": foot("l", ab(2.42), -10.0, lift=0.30, dx=-0.02), "r": foot("r", ab(2.62), 8.0, dx=0.03)}),
@@ -213,8 +213,8 @@ def window_run(rig, E=1.42):
             k.feet = {s: ("std", (sp[1][0], sp[1][1] - v * k.t) + tuple(sp[1][2:])) for s, sp in k.feet.items()}
     meta = record(E, T, TT, v, technique="feet_first", leadLeg="r")
     meta["note"] = "run speed, carbine in the right hand; starts and ends on the run's foot_l_down phase; move the entity forward by travel at the end"
-    W = Vector((0.39, -(E + 0.08), WIN["sill"] + 0.095))
-    clip = D.TClip("vault_window_run", keys, v=v, meta=meta, hands=plant(rig, W, Vector((0.52, -0.85, 0)).normalized(), tp, tr, Vector((0, 0.10, 0.16)), Vector((0.04, -0.40, 0.25)), 0.07),
+    W = Vector((0.37, -(E + 0.08), WIN["sill"] + 0.088))
+    clip = D.TClip("vault_window_run", keys, v=v, meta=meta, hands=plant(rig, W, Vector((0.52, -0.85, 0)).normalized(), tp, tr, Vector((0, 0.10, 0.16)), Vector((0.16, -0.44, 0.38)), 0.06),
                    pivot=Vector((0, 0, 1.0)), follow=True,
                    markers=[("foot_l_down", 0.0), ("window_break", BREAK), ("hand_l_down", tp), ("foot_r_down", 0.60), ("foot_l_down", round(TT, 4))])
     clip.gait, clip.T, clip.boxes, clip.E = "run", T, boxes(E), E
@@ -273,37 +273,39 @@ def smash(rig, E=0.90):
 
     def b(**kw):
         return dict(ready, **kw)
-    lunge = dict(toe_r=-28.0, foot_l=(0.02, -0.46, 8.0), foot_r=(-0.02, 0.08, 24.0))
+    lunge = dict(toe_r=-28.0, step_r=0.012, foot_l=(0.02, -0.46, 8.0), foot_r=ready["foot_r"])
     wind = b(foot_l=(0.02, -0.26, 8.0), step_l=0.08, toe_l=8.0, pelvis=(0.0, 0.06, -0.06, -42.0, 0.0), twist=-20.0, flex=6.0, hinge=0.0, head_z=44.0, head_x=4.0)
     hit = b(**lunge, pelvis=(0.0, -0.35, -0.11, 12.0, 0.0), twist=20.0, flex=10.0, hinge=12.0, head_z=-26.0, head_x=-2.0)
     draw = b(**lunge, pelvis=(0.0, -0.10, -0.08, -34.0, 0.0), twist=-16.0, flex=6.0, hinge=3.0, head_z=36.0, head_x=4.0)
-    hit2 = b(**lunge, pelvis=(0.0, -0.36, -0.13, 14.0, 0.0), twist=21.0, flex=13.0, hinge=14.0, head_z=-28.0, head_x=-2.0)
-    out = b(toe_r=-8.0, foot_l=(0.02, -0.24, 9.0), step_l=0.06, toe_l=4.0, pelvis=(0.0, -0.08, -0.05, -8.0, 0.0), twist=2.0, flex=9.0, head_z=6.0)
+    hit2 = b(**lunge, pelvis=(-0.03, -0.36, -0.14, 14.0, 0.0), twist=21.0, flex=12.0, hinge=14.0, head_z=-28.0, head_x=-2.0)
+    out = b(toe_r=-8.0, step_r=0.006, foot_l=(0.02, -0.24, 9.0), step_l=0.06, toe_l=4.0, pelvis=(0.0, -0.08, -0.05, -8.0, 0.0), twist=2.0, flex=9.0, head_z=6.0)
 
     # the left hand may roll round the handguard (its middle 3 cm over the palm)
     HOLDS = [("node", "support_hand", WA.Matrix.Translation((0, 0, 0.03)) @ WA.Matrix.Rotation(math.radians(a), 4, "Y") @ WA.Matrix.Translation((0, 0, -0.03)))
-             for a in (0, -25, 25, -50, 50, -75, 75)]
+             for a in (0, -25, 25, -50, 50, -75, 75, -100, 100)]
 
-    def best(bd, d, x, z, fwd, roll0=None):
+    def best(bd, d, x, z, fwd, roll0=None, low=1.40, holds=None, turn=60, axs=(-0.12, 0.0, 0.12), azs=(-0.15, 0.0, 0.15)):
         """The roll about the bore, and a small change of its direction, that both arms reach best with the bore clear of the head."""
         WA.pose_body(rig, bd, 0.0)
         head = body.eye() + Vector((0.03, 0.07, 0.03))
         found = None
-        for ax in (-0.12, 0.0, 0.12):
-            for az in (-0.15, 0.0, 0.15):
+        for ax in axs:
+            for az in azs:
                 f_ = Vector((fwd[0] + ax, fwd[1], fwd[2] + az)).normalized()
                 side = f_.cross(Vector((1, 0, 0))).normalized()                # roll 0: the sights away from +X
                 for deg in range(0, 360, 20):
-                    if roll0 is not None and abs((deg - roll0 + 180) % 360 - 180) > 60:
+                    if roll0 is not None and abs((deg - roll0 + 180) % 360 - 180) > turn:
                         continue
                     up = WA.Quaternion(f_, math.radians(deg)) @ side
                     Wm = at(d, x, z, f_, up)(None, None)
                     a, b_ = Wm @ butt, Wm @ rifle.nodes["muzzle"].translation
                     k = max(0.0, min(1.0, (head - a).dot(b_ - a) / (b_ - a).length_squared))
                     clear = (head - a - (b_ - a) * k).length
-                    sc = 900.0 * max(0.0, 0.275 - clear)
+                    sc = 900.0 * max(0.0, 0.275 - clear) + 500.0 * max(0.0, (Wm @ rifle.nodes["support_hand"].translation).z - low)
                     hold = None
-                    for sd, sx, rolls in (("r", -1, (None,)), ("l", 1, HOLDS)):
+                    if found and sc >= found[0]:
+                        continue
+                    for sd, sx, rolls in (("r", -1, (None,)), ("l", 1, holds or HOLDS)):
                         one = None
                         for h, q in ((h, q) for h in rolls for q in WA.pole_grid(sx)[::3]):
                             T = WA.grip_target(rig, Wm) if sd == "r" else WA.node_target(rig, "l", Wm, rifle.nodes["support_hand"] @ h[2])
@@ -322,15 +324,17 @@ def smash(rig, E=0.90):
         return at(d, x, z, found[1], found[2]), found[3], found[5]
     G = lambda t, bd, W_, L: WA.Key(t, bd, W_, "grip", L, {})            # noqa: E731
     # muzzle up and to the left past the head, the butt driven forward from the right hip
-    W_hit, r_hit, L1 = best(hit, 1.13, 0.08, 1.33, (0.52, 0.72, 0.40), 120)
-    W_hit2, _, L2 = best(hit2, 1.13, 0.10, 1.29, (0.52, 0.72, 0.40), r_hit)
+    wide = dict(axs=(-0.3, -0.15, 0.0, 0.15, 0.3), azs=(-0.15, 0.0, 0.15, 0.3))
+    W_hit, r_hit, L1 = best(hit, 1.13, 0.05, 1.25, (0.54, 0.74, 0.38), **wide)
+    # the second blow keeps the hold of the first, lower and more to his right: the same way in and out for the left hand
+    W_hit2, L2 = (lambda r, b: WA.Matrix.Translation((-0.07, -0.01, -0.05)) @ W_hit(r, b)), L1
     W_wind, r_wind, L0 = best(wind, -0.02, -0.30, 1.16, (0.55, -0.60, 0.42))
     W_draw, _, L3 = best(draw, 0.14, -0.29, 1.15, (0.55, -0.62, 0.42), r_wind)
-    W_out, _, L4 = best(out, 0.30, -0.22, 1.12, (0.35, -0.50, 0.70), r_wind)
+    W_out, _, L4 = best(out, 0.26, -0.26, 1.14, (0.50, -0.70, 0.45), r_wind, turn=20)
     lift_ = b(foot_l=(0.03, -0.12, 9.0), step_l=0.04, pelvis=(0.0, 0.0, -0.045, -14.0, 0.0), twist=-4.0, head_z=12.0)
     W_lift, _, L5 = best(lift_, 0.20, -0.22, 1.16, (0.30, -0.70, 0.50), r_wind)
-    keys = [WA.Key(0.0, ready, k0.W, "grip", "support", dict(k0.poles)), G(0.16, lift_, W_lift, L5), G(0.34, wind, W_wind, L0), G(0.48, hit, W_hit, L1), G(0.55, hit, W_hit, L1),
-            G(0.82, draw, W_draw, L3), G(0.96, hit2, W_hit2, L2), G(1.03, hit2, W_hit2, L2), G(1.36, out, W_out, L4), WA.Key(1.66, ready, k0.W, "grip", "support", dict(k0.poles))]
+    keys = [WA.Key(0.0, ready, k0.W, "grip", "support", dict(k0.poles)), G(0.16, lift_, W_lift, L5), G(0.34, wind, W_wind, L0), G(0.48, hit, W_hit, L1), G(0.56, hit, lambda r, b: WA.Matrix.Translation((0.0, 0.035, 0.0)) @ W_hit(r, b), L1),
+            G(0.82, draw, W_draw, L3), G(0.96, hit2, W_hit2, L2), G(1.04, hit2, lambda r, b: WA.Matrix.Translation((0.0, 0.04, 0.01)) @ W_hit2(r, b), L2), G(1.34, out, W_out, L4), WA.Key(1.66, ready, k0.W, "grip", "support", dict(k0.poles))]
     BLOW = (0.4667, 0.9333)                                             # the butt meets the pane (butt_in_glass_at_frames in the report)
     clip = Smash("break_window", rifle, keys, markers=[("window_break", BLOW[0]), ("window_clear", BLOW[1])])
     clip.boxes, clip.E, clip.T, clip.butt = boxes(E), E, 0.0, butt
