@@ -1,5 +1,33 @@
 # Reports to the game
 
+## 2026-12-30 · Windows that break · in `main`
+
+The owner ordered it in chat on 30 December 2026, for the window vault and the grappling hook, and approved it the same day.
+
+**What it is:** a broken version of the village's window, and a burst of glass and wood when it breaks. The same two parts serve every way a window can break: a soldier on the hook, the window vault, shots and grenades.
+
+**Package:** `building.village` 1.1.0. Three new blocks (`window_open`, `glass_bit`, `wood_bit`) and `window_break.json`. The 47 older blocks, the table and the surfaces are the same as in 1.0.0.
+
+**What the game has to do** (asset contract 0.42, section 11)
+
+1. At the clip's marker `window_break`, or when the window is hit, draw `window_open` in place of `window`.
+2. At the same moment start the burst: copy `piecePlace()` from `workbench/src/window-break.ts`. It gives every piece's place from the time alone.
+3. Send only which window, when, and from which side.
+4. Open the window's solid part.
+
+**Weight**
+
+| | Near | Far |
+|---|---|---|
+| `window_open` | 354 triangles (`window`: 368) | 58 (66) |
+| The burst, for about 6 s | 176 triangles, 64 pieces | leave it out |
+
+No new textures, and no new materials in the package. For the burst the game needs a clear glass material of its own. The two kinds of piece are two draw calls for all windows together. Kept low by one triangle for each piece of glass and by reusing the houses' wood. About 36 KB more to download. The frame rate was not measured on the MacBook or with 32 soldiers.
+
+**Known:** pieces do not collide: they pass through the soldier and through furniture. Outside, they land at one height, also on a slope.
+
+**Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. The older 47 blocks were compared with 1.0.0: identical. Looked at in Chrome on Windows, in the three house styles and with `grapple_window`. Not tried in the game.
+
 ## 2026-12-30 · Swimming and diving · in `main`
 
 Eleven clips for every character on the shared skeleton, order 5. Animations only: no model, texture or bone changed, and no older clip.

@@ -58,7 +58,7 @@ function listedFiles(m: Manifest): string[] {
   const f = m.files;
   const sounds = Object.values(m.sounds ?? {}).flatMap((s) => (s.files ?? []).flatMap((n) => (m.formats ?? []).map((x) => `${n}.${x}`)));
   const worn = m.type === 'equipment' && !f.canopy ? Object.values(f.textures as Record<string, string>) : m.type === 'equipment' ? [f.canopy as string, ...Object.values(f.textures as Record<string, string>), ...Object.values(f.colours as Record<string, string>), ...Object.values(m.wearers ?? {}).map((w) => w.file)] : [];
-  return [...sounds, ...worn, ...(f.lods ?? []).map((l) => l.file), ...((f.paintSchemes ?? []) as { baseColor?: Record<string, string> }[]).flatMap((x) => Object.values(x.baseColor ?? {})), f.animations, f.animationsLater, f.ragdoll, f.model, f.closeUp, ...(m.type === 'building' ? [f.table, f.leaves, ...Object.values(f.textures as Record<string, string>)] as string[] : [])].filter((x): x is string => !!x);
+  return [...sounds, ...worn, ...(f.lods ?? []).map((l) => l.file), ...((f.paintSchemes ?? []) as { baseColor?: Record<string, string> }[]).flatMap((x) => Object.values(x.baseColor ?? {})), f.animations, f.animationsLater, f.ragdoll, f.model, f.closeUp, ...(m.type === 'building' ? [f.table, f.leaves, f.windowBreak, ...Object.values(f.textures as Record<string, string>)] as string[] : [])].filter((x): x is string => !!x);
 }
 
 const v = spawnSync(process.execPath, ['--import', 'tsx', join(REPO, 'scripts/validate.ts'), '--strict'], { cwd: REPO, encoding: 'utf8' });

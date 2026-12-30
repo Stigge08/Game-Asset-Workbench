@@ -3,7 +3,7 @@
  *
  *   npm run building:export -- art/buildings/village        (after scripts/export.py)
  *
- * Reads source/blocks_raw.glb, leaves.json and table.json and the baked surfaces; writes export/.
+ * Reads source/blocks_raw.glb, leaves.json, window_break.json and table.json and the baked surfaces; writes export/.
  */
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,7 +37,7 @@ doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({
 mkdirSync(join(out, 'textures'), { recursive: true });
 await io.write(join(out, 'village_blocks.glb'), doc);
 for (const f of ['table.json']) copyFileSync(join(dir, f), join(out, f));
-copyFileSync(join(dir, 'source', 'leaves.json'), join(out, 'leaves.json'));
+for (const f of ['leaves.json', 'window_break.json']) copyFileSync(join(dir, 'source', f), join(out, f));
 const textures: Record<string, string> = {}, surfaces = (spec.surfaces as string[]).map((name, layer) => {
   const m = json('surfaces', name, 'export', 'manifest.json');
   for (const map of MAPS) { const f = `textures/${name}_${map}.ktx2`; copyFileSync(join(dir, 'surfaces', name, 'export', m.files.textures[map]), join(out, f)); textures[`${name}_${map}`] = f; }
@@ -45,7 +45,7 @@ const textures: Record<string, string> = {}, surfaces = (spec.surfaces as string
 });
 writeFileSync(join(out, 'manifest.json'), JSON.stringify({
   manifestVersion: 1, units: { length: 'metre', up: '+Y', outside: '+Z' }, id: `building.${spec.name}`, type: 'building', version: spec.version,
-  files: { model: 'village_blocks.glb', table: 'table.json', leaves: 'leaves.json', textures },
+  files: { model: 'village_blocks.glb', table: 'table.json', leaves: 'leaves.json', windowBreak: 'window_break.json', textures },
   grid: { cellMetres: 3, storeyMetres: 3 }, farFromMetres: spec.farFromMetres, materials: ['solid', 'glass'],
   attributes: { TEXCOORD_0: 'one unit is 3 m', COLOR_0: 'R shade, G faces a room, B wear or slab number, A dry (1) or streaked by rain (0)', _SURFACE: 'number of the surface; +16 on door leaves, +32 on gables' },
   surfaceNumbers: ['outer', 'inner', 'wood', 'paint', 'core', 'stone', 'glass', 'iron', 'sill', 'planks', 'floor', 'roof'],

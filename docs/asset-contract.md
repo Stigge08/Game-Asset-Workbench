@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.40 (draft) · Manifest version: 1**
+**Contract version: 0.42 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -42,6 +42,7 @@
 0.39: taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back (section 3, "What is carried on the body"): twelve clips `draw_*` and `stow_*` for the tools, and the clip field `held`. `carries` names the item that is taken first at the front. `ready_repair` holds the tool 7.5 cm further out, clear of the pouches on a vest. The rest is an addition.
 0.40: the grappling hook (section 15): type `equipment` with `kind` `grapple`, sixteen clips `grapple_*`, `draw_grapple` and `stow_grapple`, clip fields `wallAhead`, `climbSpeed`, `sideSpeed`, `aimDirection`, `sillAbove`, `windowLeft`, `edgeAbove` and `edgeAhead`. An addition: nothing that existed changed.
 0.41: swimming and diving (section 16): eleven clips `swim_*` and `dive_*` in the second clip file, clip fields `surface`, `pivot` and `edge`, and `rootPath` as in section 14. An addition: nothing that existed changed.
+0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -611,7 +612,14 @@ A building kit (type `building`, first package `building.village`) is one GLB wi
 - **`files.table`:** `blocks.<game name>[]` with `node`, `at`, `turn`, and optionally `when`, `looks` and `scaleY`. The file explains them itself.
 - **`files.leaves`:** hinge and largest angles of the door leaves.
 - **Budget:** 500 triangles per near block, 90 per far block, 2 materials, textures 1024 px, model 1 MB, package 12 MB. The textures are shared by every house on a map.
-- **Not in the package:** solid parts and broken shapes. The game makes both itself.
+- **A window that breaks** (`files.windowBreak`, `window_break.json`): used for everything that goes through a window, such as `grapple_window`, a shot or a grenade.
+  - **The window:** draw the block `broken` (`window_open`) in place of `whole` (`window`), same place and turn, near and far. Glass, bars, middle post and the frame's lower rail are gone. The sides and top of the frame stay, 1.07 m apart, because hands grip them. What is stuck in it reaches at most 7 cm down from the top, and 3 cm in along the upper sides. Draw its glass with the burst's clear glass, not with the dark glass of whole windows. The sill is clear.
+  - **The burst:** `pieces[]`, each with the block to draw as `node`, `at`, `turn` (radians about z), `size` (scale), `speed` (m/s), `axis` and `spin` (radians a second), in the window block's space. A piece's place follows from the time alone: `at + speed · t` under `gravity`, until it lies flat on the floor. Send only which window broke, when and from which side.
+  - **From which side:** the list is for a blow from outside. From the room, turn the z of `speed` round and let the pieces land on the ground outside.
+  - **When:** at the clip's marker `window_break`, or when it is hit. The pieces are only seen: nothing collides with them. Take them away after about 6 s.
+  - **Drawing:** two instanced meshes for all windows, `glass_bit` with a clear, two-sided glass and `wood_bit` with the houses' solid material. Budget: 300 triangles for one burst. Beyond `farFromMetres` leave it out.
+  - Reference: [window-break.ts](../workbench/src/window-break.ts); look at it in `/houses.html?view=window` (slider "Windows break") and `/grapple.html?what=glass`.
+- **Not in the package:** solid parts and the broken shapes of walls. The game makes both itself.
 
 ## 12. Fixed guns (type `emplacement`)
 
@@ -688,7 +696,7 @@ A small launcher every soldier carries, the folding hook it shoots, and its thin
   - `grapple_hang`, loop of 4 s: hangs still. Fade 0.2 s from any moment of the climb.
   - `grapple_side_l`, `grapple_side_r`, loops of 0.87 s: runs along the wall, `sideSpeed` m/s to his left (- to his right). Set the playing speed from his real speed.
   - `grapple_aim_r`, `_up`, `_l`, `_down`, loops of 4 s in step: hangs by the clamp and one hand and points the pistol `aimDirection` degrees (to his left, up). Mix them for the directions between. `grapple_pistol_draw` and `grapple_pistol_stow`, once, 1 s, between `grapple_hang` and `grapple_aim_r`; `grapple_pistol_reload`, once, 2.2 s, from and to `grapple_aim_r`. Markers as for the other pistol clips.
-  - `grapple_window`, once, 2.1 s: up on both hands, a grip on the sides of the frame, both boots into the middle of the window, in behind them, down into `crouch_idle` inside. Made for the village's window with its pane out: 1.05 m wide and 1.13 m high inside the frame. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `window_break`, `feet_down`. If the window is whole, change it to its broken shape at `window_break`, when his boot meets the pane: glass and bars are gone from the opening. If it is open already, that marker means nothing.
+  - `grapple_window`, once, 2.1 s: up on both hands, a grip on the sides of the frame, both boots into the middle of the window, in behind them, down into `crouch_idle` inside. Made for the village's window with its pane out: 1.05 m wide and 1.13 m high inside the frame. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `window_break`, `feet_down`. If the window is whole, change it to `window_open` at `window_break`, when his boot meets the pane, and start the burst (section 11). If it is open already, that marker means nothing.
   - `grapple_roof`, once: over the roof's edge into `crouch_idle` on the slope (34° is what it is made for). Start it when his root is `edgeAbove` under the edge; the edge is `edgeAhead` from his root. Markers `hand_on_edge`, `foot_on_roof`, `feet_down`.
   - Hit while he hangs: fade 0.1 s to `rappel_shot`.
 - **Swing:** he hangs under the edge the rope bends over, and swings about that point like a weight on a string. Tilt his root with the rope, about the line through the wall, so that his hands stay on it. Gravity pulls him back under the edge; running pushes him along the wall, which stops by itself at about 20°. The working example does it in five lines. Any window he can reach this way he can go in by, also when the hook holds on the roof or in another window: bring him in 0.35 s to the start of the window clip, upright, and play it.
