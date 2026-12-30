@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.32 (draft) · Manifest version: 1**
+**Contract version: 0.33 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -33,6 +33,7 @@
 0.30: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
 0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
+0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -192,6 +193,14 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 - These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
 - **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
 - **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.
+- **Throwing a pack:** the left hand takes it and tosses it underarm while the right hand keeps the gun.
+  | Clip | In the right hand | Plays on | Length, `pack_take`, `pack_release` |
+  |---|---|---|---|
+  | `throw_pack_medium`, `throw_pack_light` | carbine or grenade launcher; pistol | upper body over standing or walking legs, from and to `ready_medium` / `ready_light` | 1.8 s, 0.50, 1.067 |
+  | `throw_pack_crouch_medium`, `throw_pack_crouch_light` | the same | upper body over the crouch | 1.8 s, 0.50, 1.067 |
+  | `throw_pack_prone`, `throw_pack_prone_light` | the same | whole body, from and to the first pose of `prone_idle` / `prone_idle_light` | 2.0 s, 0.667, 1.233 |
+
+  From `pack_take` the pack goes from its place to the left hand; ease it over 0.1 s, since one clip serves both places and the hand goes between them, nearer `_l`. On `iron_medic` the upper place is on the bag, farther from the hand. At `pack_release` the pack is let go, forward and a little up. If the clip is broken off before that, no pack is thrown. There is none for the rocket launcher, which needs both hands.
 - **On the ground** a pack lies on its back: turn its +Z up. The origin is then on the ground.
 - **The flashlight** hangs under a gun by the gun's node `flashlight`, with no offset. All seven guns have it. On the shoulder it stands upside down on its clamp. The light leaves at its node `beam`, along +Z. Show it on the gun in the hand or on the shoulder, not on both. A holstered pistol does not carry it: the holster has no room.
 - **Which way the light points:** on the shoulder `beam` turns with the chest: at most 6° up when he stands, and up to 26° to his right when he aims a long gun. Take the place from the node and, if the light shall go where he looks, the direction from the aim.

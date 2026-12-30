@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.2.4",
+    "version": "0.2.5",
     "changelog": [
+      {
+        "version": "0.2.5",
+        "notes": "Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged."
+      },
       {
         "version": "0.2.4",
         "notes": "Pairings list the clips for throwing a grenade lying down (animations 1.10.0). Meshes, textures and nodes are unchanged."

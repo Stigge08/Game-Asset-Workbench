@@ -10,7 +10,7 @@ Read `AGENTS.md`, this file and the handover note for the kind of asset. Work fr
 Merge into `main` only on the owner's yes. Where a job says **show the owner**, put the pictures in the report and go on with the next job that does not depend on the answer.
 
 **Taken by the game since the last list:** the rocket launcher's hold, the pistol lying down, the far levels of the sentry and anti-tank guns, the tools and charges, and the car with its roof gun and flat tyres.
-The transport helicopter (0.2.0) is built into the game and waits for the owner's yes. Next the game takes what is carried on the body with the flashlight, and the grenade throw lying down (1.10.0). Thank you.
+The transport helicopter (0.2.0) is in the game too. Next the game takes what is carried on the body with the flashlight, and the grenade throw lying down (1.10.0). Thank you.
 
 ## Always: keep it light
 
@@ -25,13 +25,13 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-### 1. Parachute
+### 1. Parachute: done
 
-`feat/parachute` (1657802): package 0.2.0 and its clips are approved. Left: ask the owner for the merge into `main`.
+In `main` (6085b30). The game takes it after what is carried on the body. Thank you. Go on with job 2.
 
 ### 2. Rappelling from the transport helicopter
 
-The owner wants this next (30 December). If you are in the middle of another job, finish it first. The game is building it now with a plain rope and a pose made in code; yours replace them.
+The owner wants this next (30 December). If you are in the middle of another job, finish it first. The game has it since 30 December with a plain rope and poses made in code; yours replace them.
 
 **How it shall look (the owner's words):** he hooks on to the bar over the side door and makes a quick, tactical, professional rappel all the way down without stopping. He stops only if the rope does not touch the ground, and then he can use his gun while he hangs there.
 
