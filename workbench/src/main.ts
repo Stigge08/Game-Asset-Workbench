@@ -61,7 +61,27 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowM
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 const grid = new THREE.GridHelper(20, 20, 0x8a8c92, 0x6a6c72); // 1 m cells
-scene.add(ground, grid);
+// The water's surface while a clip with `surface` plays (asset contract, section 16); its lines run past him with the treadmill.
+const water = new THREE.Group(), ripples = new THREE.GridHelper(12, 24, 0xbfd8e4, 0x9fc0d0);
+Object.assign(ripples.material as THREE.LineBasicMaterial, { transparent: true, opacity: 0.35, depthWrite: false });
+water.add(new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f6f86, transparent: true, opacity: 0.42, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false })), ripples);
+water.visible = false;
+/** The edge of `swim_climb`: a block whose top front edge is where the clip has it. */
+const quay = new THREE.Mesh(new THREE.BoxGeometry(2, 3, 2).translate(0, -1.5, 1), new THREE.MeshStandardMaterial({ color: 0x77736b, roughness: 0.9 }));
+quay.visible = false;
+scene.add(ground, grid, water, quay);
+/** A clip with `rootPath` is shown in place: ground, water and edge go past him the other way. */
+function passBy(t: number) {
+  const K = clipInfo?.rootPath?.keys;
+  if (clipInfo?.surface === undefined) { if (water.visible || quay.visible) water.visible = quay.visible = false; return; }
+  let f = 0, u = 0;
+  if (K) { const i = Math.max(1, K.findIndex((k) => k[0] >= t)), a = K[i - 1], b = K[i] ?? a, q = b[0] > a[0] ? Math.min(1, (t - a[0]) / (b[0] - a[0])) : 0; f = a[1] + (b[1] - a[1]) * q; u = a[3] + (b[3] - a[3]) * q; }
+  water.visible = true;
+  water.position.set(0, clipInfo.surface - u, K ? -(f % 0.5) : 0);
+  const e = clipInfo.edge;
+  quay.visible = !!e;
+  if (e) quay.position.set(0, clipInfo.surface + e.height - u, e.ahead - f);
+}
 
 const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
 camera.position.set(0, 1.3, 4.2);
@@ -982,6 +1002,7 @@ renderer.setAnimationLoop(() => {
   if (playing) current?.lods.forEach((l) => l.mixer.update(dt * rate));
   const a = action[0];
   if (a && playing) ui.scrub.value = String(a.time);
+  passBy(a?.time ?? 0);
   updateLoadout();
   if (ui.treadmill.checked && clipInfo?.referenceSpeed && playing) {
     treadmillT += dt * rate;
@@ -989,6 +1010,7 @@ renderer.setAnimationLoop(() => {
     const d = ({ forward: [0, 1], backward: [0, -1], left: [1, 0], right: [-1, 0] } as Record<string, number[]>)[clipInfo.moveDirection ?? 'forward'];
     const s = (clipInfo.referenceSpeed * treadmillT) % 1;
     grid.position.set(-d[0] * s, grid.position.y, -d[1] * s);
+    ripples.position.set(-d[0] * s, 0.002, -d[1] * s);
   } else if (!ui.treadmill.checked) grid.position.set(0, grid.position.y, 0);
   if (ui.follow.checked && current) {
     // Smoothly keep the pelvis centred; the camera keeps its angle and distance (orbit and zoom work).
