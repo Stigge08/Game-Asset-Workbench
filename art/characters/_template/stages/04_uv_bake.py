@@ -674,7 +674,7 @@ def main():
         o.hide_set(False)
     for o in bpy.context.scene.objects:
         o.hide_render = True
-    shown = [o for o in character_low + S["skin"] if o.name != "hair"]
+    shown = [o for o in character_low + S["skin"] if o.name != "hair" or "hair_helmet" not in bpy.data.objects]
     for o in shown:
         o.hide_render = False
 

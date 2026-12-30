@@ -116,9 +116,13 @@ def iron_rules():
     RIGID["thigh_l"] += pick("hold_pack_")
     FIXED.update({n: {"spine_01": 0.6, "pelvis": 0.4} for n in pick("flap_upper")})
     RIGID["pelvis"] += pick("flap_lower")
+    RIGID["lowerarm_twist_01_l"] = RIGID.get("lowerarm_twist_01_l", []) + pick("arm_tablet", "arm_strap")
     FIXED.update({n: {"pelvis": 0.94, "thigh_l": 0.06} for n in pick("bag_") if n != "bag_strap_low"})      # stays upright beside the hip when he sits
     SOFT["bag_strap_low"] = (["spine_01", "spine_02", "spine_03", "clavicle_r", "pelvis"], 4, 4)
     LAYERS["shirt_low"] += pick("bag_strap")
+    NET = ["spine_03", "neck_01"] + sided(["clavicle_<s>", "helper_deltoid_<s>", "upperarm_<s>", "upperarm_twist_01_<s>"])
+    SOFT.update({n: (NET, 4, 8) for n in pick("net_mantle", "net_leaves")})
+    RIGID["spine_03"] += pick("net_mark")
     prune_rules({o.name for o in bpy.data.objects if o.type == "MESH"})
 
 

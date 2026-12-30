@@ -501,10 +501,10 @@ def collar(kit, colour, low=1.0):
         kit.add("rag_collar", tag, o, colour, thick=0.005)
 
 
-def coat_pockets(kit, tree, items, colour, depth=0.012, flap=0.32):
+def coat_pockets(kit, tree, items, colour, depth=0.012, flap=0.32, grid=(6, 14)):
     """Patch pockets with a flap on the outer garment."""
     for name, at, w, h in items:
-        for tag, g in (("low", 6), ("high", 14)):    # coarser, the garment came through its lower edge
+        for tag, g in zip(("low", "high"), grid):    # coarser, the garment came through its lower edge
             o = kit.G.surface_pocket(f"rag_{name}_{tag}", tree[tag], Vector(at), UP, w, h, depth, g, flap_h=h * flap, flatness=0.3)
             if tag == "high":
                 kit.G.subdivide(o, 1)
@@ -1064,9 +1064,7 @@ def build(ctx):
         placket(kit, "shirt_low", (1.095, 1.16, 1.24, 1.33, 1.42, 1.50), "jacket")
         medic = C.OUTFIT.get("class") == "medic"     # a longer coat and a lower collar
         hem(kit, "rag_hem", 1.062 + z, (0.805 if medic else 0.885) + z, 0.040, "jacket", gap=(0.004, 0.030 if medic else 0.045))
-        if C.OUTFIT.get("class") == "support":       # the thick quilted one
-            stand_collar(kit, "jacket")
-        else:
+        if C.OUTFIT.get("class") != "support":       # his thick one comes with his own kit
             collar(kit, "jacket", 0.67 if C.OUTFIT.get("class") else 1.0)
         for o in shirts.values():                    # the shirt's own collar came through the scarf at the nape
             prune(o, lambda p: p.z > (1.562 if O.get("class") else 1.592) + z and abs(p.x) < 0.15)

@@ -27,9 +27,10 @@ class Wear:
         q = self.p @ np.array([[0.36, 0.48, -0.80], [-0.80, 0.60, 0.0], [0.48, 0.64, 0.60]], np.float32) if st == (1, 1, 1) else self.p
         return self.T.fbm(q, f, seed, o, stretch=st)
 
-    def near(self, mask, px):
-        """How close a texel lies to the mask on its own piece of the sheet: 1 on it, falling to 0 over about px texels."""
-        g = np.zeros(self.sel.shape, np.float32)
+    def near(self, mask, px, outside=0.0):
+        """How close a texel lies to the mask on its own piece of the sheet: 1 on it, falling to 0 over about px texels.
+        outside: the value of the empty sheet round the pieces, 1 to measure from their borders too."""
+        g = np.full(self.sel.shape, outside, np.float32)
         g[self.sel] = mask
         out = g.copy()
         for k in range(px):
@@ -93,7 +94,7 @@ class Wear:
         rub = self.near(np.where(m, self.edge, 0), 3) * T.sstep(0.40, 0.60, self.n(75, 721, 3))
         self.col[:] = T.mix(self.col, self.col * 1.55 + 0.02, np.where(m, rub * 0.55, 0))
         if self.outfit["body"] == "vest":                                         # two repairs, sewn on by hand
-            for cx, cz, w, h, back, tint in ((-0.085, 1.232, .037, .030, True, (0.43, 0.385, 0.295)), (0.098, 1.170, .030, .025, False, (0.375, 0.365, 0.265))):
+            for cx, cz, w, h, back, tint in ((-0.085, 1.168, .037, .030, True, (0.43, 0.385, 0.295)), (0.098, 1.170, .030, .025, False, (0.375, 0.365, 0.265))):
                 u, v = p[:, 0] - cx + 0.10 * (z - cz), z - cz
                 face = m & ((y > 0.02) if back else (y < -0.02))
                 box = np.maximum(np.abs(u) / w, np.abs(v) / h)
@@ -136,12 +137,12 @@ class Wear:
         c = T.mix(c, r, rust * 0.94)
         chip = np.maximum(T.sstep(0.50, 0.68, close + 0.55 * (ragged - 0.45)) * (1 - 0.55 * rust), 0)
         q = np.abs(T.fbm(p @ np.array([[0.8, 0.5, -0.33], [-0.6, 0.7, -0.4], [0.05, 0.5, 0.86]], np.float32), 60.0, 747, 2, stretch=(0.10, 1.0, 1.0)) - 0.5)
-        big = np.where(shell, T.sstep(0.60, 0.625, 0.62 * self.n(30, 746, 5) + 0.38 * self.n(11, 748, 3) + 0.14 * close), 0)      # paint knocked off in flakes, rust in the middle
-        rust_in = np.where(shell, T.sstep(0.635, 0.68, 0.62 * self.n(30, 746, 5) + 0.38 * self.n(11, 748, 3) + 0.14 * close), 0)
+        big = np.where(shell, T.sstep(0.612, 0.622, 0.62 * self.n(46, 746, 5) + 0.38 * self.n(11, 748, 3) + 0.14 * close), 0)      # paint knocked off in flakes, rust in the middle
+        rust_in = np.where(shell, T.sstep(0.622, 0.640, 0.62 * self.n(46, 746, 5) + 0.38 * self.n(11, 748, 3) + 0.14 * close), 0)
         chip = np.maximum(np.where(shell, chip * 0.55, chip), big)
         scratch = T.sstep(0.0075, 0.002, q) * T.sstep(0.52, 0.66, self.n(14, 749, 3))
         bare = np.clip(np.maximum(chip * np.where(shell, 0.75, 0.85), scratch * 0.55 * (1 - rust)), 0, 1)
-        c = T.mix(c, np.broadcast_to(T.lin((0.43, 0.42, 0.405)), p.shape) * (0.7 + 0.5 * tone)[:, None], bare)
+        c = T.mix(c, np.where(shell[:, None], T.lin((0.33, 0.315, 0.295)), T.lin((0.43, 0.42, 0.405))) * (0.7 + 0.5 * tone)[:, None], bare)
         c = T.mix(c, r, rust_in * 0.85)
         self.col[m] = c[m]
         self.rough[m] = (0.66 + 0.28 * rust - 0.22 * bare)[m]
@@ -242,16 +243,24 @@ class Wear:
         self.tone(skin, 0.90 + 0.34 * (self.n(16, 813, 5) - 0.5))
         self.lay(skin, (0.36, 0.265, 0.18), np.where(broad_, 0.70, 0.34) * near ** 2 * (0.45 + 0.55 * self.n(140, 812, 3)))
         wide = self.near(np.where(skin, self.edge, 0), 10)                          # a row of stitches just inside the edge
-        broad = self.is_("M_rebel_hide") | (self.is_("M_rebel_leather") & (p[:, 0] > 0.205) & (z < 0.95))      # not on narrow straps
-        row = T.gauss(wide - 0.42, 0.075) * broad
-        dash = (np.mod(p @ np.array([1.0, 1.0, 1.0], np.float32), 0.0095) < 0.0062).astype(np.float32)
+        rim_ = self.near(np.where(skin, 0, 1), 10, outside=1.0)                      # all round a flat piece, also where its edge is not sharp
+        wide = np.where(self.is_("M_rebel_hide"), np.maximum(wide, rim_), wide)
+        panel, inner = self.panel()                                                 # the holder on the thigh: measured on the panel itself
+        wide = np.where(panel, np.clip(1 - inner / 0.0145, 0, 1), wide)
+        broad = self.is_("M_rebel_hide") | panel                                     # not on narrow straps
+        row = T.gauss(wide - 0.42, 0.095) * broad
+        dash = (np.mod(p @ np.array([1.0, 1.0, 1.0], np.float32), 0.0120) < 0.0080).astype(np.float32)
         self.tone(skin, 1 - 0.28 * row)
-        self.lay(skin, (0.50, 0.42, 0.31), 0.60 * row * dash)
+        self.lay(skin, (0.60, 0.51, 0.38), 0.80 * row * dash)
+        self.relief += 0.0003 * row * (dash - 0.6)
+        self.lay(broad, (0.43, 0.315, 0.215), 0.62 * T.sstep(0.62, 0.95, wide) * (0.35 + 0.65 * T.sstep(0.35, 0.60, self.n(55, 816, 4))))      # rubbed pale along the border
+        self.lay(broad, (0.115, 0.080, 0.058), 0.50 * T.sstep(0.30, 0.02, wide) * T.sstep(0.36, 0.62, self.n(13, 822, 4)))                    # dark and greasy where hands go
+        self.lay(broad, (0.40, 0.30, 0.205), 0.40 * T.sstep(0.70, 0.74, T.fbm(p, 85.0, 824, 2, stretch=(1.0, 1.0, 0.22))))                     # scratches
         self.rough[skin] = np.clip(0.74 - 0.16 * wide + 0.20 * (self.n(24, 814, 4) - 0.5), 0.45, 0.92)[skin]
         self.lay(skin, (0.125, 0.09, 0.065), 0.26 * T.sstep(0.42, 0.75, self.n(9, 815, 4)))
-        self.tone(cloth, 0.86 + 0.40 * (self.n(20, 817, 5) - 0.5))
+        self.tone(cloth, 0.88 + 0.18 * (self.n(20, 817, 5) - 0.5))
         self.col[:] = T.mix(self.col, self.col * 1.5 + 0.02, np.where(cloth, 0.50 * near ** 2 * some, 0))
-        self.stains(cloth, 819, 0.35)
+        self.stains(cloth, 819, 0.10)
         self.lay(cloth, (0.20, 0.17, 0.135), 0.58 * T.sstep(1.005, 0.945, z + 0.03 * (self.n(40, 818, 4) - 0.5)) * T.sstep(0.90, 0.92, z) * (0.4 + 0.7 * self.n(70, 820, 3)))
         ch = self.is_("M_rebel_charge")
         if ch.any():
@@ -268,6 +277,21 @@ class Wear:
         guard = self.is_("M_glove_guard")
         self.col[guard] = T.lin((0.165, 0.115, 0.082)) * (0.75 + 0.5 * self.n(70, 829, 3))[guard][:, None]
         self.rough[guard] = 0.78
+
+    def panel(self):
+        """Texels of the leather panel for the two packs, and how far inside its outline they lie (m)."""
+        import rebel_class as RC
+        o, none = bpy.data.objects.get("hold_pack_back_low"), np.zeros(len(self.p), bool)
+        if o is None:
+            return none, np.zeros(len(self.p), np.float32)
+        u, n = (np.array(v, np.float32) / np.linalg.norm(v) for v in RC.PACKS[1:])
+        s = np.cross(u, n)
+        q = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices], np.float32)
+        c = (q.max(0) + q.min(0)) / 2
+        lo, hi = ((q - c) @ np.stack([s, u, n], 1)).min(0), ((q - c) @ np.stack([s, u, n], 1)).max(0)
+        x = (self.p - c) @ np.stack([s, u, n], 1)
+        on = self.is_("M_rebel_leather") & np.all((x > lo - 0.002) & (x < hi + 0.004), axis=1)
+        return on, np.minimum.reduce([x[:, 0] - lo[0], hi[0] - x[:, 0], x[:, 1] - lo[1], hi[1] - x[:, 1]])
 
     def under(self):
         m = self.is_("M_rebel_under")

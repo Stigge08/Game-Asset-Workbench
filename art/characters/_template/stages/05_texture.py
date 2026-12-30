@@ -67,7 +67,8 @@ ROUGH.update({"M_rebel_steel": 0.50, "M_rebel_rust": 0.82, "M_rebel_charge": 0.9
               "M_rebel_packtop": 0.60, "M_rebel_packmark": 0.60, "M_rebel_white": 0.85, "M_rebel_bag": 0.92, "M_rebel_strap": 0.70, "M_rebel_black": 0.55,
               "M_rebel_green": 0.92, "M_rebel_field": 0.88, "M_rebel_cross": 0.88})
 ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
-              "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12})
+              "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12, "M_iron_glass": 0.14, "M_iron_screen": 0.16, "M_iron_brass": 0.42, "M_iron_leather": 0.72,
+              "M_iron_net": 0.95, "M_iron_leaf": 0.95, "M_iron_twig": 0.95, "M_rebel_brass": 0.42})
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
 DYED = {"M_rebel_jacket", "M_rebel_trousers", "M_rebel_under", "M_rebel_wrap", "M_rebel_accent"}
 CAMO = {"M_clothing", "M_carrier", "M_helmet", "M_pouch"}
@@ -275,11 +276,14 @@ def load_normal(name):
     return a
 
 
-def relief_normal(name, height, pos, filled, limit=0.9):
+def relief_normal(name, height, pos, filled, limit=0.9, soft=None):
     """Add a height field (metres, one value per texel) to the baked tangent-space normal map.
     The slope along U and V is the height step divided by the surface distance between texels, taken
-    from the rest positions, so relief has its true depth on every island."""
+    from the rest positions, so relief has its true depth on every island. soft: how much of the baked slope to keep."""
     n = load_normal(name)
+    if soft is not None:
+        n[..., :2] *= soft[..., None]
+        n[..., 2] = np.sqrt(np.clip(1 - n[..., 0] ** 2 - n[..., 1] ** 2, 0.0025, 1))
     slopes = []
     for axis in (1, 0):                                         # U, then V
         a, b = np.roll(height, -1, axis), np.roll(height, 1, axis)
@@ -399,8 +403,30 @@ def synth(name, objs, report):
     if shell_.any():                                        # matt sand paint, rubbed at the edges
         tone_ = 1.0 + 0.16 * (fbm(p, 14.0, 431, 4) - 0.5) + 0.10 * (fbm(p, 90.0, 433, 2) - 0.5)
         rub = sstep(0.66, 0.72, fbm(p, 70.0, 435, 3)) * sstep(0.50, 0.62, fbm(p, 9.0, 437, 2))
+        if C.OUTFIT.get("class") == "support":              # the heavy one wears the side's camouflage
+            col[shell_] = mix(camo(p[shell_]), col[shell_], 0.35)
         col[shell_] = mix(col * tone_[:, None], col * 0.70, rub * 0.7)[shell_]
         relief += np.where(shell_, 0.00012 * (fbm(p, 300.0, 439, 1) - 0.5), 0.0)
+    net_ = is_({"M_iron_net"})
+    if net_.any():                                          # garnish netting: broad blots under a knotted diamond mesh
+        blot_ = fbm(p, 9.5, 461, 3)
+        c_ = mix(col, np.broadcast_to(lin((0.33, 0.235, 0.145)), col.shape), sstep(0.53, 0.56, blot_))
+        c_ = mix(c_, np.broadcast_to(lin((0.55, 0.455, 0.30)), col.shape), sstep(0.60, 0.63, fbm(p, 12.0, 463, 3)))
+        c_ = mix(c_, np.broadcast_to(lin((0.22, 0.165, 0.11)), col.shape), sstep(0.645, 0.665, fbm(p, 15.0, 465, 3)))
+        q_ = p - np.array((0.0, -0.025, 1.62), np.float32)
+        far_ = np.linalg.norm(q_, axis=1)
+        turn_ = np.arctan2(q_[:, 0], -q_[:, 1])
+        k_ = turn_ / (2 * np.pi) * 40                       # whole meshes round the neck
+        mesh_ = np.maximum(*(gauss(((k_ + s_ * far_ / 0.030) % 1.0) - 0.5, 0.060) for s_ in (1, -1)))
+        c_ = c_ * (1.0 - 0.62 * mesh_)[:, None]
+        col[net_] = c_[net_]
+        relief += np.where(net_, 0.0009 * mesh_, 0.0)
+    strips_ = is_({"M_iron_leaf", "M_iron_twig"})
+    if strips_.any():
+        col[strips_] = (col * (0.62 + 0.76 * fbm(p, 34.0, 467, 2))[:, None])[strips_]
+    brass_ = is_({"M_iron_brass", "M_rebel_brass"})
+    if brass_.any():                                        # handled cartridges: tarnished, no two alike
+        col[brass_] = (col * (0.72 + 0.56 * fbm(p, 70.0, 469, 2))[:, None])[brass_]
     paint = is_({"M_rebel_helmet"})
     if paint.any():                                         # old steel: brushed-on paint over a darker coat, chipped to bare metal
         old = sstep(0.50, 0.60, fbm(p, 15.0, 411, 4))
@@ -491,7 +517,7 @@ def synth(name, objs, report):
         relief += np.where(fab_c, 0.00008 * rip + 0.00022 * (fbm(p, 230.0, 321, 2) - 0.5), 0.0)
         relief += np.where(fab_n, 0.00034 * (fbm(p, 330.0, 323, 2) - 0.5), 0.0)
         col = col * (1.0 + np.where(fab_c, 0.10 * (rip - 0.4), 0.0) + np.where(fab_c | fab_n, 0.22 * (fbm(p, 380.0, 325, 1) - 0.5), 0.0))[:, None]
-        leather = is_({"M_boot", "M_glove", "M_rebel_leather", "M_rebel_hide", "M_rebel_strap"})
+        leather = is_({"M_boot", "M_glove", "M_rebel_leather", "M_rebel_hide", "M_rebel_strap", "M_iron_leather"})
         grain_l = fbm(p, 150.0, 327, 3)
         relief += np.where(leather, 0.00050 * (grain_l - 0.5) - 0.0005 * sstep(0.035, 0.0, np.abs(fbm(p, 42.0, 329, 2) - 0.5)), 0.0)
         relief += np.where(is_(HARD), 0.00012 * (fbm(p, 420.0, 331, 1) - 0.5), 0.0)
@@ -532,7 +558,7 @@ def synth(name, objs, report):
         dust = np.where(is_({"M_padcap"}), 0.14 + 0.34 * sstep(0.35, 0.65, fbm(p, 26.0, 145, 3)), dust)      # knees meet the ground
         dust = np.where(is_({"M_boot"}), 0.10 + 0.16 * sstep(0.30, 0.06, z), dust)
         dust = np.where(leg_strap & ~knee_strap, 0.05, dust)
-        dust = np.where(is_({"M_rebel_glass"}), 0.10 * sstep(0.5, 0.7, n_mid), dust)
+        dust = np.where(is_({"M_rebel_glass", "M_iron_glass", "M_iron_screen"}), 0.10 * sstep(0.5, 0.7, n_mid), dust)
         marks = is_({"M_rebel_field", "M_rebel_cross", "M_iron_field", "M_iron_cross", "M_iron_marker", "M_iron_lamp"})       # the signs stay readable
         dust = np.where(marks, 0.05 + 0.12 * sstep(0.5, 0.75, n_mid), np.where(is_({"M_iron_helmet"}), dust * 0.6, dust))
         if C.REBEL:                                     # the set colours stay readable
@@ -698,6 +724,12 @@ def synth(name, objs, report):
     orm[..., 3] = 1.0
     orm[..., 0] = ao
     orm[sel, 1] = np.clip(rough, 0.04, 1.0)
+    soft = None
+    if C.REBEL and C.OUTFIT.get("class") and name != "skin":     # the folds of the trousers read as damp stains: half as deep
+        legs_ = np.zeros((TEX, TEX), bool)
+        legs_[sel] = names == "M_rebel_trousers"
+        soft = np.where(legs_, 0.55, 1.0).astype(np.float32)
+        orm[..., 0] = np.where(legs_, 1 - 0.55 * (1 - orm[..., 0]), orm[..., 0])
     hmap = np.zeros((TEX, TEX), np.float32)
     hmap[sel] = relief
     if name == "skin":                             # hair and brow strips: painted strand sheet
@@ -716,7 +748,7 @@ def synth(name, objs, report):
         # The sheet has no single place in space: give its texels the size they have on a strip.
         yy, xx = np.mgrid[0:cell[0].stop - cell[0].start, 0:cell[1].stop - cell[1].start].astype(np.float32)
         pos[cell[0], cell[1], :3] = np.stack([xx * 0.00022, yy * 0.00009, xx * 0], 2)
-    relief_normal(name, hmap, pos[..., :3], filled)
+    relief_normal(name, hmap, pos[..., :3], filled, soft=soft)
     report.setdefault("material_mean_srgb", {}).update(
         {mn: [round(float(x), 2) for x in srgb(col[names == mn]).mean(0)] for mn in sorted(set(names))})
     report.setdefault("material_z", {}).update(
@@ -771,7 +803,7 @@ def preview_materials(objs):
 
 def review_renders(objs, report):
     preview_materials(objs)
-    hide = [o.name for o in objs if o.name == "hair"]           # helmet on: the shipped default
+    hide = [o.name for o in objs if o.name == "hair" and "hair_helmet" in bpy.data.objects]           # helmet on: the shipped default
     paths = C.render_views(f"{PASS}_tex", views=("front", "left", "back", "three_quarter"), hide=hide,
                            engine="CYCLES" if os.environ.get("CYCLES") else "BLENDER_EEVEE")
     C.contact_sheet(paths, f"{PASS}_tex")

@@ -617,7 +617,7 @@ def manifest(rig, report, nodes):
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "sockets": sockets,
         "meshNodes": [n for n in ("body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset") if n in nodes],
-        "defaultHidden": [n for n in ("hair",) if n in nodes],
+        "defaultHidden": [n for n in ("hair",) if n in nodes and "hair_helmet" in nodes],      # a bare head shows its hair
         "removable": [{"node": n, "bone": "head", "socket": "socket_head",
                        **({"hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair"} if n == "helmet" and "hair" in nodes else {})}
                       for n in ("helmet", "headset") if n in nodes],
@@ -736,7 +736,7 @@ def review_renders(report):
         root.location.x += x
         rigs.append(next(o for o in objs if o.type == "ARMATURE"))
         for o in objs:
-            if o.type == "MESH" and o.name.startswith("hair") and "helmet" not in o.name:
+            if o.type == "MESH" and C.OUTFIT.get("head") != "bare" and o.name.startswith("hair") and "helmet" not in o.name:
                 o.hide_render = True
     paths = C.render_views(f"{PASS}_lods_rest", views=("front", "back"), res=(1200, 1080))
     paths += C.render_views(f"{PASS}_lods_rest", views=("three_quarter",), res=(1200, 1080))
@@ -759,7 +759,7 @@ def review_renders(report):
     # Detail renders at a readable size: LOD1 alone (walk), then head close-ups of both LODs.
     def only(objs):
         for o in lod0 + lod1:
-            if o.type == "MESH" and not (o.name.startswith("hair") and "helmet" not in o.name):
+            if o.type == "MESH" and not (C.OUTFIT.get("head") != "bare" and o.name.startswith("hair") and "helmet" not in o.name):
                 o.hide_render = o not in objs
     only(lod1)
     detail = C.render_views(f"{PASS}_lod1_walk_f8", views=("front", "three_quarter", "left"), res=(700, 1080),

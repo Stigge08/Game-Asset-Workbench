@@ -1839,6 +1839,14 @@ def main():
             IG.build({"L": L, "G": G, "low": low, "high": high, "report": report, "mats": iron, "hips_y": hips_y, "belt": belts["low"],
                       "assign": assign, "from_bmesh": from_bmesh, "multi_bvh": multi_bvh, "band": band, "box": box, "lathe": lathe,
                       "tube": tube, "shell_patch": shell_patch}, plates, shell, rim_theta)
+        if C.OUTFIT.get("head") == "bare":             # built like the others, then without a helmet: his own hair shows
+            for group in (low, high):
+                for o in [o for o in group if o.name.startswith("helmet_") or o.name == "hair_helmet"]:
+                    group.remove(o)
+                    bpy.data.objects.remove(o)
+            for n in [o.name for o in bpy.data.objects if o.name == "hair_helmet" or o.name.startswith("helmet_")]:
+                bpy.data.objects.remove(bpy.data.objects[n])
+            bpy.data.objects["hair"].hide_render = False
 
     # --- game body: remove skin inside gloves and boots
     gbones = G.dominant_bones(body_game)
@@ -1910,7 +1918,7 @@ def main():
     for o in bpy.data.collections["game_low"].objects:
         o.hide_render = False
     hair = bpy.data.objects["hair"]
-    hair.hide_render = True                   # helmet on: the pressed hair variant is shown
+    hair.hide_render = "hair_helmet" in bpy.data.objects or C.REBEL                   # helmet on: the pressed hair variant is shown
     paths = C.render_views(f"{PASS}_gear", res=(960, 1080))
     C.contact_sheet(paths, f"{PASS}_gear_turnaround")
     paths = C.render_views(f"{PASS}_head", views=("front", "three_quarter", "left", "back", "right"),
@@ -1923,7 +1931,7 @@ def main():
         o.hide_render = True
     for o in list(bpy.data.collections["bake_high"].objects) + high + [body_game] + [o for o in [bpy.data.objects.get("hair_helmet")] if o]:
         o.hide_render = False
-    hair.hide_render = True
+    hair.hide_render = "hair_helmet" in bpy.data.objects or C.REBEL
     paths = C.render_views(f"{PASS}_gear_high", views=("front", "three_quarter", "back"), res=(960, 1080))
     C.contact_sheet(paths, f"{PASS}_gear_high_turnaround")
 
