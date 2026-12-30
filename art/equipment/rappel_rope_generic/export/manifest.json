@@ -160,7 +160,7 @@
  },
  "wearers": {
   "character.iron_engineer": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0976, 0.1601],
@@ -168,7 +168,7 @@
    }
   },
   "character.iron_medic": {
-   "versions": "^0.2.6",
+   "versions": "^0.2.8",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0977, 0.1605],
@@ -176,7 +176,7 @@
    }
   },
   "character.iron_recon": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0979, 0.161],
@@ -184,7 +184,7 @@
    }
   },
   "character.iron_support": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.1053, 0.1809],
@@ -192,7 +192,7 @@
    }
   },
   "character.rebel_assault": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0995, 0.1651],
@@ -200,7 +200,7 @@
    }
   },
   "character.rebel_engineer": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.098, 0.1613],
@@ -208,7 +208,7 @@
    }
   },
   "character.rebel_jacket": {
-   "versions": "^0.2.5",
+   "versions": "^0.2.7",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0992, 0.1645],
@@ -216,7 +216,7 @@
    }
   },
   "character.rebel_medic": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0994, 0.1651],
@@ -224,7 +224,7 @@
    }
   },
   "character.rebel_recon": {
-   "versions": "^0.2.6",
+   "versions": "^0.2.8",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.096, 0.1559],
@@ -232,7 +232,7 @@
    }
   },
   "character.rebel_support": {
-   "versions": "^0.1.0",
+   "versions": "^0.1.2",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0984, 0.1624],
@@ -240,7 +240,7 @@
    }
   },
   "character.rebel_vest": {
-   "versions": "^0.2.5",
+   "versions": "^0.2.7",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.098, 0.1612],
@@ -248,7 +248,7 @@
    }
   },
   "character.rugged_operator": {
-   "versions": "^0.9.6",
+   "versions": "^0.9.8",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0977, 0.1604],

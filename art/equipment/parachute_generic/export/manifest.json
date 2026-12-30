@@ -3,7 +3,7 @@
  "id": "equipment.parachute_generic",
  "type": "equipment",
  "kind": "parachute",
- "version": "0.3.0",
+ "version": "0.4.0",
  "files": {
   "canopy": "parachute_generic_canopy.glb",
   "ground": "parachute_generic_ground.glb",
@@ -44,7 +44,7 @@
     "triangles": 324
    }
   ],
-  "riserHalfGapMetres": 0.157
+  "riserHalfGapMetres": 0.158
  },
  "ground": {
   "origin": "on the ground, under the risers when he lets go; +Z is his heading",
@@ -112,7 +112,7 @@
  },
  "wearers": {
   "character.rugged_operator": {
-   "versions": "^0.9.4",
+   "versions": "^0.9.8",
    "file": "parachute_generic_rugged_operator.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -150,7 +150,7 @@
    }
   },
   "character.iron_medic": {
-   "versions": "^0.2.4",
+   "versions": "^0.2.8",
    "file": "parachute_generic_iron_medic.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -187,46 +187,274 @@
     }
    }
   },
-  "character.rebel_jacket": {
-   "versions": "^0.2.4",
-   "file": "parachute_generic_rebel_jacket.glb",
+  "character.iron_support": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_iron_support.glb",
    "triangles": {
     "worn": [2694, 506, 200],
     "empty": [2360, 458, 204]
    },
    "canopy": {
     "bone": "spine_03",
-    "position": [0, 0.3412, 0.1524],
+    "position": [-0.0008, 0.359, 0.16],
     "quaternion": [0.0754, 0, 0, 0.99715]
    },
    "chest": {
     "bone": "spine_03",
     "places": {
      "weapon.rifle_generic": {
-      "position": [-0.1061, 0.0222, 0.2943],
+      "position": [-0.1061, 0.018, 0.322],
       "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
      },
      "weapon.smg_generic": {
-      "position": [-0.0576, -0.0372, 0.2852],
+      "position": [-0.0576, -0.041, 0.3105],
       "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
      },
      "weapon.lmg_generic": {
-      "position": [-0.1771, 0.0579, 0.3222],
+      "position": [-0.1771, 0.0538, 0.3492],
       "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
      },
      "weapon.marksman_generic": {
-      "position": [-0.2037, 0.0644, 0.305],
+      "position": [-0.2037, 0.0613, 0.3255],
       "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
      },
      "weapon.grenadier_generic": {
-      "position": [-0.1122, -0.0352, 0.2942],
+      "position": [-0.1122, -0.0394, 0.3213],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
+  "character.iron_engineer": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_iron_engineer.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [-0.0003, 0.3258, 0.1459],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0184, 0.3193],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.0403, 0.306],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0565, 0.3313],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.0617, 0.3228],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.0392, 0.3203],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
+  "character.iron_recon": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_iron_recon.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [0.0015, 0.3429, 0.1532],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0181, 0.3215],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.0411, 0.3113],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0532, 0.3528],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.0614, 0.325],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.0395, 0.3225],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
+  "character.rebel_assault": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_rebel_assault.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [0, 0.3436, 0.1535],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0217, 0.2976],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.037, 0.2843],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0597, 0.3101],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.065, 0.301],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.0359, 0.2986],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
+  "character.rebel_medic": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_rebel_medic.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [-0.0014, 0.3438, 0.1536],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0231, 0.2883],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.0355, 0.2745],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0591, 0.3145],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.0661, 0.2941],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.0346, 0.2899],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
+  "character.rebel_support": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_rebel_support.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [0, 0.4014, 0.1781],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0231, 0.2885],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.0364, 0.28],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0608, 0.3032],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.0663, 0.2924],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.0345, 0.2896],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
+  "character.rebel_engineer": {
+   "versions": "^0.1.2",
+   "file": "parachute_generic_rebel_engineer.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [0, 0.3383, 0.1512],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0235, 0.2857],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.0351, 0.2715],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0588, 0.316],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.0666, 0.2907],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.031, 0.2662],
       "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
      }
     }
    }
   },
   "character.rebel_recon": {
-   "versions": "^0.2.4",
+   "versions": "^0.2.8",
    "file": "parachute_generic_rebel_recon.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -263,8 +491,46 @@
     }
    }
   },
+  "character.rebel_jacket": {
+   "versions": "^0.2.7",
+   "file": "parachute_generic_rebel_jacket.glb",
+   "triangles": {
+    "worn": [2694, 506, 200],
+    "empty": [2360, 458, 204]
+   },
+   "canopy": {
+    "bone": "spine_03",
+    "position": [0, 0.3412, 0.1524],
+    "quaternion": [0.0754, 0, 0, 0.99715]
+   },
+   "chest": {
+    "bone": "spine_03",
+    "places": {
+     "weapon.rifle_generic": {
+      "position": [-0.1061, 0.0222, 0.2943],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.smg_generic": {
+      "position": [-0.0576, -0.0372, 0.2852],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.lmg_generic": {
+      "position": [-0.1771, 0.0579, 0.3222],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.marksman_generic": {
+      "position": [-0.2037, 0.0644, 0.305],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     },
+     "weapon.grenadier_generic": {
+      "position": [-0.1122, -0.0352, 0.2942],
+      "quaternion": [0.33549, 0.66582, -0.23808, 0.62245]
+     }
+    }
+   }
+  },
   "character.rebel_vest": {
-   "versions": "^0.2.4",
+   "versions": "^0.2.7",
    "file": "parachute_generic_rebel_vest.glb",
    "triangles": {
     "worn": [2694, 506, 200],

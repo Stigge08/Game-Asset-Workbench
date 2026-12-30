@@ -642,8 +642,8 @@ A canopy with its lines, a pack with harness fitted to each character, and the p
 - **Gun across the chest:** `wearers.<character>.chest.places.<weapon>` is the place of the weapon's origin in the bone `chest.bone`. While the pack is worn, hide what is stowed in `harness.hidesSockets`: the pack and its straps take those places (both guns on the back, the smoke cans, the middle grenade and the lamp on the shoulder; a character may lack some of them). A launcher is hidden until he has landed.
 - **Material:** `files.colours` has one picture for each side, `files.textures` the shared normal map (OpenGL, +Y up) and `orm` (G roughness, B metal; R is not used). Repeat the textures, draw both sides of the faces, and multiply the colour with the vertex colours: they hold the darkness in corners and folds. The GLB files carry no textures.
 - **Levels:** `screenHeightMin` of the canopy counts the canopy with the man under it (8 m), that of the harness counts the man (1.85 m). The player's own canopy always stays at level 0: he looks straight up into it.
-- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`) and export again.
-- **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024, package 3 MB.
+- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`), export again and run `npm run equipment:check`: it says how far straps and pack get into what he carries.
+- **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024. Everything one outfit needs, 2 MB: all shared files and its own harness (each about 0.2 MB). Load a harness only when its outfit is in the match.
 
 ## 14. Rope from the helicopter (type `equipment`, `kind` `rope`)
 
