@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE))
 
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector, geometry  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import common as C  # noqa: E402
 
@@ -239,18 +240,68 @@ def turned_hand(rig, s, wrist, fingers, palm):
     return m
 
 
+class Surface:
+    """The clothed body without the arms, each vertex on its main bone, to keep hands and pistol out of it."""
+
+    def __init__(self, rig, skip=()):
+        self.rig, self.parts, self.faces, n = rig, {}, [], 0
+        bones = rig.data.bones
+        arm = {b.name for b in bones if b.name.startswith(("upperarm", "lowerarm", "hand", "socket"))} | {c.name for s in "lr" for c in bones[f"hand_{s}"].children_recursive}
+        self.co = []
+        for o in M.mesh_objects():
+            if ":" in o.name or any(x in o.name for x in skip):
+                continue
+            g, own = {v.index: v.name for v in o.vertex_groups}, []
+            for v in o.data.vertices:
+                w = max(((x.weight, g[x.group]) for x in v.groups if g[x.group] in bones), default=(0, None))
+                own.append(w[1])
+                self.co.append((w[1], o.matrix_world @ v.co))
+            for p in o.data.polygons:
+                if all(own[i] and own[i] not in arm for i in p.vertices):
+                    self.faces.append([i + n for i in p.vertices])
+            n += len(o.data.vertices)
+        self.tree = None
+
+    def build(self):
+        P, B = self.rig.pose.bones, self.rig.data.bones
+        m = {b.name: P[b.name].matrix @ B[b.name].matrix_local.inverted() for b in B}
+        self.tree = BVHTree.FromPolygons([m[b] @ c if b else c for b, c in self.co], self.faces)
+
+    def depth(self, p, r):
+        """Millimetres that a ball of radius r at p is in the surface."""
+        at, nn, _, d = self.tree.find_nearest(p)
+        return max(0.0, r - (d if (p - at).dot(nn) > 0 else -d)) * 1000
+
+
+def balls(rig, pistol, W, sides="rl"):
+    P, out = rig.pose.bones, []
+    for s in sides:
+        a, h = P[f"lowerarm_{s}"], P[f"hand_{s}"]
+        out += [(h.head.copy(), 0.028), (a.head.lerp(h.head, 0.65), 0.036), (h.head.lerp(P[f"middle_01_{s}"].head, 0.6), 0.020)]
+        if s == "r":
+            out += [(a.head.lerp(h.head, 0.33), 0.044), (a.head.copy(), 0.050)]
+        out += [(P[f"{x}_0{i}_{s}"].head.copy(), 0.010) for x in ("index", "middle", "ring", "pinky") for i in (1, 2, 3) if f"{x}_0{i}_{s}" in P]
+    if W is not None:
+        out += [((W @ pistol.nodes["muzzle"]).translation, 0.012), ((W @ pistol.nodes["magazine"]).translation, 0.012), (W @ (pistol.nodes["muzzle"].translation * 0.5 + pistol.nodes["sight"].translation * 0.5), 0.015)]
+    return out
+
+
 BODY = {"twist": (-24, 24), "lean": (-18, 24), "flex": (8, 46), "clav_r": (-6, 14), "clav_l": (-6, 14), "phi": (-20, 120)}
 
 
-def solve_work(rig, body, pistol, base, db):
+def solve_work(rig, body, pistol, base, db, skin):
     """The pistol above the belly, its magazine where the left hand gets it with the elbow on the ground."""
     lim = dict(BODY, x=(-0.30, 0.25), y=(-0.35, 0.30), z=(0.25, 0.75), yaw=(-60, 80), pitch=(-80, 60), cant=(-110, 110))
+    lim.update(twist=(0, 34), lean=(-14, 20), flex=(14, 46), clav_l=(-6, 18), phi=(0, 165), x=(0.0, 0.40), y=(-0.35, 0.10), yaw=(-30, 120))
     e, elbow = {"x": 0.006, "y": 0.006, "z": 0.006, "yaw": 3.0, "pitch": 3.0, "cant": 3.0, "phi": 3.0}, base["_elbow"]
     mag = {z: WA.node_target(rig, "l", Matrix.Identity(4), pistol.nodes["magazine"] @ Matrix.Translation(V((0.0, 0.0, z)))) for z in (0.0, -0.10)}
-    mid = dict(twist=6.0, lean=4.0, flex=30.0, clav_r=2.0, clav_l=2.0, phi=45.0, x=0.02, y=0.0, z=0.45, yaw=20.0, pitch=-25.0, cant=30.0)
+    mid = dict(twist=6.0, lean=4.0, flex=30.0, clav_r=2.0, clav_l=2.0, phi=45.0, x=0.02, y=0.0, z=0.48, yaw=20.0, pitch=-25.0, cant=30.0)
     px, py, pz, yaw, roll = base["pelvis"]
     full = lambda v: dict(bare(base), at_l=elbow, gnd_l=0.0, neck=22.0, neck_z=4.0, head_x=20.0, head_z=6.0, curl_r=2.6, curl_l=1.8, phi_r=v["phi"], **{k: v[k] for k in ("twist", "lean", "flex", "clav_r", "clav_l")})      # noqa: E731
     gun = lambda v: H.gun(v["x"], v["y"], v["z"], yaw=v["yaw"], pitch=v["pitch"], cant=v["cant"])      # noqa: E731
+
+    H.pose(rig, full(mid))
+    skin.build()
 
     def cost(v, say=False):
         W, c, out = gun(v), 0.0, {}
@@ -260,8 +311,10 @@ def solve_work(rig, body, pistol, base, db):
             T = W @ M_
             far, turn, slide = (P["hand_l"].matrix.translation - T.translation).length * 1000, WA.qangle(P["hand_l"].matrix, T), (P["lowerarm_l"].head - elbow).length * 1000
             over = H.overshoot(rig, ("clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "spine_01", "spine_02", "spine_03", "neck_01", "head"))
-            c += 0.4 * far + 0.5 * turn + 0.3 * max(0.0, slide - 4.0) + 1.5 * over + (K.arm_cost(rig, WA.grip_target(rig, W)) if z == 0.0 else 0.0)
-            out[z] = dict(far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))
+            c += 0.4 * far + 0.5 * turn + 0.6 * max(0.0, slide - 4.0) + 1.5 * over + (K.arm_cost(rig, WA.grip_target(rig, W)) if z == 0.0 else 0.0)
+            into = [skin.depth(p, x) for p, x in balls(rig, pistol, W, "rl" if z == 0.0 else "l")]
+            c += 0.6 * sum(into) + 0.6 * max(into)
+            out[z] = dict(into_mm=round(max(into)), far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))
             if z == 0.0:
                 g = body.eye() + gaze(rig) * 0.4
                 chest = P["spine_03"].matrix @ V((0, 0, 0))
@@ -270,18 +323,20 @@ def solve_work(rig, body, pistol, base, db):
                 c += 15.0 * (g - W.translation).length
         c += 0.03 * sum(abs(v[k] - mid[k]) for k in BODY) + 0.01 * sum(abs(v[k] - mid[k]) for k in ("yaw", "pitch", "cant"))
         return (c, out) if say else c
-    starts = [mid, dict(mid, cant=80.0, yaw=0.0), dict(mid, cant=-40.0, yaw=50.0), dict(mid, x=0.10, y=-0.10, z=0.38, pitch=10.0), dict(mid, twist=-8.0, lean=14.0, x=0.12, cant=60.0, pitch=-50.0)]
-    v = db.get("work") or min((K.descend(cost, dict(s), lim, e) for s in starts), key=lambda x: x[0])[1]
+    starts = [dict(mid, twist=t, phi=p, x=x, y=y, z=z, flex=26.0, pitch=q, cant=0.0, yaw=w) for t, p, x, y, z, q, w in
+              ((22.0, 150.0, 0.37, -0.20, 0.42, -31.0, 76.0), (22.0, 140.0, 0.37, -0.26, 0.42, -20.0, 95.0))]
+    tell = lambda x: C.log("  try", round(x[0], 1), json.dumps(cost(x[1], True)[1]), json.dumps({k: round(q, 2) for k, q in x[1].items()})) or x      # noqa: E731
+    v = db.get("work") or min((tell(K.descend(cost, dict(s), lim, e)) for s in starts), key=lambda x: x[0])[1]
     db["work"] = v
     c, out = cost(v, True)
     C.log("reload, magazine", round(c, 1), json.dumps(out), json.dumps({k: round(x, 2) for k, x in v.items()}))
     return full(v), gun(v), mag, dict(out={str(k): x for k, x in out.items()}, values={k: round(x, 2) for k, x in v.items()})
 
 
-def solve_pouch(rig, body, base, work, W_wait):
+def solve_pouch(rig, body, pistol, base, work, W_wait, skin):
     """The left hand at the left front pouch on the belt, where reload_light takes its magazine too; the elbow still on the ground."""
     elbow, p, B = base["_elbow"], body.belt_pouch, rig.data.bones
-    lim = dict({k: BODY[k] for k in ("twist", "lean", "flex", "clav_l")}, a=(-200, 120), tilt=(-45, 45), out=(0.0, 0.03), up=(0.0, 0.05))
+    lim = dict({k: BODY[k] for k in ("twist", "lean", "flex", "clav_l")}, a=(-200, 120), tilt=(-45, 45), out=(0.0, 0.03), up=(0.0, 0.07))
     keep = {k: work[k] for k in ("twist", "lean", "flex", "clav_l")}
     n = V((p.x, p.y, 0.0)).normalized()                                    # out from the hip (standing)
     side = V((-n.y, n.x, 0.0))
@@ -302,20 +357,36 @@ def solve_pouch(rig, body, base, work, W_wait):
         far, turn, slide = (P["hand_l"].matrix.translation - T.translation).length * 1000, WA.qangle(P["hand_l"].matrix, T), (P["lowerarm_l"].head - elbow).length * 1000
         over = H.overshoot(rig, ("clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"))
         c = 0.4 * far + 0.5 * turn + 0.4 * max(0.0, slide - 4.0) + 1.5 * over + 0.08 * sum(abs(v[k] - x) for k, x in keep.items()) + 0.5 * K.arm_cost(rig, WA.grip_target(rig, W_wait))
-        c += 0.03 * abs(v["tilt"]) + 100 * (v["out"] + v["up"])
-        return (c, dict(far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))) if say else c
+        into = [skin.depth(p_, x * 0.6) for p_, x in balls(rig, pistol, None, "l")]
+        c += 0.2 * sum(into) + 0.03 * abs(v["tilt"]) + 100 * (v["out"] + v["up"])
+        return (c, dict(into_mm=round(max(into)), far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))) if say else c
+    H.pose(rig, work, W_wait)
+    skin.build()
     c, v = min((K.descend(cost, dict(keep, a=a, tilt=0.0, out=0.0, up=0.0), lim, {"a": 4.0, "tilt": 2.0, "out": 0.003, "up": 0.003}) for a in (-150.0, -90.0, 0.0, 60.0)), key=lambda x: x[0])
     c, out = cost(v, True)
     T, n_w = target(v)
     C.log("reload, pouch", round(c, 1), json.dumps(out), json.dumps({k: round(x, 2) for k, x in v.items()}))
     up = (rig.pose.bones["pelvis"].matrix @ B["pelvis"].matrix_local.inverted()).to_3x3() @ H.Z
-    return full(v), T, Matrix.Translation(up * 0.07 + n_w * 0.03) @ T, out
+    return full(v), T, Matrix.Translation(up * 0.045 + n_w * 0.06) @ T, out
 
 
 def reload_clip(rig, body, pistol, base, left, db, aim, W_aim):
-    work, W_in, mag, rep = solve_work(rig, body, pistol, base, db)
-    W_wait = H.moved(W_in, -0.13, -0.02, 0.09, pitch=-12.0)                  # out of the way, and up where he sees the well
-    side, T_pouch, pulled, rep2 = solve_pouch(rig, body, base, work, W_wait)
+    skin = Surface(rig)
+    work, W_in, mag, rep = solve_work(rig, body, pistol, base, db, skin)
+    def wait_cost(v):                                                      # out of the way, and up where he sees the well
+        W = H.moved(W_in, v["x"], v["y"], v["z"], pitch=v["pitch"], yaw=v["yaw"], cant=v["cant"])
+        H.pose(rig, dict(work, phi_r=v["phi"]), W, T0)
+        into = [skin.depth(p, x) for p, x in balls(rig, pistol, W, "r")]
+        return K.arm_cost(rig, WA.grip_target(rig, W)) + 0.4 * sum(into) + 0.6 * max(into) + 60 * (abs(v["x"] + 0.10) + abs(v["y"]) + abs(v["z"] - 0.10)) + 0.03 * abs(v["phi"] - work["phi_r"])
+    T0 = W_in @ mag[-0.10]
+    H.pose(rig, work, W_in, T0)
+    skin.build()
+    c, w = K.descend(wait_cost, dict(x=-0.10, y=0.0, z=0.10, pitch=-12.0, yaw=0.0, cant=0.0, phi=work["phi_r"]), dict(x=(-0.16, -0.05), y=(-0.08, 0.14), z=(0.04, 0.22), pitch=(-30, 20), yaw=(-30, 30), cant=(-30, 30), phi=(0, 165)),
+                     {"x": 0.006, "y": 0.006, "z": 0.006, "phi": 3.0})
+    C.log("reload, waiting", round(c, 1), json.dumps({k_: round(x, 2) for k_, x in w.items()}))
+    W_wait = H.moved(W_in, w["x"], w["y"], w["z"], pitch=w["pitch"], yaw=w["yaw"], cant=w["cant"])
+    wait = dict(work, phi_r=w["phi"])
+    side, T_pouch, pulled, rep2 = solve_pouch(rig, body, pistol, base, wait, W_wait, skin)
     side = dict(side, neck_z=work["neck_z"] + 5.0, head_z=work["head_z"] + 5.0)
     m = lambda z: ("w", mag[0.0].copy() if z == 0 else mag[0.0].lerp(mag[-0.10], z / -0.10) if z > -0.1 else mag[-0.10])      # noqa: E731
     a, L, k = bare(aim), ("g", left), H.Key
@@ -423,13 +494,17 @@ def main():
     props, acts, first = Props(rig), {}, {}
     for clip in clips:
         clip.elbow, clip.wpn = base["_elbow"], pistol
-        frames, miss, step = [], {"l": [0.0, 0], "r": [0.0, 0], "elbow_l": [0.0, 0]}, [0.0, 0]
+        into, skin, frames, miss, step = [], None, [], {"l": [0.0, 0], "r": [0.0, 0], "elbow_l": [0.0, 0]}, [0.0, 0]
         with C.rig_only():
             for f in range(clip.N + 1):
                 _, W, L = clip.pose(rig, f)
                 P = rig.pose.bones
                 for s, d in (("r", P["hand_r"].matrix.translation - WA.grip_target(rig, W).translation), ("l", P["hand_l"].matrix.translation - L.translation), ("elbow_l", P["lowerarm_l"].head - clip.elbow)):
                     miss[s] = max(miss[s], [round(d.length * 1000, 1), f])
+                if clip.mag and f % 2 == 0:
+                    skin = skin or Surface(rig)
+                    skin.build()
+                    into.append([round(max(skin.depth(p, x) for p, x in balls(rig, pistol, W, s))) for s in ("r", "l")] + [f])
                 frames.append(A.capture(rig, names))
         if clip.name.startswith("aim"):
             first[clip.name[len("aim_downed_light"):]] = frames[0]
@@ -454,6 +529,7 @@ def main():
         out.update(hand_target_miss_mm=miss, hand_r_step_mm=step, markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=dict(clip.meta, pairedWith=pistol.id))
         report["clips"][clip.name] = out
         if clip.mag:
+            C.log("in the body or gear, mm (right hand and pistol, left hand, frame)", json.dumps(into))
             A.play(rig, act, slot)
             bpy.context.scene.frame_set(int(round(clip.mag[0] * FPS)))
             bpy.context.view_layer.update()
@@ -486,6 +562,10 @@ def main():
                 J.strip(rig, act, slot, props, clip, [0, 2, 4, 7, 10, 15], view, (520, 380), fr, -0.1)
             elif name.startswith("aim"):
                 J.strip(rig, act, slot, props, clip, [0], view, (520, 380), fr, -0.1)
+    if "reload_downed_light" in acts and (not only or "reload_downed_light" in only):       # the hands close by
+        clip, act, slot = acts["reload_downed_light"]
+        for view in ("left", "three_quarter_high"):
+            J.strip(rig, act, slot, props, clip, [9, 12, 15, 19, 24, 28, 32, 36, 40, 45, 49, 52], view, (640, 480), (0.06, 0.62), 0.05, tail="_close")
 
 
 if __name__ == "__main__":
