@@ -11,6 +11,7 @@ Conventions and the manifest's `vehicle` record: [asset-contract section 10](../
 | [transport_heli_generic](transport_heli_generic/README.md) | Done, 0.2.0 |
 | [transport_heli_generic_wreck](transport_heli_generic_wreck/README.md) | Burnt-out version, done, 0.1.0 |
 | [amphib_transport_generic](amphib_transport_generic/README.md) | Shape, in review |
+| [attack_boat_generic](attack_boat_generic/README.md) | Shape, in review |
 
 Shared scripts are in [_template](_template/README.md). Each vehicle folder keeps only its own shape, paint and settings.
 

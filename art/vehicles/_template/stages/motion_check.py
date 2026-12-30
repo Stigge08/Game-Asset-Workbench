@@ -65,14 +65,14 @@ for j in m["vehicle"]["joints"] + sway + slides:                                
     bad += len(found)
     print(f"[motion] {j['bone']} {lo}..{hi}: " + (", ".join(f"{a} hits {b} at {d}" for (a, b), d in list(found.items())[:6]) if found else "clear") + f", lowest point {lowest:.2f} m", flush=True)
 
-if m["vehicle"].get("tracks"):                                                            # tank: how far the gun may point down, all round the hull
-    g = next(j for j in m["vehicle"]["joints"] if j["bone"] == "gun")
+if any("overHull" in j for j in m["vehicle"]["joints"]):                                  # tank or boat: how far the gun may point down, all round the hull
+    g, T = (next(j for j in m["vehicle"]["joints"] if j["bone"] == n) for n in ("gun", "turret"))
     up, inner = under("turret"), under("gun")
     move = np.flatnonzero(np.array([n in inner for n in groups])[fb])
     fixed = BVHTree.FromPolygons([tuple(c) for c in co], [faces[f] for f in np.flatnonzero(np.array([n not in up for n in groups])[fb])])
     pg, pt, ax = np.array(B["gun"].head_local), np.array(B["turret"].head_local), B["gun"].matrix_local.to_3x3() @ Vector((1, 0, 0))
     limits = {}
-    for yaw in range(0, 360, 10):
+    for yaw in range(0, 360, 10) if T.get("continuous") else range(int(T["minDeg"]), int(T["maxDeg"]) + 1, 5):
         for d in range(int(g["maxDeg"]), -8, -1):
             R = np.array(Quaternion(ax, math.radians(d)).to_matrix())
             Y = np.array(Quaternion((0, 0, 1), math.radians(yaw)).to_matrix())

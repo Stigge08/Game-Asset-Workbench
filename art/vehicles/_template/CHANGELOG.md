@@ -1,5 +1,10 @@
 # Vehicle template changelog
 
+## 1.10.1
+- `render.py`: a view with a pose works on every vehicle, also one without tracks, rotors or tyres.
+- `motion_check.py`: lists how far the gun may point down at each turret angle for every vehicle whose gun joint has `overHull`, not only the tank. A turret that does not turn all the way round is measured every 5 degrees.
+- No rebuild needed.
+
 ## 1.10.0
 - New `boat_parts.py`, shared by the boats: water jets with reversing scoops, cleats, whip aerials, smoke tubes, lifebuoy, rope coil, searchlight.
 - Moved here from the patrol truck, so that others can use them: `roof_gun.py` (gun, ring and shield), `wheels.py` (wheel and flat tyre) and `steering.py` (steering wheel). The truck's mesh is unchanged to 0.0 mm. No rebuild needed.
