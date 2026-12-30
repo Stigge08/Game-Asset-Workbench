@@ -266,7 +266,7 @@ def over(rig, names, clip, act, slot):
 
 
 def main():
-    C.load_stage("08m_prone_throw")
+    C.load_stage("08n_parachute")
     rig = bpy.data.objects["rig"]
     WA.setup(rig)
     rr = json.loads((C.RENDERS / "06_rig_report.json").read_text())
@@ -346,11 +346,13 @@ def main():
         bpy.context.view_layer.update()
         e = pack.root(rig).inverted() @ pack.middle(rig)
         A.stop(rig)
-        meta = {"pairedWith": clip.wpn.id, "note": getattr(clip, "meta", {}).get("note", ""), "alsoWith": ["weapon.grenadier_generic"] if clip.wpn.slot == "medium" else []}
+        meta = {"pairedWith": clip.wpn.id, "note": getattr(clip, "meta", {}).get("note", ""), "alsoWith": [f"weapon.{w}" for w in PACKS.values()] + (["weapon.grenadier_generic"] if clip.wpn.slot == "medium" else [])}
         out.update(pack_off_at_take_mm=round(e.translation.length * 1000, 1), pack_turn_at_take_deg=round(math.degrees(e.to_quaternion().angle)) , hand_target_miss_mm=miss, swing_to_leg_axis_mm=[round(near[0] * 1000), near[1]],
                    markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=meta)
         report["clips"][clip.name] = out
         C.log(clip.name, json.dumps({k: v for k, v in out.items() if k not in ("meta", "markers", "additive", "loop")}))
+    report["pairings"] = [{"with": f"weapon.{w}", "versions": "^0.1.0", "slot": "pack", "stowSockets": list(PACKS), "handSocket": "socket_hand_l", "handNode": "hand",
+                           "supportNode": None, "clips": [], "offset": None} for w in PACKS.values()]
     path = C.RENDERS / "08o_pack_throw_report.json"
     if only and path.exists():
         prev = json.loads(path.read_text())

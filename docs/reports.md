@@ -1,5 +1,40 @@
 # Reports to the game
 
+## 2026-12-30 · Throwing a pack with the left hand · `feat/pack-throw`
+
+Job 4.1 in the orders of 30 December. The owner approved the clips on 30 December. Not in `main` yet.
+
+**Clips**, new in `animations.male_operator` 1.12.0, for all five characters. Every other clip is unchanged.
+
+| Clip | In the right hand | Plays on | Length | `pack_take` | `pack_release` |
+|---|---|---|---|---|---|
+| `throw_pack_medium` | Carbine or grenade launcher | Upper body, standing or walking | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_light` | Pistol | Upper body, standing or walking | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_crouch_medium` | Carbine or grenade launcher | Upper body, crouched | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_crouch_light` | Pistol | Upper body, crouched | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_prone` | Carbine or grenade launcher | Whole body, lying down | 2.0 s | 0.67 s | 1.23 s |
+| `throw_pack_prone_light` | Pistol | Whole body, lying down | 2.0 s | 0.67 s | 1.23 s |
+
+They start and end in `ready_medium`, `ready_light`, `prone_idle` and `prone_idle_light`. Characters are 0.9.5 (`rugged_operator`) and 0.2.5 (the others): only their pairing lists changed.
+
+**What the game has to do** (asset contract 0.33, section 3, "What is carried on the body")
+
+1. At `pack_take`, move the pack from its place to the left hand by its node `hand`, eased over 0.1 s. The same clips serve the medpack and the ammo pack.
+2. At `pack_release`, let the pack go forward and a little up. If the clip is broken off before that, nothing is thrown.
+3. There is none for the rocket launcher: change to another weapon first.
+
+**Known**
+
+- On `iron_medic` the medical bag hangs where the others have their packs, so the hand passes through the bag when it takes the pack (about 0.4 to 0.6 s). The upper pack is on the rear of the bag and slides farther into the hand.
+- Lying down, the thumb points up for a moment after the throw. Crouched, the fingers lie partly over the lower pack while the upper one is taken.
+- The playtest in the workbench does not throw packs yet, so the clips are seen in the viewer only.
+
+**Weight.** No new models, materials, meshes or textures. The clip file grew by 115 KB, to 1978 KB, for each player once.
+
+**Checked:** validation 52 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All six return to their ready pose within 4 mm. With the long gun the left hand sets off at 1.8 m/s, over the check's limit of 1.5; it is the same as `prone_to_crouch_light`, which is approved. Seen in the workbench from the exported files: `throw_pack_medium` on `rugged_operator` and `iron_medic`, `throw_pack_light` with the ammo pack on `rebel_vest`, `throw_pack_prone` on `rugged_operator`, `throw_pack_prone_light` on `iron_medic`. The crouched ones were seen in Blender only. Not tried in the game.
+
+**Also:** the time slider in the workbench now works after a clip has ended.
+
 ## 2026-12-29 · Parachute, package 0.3.0 with clips · in `main`
 
 Job 5 in the orders. In `main` since 30 December 2026, on the owner's yes, together with the clips: `equipment.parachute_generic` 0.3.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).

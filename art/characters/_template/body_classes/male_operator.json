@@ -15,8 +15,12 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.11.0",
+    "version": "1.12.0",
     "changelog": [
+      {
+        "version": "1.12.0",
+        "notes": "Throwing a pack with the left hand while the right one keeps the gun: throw_pack_medium, throw_pack_light, throw_pack_crouch_medium, throw_pack_crouch_light (upper body), throw_pack_prone and throw_pack_prone_light (whole body) are new. All other clips are unchanged."
+      },
       {
         "version": "1.11.0",
         "notes": "The parachute jump: skydive_idle, skydive_dive, parachute_open, parachute_idle, parachute_turn_l, parachute_turn_r, parachute_flare and parachute_land are new. They fit equipment.parachute_generic. All other clips are unchanged."
