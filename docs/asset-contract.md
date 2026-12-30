@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.34 (draft) · Manifest version: 1**
+**Contract version: 0.35 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -34,7 +34,7 @@
 0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
 0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
-0.34: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged.
+0.35: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged. (0.34 is kept for the rebel outfits.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 

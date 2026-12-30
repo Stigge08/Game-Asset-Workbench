@@ -142,7 +142,7 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
-- **1.17.0** (2026-12-30): new stage `08p_grenade_take`: `grenade_throw` made again, the right hand visibly takes the grenade off the vest. It replaces
+- **1.18.0** (2026-12-30): new stage `08p_grenade_take`: `grenade_throw` made again, the right hand visibly takes the grenade off the vest. It replaces
   the clip of 08b in the package. It reports the hand on the grenade, the longest step of each hand in a frame and the change from the pin on.
   `animations.male_operator` 1.13.0. Characters need no new version: their pairings are the same and they accept 1.13.0.
 - **1.16.0** (2026-12-30): new stage `08o_pack_throw`: six clips `throw_pack_*`. It reports how far the hand is from the pack when it takes it

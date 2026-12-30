@@ -15,7 +15,7 @@ Job 4.1 in the orders ("Taking a grenade off the vest"). The owner approved the 
 
 From the pin on the throw is the one approved earlier (within 8 mm).
 
-**What the game has to do** (asset contract 0.34, section 3, Markers)
+**What the game has to do** (asset contract 0.35, section 3, Markers)
 
 1. Read `grenade_spawn` from the manifest. If 0.45 s is written in the game's code, change it, or the grenade stays on the vest after the hand has left.
 2. At that moment show the grenade in `socket_hand_r` and hide the one at `socket_grenade_r`. The hand is on it then (within 1 mm on `rugged_operator`), so it needs no easing.
