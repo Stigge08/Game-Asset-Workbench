@@ -123,7 +123,7 @@ class Heap:
                 if q > 0.75:
                     e = (q - 0.75) / 0.25
                     g = g + (b - g) * e
-                    g[1] = 0.010 + (b[1] - 0.02 - 0.010) * e * e
+                    g[1] = 0.010 + max(0.0, b[1] - 0.03) * e * e
                 way.append(p * (1 - w) + g * w)
             ways.append(way)
         self.ribbon(ways, self.lv["wide"], "line", "cord")
