@@ -91,9 +91,9 @@ def build(v, S, spec):
             a, b = -2.60 + i * .95, -1.72 + i * .95
             lo, hi = .30, .80
             fn = lambda d, L=L: (lambda f, u: L(f, u, S.side(f, u) + d))                     # noqa: E731
-            v.part(f"side_plate_{k}{i}", v.prism(rounded(rect(a, lo, b, hi), .045, 2), fn(-.012), fn(.055)), bevel=.012)
+            v.part(f"side_plate_{k}{i}", v.prism(rounded(rect(a, lo, b, hi), .045, 2), fn(-.02), fn(.032)), bevel=.010)
             pts = [(f, u) for f in (a + .07, b - .07) for u in (lo + .07, hi - .07)]
-            v.bolts(f"side_plate_bolts_{k}{i}", [(L(f, u, S.side(f, u) + .055), (0, -.2, s)) for f, u in pts], .016, .012, colour="steel", segs=6)
+            v.bolts(f"side_plate_bolts_{k}{i}", [(L(f, u, S.side(f, u) + .032), (0, -.2, s)) for f, u in pts], .016, .012, colour="steel", segs=6)
         for i in range(3):                                                                   # exhausts just above the water, each with a rubber flap
             f = -5.25 + i * .30
             w = S.side(f, .50)
@@ -187,7 +187,10 @@ def deck(v, S):
             v.box(f"engine_bar_{k}{i}", ((a + b) / 2 - .01, D + .194, s * l), (b - a - .41, .014, .022), colour="steel", bevel=.003)
         v.bolts(f"engine_bolts_{k}", [((f_, D + .20, s * l), (0, 1, 0)) for f_ in (a + .12, (a + b) / 2, b - .15) for l in (.07, 1.03)], .012, .009, segs=6)
         v.pipe(f"engine_grip_{k}", [(b - .135, D + .195, s * .42), (b - .135, D + .245, s * .43), (b - .135, D + .245, s * .67), (b - .135, D + .195, s * .68)], .010, colour="steel", segs=7)
-    BP.lifebuoy(v, "buoy", (-5.70, S.deck(-5.7) + .36, -S.half(-5.7) + .065), "left")
+    BP.lifebuoy(v, "buoy", (-5.70, S.deck(-5.7) + .46, -S.half(-5.7) + .065), "left")
+    for i, a in enumerate((-.09, .09)):                                                      # hooks on the top rail that carry it
+        q, r = S.deck(-5.7) + .64, -S.half(-5.7)
+        v.pipe(f"buoy_hook_{i}", [(-5.70 + a, q - .01, r + .16), (-5.70 + a, q + .014, r + .10), (-5.70 + a, q + .014, r - .01), (-5.70 + a, q + .07, r - .02)], .009, colour="steel", segs=6)
     BP.rope_coil(v, "rope", (-4.12, S.deck(-4.12) + .002, .38), .17)
     v.box("deck_hatch", (-3.62, S.deck(-3.62) + .008, -.42), (.46, .026, .46), bevel=.008)
     v.pipe("deck_hatch_grip", [(-3.76, S.deck(-3.7) + .018, -.49), (-3.76, S.deck(-3.7) + .055, -.48), (-3.76, S.deck(-3.7) + .055, -.36), (-3.76, S.deck(-3.7) + .018, -.35)], .008, colour="steel", segs=7)
@@ -213,6 +216,6 @@ def stern(v, S, spec):
             v.pipe(f"stern_rung_{k}{i}", [L(F + .02, h, .60), L(F - .09, h, .60), L(F - .09, h, .90), L(F + .02, h, .90)], .015, colour="steel", segs=8)
         v.pipe(f"stern_hold_{k}", [L(-6.10, D - .01, .60), L(-6.10, D + .60, .60), L(-6.10, D + .66, .66), L(-6.10, D + .66, .84), L(-6.10, D + .60, .90), L(-6.10, D - .01, .90)], .016, colour="steel", segs=8)
         v.pipe(f"tow_eye_{k}", [L(F + .01, .60, .24), L(F - .075, .60, .24), L(F - .075, .60, .36), L(F + .01, .60, .36)], .019, colour="steel", segs=8)
-    v.pipe("ladder", [(F - .60, P1 + .035, -.62), (F - .10, P1 + .035, -.62), (F - .10, P1 + .035, -1.00), (F - .60, P1 + .035, -1.00)], .014, colour="steel", segs=8, closed=True)      # folded on the platform
+    v.pipe("ladder", [(F - .60, P1 + .035, -.60), (F - .10, P1 + .035, -.60), (F - .10, P1 + .035, -.90), (F - .60, P1 + .035, -.90)], .014, colour="steel", segs=8, closed=True)      # folded on the platform
     for i in range(3):
-        v.cyl(f"ladder_rung_{i}", (F - .23 - i * .13, P1 + .035, -.62), (F - .23 - i * .13, P1 + .035, -1.00), .012, colour="steel", segs=8)
+        v.cyl(f"ladder_rung_{i}", (F - .23 - i * .13, P1 + .035, -.60), (F - .23 - i * .13, P1 + .035, -.90), .012, colour="steel", segs=8)
