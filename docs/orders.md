@@ -27,23 +27,11 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ### Done since the morning, thank you
 
-Swimming and diving (1.19.0), the window that breaks (village 1.1.0), the grappling hook (1.18.0) and the parachute harness on all outfits are in `main`, and so are shooting when downed (1.15.0), the clips in two files (1.16.0) and taking breach pack, bomb and repair tool from the leg (1.17.0). 2 MB is fine as the limit for the second file.
+In through a window (1.20.0), swimming and diving (1.19.0), the window that breaks (village 1.1.0), the grappling hook (1.18.0) and the parachute harness on all outfits are in `main`, and so are shooting when downed (1.15.0), the clips in two files (1.16.0) and taking breach pack, bomb and repair tool from the leg (1.17.0). 2 MB is fine as the limit for the second file.
 
 The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The game is taking the grappling hook and the items from the leg now; then come the window vault, the parachute and swimming.
 
-### 1. Vaulting in through a window
-
-**The game waits for this one:** it is its next job after the grappling hook. `feat/window-vault` has the first passes; what is missing is the export, the report and the owner's yes for `main`.
-
-The owner wants this (30 December), for windows low enough that the hook makes no sense. The game starts it with the jump key. Animations only, for the shared skeleton.
-
-- The village's window: sill 1.0 m over the floor, opening 1.2 m wide and 1.25 m high (1.0 to 2.25 m), in the outer wall of the kit (`art/buildings/village`). `vault_medium` clears a wall of 1.0 m, but was made for one with nothing above it:
-  here head, back, helmet and the gun on the back must stay under the top of the opening, and elbows and gun inside its sides.
-- `vault_window`: from standing or walking. `vault_window_run`: from running, quick and in one movement. Both work in and out, end on the feet, and flow into walking or running.
-- As for the other vaults, write in the report: length, travel, the speed it is made for, how far from the wall it starts, and what is in the hands. Rifle in hand all the way, as in `vault_medium`, is best if it looks right.
-- Check with the largest of the seven outfits. **Show the owner** a film against the real window block.
-
-### 2. Grappling hook: aiming to the left (`grapple_aim_l`)
+### 1. Grappling hook: aiming to the left (`grapple_aim_l`)
 
 The owner tried the hook in the game. Aiming left, "the arm is barely moving".
 
@@ -54,16 +42,16 @@ The owner tried the hook in the game. Aiming left, "the arm is barely moving".
 
 The climb itself is fine as it is: the game plays it at 1 m/s, so no new climbing animation is needed.
 
-### 3. Clips
+### 2. Clips
 
 In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, the pack throw, 1.12.0, and taking the grenade off the vest, 1.13.0, are done, thank you):
 
 1. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
-   Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
+   Also putting the long gun on the back and taking it from there, lying down, and taking the tools out and putting them away, lying down: the game has no clips for these. (Standing and crouched came with 1.17.0, thank you.)
 2. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 4. Small faults found on the way
+### 3. Small faults found on the way
 
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
 - A place for a flashlight on the left of the chest, by the strap and clear of the collar, on all ten characters: `socket_flashlight_l`, facing ahead. The game places it by itself until then.
