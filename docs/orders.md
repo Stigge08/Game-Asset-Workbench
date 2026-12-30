@@ -10,7 +10,7 @@ Read `AGENTS.md`, this file and the handover note for the kind of asset. Work fr
 Merge into `main` only on the owner's yes. Where a job says **show the owner**, put the pictures in the report and go on with the next job that does not depend on the answer.
 
 **Taken by the game since the last list:** the rocket launcher's hold, the pistol lying down, the far levels of the sentry and anti-tank guns, the tools and charges, and the car with its roof gun and flat tyres.
-The transport helicopter (0.2.0) is in the game too. Next the game takes what is carried on the body with the flashlight, and the grenade throw lying down (1.10.0). Thank you.
+The transport helicopter (0.2.0), all seven class outfits, what is carried on the body with the flashlight, and the throws for grenades and packs are in the game too. Next the game takes the rappelling. Thank you.
 
 ## Always: keep it light
 
@@ -27,7 +27,7 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ### Done since the morning, thank you
 
-The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The game takes them after what it is doing now.
+The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The outfits and the grenade are in the game; rappelling is next, then the parachute.
 
 ### 1. Shooting when downed
 
@@ -100,6 +100,8 @@ In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, th
 
 - The parachute's harness is not fitted to the seven new outfits yet. The game needs it before they can jump with it.
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
+- A place for a flashlight on the left of the chest, by the strap and clear of the collar, on all ten characters: `socket_flashlight_l`, facing ahead. The game places it by itself until then.
+- A real hand grenade in place of the first stand-in, which is one flat, light colour without a texture. It hangs on the vest and is seen up close in the hand. Same size, origin and sockets as now.
 - Clips for taking a breach pack, a proximity bomb and the repair tool from the leg: the game eases them to the hand until then.
 
 ## Later, in no fixed order
