@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · Seven class outfits · finished on `feat/rebel-assault`
+## 2026-12-30 · Seven class outfits · in `main`
 
-Job 3 in the orders of 30 December. With these, both sides have all five classes. The owner approved the drawings on 29 December and gave leave to build all seven without a stop at each stage. Not in `main` yet.
+Job 3 in the orders of 30 December. With these, both sides have all five classes. The owner approved the drawings on 29 December and gave leave to build all seven without a stop at each stage. In `main` since 30 December 2026, on the owner's yes.
 
 | Package | Class | Triangles near / far | File near / far | Texture memory of its own, near |
 |---|---|---|---|---|
