@@ -1,4 +1,4 @@
-"""Stage 08w: swimming (asset contract section 15).
+"""Stage 08w: swimming (asset contract section 16).
 
     npm run char -- <character> --stage 08w
     NO_RENDER=1 ...   skip the review pictures;  ONLY=swim_fast ...   build only these (does not save)
@@ -44,7 +44,7 @@ M = importlib.import_module("08c_motion")
 H = importlib.import_module("08h_prone")
 N8 = importlib.import_module("08n_parachute")
 
-PASS, FROM = "08w-3", "08u_leg_take"
+PASS, FROM = "08w-3", "08t_grapple"
 FPS, SIDES, V = M.FPS, M.SIDES, Vector
 SURF = 1.35
 EDGE, WALL = 0.50, 0.45                              # m: the edge he climbs, over the surface, and how far ahead of his root its wall is
@@ -307,8 +307,8 @@ def going_down(start, end):
     a, d = 1.50, 1.30
     pull = dict(start, **both(hand=(0.40, -0.12, -0.40), palm=(-0.1, 1.0, 0.0), elb=(0.9, 0.0, 0.3), curl=0.3, leg=(12.0, 6.0, 30.0, 34.0, 5.0)), G=(74.0, 0.0, 0.0), pos=(0.0, -0.50, SURF + 0.01), flex=2.0, neck=2.0, head_x=2.0)
     fold = dict(pull, **both(hand=(0.26, 0.10, -0.42), palm=(-0.1, 0.6, -0.8), elb=(0.9, 0.3, 0.2), leg=(52.0, 5.0, 26.0, 40.0, 4.0)), G=(118.0, 0.0, 0.0), pos=(0.0, -0.62, SURF - 0.32), flex=22.0, neck=12.0, head_x=10.0)
-    down = dict(end, **both(hand=(0.10, -0.38, -0.56), palm=(0.0, 0.5, -0.85), elb=(0.85, 0.0, 0.3), curl=0.3, leg=(16.0, 4.0, 10.0, 46.0, 3.0)), G=(157.0, 0.0, 0.0), pos=(0.0, -0.80, SURF - 0.72), flex=5.0, neck=4.0, head_x=2.0)
-    sink = dict(end, **both(hand=(0.10, -0.46, -0.44), leg=(5.0, 4.0, 14.0, 46.0, 3.0)), G=(139.0, 0.0, 0.0), pos=(0.0, -1.20, DEEP + 0.055 - d + 0.22), flex=0.0, neck=-6.0, head_x=-8.0)
+    down = dict(end, **both(hand=(0.12, -0.14, -0.53), palm=(0.0, 0.85, -0.50), elb=(0.85, 0.30, 0.05), curl=0.3, leg=(16.0, 4.0, 10.0, 46.0, 3.0)), G=(157.0, 0.0, 0.0), pos=(0.0, -0.80, SURF - 0.72), flex=5.0, neck=4.0, head_x=2.0)
+    sink = dict(end, **both(hand=(0.11, -0.29, -0.48), palm=(0.05, 0.65, -0.75), elb=(0.82, 0.20, -0.15), leg=(5.0, 4.0, 14.0, 46.0, 3.0)), G=(139.0, 0.0, 0.0), pos=(0.0, -1.20, DEEP + 0.055 - d + 0.22), flex=0.0, neck=-6.0, head_x=-8.0)
     return ([(0.0, start), (0.34, pull), (0.66, fold), (1.00, down), (1.42, sink), (1.90, shift(end, y=-a, z=-d))],
             [(0.0, 0.0, 0.0), (0.34, 0.18, 0.0), (0.66, 0.36, -0.12), (1.00, 0.62, -0.50), (1.42, 1.06, -1.00), (1.90, a, -d)])
 
@@ -341,8 +341,9 @@ def climbing(start):
     stand = dict(UPRIGHT, pos=(0.0, STOOD[1] - a, STOOD[2] - 0.015 + top), foot_at_l=(0.0, -a, top, 0.0), foot_at_r=(0.0, -a, top, 0.0))
     step["foot_at_r"] = (0.0, -WALL - 0.24, top, 24.0)
     stand["foot_at_l"] = (0.0, -a - 0.10, top, 0.0)
-    pull_up = [(0.0, 0.0, 0.0), (0.34, 0.0, 0.0), (0.72, 0.06, 0.40), (1.10, 0.30, 1.10), (1.50, 0.54, 1.52), (1.72, 0.62, 1.68), (2.12, 0.74, top), (2.74, a - 0.04, top), (3.27, a, top)]
-    return [(0.0, start), (0.34, reach), (0.46, dict(reach, pos=(0.0, -0.15, SURF + 0.06))), (0.78, pull), (1.14, press), (1.32, lean), (1.50, knee), (1.72, kneel), (1.96, rise), (2.28, up), (2.50, over), (2.74, step), (3.27, stand)], pull_up
+    pull_up = [(0.0, 0.0, 0.0), (0.34, 0.0, 0.0), (0.72, 0.06, 0.40), (1.10, 0.30, 1.10), (1.34, 0.36, 1.24), (1.72, 0.54, 1.52), (1.94, 0.62, 1.68), (2.34, 0.74, top), (2.96, a - 0.04, top), (3.49, a, top)]
+    held = dict(press, G=(36.0, 1.0, 0.0), pos=(0.0, -0.57, top + 0.535), leg_r=(20.0, 6.0, 26.0, 40.0, 4.0), leg_l=(14.0, 6.0, 22.0, 42.0, 4.0))      # the arms straight, his weight on them, the hips over the edge
+    return [(0.0, start), (0.34, reach), (0.46, dict(reach, pos=(0.0, -0.15, SURF + 0.06))), (0.78, pull), (1.14, press), (1.34, held), (1.54, lean), (1.72, knee), (1.94, kneel), (2.18, rise), (2.50, up), (2.72, over), (2.96, step), (3.49, stand)], pull_up
 
 
 def hit(start):
@@ -350,7 +351,7 @@ def hit(start):
     blow = dict(plus(start, G=(-20.0, 9.0, 12.0), flex=-10.0, neck=14.0, head_x=-22.0, head_z=-14.0, twist=12.0), hand_l=(0.52, -0.30, 0.02), hand_r=(0.47, -0.27, -0.08), clav_l=14.0, clav_r=10.0)
     limp = dict(start, **both(hand=(0.44, -0.24, -0.16), palm=(0.1, 0.1, -1.0), elb=(0.9, 0.2, -0.1), curl=0.8, leg=(26.0, 12.0, 40.0, 26.0, 8.0), clav=3.0), G=(26.0, -8.0, 14.0), pos=(0.0, -0.08, SURF - 0.10), flex=14.0, neck=18.0, head_x=16.0, head_z=12.0, twist=-4.0, neck_z=4.0)
     over = dict(limp, **both(hand=(0.40, -0.26, -0.34), palm=(-0.3, 0.6, -0.7), leg=(26.0, 11.0, 40.0, 36.0, 8.0)), G=(62.0, 12.0, 18.0), pos=(0.0, -0.24, SURF - 0.18), flex=16.0, neck=20.0, head_x=18.0, head_z=8.0)
-    rest = dict(over, hand_l=(0.33, -0.15, -0.47), hand_r=(0.28, -0.24, -0.45), curl_l=0.7, curl_r=0.8, leg_l=(44.0, 10.0, 46.0, 38.0, 8.0), leg_r=(36.0, 14.0, 56.0, 36.0, 9.0), G=(76.0, 13.0, 20.0), pos=(0.0, -0.30, SURF - 0.115), flex=16.0, neck=22.0, head_x=20.0, head_z=9.0)
+    rest = dict(over, hand_l=(0.33, -0.15, -0.47), hand_r=(0.28, -0.24, -0.45), curl_l=0.7, curl_r=0.8, leg_l=(54.0, 10.0, 34.0, 38.0, 8.0), leg_r=(47.0, 14.0, 42.0, 36.0, 9.0), G=(76.0, 13.0, 20.0), pos=(0.0, -0.30, SURF - 0.115), flex=16.0, neck=22.0, head_x=20.0, head_z=9.0)
     return [(0.0, start), (0.14, blow), (0.50, limp), (1.15, over), (2.00, plus(rest, pos=(0.0, 0.0, -0.03), G=(3.0, -8.0, 1.0))), (3.20, rest)]
 
 
@@ -368,7 +369,7 @@ def define_clips():
     k_cl, p_cl = climbing(idle)
     more = [Way("swim_enter", k_in, p_in, [("feet_off", 0.60)], dict(level)), Way("swim_exit", k_out, p_out, [("foot_l_down", 1.14), ("foot_r_down", 1.14)], dict(level)),
             Way("dive_down", k_dn, p_dn, [("head_under", 0.55), ("feet_under", 1.40)], dict(level)), Way("dive_up", k_up, p_up, [("head_out", 0.92)], dict(surface=SURF + 1.20)),
-            Way("swim_climb", k_cl, p_cl, [("hands_down", 0.34), ("knee_r_down", 1.50), ("foot_r_down", 2.28), ("foot_l_down", 2.74)], dict(level, edge={"height": EDGE, "ahead": WALL})), Way("swim_shot", hit(idle), None, (), dict(level), hold=True)]
+            Way("swim_climb", k_cl, p_cl, [("hands_down", 0.34), ("knee_r_down", 1.72), ("foot_r_down", 2.50), ("foot_l_down", 2.96)], dict(level, edge={"height": EDGE, "ahead": WALL})), Way("swim_shot", hit(idle), None, (), dict(level), hold=True)]
     return [*loops, *more, Swim("swim_idle", tread, TREAD, 0.0, "treads water"), Swim("swim_slow", breast, SLOW, 0.6, "breaststroke, head above the water"), Swim("swim_fast", crawl, FAST, 1.2, "front crawl, breathes to his right")]
 
 
@@ -462,10 +463,12 @@ def main():
         if old:
             bpy.data.actions.remove(old)
         act, slot = A.bake(rig, clip.name, frames, names)
+        for n, t in clip.markers:
+            act.pose_markers.new(n).frame = int(round(t * FPS))
         acts[clip.name] = (clip, act, slot)
         R.reset_pose(rig)
         rep = M.check(rig, clip, act, slot, objs, H.LIMITS, H.ORDERS)
-        rep.update(reach_miss_mm=round(miss, 1), markers=[], meta=clip.meta)
+        rep.update(reach_miss_mm=round(miss, 1), markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=clip.meta)
         report["clips"][clip.name] = rep
         C.log(clip.name, json.dumps({k: v for k, v in rep.items() if k not in ("markers", "additive", "loop", "meta")}))
     path = C.RENDERS / "08w_swim_report.json"

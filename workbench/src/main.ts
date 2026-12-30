@@ -61,7 +61,7 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowM
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 const grid = new THREE.GridHelper(20, 20, 0x8a8c92, 0x6a6c72); // 1 m cells
-// The water's surface while a clip with `surface` plays (asset contract, section 15); its lines run past him with the treadmill.
+// The water's surface while a clip with `surface` plays (asset contract, section 16); its lines run past him with the treadmill.
 const water = new THREE.Group(), ripples = new THREE.GridHelper(12, 24, 0xbfd8e4, 0x9fc0d0);
 Object.assign(ripples.material as THREE.LineBasicMaterial, { transparent: true, opacity: 0.35, depthWrite: false });
 water.add(new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f6f86, transparent: true, opacity: 0.42, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false })), ripples);
