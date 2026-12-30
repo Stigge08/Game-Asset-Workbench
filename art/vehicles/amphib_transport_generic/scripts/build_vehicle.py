@@ -76,7 +76,7 @@ manifest = {
         "body": "body", "wheelbase": SPEC["dimensions"]["wheelbase"], "track": SPEC["dimensions"]["track"], "bounds": bounds, "wheels": wheels,
         "suspension": {k: SU[k] for k in ("type", "bump", "droop", "retract", "steerMaxDeg")} | {"steering": {"wheel": "steering_wheel", "wheelRatio": 18}},
         "links": links,
-        "boat": {"waterline": SPEC["boat"]["waterline"], "jets": [{"nozzle": f"jet_{k}", "bucket": f"jet_{k}_bucket", "outlet": f"socket_jet_{k}", "yawDeg": BP.JET["yawDeg"], "bucketDeg": BP.JET["bucketDeg"]} for k in "lr"]},
+        "boat": {"waterline": SPEC["boat"]["waterline"], "dry": [S.dry()], "jets": [{"nozzle": f"jet_{k}", "bucket": f"jet_{k}_bucket", "outlet": f"socket_jet_{k}", "yawDeg": BP.JET["yawDeg"], "bucketDeg": BP.JET["bucketDeg"]} for k in "lr"]},
         "joints": [deg("ramp", [1, 0, 0], 0, down, "ramp", levelDeg=SPEC["ramp"]["shutDeg"]), deg("turret", [0, 1, 0], -180, 180, "turret", continuous=True), deg("mg_yaw", [0, 1, 0], -roof_gun.YAW, roof_gun.YAW, "turret"),
                    deg("mg_pitch", [1, 0, 0], -roof_gun.UP, roof_gun.DOWN, "gun"), deg("steering_wheel", [0, 1, 0], -450, 450, "steering"), deg("wiper_l", [0, 1, 0], -70, 0, "wiper"), deg("wiper_r", [0, 1, 0], 0, 70, "wiper"),
                    *(deg(f"upright_{w['name']}", [0, 1, 0], -SU["steerMaxDeg"], SU["steerMaxDeg"], "steer") for w in wheels),

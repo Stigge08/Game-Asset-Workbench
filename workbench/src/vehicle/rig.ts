@@ -9,6 +9,8 @@ import * as THREE from 'three';
 
 export interface WheelDef {
   name: string; wheel: string; upright: string; armLower: string; armUpper: string;
+  /** Suspension type `strut`: the carriage that slides straight up and down, and which way this wheel steers. */
+  carrier?: string; steerSign?: 1 | -1;
   side: 1 | -1; steer: boolean; drive: boolean; handbrake: boolean; centre: [number, number, number]; radius: number; width: number;
   /** Rubber that can lose its air or come off: bones of the round and the flat tyre, one of them at scale 1, and the radii without air and without rubber. */
   tyre?: string; flat?: string; flatRadius?: number; rimRadius?: number;
@@ -22,9 +24,11 @@ export interface Tuning {
 export interface VehicleDef {
   body: string; wheelbase: number; track: number; wheels: WheelDef[];
   suspension: {
-    bump: number; droop: number; steerMaxDeg: number;
+    type?: string; bump: number; droop: number; steerMaxDeg: number;
+    /** `strut` only: how far the wheels are pulled up in the water. */
+    retract?: number;
     kinematics: { travel: number[]; lateral: number[]; camberDeg: number[]; lowerDeg: number[]; upperDeg: number[] };
-    steering: { rack: string; armM: number; wheel: string; wheelRatio: number };
+    steering: { rack?: string; armM?: number; wheel: string; wheelRatio: number };
   };
   links: { bone: string; target: string; stretch?: boolean }[];
   propshafts: { bone: string; ratio: number }[];
@@ -85,7 +89,15 @@ export class VehicleRig {
   pose(wheels: WheelState[], steer: number) {
     const s = this.def.suspension, q = new THREE.Quaternion();
     this.def.wheels.forEach((w, i) => {
-      const st = wheels[i], t = THREE.MathUtils.clamp(st.travel, -s.droop, s.bump);
+      const st = wheels[i];
+      if (w.carrier) {                                    // strut: straight up and down
+        const c = this.get(w.carrier);
+        c.bone.position.y = c.pos.y + THREE.MathUtils.clamp(st.travel, -s.droop, s.retract ?? s.bump);
+        this.get(w.upright).bone.quaternion.setFromAxisAngle(Y, st.steer * (w.steerSign ?? 1));
+        this.get(w.wheel).bone.quaternion.setFromAxisAngle(X, st.spin);
+        return;
+      }
+      const t = THREE.MathUtils.clamp(st.travel, -s.droop, s.bump);
       const up = this.get(w.upright);
       up.bone.position.set(up.pos.x + w.side * this.kin('lateral', t), up.pos.y + t, up.pos.z);
       up.bone.quaternion.setFromAxisAngle(Z, w.side * rad(this.kin('camberDeg', t))).multiply(q.setFromAxisAngle(Y, st.steer));
@@ -93,15 +105,23 @@ export class VehicleRig {
       this.get(w.armUpper).bone.quaternion.setFromAxisAngle(Z, w.side * rad(this.kin('upperDeg', t)));
       this.get(w.wheel).bone.quaternion.setFromAxisAngle(X, st.spin);
     });
-    const rack = this.get(s.steering.rack);
-    // The steer arms point backward, so a left turn pushes the rack to the right.
-    rack.bone.position.x = rack.pos.x - s.steering.armM * Math.sin(steer);
+    if (s.steering.rack) {
+      const rack = this.get(s.steering.rack);
+      // The steer arms point backward, so a left turn pushes the rack to the right.
+      rack.bone.position.x = rack.pos.x - s.steering.armM! * Math.sin(steer);
+    }
     this.setJoint(s.steering.wheel, THREE.MathUtils.radToDeg(steer) * s.steering.wheelRatio);
     const spin = (wheels[0].spin + wheels[1].spin) / 2, spinR = (wheels[2].spin + wheels[3].spin) / 2;
-    this.def.propshafts.forEach((p, i) => {
+    this.def.propshafts?.forEach((p, i) => {
       const r = this.get(p.bone);                       // +Y runs along the shaft
       r.bone.quaternion.copy(r.quat).multiply(q.setFromAxisAngle(Y, (i ? spinR : spin) * p.ratio));
     });
+    this.poseLinks();
+  }
+
+  /** Aim the rods and rams whose ends moved. */
+  poseLinks() {
+    const q = new THREE.Quaternion();
     this.get(this.def.body).bone.updateWorldMatrix(true, true);
     const v = new THREE.Vector3();
     for (const l of this.links) {

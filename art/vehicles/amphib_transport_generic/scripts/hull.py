@@ -24,6 +24,12 @@ class Shape:
         """Point on the shut ramp: t up its length, x out from its hinge line (+ outside), l left."""
         return (self.h[0] + self.d[0] * t + self.n[0] * x, self.h[1] + self.d[1] * t + self.n[1] * x, l)
 
+    def dry(self):
+        """The open room below the waterline (contract, Boats): from the back of the cab to the shut ramp."""
+        a, b = self.ramp(.02, -.03, 0), self.ramp(self.len - .03, -.03, 0)
+        back = self.F0 - 1.90
+        return {"half": .90, "profile": [[round(z, 3), round(y, 3)] for z, y in ((back, self.FL - .005), (a[0], self.FL - .005), (b[0], b[1]), (back, b[1]))]}
+
     def side(self, f):
         """Half width of the hull at f: the bow draws in ahead of the front wheels."""
         return self.Y if f <= 3.06 else self.Y - 0.30 * (f - 3.06) / 1.44
