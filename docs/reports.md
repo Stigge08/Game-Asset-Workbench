@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · Taking the items from the left thigh · on `feat/leg-take`, waits for the owner
+## 2026-12-30 · Taking the items from the left thigh · in `main`
 
-The breach pack, the proximity bomb and the repair tool are now taken from the left thigh into the hands and put back, standing and crouched. All ten classes and the two older rebels list the clips; no model or texture changed.
+The breach pack, the proximity bomb and the repair tool are now taken from the left thigh into the hands and put back, standing and crouched. All ten classes and the two older rebels list the clips; no model or texture changed. In `main` since 30 December 2026, on the owner's yes.
 
 | Item | Standing, walking | Crouched (legs of `crouch_idle`) | Ends in, starts from |
 |---|---|---|---|
