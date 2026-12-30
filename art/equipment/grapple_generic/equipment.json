@@ -1,0 +1,14 @@
+{
+  "id": "equipment.grapple_generic",
+  "version": "0.1.0",
+  "comment": "Hand launcher with a folding hook and its rope. Metres. Points are (fwd, up, left) from the grip point, as on the pistol.",
+  "launcher": {
+    "bore": 0.062, "barrel": { "from": -0.045, "to": 0.225, "radius": 0.0145 },
+    "bottle": { "from": -0.100, "to": -0.040, "radius": 0.021 },
+    "reel": { "from": 0.082, "to": 0.186, "up": -0.012, "flange": 0.047, "rope": 0.041, "core": 0.022 },
+    "grip": { "rake": 18, "width": 0.031, "depth": 0.046, "down": 0.082 }
+  },
+  "hook": { "prongs": 3, "prong": 0.128, "wire": 0.0042, "open": 62, "head": 0.034, "comment": "Origin: the ring at its tail, where the rope is tied. +Z of the game's frame is the way it flies. Shape key open: 0 folded in the launcher, 1 sprung open." },
+  "rope": { "radius": 0.0045, "length": 12.0, "piece": 0.5, "short": 0.03125 },
+  "levels": [ { "sides": 16, "wire": 8, "turns": 11 }, { "sides": 8, "wire": 4, "turns": 0 }, { "sides": 5, "wire": 3, "turns": 0 } ]
+}
