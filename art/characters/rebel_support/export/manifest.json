@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "character.rebel_support",
   "type": "character",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.17.0",
   "animations": {
     "id": "animations.male_operator",
-    "versions": "^1.9.0"
+    "versions": "^1.15.0"
   },
   "files": {
     "lods": [
@@ -194,7 +194,16 @@
         "grenade_throw_prone_light",
         "throw_pack_light",
         "throw_pack_crouch_light",
-        "throw_pack_prone_light"
+        "throw_pack_prone_light",
+        "aim_downed_light",
+        "aim_downed_light_up",
+        "aim_downed_light_down",
+        "aim_downed_light_l",
+        "aim_downed_light_r",
+        "draw_downed_light",
+        "stow_downed_light",
+        "reload_downed_light",
+        "fire_downed_light"
       ],
       "offset": null,
       "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
@@ -375,7 +384,7 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.1.0: first build: the rebels' support class, approved as a drawing (2026-12-29), without shoulder pads",
+  "notes": "0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the rebels' support class, approved as a drawing (2026-12-29), without shoulder pads",
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [
