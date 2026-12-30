@@ -1,6 +1,6 @@
 # equipment.parachute_generic
 
-Square parachute with lines, pack and harness, used by both sides. Our own design. **Stage: package.** The owner approved the plain shape and the textures on 29 December 2026. The clips (`animations.male_operator` 1.11.0, stage `08n_parachute`) were approved on 30 December. The canopy on the ground is new and waits for the owner.
+Square parachute with lines, pack and harness, used by both sides. Our own design. **Stage: finished, in `main`.** The owner approved the plain shape and the textures on 29 December 2026. The clips (`animations.male_operator` 1.11.0, stage `08n_parachute`) were approved on 30 December. So was the canopy on the ground.
 
 - **Canopy:** 9 cells, 8.4 m along the cloth, 3.3 m deep, 5.6 m above the shoulders. Its origin lies between the shoulders where the risers are fixed. Front is +Z.
 - **States:** `open`, `packed`, `half`, `turn_l`, `turn_r`, `flare`, and `bow_l`, `bow_r` (the handles only: halfway down the hands go out round the shoulders). All have the same vertices, lines included, so they can become shape keys.

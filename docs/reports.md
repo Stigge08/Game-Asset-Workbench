@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-29 · Parachute, package 0.3.0 with clips · `feat/parachute`
+## 2026-12-29 · Parachute, package 0.3.0 with clips · in `main`
 
-Job 5 in the orders. The package is on the branch, not in `main` yet, together with the clips: `equipment.parachute_generic` 0.3.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
+Job 5 in the orders. In `main` since 30 December 2026, on the owner's yes, together with the clips: `equipment.parachute_generic` 0.3.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
 
 ![On the characters, in the browser](parachute/ingame.jpg)
 
@@ -11,7 +11,7 @@ Job 5 in the orders. The package is on the branch, not in `main` yet, together w
 - **Canopy** with lines, risers and handles in one mesh. Same measures as in the game today. Shapes: open, just out of the pack, half open, turning left and right, braking.
 - **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
 - **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
-- **Canopy on the ground:** when he lets go it falls behind him in 2.4 s and stays there, crumpled, about 6 × 5 m and 0.7 m high ([pictures](parachute/clips/ground.jpg)). Not in the orders; the owner asked for it on 30 December.
+- **Canopy on the ground:** when he lets go it falls behind him in 2.4 s and stays there, crumpled, about 6 × 5 m and 0.7 m high ([pictures](parachute/clips/ground.jpg)). Not in the orders; the owner wanted it and approved it on 30 December.
 - **Colours:** olive and sand, one for each side.
 - **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, built on 1.10.0; the 95 clips before it keep their names, lengths and markers): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
 
