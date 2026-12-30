@@ -67,7 +67,7 @@ ROUGH.update({"M_rebel_steel": 0.50, "M_rebel_rust": 0.82, "M_rebel_charge": 0.9
               "M_rebel_packtop": 0.60, "M_rebel_packmark": 0.60, "M_rebel_white": 0.85, "M_rebel_bag": 0.92, "M_rebel_strap": 0.70, "M_rebel_black": 0.55,
               "M_rebel_green": 0.92, "M_rebel_field": 0.88, "M_rebel_cross": 0.88})
 ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
-              "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12, "M_iron_glass": 0.14, "M_iron_screen": 0.16, "M_iron_brass": 0.42, "M_iron_leather": 0.72,
+              "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12, "M_iron_glass": 0.14, "M_iron_screen": 0.16, "M_iron_brass": 0.42, "M_iron_toolhide": 0.72,
               "M_iron_net": 0.95, "M_iron_leaf": 0.95, "M_iron_twig": 0.95, "M_rebel_brass": 0.42})
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
 DYED = {"M_rebel_jacket", "M_rebel_trousers", "M_rebel_under", "M_rebel_wrap", "M_rebel_accent"}
@@ -517,7 +517,7 @@ def synth(name, objs, report):
         relief += np.where(fab_c, 0.00008 * rip + 0.00022 * (fbm(p, 230.0, 321, 2) - 0.5), 0.0)
         relief += np.where(fab_n, 0.00034 * (fbm(p, 330.0, 323, 2) - 0.5), 0.0)
         col = col * (1.0 + np.where(fab_c, 0.10 * (rip - 0.4), 0.0) + np.where(fab_c | fab_n, 0.22 * (fbm(p, 380.0, 325, 1) - 0.5), 0.0))[:, None]
-        leather = is_({"M_boot", "M_glove", "M_rebel_leather", "M_rebel_hide", "M_rebel_strap", "M_iron_leather"})
+        leather = is_({"M_boot", "M_glove", "M_rebel_leather", "M_rebel_hide", "M_rebel_strap", "M_iron_toolhide"})
         grain_l = fbm(p, 150.0, 327, 3)
         relief += np.where(leather, 0.00050 * (grain_l - 0.5) - 0.0005 * sstep(0.035, 0.0, np.abs(fbm(p, 42.0, 329, 2) - 0.5)), 0.0)
         relief += np.where(is_(HARD), 0.00012 * (fbm(p, 420.0, 331, 1) - 0.5), 0.0)

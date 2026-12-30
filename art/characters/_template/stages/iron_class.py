@@ -77,17 +77,18 @@ def ammo_belt(kit, name, path, brass, link, pitch=0.0150):
     kit.report[f"{name}_rounds"] = len(out)
 
 
-def side_bag(kit, colour, strap, dark, brass, link, names, under, run, reach):
-    """The gunner's bag on the left hip: a rounded box with a wide lid; the belt comes out of its top and hangs down in front."""
+def side_bag(kit, colour, strap, dark, brass, link, names, under, run, reach, tail=0.0, turn=0.0):
+    """The gunner's bag on the left hip: a rounded box with a wide lid; the belt comes out of its top and hangs down in front.
+    tail: how much longer it hangs (m); turn: how far it turns its flat side outwards on the way down, 0 to 1."""
     F = IG.medic_bag(kit, names=names, under=under, run=run, reach=reach, signs=False, colours=(colour, strap, dark))
     top = F.h / 2
     put(kit, "bag_throat", dark, lambda tag: D.slab(frame(F.at(-F.w / 2 + 0.066, top + 0.002, F.d * 0.62), F.n, 1, 1, 1), 0, 0, 0.034, 0.018, -0.040, 0.040, r=0.006, seg=1 if tag == "low" else 4))
     P = lambda x, y, z: F.at(x, y, z)      # noqa: E731
     e, y = -F.w / 2, F.d * 0.62                                              # over the front end of the bag, so that the rounds show from in front
-    pts = [P(e + 0.075, top - 0.022, y), P(e + 0.052, top + 0.022, y), P(e + 0.010, top + 0.034, y), P(e - 0.024, top + 0.006, y), P(e - 0.030, top - 0.070, y + 0.004),
-           P(e - 0.026, -0.060, y + 0.010), P(e - 0.020, -0.150, y + 0.018), P(e - 0.012, -0.240, y + 0.024), P(e + 0.004, -0.330, y + 0.026)]
+    pts = [P(e + 0.075, top - 0.022, y), P(e + 0.052, top + 0.022, y), P(e + 0.010, top + 0.034, y), P(e - 0.030, top + 0.006, y), P(e - 0.042, top - 0.070, y + 0.004),
+           P(e - 0.044, -0.060, y + 0.008), P(e - 0.043, -0.150, y + 0.012), P(e - 0.038, -0.240, y + 0.016), P(e - 0.028, -0.330 - tail, y + 0.018)]
     c = P(e + 0.040, top - 0.05, y)
-    ammo_belt(kit, "bag_belt", (pts, lambda p: (p - c).normalized() if p.z > c.z else -F.s), brass, link)
+    ammo_belt(kit, "bag_belt", (pts, lambda p: (p - c).normalized() if p.z > c.z else (-F.s).lerp(F.n, turn * min(1.0, (c.z - p.z) / 0.16))), brass, link)
     return F
 
 
@@ -134,13 +135,13 @@ def support_helmet(kit, shell, rim):
         arc(kit, shell, f"helmet_arm_{s}", "black", sx * 51, sx * 80, lambda ph: [24 + (abs(ph) - 80) * -0.62, 30 + (abs(ph) - 80) * -0.62], 0.006, 0.0070, n=(4, 24))
         H = IG.on_shell(kit, shell, sx * 80, 27, 0.04, 0.04, 0.004)
         put(kit, f"helmet_hinge_{s}", "black", lambda tag, H=H: D.slab(H, 0, 0, 0.034, 0.034, -0.002, 0.014, r=0.0168, seg=2 if tag == "low" else 10))
-        arc(kit, shell, f"helmet_side_{s}", "carrier", sx * 62, sx * 118, lambda ph: [-19 + 41 * q / 3 + (4 * (abs(ph) < 68) if q == 0 else 0) for q in range(4)], 0.0005, 0.0130, n=(6, 40))
+        arc(kit, shell, f"helmet_side_{s}", "carrier", sx * 62, sx * 118, lambda ph: [-19 + 41 * q / 3 + (-7 + 13 * (abs(ph) - 62) / 56 if q == 0 else 0) for q in range(4)], 0.0005, 0.0095, n=(6, 40))      # lower in front, towards the jaw
         for k, (ph, th) in enumerate(((70, -8), (70, 15), (110, -12), (110, 15))):
-            B = IG.on_shell(kit, shell, sx * ph, th, 0.01, 0.01, 0.0125)
+            B = IG.on_shell(kit, shell, sx * ph, th, 0.01, 0.01, 0.0090)
             put(kit, f"helmet_bolt_{s}_{k}", "black", lambda tag, B=B: D.slab(B, 0, 0, 0.0095, 0.0095, -0.001, 0.0032, r=0.0047, seg=1 if tag == "low" else 5))
-        M = IG.on_shell(kit, shell, sx * 90, 4, 0.03, 0.03, 0.0125)
+        M = IG.on_shell(kit, shell, sx * 90, 4, 0.03, 0.03, 0.0090)
         put(kit, f"helmet_mark_{s}", "marker", lambda tag, M=M: D.slab(M, 0, 0, 0.014, 0.038, -0.002, 0.0026, r=0.003, seg=1 if tag == "low" else 4))
-    arc(kit, shell, "helmet_nape", "carrier", 119, 241, lambda ph: [rim(ph) - 2.0, rim(ph) + 6.0, rim(ph) + 15.0], 0.0, 0.0240, n=(12, 48), taper=True)
+    arc(kit, shell, "helmet_nape", "carrier", 113, 247, lambda ph: [rim(ph) - 9.0, rim(ph) - 1.0, rim(ph) + 7.0, rim(ph) + 14.0], 0.0, 0.0125, n=(12, 48), taper=True)
     R = IG.on_shell(kit, shell, 180, 34, 0.06, 0.03)
     put(kit, "helmet_label", "strap", lambda tag: D.slab(R, 0, 0, 0.066, 0.030, -0.002, 0.0026, r=0.003, seg=1 if tag == "low" else 4))
 
@@ -161,7 +162,7 @@ def support(kit, plates, shell, rim):
     Y = at(0.0, hh - 0.062, 0.0, 0.226, 0.076, 0.026)                            # a second plate layer on the upper chest
     put(kit, "kit_chest", "carrier", lambda tag: D.padded(Y, tag, r=0.014, edge=0.008, bulge=0.003))
     put(kit, "kit_chest_mark", "marker", lambda tag: D.slab(Y, 0.062, 0, 0.040, 0.026, 0.0275, 0.0310, r=0.003, seg=1 if tag == "low" else 4))
-    collar(kit, "carrier", [(1.462, -.036, .166, .150, .128), (1.520, -.040, .170, .160, .140), (1.575, -.044, .162, .158, .142), (1.606, -.046, .148, .148, .132), (1.602, -.046, .130, .130, .116), (1.550, -.042, .132, .124, .110), (1.480, -.036, .146, .130, .112)], 0.36)
+    collar(kit, "carrier", [(1.462, -.036, .166, .150, .128), (1.520, -.040, .170, .160, .140), (1.575, -.044, .162, .158, .142), (1.606, -.046, .148, .148, .132), (1.602, -.046, .130, .130, .116), (1.550, -.042, .132, .124, .110), (1.480, -.036, .146, .130, .112)], 0.25)
     tree = kit.multi_bvh([bpy.data.objects[n] for n in ("shirt_low", "pants_low", "belt_low", "belt_buckle_low") if n in bpy.data.objects], keep=lambda c: abs(c.x) < 0.2)
     top, far = Vector((0, 0, 1.165 + kit.pz)), 0.0                               # the groin flap hangs from the plate over the belt
     for zz in range(12):
@@ -172,7 +173,7 @@ def support(kit, plates, shell, rim):
         G = frame(Vector((0, far - (0.002 if name == "upper" else 0.004), top.z + y)), Vector((0, -1, 0.05)), w, h, 0.013)
         put(kit, f"flap_{name}", "carrier", lambda tag, G=G: D.padded(G, tag, r=0.030 if G.h < 0.125 else 0.012, edge=0.006, bulge=0.003))
     run = (0, -0.03, 1.3155), (1.0, 0.254, 0.596)                             # clear of the smoke cans
-    F = side_bag(kit, "bag", "strap", "black", "brass", "black", ("shirt_{}", "pants_low", "cummerbund_low", "plate_back_low", "shoulder_strap_r_low", "shoulder_strap_l_low", "belt_low"),
+    F = side_bag(kit, "bag", "strap", "black", "brass", "black", ("shirt_{}", "pants_low", "cummerbund_low", "plate_back_low", "shoulder_strap_r_low", "shoulder_strap_l_low", "belt_low", "kit_collar_low"),
                  ("belt_low", "pants_low"), run, 0.24)
     RC.strap_ends(kit, F, run, ("shirt_low", "belt_low", "pants_low", "cummerbund_low"))
     kit.report["side_bag"] = [round(x, 3) for x in F.o]
@@ -190,7 +191,7 @@ def engineer_helmet(kit, shell, rim):
             for k in range(n + 1):
                 t = math.radians(38 + 118 * k / n)
                 d = Vector((0, -math.cos(t), math.sin(t)))
-                sink = 0.0035 * (1 - min(1.0, min(k, n - k) / n * 7))
+                sink = 0.0130 * (1 - min(1.0, min(k, n - k) / n * 4.5)) ** 1.5
                 row = []
                 for i in range(w + 1):
                     c = Vector((x0 + (i / w - 0.5) * 0.017, shell.c.y, top.z - 0.090))
@@ -205,7 +206,8 @@ def engineer_helmet(kit, shell, rim):
             if sum(q.normal.z for q in o.data.polygons) < 0:
                 o.data.flip_normals()
             kit.add(f"helmet_rib_{r}", tag, o, "helmet", thick=0.0075, sharp=40)
-    zed = lambda deg: shell.at(deg, rim(deg) + 13.0)[0].z      # noqa: E731
+    fore, aft = shell.at(0, rim(0) + 13.0)[0].z, shell.at(180, rim(180) + 19.0)[0].z
+    zed = lambda deg: aft + (fore - aft) * (1 + math.cos(math.radians(deg))) / 2      # noqa: E731  one even slope round the shell
     RC.goggles(kit, zed, colours=("black", "glass", "strap"), size=(0.068, 0.044))
     ear = Vector(kit.report["helmet"]["ear_centre_l"])
     arc(kit, shell, "helmet_lip", "helmet", -62, 62, lambda ph: [rim(ph) - 1.0, rim(ph) + 4.5], 0.0, 0.0130, taper=True)      # a short brow
@@ -219,26 +221,20 @@ def tablet(kit):
     out = Vector((0.45, -0.50, 0.75))
     out = (out - arm * out.dot(arm)).normalized()
     tree = kit.multi_bvh([bpy.data.objects[n] for n in ("shirt_low", "body_baked", "gloves_low") if n in bpy.data.objects], keep=lambda c: c.x > 0.25)
-    mid = a.lerp(b, 0.56)
+    mid = a.lerp(b, 0.60)
     far = 0.0
-    for t in (-0.055, -0.03, 0, 0.03, 0.055):
+    for t in (-0.045, -0.02, 0.01, 0.04):
         for e in (-0.02, 0, 0.02):
             q = mid + arm * t + arm.cross(out) * e
             hit, *_ = tree.ray_cast(q + out * 0.2, -out, 0.2)
             far = max(far, (hit - q).dot(out)) if hit is not None else far
-    F = frame(mid + out * (far + 0.002), out, 0.086, 0.138, 0.015, up=arm)
+    F = frame(mid + out * (far - 0.002), out, 0.086, 0.130, 0.015, up=arm)
     put(kit, "arm_tablet", "black", lambda tag: D.padded(F, tag, r=0.010, edge=0.004, bulge=0.0))
-    put(kit, "arm_tablet_screen", "screen", lambda tag: D.slab(F, 0, 0.003, 0.068, 0.108, F.d - 0.001, F.d + 0.0014, r=0.004, seg=1 if tag == "low" else 5))
-    put(kit, "arm_tablet_mark", "marker", lambda tag: D.slab(F, 0, -0.060, 0.026, 0.007, F.d - 0.001, F.d + 0.0016, r=0.002, seg=1 if tag == "low" else 3))
+    put(kit, "arm_tablet_screen", "screen", lambda tag: D.slab(F, 0, 0.003, 0.068, 0.100, F.d - 0.001, F.d + 0.0014, r=0.004, seg=1 if tag == "low" else 5))
+    put(kit, "arm_tablet_mark", "marker", lambda tag: D.slab(F, 0, -0.056, 0.026, 0.006, F.d - 0.001, F.d + 0.0016, r=0.002, seg=1 if tag == "low" else 3))
     for k, t in enumerate((-0.042, 0.042)):
-        r = 0.0
-        for i in range(24):
-            q = (out * math.cos(TAU * i / 24) + arm.cross(out) * math.sin(TAU * i / 24))
-            hit, *_ = tree.ray_cast(mid + arm * t + q * 0.2, -q, 0.2)
-            r = max(r, (hit - mid - arm * t).dot(q)) if hit is not None else r
-        prof = [(r + 0.0012, -0.012), (r + 0.0042, -0.012), (r + 0.0042, 0.012), (r + 0.0012, 0.012)]
-        for tag, seg in (("low", 14), ("high", 56)):
-            kit.add(f"arm_strap_{k}", tag, kit.lathe("part", mid + arm * t, arm, out, prof, seg), "strap", sharp=50)
+        for tag in ("low", "high"):
+            kit.add(f"arm_strap_{k}", tag, RG.strap(kit, tree, mid + arm * t, arm, 0.022, tag, 0.0022, 0.0026, keep=0.2, segs=(16, 64)), "strap", sharp=50)
 
 
 def engineer(kit, plates, shell, rim):
@@ -258,9 +254,10 @@ def engineer(kit, plates, shell, rim):
     put(kit, "kit_loops", "strap", lambda tag: D.slab(S, 0, -0.006, 0.088, 0.024, 0.0, 0.0155, r=0.003, seg=1 if tag == "low" else 4))
     for k, (x, r, l, colour) in enumerate(((-0.028, 0.0090, 0.030, "black"), (0.0, 0.0060, 0.026, "marker"), (0.026, 0.0065, 0.036, "brass"))):
         put(kit, f"kit_tool_{k}", colour, lambda tag, x=x, r=r, l=l: D.tube_bm([S.at(x, -0.034, 0.0085), S.at(x, l, 0.0085)], r, 6 if tag == "low" else 14, hint=S.n))
+    put(kit, "kit_torch_head", "black", lambda tag: D.tube_bm([S.at(-0.028, 0.022, 0.0100), S.at(-0.028, 0.044, 0.0100)], 0.0135, 7 if tag == "low" else 18, hint=S.n))
     M = at(0.062, hh - 0.052, 0.0, 0.06, 0.04, 0.01)
     put(kit, "kit_mark", "marker", lambda tag: D.slab(M, 0, 0, 0.046, 0.026, 0.0, 0.0034, r=0.003, seg=1 if tag == "low" else 4))
-    RC.tool_bag(kit, "leather", "strap", "black", "black", ("belt_low", "pants_low"))
+    RC.tool_bag(kit, "toolhide", "strap", "black", "black", ("belt_low", "pants_low"))
     tablet(kit)
     RC.holders(kit, cans=RC.COAT_CANS, drop=0.120)
 
@@ -281,10 +278,12 @@ def mantle(kit, over, colour, leaves):
             d = ray(i, j)
             hit, *_ = tree.ray_cast(c + d * 0.62, -d, 0.60)
             raw[i, j] = (hit - c).length if hit is not None else 0.0
+    wide = np.pad(np.concatenate([raw[-2:], raw, raw[:2]]), ((0, 0), (2, 2)), mode="edge")       # corners of the vest and pockets count for their surroundings too
+    raw = np.max([wide[2 + i:2 + i + na, 2 + j:2 + j + ne] - 0.0015 * (abs(i) + abs(j)) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)], axis=0)
     r = np.maximum(raw, 0.10)
     for _ in range(500):                                                      # a skin drawn tight over all of it
         p = np.pad(r, ((0, 0), (1, 1)), mode="edge")
-        r = np.maximum(raw, (np.roll(r, 1, 0) + np.roll(r, -1, 0) + p[:, :-2] + p[:, 2:]) / 4 * 0.994)      # drawn in a little: it sinks into the hollows
+        r = np.maximum(raw, (np.roll(r, 1, 0) + np.roll(r, -1, 0) + p[:, :-2] + p[:, 2:]) / 4 * 0.9955)      # drawn in a little: it sinks into the hollows
 
     def at(a, j):
         i, j = (a % TAU) / TAU * na, max(0.0, min(ne - 1.001, j))
@@ -297,7 +296,7 @@ def mantle(kit, over, colour, leaves):
         """From the neck outwards, evenly spaced along the sheet."""
         reach = 0.245 + 0.060 * abs(math.sin(a)) ** 1.5 + 0.035 * max(0.0, -math.cos(a)) + 0.012 * noise.noise(Vector((math.sin(a) * 4, math.cos(a) * 4, 3)))
         line = [at(a, j / 2) for j in range(2 * ne)]
-        edge = 0.108 + 0.012 * abs(math.sin(a))
+        edge = 0.108 + 0.022 * abs(math.sin(a)) - 0.012 * max(0.0, -math.cos(a))
         k = next(i for i, p in enumerate(line) if math.hypot(p.x, p.y - c.y) > edge)
         line, out, gone, step = line[k:], [line[k]], 0.0, reach / m
         for p, q in zip(line, line[1:]):
@@ -309,7 +308,7 @@ def mantle(kit, over, colour, leaves):
             out.append(out[-1] + Vector((0, 0, -step)))
         return [p + (p - c).normalized() * lift for p in out]
     edge = None
-    for tag, n, m, lift in (("low", 44, 7, 0.0105), ("high", 208, 40, 0.0085)):
+    for tag, n, m, lift in (("low", 60, 10, 0.0120), ("high", 208, 40, 0.0095)):
         cols = [column(TAU * i / n, m, lift) for i in range(n)]
         bm = bmesh.new()
         V = [[bm.verts.new(p) for p in col] for col in cols]
@@ -329,7 +328,7 @@ def mantle(kit, over, colour, leaves):
             [(s * (1.10 + 0.95 * k / 9), 0.62 + 0.14 * noise.noise(Vector((k * 2.3, s, 1))), 50 + k + (20 if s > 0 else 0)) for s in (-1, 1) for k in range(10)]
     groups = {("low", k): bmesh.new() for k in range(2)} | {("high", k): bmesh.new() for k in range(2)}
     for a, f, i in spots:
-        col = column(a, 20, 0.0165)
+        col = column(a, 20, 0.0185)
         p = col[min(20, round(20 * f)) - 1]
         rnd = lambda k: noise.noise(Vector((i * 3.1, k * 7.7, 2.2)))      # noqa: E731
         out = (p - c)

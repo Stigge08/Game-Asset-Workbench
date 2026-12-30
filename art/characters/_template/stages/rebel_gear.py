@@ -1061,7 +1061,7 @@ def build(ctx):
     if O["head"] == "hood":
         hood(kit, "jacket")
     if col == "jacket":
-        placket(kit, "shirt_low", (1.095, 1.16, 1.24, 1.33, 1.42, 1.50), "jacket")
+        placket(kit, "shirt_low", (1.40, 1.45, 1.50) if C.OUTFIT.get("class") == "support" else (1.095, 1.16, 1.24, 1.33, 1.42, 1.50), "jacket")     # his is under the leather
         medic = C.OUTFIT.get("class") == "medic"     # a longer coat and a lower collar
         hem(kit, "rag_hem", 1.062 + z, (0.805 if medic else 0.885) + z, 0.040, "jacket", gap=(0.004, 0.030 if medic else 0.045))
         if C.OUTFIT.get("class") != "support":       # his thick one comes with his own kit

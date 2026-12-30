@@ -248,10 +248,10 @@ class Wear:
         panel, inner = self.panel()                                                 # the holder on the thigh: measured on the panel itself
         wide = np.where(panel, np.clip(1 - inner / 0.0145, 0, 1), wide)
         broad = self.is_("M_rebel_hide") | panel                                     # not on narrow straps
-        row = T.gauss(wide - 0.42, 0.095) * broad
-        dash = (np.mod(p @ np.array([1.0, 1.0, 1.0], np.float32), 0.0120) < 0.0080).astype(np.float32)
+        row = T.gauss(wide - 0.42, 0.070) * broad
+        dash = (np.mod(p @ np.array([1.0, 1.0, 1.0], np.float32), 0.0082) < 0.0053).astype(np.float32)
         self.tone(skin, 1 - 0.28 * row)
-        self.lay(skin, (0.60, 0.51, 0.38), 0.80 * row * dash)
+        self.lay(skin, (0.52, 0.44, 0.33), 0.72 * row * dash)
         self.relief += 0.0003 * row * (dash - 0.6)
         self.lay(broad, (0.43, 0.315, 0.215), 0.62 * T.sstep(0.62, 0.95, wide) * (0.35 + 0.65 * T.sstep(0.35, 0.60, self.n(55, 816, 4))))      # rubbed pale along the border
         self.lay(broad, (0.115, 0.080, 0.058), 0.50 * T.sstep(0.30, 0.02, wide) * T.sstep(0.36, 0.62, self.n(13, 822, 4)))                    # dark and greasy where hands go
