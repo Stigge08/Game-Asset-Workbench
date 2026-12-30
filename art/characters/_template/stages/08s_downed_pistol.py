@@ -402,9 +402,13 @@ def reload_clip(rig, body, pistol, base, left, db, aim, W_aim):
     a, L, k = bare(aim), ("g", left), H.Key
     work, side = bare(work), bare(side)
     W_tug, W_seat = H.moved(W_in, 0.0, 0.0, -0.012, pitch=3.0), H.moved(W_in, 0.0, 0.0, 0.014, pitch=-3.0)
-    keys = [k(0.00, a, W_aim, L), k(0.30, work, W_in, m(0)), k(0.40, work, W_in, m(0)), k(0.50, work, W_tug, m(-0.035)), k(0.65, work, W_in, m(-0.10)),
+    half = dict(WA.mix(a, work, 0.5), phi_r=70.0, curl_l=1.2)                        # past the chest with the elbow down
+    W_half = W_aim.lerp(W_in, 0.5)
+    W_half.translation += V((-0.02, -0.03, -0.03))
+    L_half = left.lerp(W_in @ mag[0.0], 0.5)
+    keys = [k(0.00, a, W_aim, L), k(0.15, half, W_half, ("g", L_half)), k(0.30, work, W_in, m(0)), k(0.40, work, W_in, m(0)), k(0.50, work, W_tug, m(-0.035)), k(0.65, work, W_in, m(-0.10)),
             k(0.92, dict(side, curl_l=0.9), W_wait, ("g", T_pouch)), k(1.02, dict(side, curl_l=2.3), W_wait, ("g", push)), k(1.10, dict(side, curl_l=2.3), W_wait, ("g", T_pouch)), k(1.22, dict(side, curl_l=2.1), W_wait, ("g", pulled)), k(1.50, work, W_in, m(-0.10)),
-            k(1.65, work, W_in, m(0)), k(1.72, work, W_seat, m(0)), k(1.80, work, W_in, m(0)), k(2.10, a, W_aim, L), k(2.25, a, W_aim, L)]
+            k(1.65, work, W_in, m(0)), k(1.72, work, W_seat, m(0)), k(1.80, work, W_in, m(0)), k(2.00, half, W_half, ("g", L_half)), k(2.22, a, W_aim, L), k(2.36, a, W_aim, L)]
     return Clip("reload_downed_light", keys, markers=[("mag_out", 0.40), ("mag_in", 1.65)], mag=(0.40, 1.65),
                 meta={"note": "from aim_downed_light's first pose and back; the left elbow stays on the ground; magazine times of reload_light"}), dict(work=rep, pouch=rep2)
 
@@ -564,10 +568,10 @@ def main():
         for name, (clip, act, slot) in acts.items():
             if only and name not in only:
                 continue
-            if name.startswith("draw"):
+            if name.startswith(("draw", "stow")):
                 J.strip(rig, act, slot, props, clip, [0, 4, 8, 11, 13, 17, 20, 22, 25, 28, 31, 35, 39, 45], view, (520, 380), fr, -0.1)
             elif name.startswith("reload"):
-                J.strip(rig, act, slot, props, clip, [0, 5, 9, 12, 15, 20, 24, 28, 32, 36, 40, 45, 48, 52, 57, 67], view, (520, 380), fr, -0.1)
+                J.strip(rig, act, slot, props, clip, [0, 5, 9, 12, 15, 20, 24, 28, 32, 36, 40, 45, 48, 52, 60, 70], view, (520, 380), fr, -0.1)
             elif name.startswith("fire"):
                 J.strip(rig, act, slot, props, clip, [0, 2, 4, 7, 10, 15], view, (520, 380), fr, -0.1)
             elif name.startswith("aim"):
