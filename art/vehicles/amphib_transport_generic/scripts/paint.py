@@ -90,11 +90,14 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     wear = np.where(gun, np.clip(wear * 2.1, 0, 1), np.where(mount, wear * 0.4, wear))                                  # handled every day: bright edges
     scratch = np.zeros(len(P), np.float32)
     if atlas == "ext":                                                                     # long scratches along the hull and the ramp, from sand and jetties
-        flank = np.abs(N[:, 0]) > 0.5                                                      # on the flanks they run level; on bottom, bow and stern they run fore and aft
-        s = np.where(flank, fbm(P, (0.8, 0.80, 0.011), 71, 2), fbm(P, (0.012, 0.80, 0.8), 73, 2))
-        scratch = step(s, 0.62, 0.69) * (hull | ramp) * paint * step(1.0 - U, 0, 0.30) * step(mid, 0.36, 0.56)
-        s = fbm(P, (0.011, 0.95, 0.95), 75, 2)
-        scratch = np.maximum(scratch, step(s, 0.64, 0.71) * named("ramp_plate", "ramp_tread") * 0.8)
+        # Scrapes come in clusters where the hull meets sand and stone: chines, keel corners, the ramp's foot. Two layers at slight angles, of unlike length.
+        flank = np.abs(N[:, 0]) > 0.5                                                      # level on the flanks, fore and aft elsewhere
+        hot = (hull | ramp) * paint * (step(np.abs(U - D_["bottom"] - 0.10), 0.16, 0.02) + (up < -0.5) * step(L, 1.0, 1.25) + (ramp & (F > 3.2)) * step(1.05 - U, 0, 0.25))
+        for tilt, long_, seed, spot in ((0.05, 0.55, 71, 0.55), (-0.11, 0.22, 77, 0.56)):
+            across = np.where(flank, U, L) + tilt * F
+            q = np.stack([across / 0.013, F / long_, np.where(flank, 7.0, 3.0)], 1).astype(np.float32)
+            here = step(fbm(P, (0.35, 0.60, 0.30), seed + 3, 2), spot - 0.06, spot + 0.06)
+            scratch = np.maximum(scratch, step(fbm(q, 1.0, seed, 1), 0.72, 0.84) * here * np.clip(hot, 0, 1))
     wear = np.where(named("glass_frame", "ramp_seal"), 0, np.where(named("jet_l_vane", "jet_r_vane"), wear * 0.35, wear))                # rubber lips do not chip to metal
     chips = paint & ~wheel & ~cabin & (edge > 0.05) & (fbm(P, 0.012, 21, 2) > 0.74) & (mid > 0.60)
     grime = step(1 - ao, 0.35, 0.95)
@@ -136,12 +139,12 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
         ribs = np.array([-corners(p)[:, 1].mean() for p, x in enumerate(PARTS) if x.startswith("floor_rib")])
         gap = np.min(np.abs(F[:, None] - ribs[None]), 1) if len(ribs) else np.ones(len(P))
         gather = 0.30 + 0.45 * grime + 0.30 * step(L, 0.28, 0.62) + 0.30 * step(0.07 - gap, 0, 0.05) * step(L, 0.05, 0.4) + 0.5 * (mid - 0.5) + 0.35 * (big - 0.5)
-        dust = bottom * 0.62 * step(gather + 0.45 * (fbm(P, 0.009, 81, 2) - 0.5) + 0.35 * (fine - 0.5), 0.22, 1.05) + (0.13 * step(up, 0.6, 0.95) * mid + 0.12 * grime) * (1 - bottom)
+        dust = bottom * 0.62 * step(gather + 0.45 * (fbm(P, 0.009, 81, 2) - 0.5) + 0.35 * (fine - 0.5), 0.22, 1.05) + bottom * 0.05 * fine + (0.13 * step(up, 0.6, 0.95) * mid + 0.12 * grime) * (1 - bottom)
         dust = np.where(named("driver_floor", "gunner_step"), np.maximum(dust, 0.30 * mid + 0.15 * grime), dust)
         walked = named("well_floor", "floor_rib") * step(0.40 - L, 0, 0.18)
         wear = np.maximum(wear, 1.2 * walked * steel * step(up, 0.5, 0.9) * step(fine, 0.25, 0.6))
         dust = np.where(named("floor_rib") & (up > 0.7), dust * (1 - 0.8 * walked), dust)
-        chips |= named("well_floor") & (fbm(P, 0.020, 23, 2) > 0.70) & (L < 0.40)
+        base[named("well_floor")] = mix(base, np.array((0.125, 0.122, 0.108)), walked * (0.35 + 0.5 * mid))[named("well_floor")]           # grit paint worn pale where people walk
     dust = np.clip(dust * holds, 0, 0.85)
 
     base[named("anchor")] = (0.050, 0.052, 0.052)                                          # painted black
@@ -150,7 +153,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     base[(gun | mount) & steel] = (0.105, 0.105, 0.108)                                    # blued, not bare
     rough[(gun | mount) & (dark | steel)] = 0.46
     metal[steel & ~gun & ~mount & named("bench_", "well_rail", "rail_foot", "strut_rail", "leg_", "side_spacer", "strake_rail", "gunner_stand", "exhaust_shield")] = 0.25            # galvanised and dull
-    base[gun & is_("red")] = (0.075, 0.014, 0.011)                                        # triggers: old, dull red
+    base[gun & is_("red")] = (0.022, 0.020, 0.020)                                        # triggers: old, dull red
     base[soot] *= 0.55
     rough[soot] = 0.80
     if atlas == "ext":
