@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · Throwing a pack with the left hand · `feat/pack-throw`
+## 2026-12-30 · Throwing a pack with the left hand · in `main`
 
-Job 4.1 in the orders of 30 December. The owner approved the clips on 30 December. Not in `main` yet.
+Job 4.1 in the orders of 30 December. In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day, with the medic as described below.
 
 **Clips**, new in `animations.male_operator` 1.12.0, for all five characters. Every other clip is unchanged.
 
