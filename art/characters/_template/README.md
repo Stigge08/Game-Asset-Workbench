@@ -86,6 +86,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08p_grenade_take` | `grenade_throw` again (defined in 08b), with the right hand taking the grenade off the vest; `COMPARE=1` only says how far it is from the saved clip, `LOOK=<views>`, `FR=<frames>` |
 | `08r_rappel` | down a rope from the transport helicopter: hooking on and jumping off, sliding, landing with the gun drawn, stopping, hanging, aiming, letting go, being shot; its pictures need `source/rope.blend` and `source/raw/places.json` of `equipment.rappel_rope_generic`; `PROBE=1` shows the keys only, `CLOSE=<bone>:<from>:<width>` a close picture of a hand |
 | `08s_downed_pistol` | the pistol when downed, on the left elbow: five aims, draw, put away, one shot (additive), reload. The poses are searched for and kept in `renders/08s_solved.json`; `FAST=1` uses them again, `ONLY=<clips>`, `LOOK=<views>` |
+| `08u_leg_take` | the breach pack, the proximity bomb and the repair tool taken from the left thigh and put back, standing and crouched; places read from the published packages of both sides; `ONLY=<clips>` (does not save), `LOOK=<views>`, `FR=<frames>` |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -144,6 +145,9 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.22.0** (2026-12-30): new stage `08u_leg_take`: twelve clips `draw_*` and `stow_*` for the breach pack, the proximity bomb and the repair tool on the left thigh.
+  The stage tries many ways to hold each item and keeps the one the arm reaches best at the thigh, on the way and at the change of hands. `09_lod_export` writes the clip field `held`.
+  `ready_repair` (08l) holds the tool 7.5 cm further out, clear of the pouches on a vest; 08u makes it again. `animations.male_operator` 1.17.0.
 - **1.21.0** (2026-12-30): stage 09 writes the class clips to two files, `<class>_anims.glb` and `<class>_anims_later.glb`. `animations.laterClips` in the body class lists
   the starts of the clip names that go in the second one; a new kind of clip that is not needed before play is added there. `animations.male_operator` 1.16.0. No clip changed.
 - **1.20.0** (2026-12-30): new stage `08s_downed_pistol`: nine clips for shooting with one hand while downed. Its search for the reload keeps hands,

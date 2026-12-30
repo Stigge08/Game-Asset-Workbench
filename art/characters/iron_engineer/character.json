@@ -67,8 +67,12 @@
     }
   },
   "package": {
-    "version": "0.1.1",
+    "version": "0.1.2",
     "changelog": [
+      {
+        "version": "0.1.2",
+        "notes": "Pairings only: clips for taking the repair tool from the left thigh and putting it back. The model is unchanged."
+      },
       {
         "version": "0.1.1",
         "notes": "Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged."

@@ -15,9 +15,13 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.16.0",
+    "version": "1.17.0",
     "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_"],
     "changelog": [
+      {
+        "version": "1.17.0",
+        "notes": "Taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back: draw_breach, draw_bomb, draw_repair, stow_breach, stow_bomb, stow_repair and the same six as draw_crouch_* and stow_crouch_* are new, with the clip field held. ready_repair holds the tool 7.5 cm further out, clear of the pouches on a vest. All other clips are unchanged."
+      },
       {
         "version": "1.16.0",
         "notes": "The clips ship in two files: files.animations is needed before play; files.animationsLater (vehicle seats, parachute, rappelling) loads in the background after it. Each clip names its file. No clip is changed."

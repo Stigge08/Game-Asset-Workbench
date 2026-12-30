@@ -1,5 +1,35 @@
 # Reports to the game
 
+## 2026-12-30 · Taking the items from the left thigh · in `main`
+
+The breach pack, the proximity bomb and the repair tool are now taken from the left thigh into the hands and put back, standing and crouched. All ten classes and the two older rebels list the clips; no model or texture changed. In `main` since 30 December 2026, on the owner's yes.
+
+| Item | Standing, walking | Crouched (legs of `crouch_idle`) | Ends in, starts from |
+|---|---|---|---|
+| Breach pack (Assault) | `draw_breach`, `stow_breach` | `draw_crouch_breach`, `stow_crouch_breach` | `ready_charge` |
+| Proximity bomb (Recon) | `draw_bomb`, `stow_bomb` | `draw_crouch_bomb`, `stow_crouch_bomb` | `ready_charge` |
+| Repair tool (Engineer) | `draw_repair`, `stow_repair` | `draw_crouch_repair`, `stow_crouch_repair` | `ready_repair` |
+
+Packages: `animations.male_operator` 1.17.0 (138 clips; of the 126 older ones only `ready_repair` changed; the new ones are in the first file, needed before play), and a new last version number on all twelve characters.
+
+**What the game has to do** (asset contract 0.39, section 3, "What is carried on the body")
+
+1. Put the gun away first, then play `draw_*` on the upper body. It is 1.7 s long.
+2. At `attach_hand_l` (0.50 s) move the item from its place to `socket_hand_l` by the clip field `held`, and let it grow to full size until `attach_hand` (1.20 s). There it goes to `socket_hand_r` as in `ready_charge` and `ready_repair`.
+3. `stow_*` is the same way back: `attach_hand_l` (0.50 s), `attach_stow` (1.20 s), shrinking.
+4. Take the first item in `carries` that is left. For both Recons the lower bomb now comes first in that list.
+
+**Known**
+
+- The hand reaches for the first place. The second item of a pair is eased into the hand in 0.1 s.
+- `ready_repair` holds the repair tool 7.5 cm further out than before: the left forearm went through a vest pouch on `rebel_engineer`.
+- There are no clips for taking these lying down, and none for the detonator.
+- The bomb: at the change of hands both hands are at chest height, a little high.
+
+**Weight:** no meshes, materials or textures. The first clip file grows from 1.76 to 2.02 MB.
+
+**Checked:** validation 60 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Join check: into and out of the ready poses no jump; from and to idle they need the usual fade. Seen in the workbench on both Assaults, Recons and Engineers. Not tried in the game.
+
 ## 2026-12-30 · The clips in two files · in `main`
 
 Job 2 in the orders ("Splitting the clips into two files"). `animations.male_operator` 1.16.0, asset contract 0.38. In `main` since 30 December 2026, on the owner's yes.
@@ -114,7 +144,7 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 
 **Known**
 
-- No clip takes a breach pack, a proximity bomb or the repair tool from the leg yet: ease it to the hand.
+- Clips for taking the breach pack, the proximity bomb and the repair tool from the leg: see the report above.
 - The hanging left hand comes within the front breach pack's outline by up to 14 mm in `idle`.
 - `rebel_recon`: that mark in `grenade_throw`.
 - `rugged_operator` and `rebel_recon` have no leather holder on the thigh; the things hang on the clothes.

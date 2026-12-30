@@ -103,6 +103,8 @@ interface Clip {
   nodeTracks?: Record<string, Record<string, [number, number][]>>;
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
   placed?: { position: number[]; quaternion: number[] };
+  /** Clip that takes an item from the leg or puts it back: its place in socket_hand_l at full size (contract section 3). */
+  held?: { position: number[]; quaternion: number[] };
   /** Parachute clips: the canopy's shapes over the clip. */
   canopy?: Record<string, number[][]>;
   /** The way of his root over the clip, for the game: seconds, forward, left, up (m), turn (deg). */
