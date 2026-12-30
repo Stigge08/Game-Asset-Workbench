@@ -53,12 +53,13 @@ const JOINS: [string, string, Kind][] = [
   ['idle', 'vehicle_enter_driver', 'fade'], ['vehicle_enter_driver', 'vehicle_drive', 'cut'], ['vehicle_drive', 'vehicle_exit_driver', 'fade'], ['vehicle_exit_driver', 'idle', 'cut'],
   ['skydive_idle', 'parachute_open', 'fade'], ['parachute_open', 'parachute_idle', 'cut'], ['parachute_idle', 'parachute_flare', 'fade'], ['parachute_flare', 'parachute_land', 'cut'], ['parachute_land', 'idle', 'cut'],
   ['stow_medium', 'idle', 'fade'], ['stow_light', 'idle', 'fade'], ['stow_heavy', 'idle', 'fade'], ['grenade_throw', 'idle', 'fade'],
+  ['prone_idle', 'grenade_throw_prone', 'fade'], ['grenade_throw_prone', 'prone_idle', 'cut'], ['prone_idle_light', 'grenade_throw_prone_light', 'fade'], ['grenade_throw_prone_light', 'prone_idle_light', 'cut'],
 ];
 /** The vaults carry the carbine in the right hand, and locomotion has free arms, so arm bones are left out there. */
 const ARMS_FREE = /vault/;
 const ARM = /^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky|socket|upperarm_twist|lowerarm_twist)/;
 /** Loadout clips play on the upper body (asset-contract §4): their legs never join idle's. */
-const UPPER_ONLY = /^(stow_|grenade_)/;
+const UPPER_ONLY = /^(?!.*prone)(stow_|grenade_)/;
 const LOWER = /^(pelvis|thigh|calf|foot|ball|root)/;
 const LIMIT: Record<Kind | 'loop', { mm: number; deg: number; speed: number }> = {
   cut: { mm: 15, deg: 3, speed: 0.6 }, fade: { mm: 60, deg: 12, speed: 1.5 }, loop: { mm: 2, deg: 0.5, speed: 0.6 },

@@ -2,7 +2,7 @@
 
 ## 2026-12-29 · Parachute, package 0.2.0 with clips · `feat/parachute`
 
-Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment.parachute_generic` 0.2.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
+Job 5 in the orders. The package is on the branch, not in `main` yet, together with the clips: `equipment.parachute_generic` 0.2.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
 
 ![On the characters, in the browser](parachute/ingame.jpg)
 
@@ -12,7 +12,7 @@ Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment
 - **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
 - **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
 - **Colours:** olive and sand, one for each side.
-- **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, comes after 1.10.0): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
+- **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, built on 1.10.0; the 95 clips before it keep their names, lengths and markers): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
 
 **What the game has to do** (working example: `/parachute.html`, `workbench/src/parachute.ts`)
 
@@ -39,10 +39,48 @@ Job 5 in the orders. The package is on the branch, not in `main` yet: `equipment
 **Missing or not tested**
 
 - In a half turn the pulling hand is up to about 6.5 cm from the handle. At full turn and straight ahead it is on it.
-- The animation file is not on the branch yet. It is exported again once 1.10.0 is in `main`.
+
 - A canopy that lies on the ground after landing.
 - Not tried in the game. The frame rate was not measured on a MacBook Air M1.
 - The seven new class outfits need a harness fitted when they are ready.
+
+## 2026-12-30 · Throwing a grenade lying down · `feat/prone-throw`
+
+Job 4.1 in the orders. In `main` since 30 December 2026.
+
+**Clips**, new in `animations.male_operator` 1.10.0, for all five characters. Every other clip is unchanged in name, length and markers.
+
+| Clip | Weapon in the left hand | Length |
+|---|---|---|
+| `grenade_throw_prone` | Carbine or grenade launcher | 2.8 s |
+| `grenade_throw_prone_light` | Pistol | 2.8 s |
+
+Both start and end in the first pose of `prone_idle` and `prone_idle_light`. Characters are 0.9.4 (`rugged_operator`) and 0.2.4 (the others): only their pairing lists changed.
+
+| Marker | Time | What the game does |
+|---|---|---|
+| `attach_hand_l` | 0.30 s | Move the weapon to `socket_hand_l`, keeping its place in the world |
+| `grenade_spawn` | 0.70 s | Hide the grenade at `socket_grenade_r`, show one in `socket_hand_r` |
+| `grenade_pin` | 1.10 s | Sound only |
+| `grenade_release` | 1.70 s | Let the grenade go |
+| `attach_grip` | 2.40 s | Move the weapon back to `socket_hand_r`, usual grip |
+
+**What the game has to do** (asset contract 0.32, section 6, "Prone")
+
+1. Two items are in the hands at once: the weapon in the left and the grenade in the right.
+2. Play the same clips for the smoke grenade, with the smoke grenade in the hand.
+3. There is none for the rocket launcher: change to another weapon first.
+
+**Known**
+
+- The smoke cans hang on the left, but the hand goes to the hand grenade's place on the right.
+- With the pistol, the barrel of the rifle on the back may brush the trousers for about two frames on the way down.
+- Seen from the front the right hand dangles for a moment after the pin pull. The owner saw this and approved the clip.
+- The playtest in the workbench cannot lie down yet, so the clips are seen in the viewer only.
+
+**Weight.** No new models, materials, meshes or textures. The clip file grew by 59 KB, to 1672 KB, for each player once.
+
+**Checked:** validation 51 packages, 0 errors (one known warning, radio voices); type check, tests and build pass; the new clips join `prone_idle` and `prone_idle_light` exactly. Both seen in the workbench from the exported files, on `rugged_operator` and `iron_medic`. Not tried in the game.
 
 ## 2026-12-29 · What is carried on the body, and a flashlight · `feat/body-places`
 

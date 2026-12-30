@@ -540,7 +540,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08k reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08m reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -557,8 +557,8 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers", "08k_pistol_prone", "08l_tools", "08n_parachute"):   # 08c: turns, jump/fall/land, downed, hits;
-        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers; 08k: pistol prone; 08l: tools; 08n: parachute
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers", "08k_pistol_prone", "08l_tools", "08m_prone_throw", "08n_parachute"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers; 08k: pistol prone; 08l: tools; 08m: grenade throw lying down; 08n: parachute
         mpath = C.RENDERS / f"{stage}_report.json"
         rep = json.loads(mpath.read_text()) if mpath.exists() else {"clips": {}}
         motion.update(rep["clips"])
@@ -580,7 +580,7 @@ def class_clips():
                 c[k] = meta[k]
         if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand
             for pr in weapon["pairings"]:
-                if pr["with"] == meta["pairedWith"] and name not in pr["clips"]:
+                if pr["with"] in (meta["pairedWith"], *meta.get("alsoWith", [])) and name not in pr["clips"]:
                     pr["clips"].append(name)
         if d["markers"]:
             c["markers"] = [{"name": mk["name"], "time": round(mk["time"], 3)} for mk in d["markers"]]
