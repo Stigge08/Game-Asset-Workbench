@@ -5,7 +5,7 @@ Built from the humanoid template ([_template/README.md](../_template/README.md))
 operator's skeleton, sockets and clips.
 
 - **Look:** the quilted vest, shirt, trousers and boots of `rebel_vest`. New: a steel helmet with a red stripe, broad shoulders of scrap
-  metal, three home-made breach charges on the chest, and leather and canvas pouches on the belt. Red armband on the left.
+  metal, three home-made breach charges on the chest, and leather and canvas pouches on the belt. Red armband on the left. Dark navy jacket, as on all class rebels (owner, 2026-12-30).
 - **Helmet:** slim and cut up over the ears instead of the round bowl of the drawing, by wish of the owner. Under its band, on his left,
   a pack of cigarettes of the invented brand "Vostrel". All of it comes off with the node `helmet`.
 - **Face:** bare, no scarf. He is the reference for the skin images of the rebel classes.

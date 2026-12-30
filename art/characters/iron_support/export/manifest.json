@@ -4,7 +4,7 @@
   "type": "character",
   "version": "0.1.0",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.14.0",
+  "template": "humanoid_base@1.17.0",
   "animations": {
     "id": "animations.male_operator",
     "versions": "^1.9.0"
@@ -164,7 +164,11 @@
         "prone_crawl",
         "crouch_to_prone",
         "prone_to_crouch",
-        "reload_prone_medium"
+        "reload_prone_medium",
+        "grenade_throw_prone",
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_prone"
       ],
       "offset": null,
       "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
@@ -192,7 +196,11 @@
         "reload_prone_light",
         "fire_prone_light",
         "draw_prone_light",
-        "stow_prone_light"
+        "stow_prone_light",
+        "grenade_throw_prone_light",
+        "throw_pack_light",
+        "throw_pack_crouch_light",
+        "throw_pack_prone_light"
       ],
       "offset": null,
       "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
@@ -233,7 +241,9 @@
       "handSocket": "socket_hand_r",
       "supportNode": null,
       "clips": [
-        "grenade_throw"
+        "grenade_throw",
+        "grenade_throw_prone",
+        "grenade_throw_prone_light"
       ],
       "offset": null
     },
@@ -263,7 +273,11 @@
         "fire_prone_pump",
         "reload_prone_shell_start",
         "reload_prone_shell_load",
-        "reload_prone_shell_end"
+        "reload_prone_shell_end",
+        "grenade_throw_prone",
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_prone"
       ],
       "offset": null
     },
@@ -313,6 +327,48 @@
         "ready_charge",
         "aim_charge",
         "stick_charge_ground"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.medpack",
+      "versions": "^0.1.0",
+      "slot": "pack",
+      "stowSockets": [
+        "socket_pack_l",
+        "socket_pack_r"
+      ],
+      "handSocket": "socket_hand_l",
+      "handNode": "hand",
+      "supportNode": null,
+      "clips": [
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_light",
+        "throw_pack_crouch_light",
+        "throw_pack_prone",
+        "throw_pack_prone_light"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.ammo_pack",
+      "versions": "^0.1.0",
+      "slot": "pack",
+      "stowSockets": [
+        "socket_pack_l",
+        "socket_pack_r"
+      ],
+      "handSocket": "socket_hand_l",
+      "handNode": "hand",
+      "supportNode": null,
+      "clips": [
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_light",
+        "throw_pack_crouch_light",
+        "throw_pack_prone",
+        "throw_pack_prone_light"
       ],
       "offset": null
     }

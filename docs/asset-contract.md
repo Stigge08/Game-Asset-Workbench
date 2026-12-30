@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.33 (draft) · Manifest version: 1**
+**Contract version: 0.34 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -34,6 +34,7 @@
 0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
 0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
+0.34: seven class outfits (section 3, "Removable gear"): which soldiers share their skin images, and a soldier without a helmet has no `helmet`, `headset` or `hair_helmet` node. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -119,8 +120,8 @@ Some gear can be removed in play, for example a helmet that is shot off.
 - **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
 - **Baked shading:** removable items never occlude in the baked maps of the parts that stay (skin, hair, clothing). Their AO would stay behind as dark shapes once they are removed. The worn item's own contact shadow comes from real-time lighting.
 - **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
-- **Shared skin images:** the class outfits of one soldier (`character.rugged_operator`, `character.iron_medic`) have the same head and hands, with the same UVs. The images of their material `M_<name>_skin` are the same bytes in every GLB of the same level. Compare the embedded images (length and content, or a hash) when loading and keep one texture for all.
-- **Fewer nodes:** a character ships only the nodes it needs. One whose hair is always covered has no `hair` or `hair_helmet`, and a uniform with one material for all that is worn has `clothing` and no `gear`. Read `meshNodes`; do not expect the full list.
+- **Shared skin images:** the class outfits of one side have the same head and hands (`rugged_operator`, `iron_medic`, `iron_support`, `iron_engineer`, `iron_recon`; and `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), with the same UVs. The images of their material `M_<name>_skin` are the same bytes in every GLB of the same level. Compare the embedded images (length and content, or a hash) when loading and keep one texture for all.
+- **Fewer nodes:** a character ships only the nodes it needs. One whose hair is always covered has no `hair` or `hair_helmet`, a bare-headed one (`iron_recon`) has `hair` but no `helmet`, `headset` or `hair_helmet`, and a uniform with one material for all that is worn has `clothing` and no `gear`. Read `meshNodes`; do not expect the full list.
 - **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
 - **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.
 - **Shared textures:** the prop uses the same texture file as the character's gear set; it references the file rather than embedding a copy. A loose item adds no texture download.

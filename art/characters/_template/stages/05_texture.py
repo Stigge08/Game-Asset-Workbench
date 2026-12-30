@@ -699,7 +699,7 @@ def synth(name, objs, report):
             k_, t_ = cov[sel][hair], tone[sel][hair]
             col[hair] = mix(col[hair], P["hair"][None, :] * (0.55 + 1.3 * t_)[:, None], k_ * 0.85)
             relief[hair] = 0.00012 * k_
-            rough[hair] = 0.62
+            rough[hair] = 0.97                                  # hair does not mirror the sky
         lash = np.char.startswith(names, "body.eyelashes")
         brow = np.char.startswith(names, "body.eyebrow")
         hairy = lash | brow

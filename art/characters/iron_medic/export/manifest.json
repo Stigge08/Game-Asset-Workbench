@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "character.iron_medic",
   "type": "character",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.10.0",
   "animations": {
@@ -381,7 +381,7 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.2.5: Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged. 0.2.4: Pairings list the clips for throwing a grenade lying down (animations 1.10.0). Meshes, textures and nodes are unchanged. 0.2.3: Places socket_pack_l/r, socket_grenade_c, socket_smoke_l/r and socket_flashlight added. Meshes, textures, clips and the other nodes are unchanged. 0.2.2: Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged. 0.2.1: Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged. 0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.0: first build: the Iron Division's medic, approved as a drawing (2026-12-26). Head, hands and hair share the skin textures of character.rugged_operator.",
+  "notes": "0.2.6: Hair no longer mirrors the sky: its roughness in the shared skin image is higher. Meshes, the other images, nodes and clips are unchanged. 0.2.5: Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged. 0.2.4: Pairings list the clips for throwing a grenade lying down (animations 1.10.0). Meshes, textures and nodes are unchanged. 0.2.3: Places socket_pack_l/r, socket_grenade_c, socket_smoke_l/r and socket_flashlight added. Meshes, textures, clips and the other nodes are unchanged. 0.2.2: Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged. 0.2.1: Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged. 0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.0: first build: the Iron Division's medic, approved as a drawing (2026-12-26). Head, hands and hair share the skin textures of character.rugged_operator.",
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [

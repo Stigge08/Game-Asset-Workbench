@@ -1,5 +1,46 @@
 # Reports to the game
 
+## 2026-12-30 · Seven class outfits · finished on `feat/rebel-assault`
+
+Job 3 in the orders of 30 December. With these, both sides have all five classes. The owner approved the drawings on 29 December and gave leave to build all seven without a stop at each stage. Not in `main` yet.
+
+| Package | Class | Triangles near / far | File near / far | Texture memory of its own, near |
+|---|---|---|---|---|
+| `character.rebel_assault` 0.1.0 | Rebel Assault | 39,534 / 9,950 | 5.1 / 0.4 MB | 12 MB |
+| `character.rebel_medic` 0.1.0 | Rebel Medic | 34,904 / 11,255 | 5.0 / 0.4 MB | 12 MB |
+| `character.rebel_support` 0.1.0 | Rebel Support | 37,722 / 10,102 | 5.0 / 0.4 MB | 12 MB |
+| `character.rebel_engineer` 0.1.0 | Rebel Engineer | 38,164 / 11,771 | 5.1 / 0.4 MB | 12 MB |
+| `character.iron_support` 0.1.0 | Iron Support | 39,017 / 10,330 | 4.1 / 0.4 MB | 8 MB |
+| `character.iron_engineer` 0.1.0 | Iron Engineer | 38,163 / 11,935 | 4.1 / 0.5 MB | 8 MB |
+| `character.iron_recon` 0.1.0 | Iron Recon | 36,949 / 11,290 | 4.1 / 0.4 MB | 8 MB |
+
+Each side adds one shared set of skin images, 12 MB near and 0.4 MB far, once for all its soldiers (see below).
+
+The other three classes were there already: `rugged_operator` (Iron Assault), `iron_medic` and `rebel_recon` (hooded).
+
+**Changed in older packages**
+
+- `rebel_recon` 0.2.6: the jacket is dark navy, like the other rebels', by choice of the owner. `rebel_vest` and `rebel_jacket` are not used as classes and keep their colours.
+- `rugged_operator` 0.9.6 and `iron_medic` 0.2.6: hair no longer shines white in the sun. Only one skin image changed.
+
+**What the game has to do** (asset contract 0.34)
+
+1. Use them like the older soldiers: same skeleton, sockets and clips (`animations.male_operator` 1.12.0). No new clips.
+2. Keep one copy of the skin images per side. They are the same bytes in `rugged_operator`, `iron_medic`, `iron_support`, `iron_engineer` and `iron_recon`, and in `rebel_assault`, `rebel_medic`, `rebel_support` and `rebel_engineer`. `rebel_recon` is older and has its own. Update all five Iron soldiers together, or the old and new images are both loaded.
+3. Read `meshNodes`. `iron_recon` is bare-headed and has no `helmet` node; the class rebels have no `hair`.
+4. Each package has its own places for packs, grenades, smoke and flashlight, and its own corrections for weapons on the back (`stowFit`).
+
+**Known**
+
+- The parachute harness is not fitted to these seven yet.
+- With the carbine held ready, the stock sinks up to 32 mm into the thick jackets of Rebel Medic, Support and Engineer (21 mm on the approved `rugged_operator`).
+- Smoke cans touch the swinging arm by up to 22 mm while walking. The flashlight touches the head by 15 mm on `rebel_assault` in some poses.
+- The cloth strips on `iron_recon` look a little spiky on the upper arm when driving. The Engineers' tool bag hangs below the hip when sitting.
+- On the Iron outfits the boot tongue shows slightly through the trouser leg.
+- The owner may want other shoulders on `rebel_assault` later.
+
+**Checked:** validation 59 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Places measured in 25 poses on each. Every outfit reviewed against its drawing until no high or medium remark was left. Seen in the workbench from the exported files. Not tried in the game.
+
 ## 2026-12-30 · Throwing a pack with the left hand · in `main`
 
 Job 4.1 in the orders of 30 December. In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day, with the medic as described below.

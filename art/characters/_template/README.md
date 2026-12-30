@@ -148,6 +148,7 @@ bumps `animations.version` in the class file; rebuild the reference character fr
   classes. New skin keys `face.skin.flecks` and `face.skin.soft_hairline`. The rebel classes share `rebel_assault`'s skin images. `05` paints scrap steel, rust and the lettering on the cigarettes. Baked shadow
   has a floor on the class outfits, so that an armpit is not black with the arm raised. `07` lets strips on a net hang (`net_leaves*`). `09` drops the hair a
   helmet covers completely. Characters without `outfit.class` build as before.
+  Hair is matt in the skin images (roughness 0.97), so that it no longer mirrors the sky. All five Iron soldiers have the new image.
 - **1.16.0** (2026-12-30): new stage `08o_pack_throw`: six clips `throw_pack_*`. It reports how far the hand is from the pack when it takes it
   and how close the swing comes to the leg. The packs get pairings, held by `socket_hand_l`. `animations.male_operator` 1.12.0.
 - **1.15.0** (2026-12-29): new stage `08n_parachute`: eight clips for the parachute jump, with the canopy's shapes over the clip in the manifest

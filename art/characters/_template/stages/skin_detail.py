@@ -604,7 +604,7 @@ def paint_strips(out_rgb, out_a, out_r, rough, ao, hair_lin, n, brow_lin=None):
     out_rgb[sl] = np.where((al > 0.02)[..., None], warm * shade[..., None], base * 0.8)
     out_a[sl] = np.clip(al * 1.35, 0, 1)
     out_r[sl] = ht * 0.00035
-    rough[sl] = 0.84
+    rough[sl] = 0.97
     root = ss(0.0, 0.45, (np.arange(rh) + 0.5) / rh)[:, None]
     ao[sl] = 0.74 + 0.26 * root
     return sl
