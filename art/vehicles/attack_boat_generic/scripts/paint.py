@@ -71,7 +71,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     streak = fbm(P, (0.045, 0.045, 0.60), 13) * step(0.42 - np.abs(up), 0, 0.22)                                             # rain runs down the sides
     base = np.array([METAL.get(k, C[k]) for k in KEYS], np.float32)[kid]
     rough, metal, holds = (np.array([SURF[k][i] for k in KEYS], np.float32)[kid] for i in range(3))
-    painted = is_("steel") & named("rail_", "house_rail", "roof_rail", "door_hinge", "door_dog", "mast_foot", "mast_clamp", "mast_stay_foot", "stern_hold", "stern_rung", "engine_grip", "engine_bar", "deck_hatch_grip", "fore_hatch", "raft_cradle", "ammo_", "rear_box_latch", "radar_collar", "scoop_slat")            # steel fittings in the boat's own paint
+    painted = is_("steel") & named("rail_", "house_rail", "roof_rail", "door_hinge", "door_dog", "mast_foot", "mast_clamp", "mast_stay_foot", "stern_hold", "stern_rung", "tow_eye", "engine_grip", "engine_bar", "deck_hatch_grip", "fore_hatch", "raft_cradle", "ammo_", "rear_box_latch", "radar_collar", "scoop_slat")            # steel fittings in the boat's own paint
     rough[painted], metal[painted], holds[painted] = SURF["paint"]
     paint, dark, cloth, rubber, steel, floor = is_("paint") | painted, is_("dark"), is_("fabric", "strap", "webbing"), is_("rubber"), is_("steel") & ~painted, is_("floor")
     gun, mount, cannon = named("mg_"), named("mount_"), named("gun_")                     # machine gun, its mount, the twin cannons
@@ -101,7 +101,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     scratch = np.zeros(len(P), np.float32)
     if atlas == "ext":                                                                     # jetties and other boats leave level scratches between the fender and the water; boots scuff the decks
         s = fbm(P, (0.9, 0.55, 0.0085), 71, 2)
-        scratch = step(s, 0.71, 0.76) * side * paint * step(U, 0.10, 0.30) * step(big, 0.52, 0.66) * step(mid, 0.42, 0.62) * (F > -6.2) * (1 - step(F, 3.0, 4.5)) * 0.8
+        scratch = step(s, 0.75, 0.785) * side * paint * step(U, 0.10, 0.30) * step(big, 0.52, 0.66) * step(mid, 0.42, 0.62) * (F > -6.2) * (1 - step(F, 3.0, 4.5)) * (1 - named("side_plate")) * 0.8
         # Boots: short scuffs in many directions and rubbed spots, where people walk: the side decks, round the door and the aft deck.
         s = np.zeros(len(P), np.float32)
         for i, turn in enumerate(np.radians((12, 57, 103, 151))):
@@ -128,7 +128,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     salt = salt + 0.30 * step(fbm(P, 0.030, 93, 2), 0.60, 0.74) * step(big, 0.45, 0.65) * deck * step(F, 0.5, 4.0)                  # dried spray on the foredeck
     rust, smoke = np.zeros(len(P), np.float32), np.zeros(len(P), np.float32)
     soot = np.zeros(len(P), bool)
-    seam = np.zeros(len(P), np.float32)
+    seam, bead = np.zeros(len(P), np.float32), np.zeros(len(P), np.float32)
     if atlas == "ext":
         soot = named("mg_hider", "gun_brake") | (named("mg_barrel") & (F > F[named("mg_barrel")].max() - 0.20))
         spots = []
@@ -144,7 +144,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
                 spots += [(f0 + .07, u + .02, .008), (f1 - .07, u + .02, .008)]
         rust = runs(P, F, U, side | (hull & (N[:, 1] > 0.6)), spots, 0.50, 0.032) * 1.0
         rust = np.maximum(rust, 0.55 * grime * steel * ~gun * ~mount * ~cannon * step(fine, 0.45, 0.7))
-        rust = np.maximum(rust, named("anchor", "chain_pipe", "tow_eye", "intake_") * np.where(named("anchor"), 0.22, 0.40) * step(mid, 0.45, 0.7))
+        rust = np.maximum(rust, named("anchor", "chain_pipe") * np.where(named("anchor"), 0.22, 0.40) * step(mid, 0.45, 0.7))
         rust = np.where(gun | mount | cannon | named("jet_"), 0, rust)
         # Diesel smoke lies on the side round the three pipes and is drawn aft.
         for f in (-5.25, -4.95, -4.65):
@@ -154,6 +154,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
         # Welds where the plates meet, on the sides, the decks and the bottom.
         for f in (-4.60, -2.75, -0.60, 1.25, 3.05, 4.75):
             seam = np.maximum(seam, np.exp(-((F - f) / 0.014) ** 2) * hull * ~cabin)
+            bead = np.maximum(bead, np.exp(-((F - f) / 0.006) ** 2) * hull * ~cabin)
         for f in (-2.05, -0.72):
             seam = np.maximum(seam, np.exp(-((F - f) / 0.013) ** 2) * house * ~cabin * (U < 2.12))
     if atlas == "int":
@@ -162,8 +163,8 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
         wear = wear * np.where(touch, 0.8, 0.35)
         gather = 0.10 + 0.60 * grime + 0.55 * step(L, 0.32, 0.8) + 0.3 * (mid - 0.5)
         dust = low_floor * 0.45 * step(gather + 0.5 * (fbm(P, 0.007, 81, 2) - 0.5) + 0.35 * (fine - 0.5), 0.25, 1.05) + (0.10 * step(up, 0.6, 0.95) * mid + 0.10 * grime) * (1 - low_floor)
-        dust = np.where(named("crew_floor", "gunner_step", "inner_step", "cab_step"), np.maximum(dust, (0.05 + 0.20 * step(L, 0.3, 0.9)) * (0.5 * step(fbm(P, 0.007, 81, 2), 0.35, 0.70) + 0.9 * step(mid, 0.35, 0.7)) + 0.12 * grime), dust)
-        wear = np.maximum(wear, 0.55 * floor * step(0.45 - L, 0, 0.3) * step(fine, 0.40, 0.75))
+        corner = step(L, 0.55, 1.05) * (0.5 + 0.5 * big) + 0.8 * grime                       # soft dirt along the sides and in corners, one calm tone where people walk
+        dust = np.where(floor, 0.05 + 0.24 * np.clip(corner, 0, 1), np.where(named("gunner_step", "inner_step", "cab_step"), 0.08 + 0.12 * grime, dust))
     dust = np.clip(dust * holds, 0, 0.85)
 
     base[gun & dark] *= 0.80
@@ -178,9 +179,11 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     jet = named("jet_") & steel
     base[jet] = np.array((0.088, 0.089, 0.086)) * (0.65 + 0.7 * mid[jet])[:, None]
     metal[jet] = 0.35
-    base[named("cleat", "ladder", "tow_eye", "chain_pipe", "strake_rail", "door_handle", "filler", "rail_foot")] *= 0.62
+    base[named("cleat", "ladder", "chain_pipe", "strake_rail", "door_handle", "filler", "rail_foot")] *= 0.62
+    base[named("turret_ring", "intake_") & steel] = (0.060, 0.061, 0.060)
+    metal[named("turret_ring", "intake_") & steel] = 0.3
     grit = fbm(P, 0.007, 61, 2)
-    base[floor] *= (0.50 + (0.18 if atlas == "int" else 0.34) * step(grit, 0.30, 0.72))[floor][:, None]                  # dark mat, grit catches the light
+    base[floor] *= (np.full(len(P), 0.66) + 0.08 * (grit - 0.5) if atlas == "int" else 0.50 + 0.34 * step(grit, 0.30, 0.72))[floor][:, None]                  # dark mat, grit catches the light
     base[named("anchor_") & steel] = (0.085, 0.085, 0.083)
     base[soot] *= 0.55
     rough[soot] = 0.80
@@ -240,8 +243,8 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     h = 0.00022 * fbm(P, 0.30, 31, 2) * paint + 0.00010 * fine * dust + 0.00012 * fine * steel
     h += cloth * (0.0011 * fbm(P, 0.055, 41, 3) + 0.0012 * fbm(P, 0.20, 45, 2))
     h += rubber * 0.00035 * fine + dark * 0.00006 * fbm(P, 0.008, 51, 2) + is_("interior") * 0.00016 * fbm(P, 0.010, 55, 2)
-    h += floor * 0.0011 * fbm(P, 0.013, 57, 2)                                             # non-slip: coarse grit in the paint
-    h += 0.0016 * seam * (0.7 + 0.6 * fine)                                               # weld beads
+    h += floor * (0.0005 if atlas == "int" else 0.0011) * fbm(P, 0.013, 57, 2)                                             # non-slip: coarse grit in the paint
+    h += 0.0022 * bead * (0.7 + 0.6 * fine)                                               # weld beads
     h -= 0.00020 * chips + 0.00012 * scratch
 
     rgh = rough + 0.10 * (mid - 0.5) + 0.05 * (fine - 0.5) + 0.07 * step(up, 0.6, 0.95) * paint
@@ -261,7 +264,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
         col[paint] = pc
         col[is_("fabric")] = np.array(S["canvas"], np.float32)
         col[cabin] = C["interior"]
-        col *= (1 + 0.20 * (big - 0.5) + 0.12 * (mid - 0.5) + 0.05 * (fine - 0.5))[:, None]
+        col *= (1 + 0.20 * (big - 0.5) + 0.12 * (mid - 0.5) * np.where(floor & (atlas == "int"), 0.3, 1) + 0.05 * (fine - 0.5))[:, None]
         col = mix(col, (0.55, 0.52, 0.46), 0.075 * step(up, 0.5, 1.0) * paint * (0.6 + 0.8 * big))                # bleached by sun and salt
         col = mix(col, np.array((0.036, 0.034, 0.032)) * (0.85 + 0.4 * mid)[:, None], bottom_paint)                # bottom paint against growth
         col = mix(col, col * np.array((0.60, 0.68, 0.62), np.float32), wet * 0.55)
