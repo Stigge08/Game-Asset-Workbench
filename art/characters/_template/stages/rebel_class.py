@@ -857,7 +857,7 @@ def waistcoat(kit, colour, top=1.560, low=1.100):
                 if v.co.z < low + z + 0.006:
                     v.co.z = low + z
         kit.add("rag_chest_waist", tag, o, colour, thick=0.007)
-    RG.prune(bpy.data.objects["shirt_low"], lambda p: abs(p.x) < (0.140 if p.z > 1.24 + z else 0.185) and 1.118 + z < p.z < 1.440 + z and (p.y > 0.0 or abs(p.x) > 0.075 + 0.34 * max(0.0, p.z - 1.330 - z)))
+    RG.prune(bpy.data.objects["shirt_low"], lambda p: p.y > 0.04 and abs(p.x) < 0.158 and 1.24 + z < p.z < 1.468 + z or abs(p.x) < (0.140 if p.z > 1.24 + z else 0.185) and 1.118 + z < p.z < 1.440 + z and (p.y > 0.0 or abs(p.x) > 0.075 + 0.34 * max(0.0, p.z - 1.330 - z)))
 
 
 def engineer(kit):

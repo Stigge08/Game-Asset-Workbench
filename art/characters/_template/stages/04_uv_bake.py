@@ -67,7 +67,7 @@ RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
 def sets():
     game_low = [o for o in bpy.data.collections["game_low"].objects if o.type == "MESH"]
     gear_low = [o for o in bpy.data.collections["gear_low"].objects if o.type == "MESH"]
-    skin = [bpy.data.objects[n] for n in SKIN_PARTS]
+    skin = [bpy.data.objects[n] for n in SKIN_PARTS if n != "hair_helmet" or C.OUTFIT.get("head") != "bare"]
     cloth = [o for o in game_low if o.name != "body_game"]
     gear = [o for o in gear_low if o.name != "hair_helmet"]
     if C.TWO_SETS:                                   # one set for everything worn

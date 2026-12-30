@@ -736,6 +736,10 @@ def synth(name, objs, report):
         legs_[sel] = names == "M_rebel_trousers"
         soft = np.where(legs_, 0.55, 1.0).astype(np.float32)
         orm[..., 0] = np.where(legs_, 1 - 0.55 * (1 - orm[..., 0]), orm[..., 0])
+        if C.OUTFIT.get("class"):                              # baked with the arms at rest: a raised arm bares cloth that would stay black
+            coat_ = np.zeros((TEX, TEX), bool)
+            coat_[sel] = np.isin(names, ("M_rebel_jacket", "M_rebel_under"))
+            orm[..., 0] = np.where(coat_, 0.34 + 0.66 * orm[..., 0], orm[..., 0])
     hmap = np.zeros((TEX, TEX), np.float32)
     hmap[sel] = relief
     if name == "skin":                             # hair and brow strips: painted strand sheet

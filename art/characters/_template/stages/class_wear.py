@@ -330,7 +330,7 @@ class Wear:
         self.lay(skin, (0.36, 0.265, 0.18), np.where(broad_, 0.70, 0.34) * near ** 2 * (0.45 + 0.55 * self.n(140, 812, 3)))
         wide = self.near(np.where(skin, self.edge, 0), 10)                          # a row of stitches just inside the edge
         rim_ = self.near(np.where(skin, 0, 1), 10, outside=1.0)                      # all round a flat piece, also where its edge is not sharp
-        wide = np.where(waist, rim_, np.where(self.is_("M_rebel_hide"), np.maximum(wide, rim_), wide))
+        wide = np.where(waist, np.clip(1 - self.from_rim("rag_chest_waist", waist) / 0.0145, 0, 1), np.where(self.is_("M_rebel_hide"), np.maximum(wide, rim_), wide))
         panel, inner = self.panel()                                                 # the holder on the thigh: measured on the panel itself
         wide = np.where(panel, np.clip(1 - inner / 0.0145, 0, 1), wide)
         broad = (self.is_("M_rebel_hide") & ~tool) | panel                                     # not on narrow straps
@@ -404,6 +404,33 @@ class Wear:
             at = np.flatnonzero(on)
             on[at] = [tree.find_nearest(q, reach)[0] is not None for q in self.p[at].tolist()]
         return on
+
+    def from_rim(self, name, on):
+        """How far texels lie from the cut edges of a piece of cloth (m), measured in space: the borders of its texture islands do not count."""
+        import bmesh
+        from mathutils.kdtree import KDTree
+        far = np.full(len(self.p), 1.0, np.float32)
+        if not on.any():
+            return far
+        o = bpy.data.objects[f"{name}_low"]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+        pts = []
+        for e in bm.edges:
+            if len(e.link_faces) != 2 or e.calc_face_angle(0.0) > math.radians(55):
+                a, b = (o.matrix_world @ v.co for v in e.verts)
+                k = max(1, int((b - a).length / 0.003))
+                pts += [a.lerp(b, i / k) for i in range(k + 1)]
+        bm.free()
+        if pts:
+            tree = KDTree(len(pts))
+            for i, q in enumerate(pts):
+                tree.insert(q, i)
+            tree.balance()
+            at = np.flatnonzero(on)
+            far[at] = [tree.find(q)[2] for q in self.p[at].tolist()]
+        return far
 
     def padding(self):
         """The rebel Support: quilted rows round the thick collar, rolls over the nape that shade each other, a used ammunition box."""
