@@ -27,9 +27,9 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ### Done since the morning, thank you
 
-The grappling hook (1.18.0) and the parachute harness on all outfits are in `main`, and so are shooting when downed (1.15.0), the clips in two files (1.16.0) and taking breach pack, bomb and repair tool from the leg (1.17.0). 2 MB is fine as the limit for the second file.
+Swimming and diving (1.19.0), the window that breaks (village 1.1.0), the grappling hook (1.18.0) and the parachute harness on all outfits are in `main`, and so are shooting when downed (1.15.0), the clips in two files (1.16.0) and taking breach pack, bomb and repair tool from the leg (1.17.0). 2 MB is fine as the limit for the second file.
 
-The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The game takes them in this order: grappling hook, window vault, items from the leg, parachute.
+The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The game is taking the grappling hook and the items from the leg now; then come the window vault, the parachute and swimming.
 
 ### 1. Vaulting in through a window
 
@@ -43,28 +43,7 @@ The owner wants this (30 December), for windows low enough that the hook makes n
 - As for the other vaults, write in the report: length, travel, the speed it is made for, how far from the wall it starts, and what is in the hands. Rifle in hand all the way, as in `vault_medium`, is best if it looks right.
 - Check with the largest of the seven outfits. **Show the owner** a film against the real window block.
 
-### 2. Swimming and diving
-
-The owner wants this early (30 December). The game cannot swim yet, so nothing there waits for it: speeds are ours to propose. Animations only, for the shared skeleton. No new models.
-
-**How it plays:** in deep water the gun and tools are put away by themselves, and come back when he gets out. He swims slowly as a rule and does the crawl stroke when he sprints. Crouch dives.
-
-Loops stay in place; write in the report the speed in m/s that each stroke is made for, so that hands and water match, and where the surface lies on the body.
-
-1. `swim_enter`: from wading, he leans forward into the first stroke. The game puts the gun on the back or in the holster before it.
-2. `swim_idle`: treading water, head and shoulders up, looking round.
-3. `swim_slow`: loop, breaststroke, head above the water. Also backwards and to the sides if turning the body does not look right.
-4. `swim_fast`: loop, front crawl, breathing to one side.
-5. `dive_down`: from the surface head first, legs last. `dive_up`: breaks the surface and takes a breath, into `swim_idle`.
-6. `dive_idle` and `dive_swim`: loops under water, hovering and swimming, with a body that can point up and down.
-7. `swim_exit`: feet find the bottom, he rises and wades on, into walking. `swim_climb`: hauls himself up over an edge about 0.5 m above the water, for boats and quays.
-8. `swim_shot`: hit in the water, goes limp and floats. Face down is fine, no gore.
-
-- The guns on the back, helmet, vest and packs stay on: they must not go through the head, arms or legs in any stroke. Check the crawl and the dive most.
-- All must flow into each other without a jump, also when he changes from slow to fast in the middle of a stroke.
-- **Show the owner** 2, 3 and 4 first, as a film or in the viewer with a flat plane as the surface, then go on with the rest.
-
-### 3. Clips
+### 2. Clips
 
 In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, the pack throw, 1.12.0, and taking the grenade off the vest, 1.13.0, are done, thank you):
 
@@ -73,7 +52,7 @@ In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, th
 2. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 4. Small faults found on the way
+### 3. Small faults found on the way
 
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
 - A place for a flashlight on the left of the chest, by the strap and clear of the collar, on all ten characters: `socket_flashlight_l`, facing ahead. The game places it by itself until then.
