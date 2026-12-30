@@ -333,8 +333,10 @@ function setClip(name: string) {
 /** Stow sockets by loadout slot (asset contract §3, standard loadout). */
 const STOW: Record<string, string[]> = {
   heavy: ['socket_back_heavy'], medium: ['socket_back'], light: ['socket_holster_r'],
-  grenade: ['socket_grenade_l', 'socket_grenade_r'], tool: ['socket_tool'],
+  grenade: ['socket_grenade_r', 'socket_grenade_c', 'socket_grenade_l'], tool: ['socket_tool'], pack: [], mount: ['socket_flashlight'],
 };
+/** Items with places of their own, by the manifest's `use`; both packs share theirs, one of each here. The first one is taken in the hand. */
+const STOW_USE: Record<string, string[]> = { smoke: ['socket_smoke_r', 'socket_smoke_l'], medpack: ['socket_pack_l'], ammo: ['socket_pack_r'], light: ['socket_flashlight'] };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
 interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part> }
@@ -371,16 +373,17 @@ async function attachWeapon() {
       socket.add(root); // asset-contract §4: identity transform, origin == grip
       return root;
     };
-    const hand = make('socket_hand_r');
+    const pack = w.manifest.slot === 'pack';
+    const hand = make(pack ? 'socket_hand_l' : 'socket_hand_r');
     if (!hand) continue;
-    const by = current.pkg.manifest.pairings?.find((p) => p.with === w.manifest.id)?.handNode;
+    const by = current.pkg.manifest.pairings?.find((p) => p.with === w.manifest.id)?.handNode ?? (pack ? 'hand' : undefined);
     const grip = by ? hand.getObjectByName(by) : undefined;
     if (grip) { // held by a node of its own instead of the origin (asset contract §3, Tools)
       hand.updateMatrixWorld(true);
       const local = hand.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert();
       local.decompose(hand.position, hand.quaternion, hand.scale);
     }
-    const stowed = (w.manifest.use ? [] : STOW[w.manifest.slot ?? 'medium'] ?? [])   // the engineers' tools have no place on the belt yet
+    const stowed = (w.manifest.use ? STOW_USE[w.manifest.use] ?? [] : STOW[w.manifest.slot ?? 'medium'] ?? [])   // the engineers' tools have no place on the belt yet
       .flatMap((socket) => {
       const root: THREE.Object3D | null = make(socket);
       return root ? [{ socket, root }] : [];
@@ -388,6 +391,9 @@ async function attachWeapon() {
     const node = hand.getObjectByName('magazine');
     next.push({ pkg: w, hand, stowed, carry: -1, parts: new Map(), mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
   }
+  // The flashlight has a copy on every gun that has a place for it.
+  const light = next.find((c) => c.pkg.manifest.slot === 'mount');
+  for (const c of next) if (light) c.hand.getObjectByName('flashlight')?.add(light.stowed[0]?.root.clone(true) ?? light.hand.clone(true));
   carried = next;
   updateLoadout();
 }
@@ -441,9 +447,9 @@ function updateLoadout() {
     fitStowed(c, src.info, t);                 // first: a hand carry starts from the stowed copy
     updateCarry(c, held ? paired?.carry ?? -1 : -1, src.info, t);
     for (const s of c.stowed) {
-      // A grenade thrown from socket_grenade_r leaves the left one in place.
-      const takenOut = c.pkg.manifest.slot === 'grenade'
-        ? s.socket === 'socket_grenade_r' && (held || !!(paired?.spawned && paired.slot === 'grenade'))
+      // Of several of a kind, the one in the hand leaves its own place empty; the light sits on the gun when that has a place for it.
+      const takenOut = c.pkg.manifest.slot === 'mount' ? held || carried.some((g) => g.pkg.manifest.id === inHand && !!g.hand.getObjectByName('flashlight')) : c.pkg.manifest.slot === 'grenade'
+        ? s === c.stowed[0] && (held || !!(paired?.spawned && paired.slot === 'grenade'))
         : held;
       s.root.visible = ui.stow.checked && !takenOut && (!isMedium(c.pkg.manifest) || c.pkg.manifest.id === ui.medium.value);
     }

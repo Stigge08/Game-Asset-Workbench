@@ -112,5 +112,9 @@ for (const p of plan) {
       process.exit(res.status ?? 1);
     }
     console.log(`=== ${stage} done in ${secs} s ===`);
+    if (stage === '09_lod_export' && !process.env.CLIPS_ONLY && existsSync(resolve(charactersDir, p.name, 'places.json'))) {      // the places for packs, grenades and the light
+      const r = spawnSync(process.execPath, [resolve(root, 'node_modules/tsx/dist/cli.mjs'), resolve(root, 'scripts/places.ts'), p.name], { stdio: 'inherit', cwd: root });
+      if (r.status) process.exit(r.status);
+    }
   }
 }

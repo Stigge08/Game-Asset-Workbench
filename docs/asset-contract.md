@@ -30,6 +30,7 @@
 0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
 0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places.
 0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`).
+0.30: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
 0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
@@ -105,6 +106,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 | `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`); fuze up, oriented for the same-side hand to take it |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
+| `socket_pack_*`, `socket_grenade_c`, `socket_smoke_*`, `socket_flashlight` | per character | see "What is carried on the body" |
 
 **Hand socket frame.** The origin is the centre of the grip handle, 2 cm off the palm, between the heel of the hand and the knuckles. A pistol grip rakes forward at the top by **18°** (`GRIP_ANGLE_DEG` in `06_rig.py`), so the socket's +Y (weapon up) and +Z (bore) are the hand's pinky→index and finger axes turned by that angle about the palm normal. A weapon whose `grip` node is its origin with identity rotation, and whose handle is raked 18°, attaches with no offset. A weapon with a different grip angle records the difference as its pairing offset.
 
@@ -175,6 +177,25 @@ Four items fill the slot `tool`. The manifest's `use` says what each is for: `re
 - **`charge_stick`** marks when the charge is in its place. At the marker take it out of the hand and ease it from there to its place in 0.14 s. The bomb lands on its front edge, so it still has 24° to go; the pack is there already. The clip field `placed` says where that is from the character's origin: `position` (metres) and `quaternion` (x, y, z, w) of the charge's root in glTF axes. The pack sticks on with its handle to the character's right and a little up. For the wall, stand the character so that its face is `placed.position[2]` in front; for a place nearer, farther or higher the game moves the hands (IK) or eases the charge there at the marker. `placed` of the ground clip counts for the legs of `crouch_idle`.
 - **`detonate`** marks the press. The game decides what blows up, and when.
 
+### What is carried on the body
+
+Each thing has a place of its own, so everyone sees how much a soldier has left. Put the item's root on the place with no offset, and take it away when it is used.
+
+| Place | Item | Where |
+|---|---|---|
+| `socket_pack_l`, `socket_pack_r` | `weapon.medpack` or `weapon.ammo_pack`; both fit both | Outside of the left thigh, `_l` above `_r`, for the left hand. On `iron_medic`: `_l` on the rear of the medical bag at his left hip, `_r` on the thigh below the bag |
+| `socket_grenade_l`, `socket_grenade_r`, `socket_grenade_c` | `weapon.grenade_generic` | Sides of the vest; `_c` is behind `_r`, for the right hand |
+| `socket_smoke_l`, `socket_smoke_r` | `weapon.smoke_grenade` | Left flank behind the grenade, `_l` in front of `_r` |
+| `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
+
+- These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
+- **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
+- **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.
+- **On the ground** a pack lies on its back: turn its +Z up. The origin is then on the ground.
+- **The flashlight** hangs under a gun by the gun's node `flashlight`, with no offset. All seven guns have it. On the shoulder it stands upside down on its clamp. The light leaves at its node `beam`, along +Z. Show it on the gun in the hand or on the shoulder, not on both. A holstered pistol does not carry it: the holster has no room.
+- **Which way the light points:** on the shoulder `beam` turns with the chest: at most 6° up when he stands, and up to 26° to his right when he aims a long gun. Take the place from the node and, if the light shall go where he looks, the direction from the aim.
+- An asset's `places.json` says where they are; `npm run places` writes them into the exported files and `npm run places -- --check` measures how far each item gets into guns, limbs, ground and the others.
+
 ### Weapon nodes
 
 | Node | Meaning |
@@ -190,8 +211,10 @@ Four items fill the slot `tool`. The manifest's `use` says what each is for: `re
 | `pump`, `lifter`, `round`, `load_port` | Pump-action grenade launcher: the sliding grip (`bolt` moves with it), the plate under the port, one round, and the port it goes in by. `round` rests inside the receiver behind `lifter`. |
 | `optic` | Sight or scope, a part of its own with its mounts. Hide it together with the lens nodes to show the gun without it. |
 | `bipod` | Folded legs. Turn the node about its left axis (+X) by `referenceDimensions.bipodStandDeg` to stand them. |
-| `hand` | Charges: the middle of the handle, where the right hand holds it (see "Tools"). |
+| `hand` | Charges: the middle of the handle, where the right hand holds it (see "Tools"). Packs: where the left hand holds it. |
 | `lamp`, `button` | Charges and detonator: the light in the side's colour, and the button under the thumb. |
+| `flashlight` | Where `weapon.flashlight` hangs under the barrel, with no offset. |
+| `beam` | Flashlight: where the light leaves, along +Z. |
 | `eject` | Ejection port. +Z is the direction a spent case leaves in. |
 | `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). An open sight has only `lens_front`, a see-through pane (alpha blended). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
 
@@ -203,6 +226,8 @@ Four items fill the slot `tool`. The manifest's `use` says what each is for: `re
 | `medium` (default) | `grip`, `support_hand`, `muzzle`, `magazine` (or `load_port`), `stock_butt` |
 | `light` | `grip`, `muzzle`, `magazine` |
 | `grenade`, `tool` | `grip` |
+| `pack` | `grip` (middle of its back), `hand` |
+| `mount` | `grip` (face of the clamp), `beam` |
 
 A weapon manifest also lists its extra `nodes`, and may carry `envelope` (bounds in weapon space, the slot's size record), `referenceDimensions` (grip angle, bore height, length of pull, travel of moving parts) and `nodeFrames` (each node's origin, `forward` and `up` in weapon space as (forward, up, left), for integrators without a glTF loader).
 

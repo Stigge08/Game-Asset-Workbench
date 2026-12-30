@@ -29,6 +29,8 @@ WEAPON=rifle_generic blender -b --factory-startup --python-exit-code 1 --python 
 
 Run them in order. `VIEWS=ref,right` limits the renders and `NO_RENDER=1` skips them. A change to `weapon.json` materials only needs stages 04 and 05; a change to the shape needs all of them. Bake occlusion at `SIZE=1024`, the material index at 4096 when a material has `print`, and the rest at 2048: stage 04 takes the largest bake it finds for each map. Delete `source/maps/` after a shape change, so an old bake is not used.
 
+A gun with a `places.json` (where the flashlight hangs) needs `npm run places -- <weapon>` after stage 05.
+
 ## Rules
 
 - **Nodes.** Names and frames in `weapon.json` are the interface to the character clips. Changing one means new clips (asset contract, *Weapon nodes*).
