@@ -15,6 +15,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
+import { readClips } from './anims.js';
 
 const ART = resolve('art');
 const CELL = 0.006, SPAN = 400;
@@ -144,7 +145,7 @@ const guns = manifests('weapons').filter(({ m }) => (m.slot ?? 'medium') === 'me
 const mesh = new Map<string, Float32Array>();
 for (const g of [...guns, heavy]) mesh.set(g.m.id, triangles(await read(join(g.dir, g.m.files.model))));
 const anims = new Map<string, Document>();
-for (const { dir, m } of manifests('animations')) anims.set(m.id, await read(join(dir, m.files.animations)));
+for (const { dir, m } of manifests('animations')) anims.set(m.id, await readClips(read, join(dir, 'manifest.json')));
 for (const { dir, m } of manifests('characters')) {
   if (only.length && !only.some((o) => m.id.endsWith(o))) continue;
   const doc = await read(join(dir, m.files.lods[0].file)), node = (n: string) => doc.getRoot().listNodes().find((x) => x.getName() === n)!;

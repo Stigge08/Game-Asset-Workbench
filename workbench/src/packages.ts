@@ -2,7 +2,7 @@
 
 export interface Marker { name: string; time: number }
 export interface ClipInfo {
-  name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  name: string; /** The key in `files` of the clip file it is in (asset contract §5). */ file?: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
   /** Additive clip: play as the difference from `referenceFrame` (asset contract §6). */
   additive?: boolean; referenceFrame?: number;
   /** Turn in place: rotate the entity by this many degrees (+ = left, about +Y) when the clip ends. */
@@ -57,7 +57,7 @@ export interface Manifest {
   /** Character: how each long gun lies in its stow socket (asset contract §3); `over`: with that gun under the launcher. */
   stowFit?: Record<string, StowFit & { over?: Record<string, StowFit> }>;
   version: string;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; animationsLater?: string; model?: string; closeUp?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
   /** Character: what his class carries on his body, by item id, and on which sockets (asset contract section 3). */
@@ -101,3 +101,10 @@ export const packages: Package[] = Object.entries(manifests)
 export function animationPackageOf(m: Manifest): Package | undefined {
   return m.animations ? packages.find((p) => p.manifest.id === m.animations!.id && p.manifest.type === 'animations') : undefined;
 }
+
+/** Every clip file of an animation package, the one needed before play first (asset contract §5, "Two clip files"). */
+export const clipUrls = (p: Package) => [p.manifest.files.animations, p.manifest.files.animationsLater].filter((f): f is string => !!f).map((f) => {
+  const url = p.url(f);
+  if (!url) throw new Error(`${p.manifest.id}: animation file '${f}' is missing.`);
+  return url;
+});

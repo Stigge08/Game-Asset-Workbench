@@ -31,7 +31,7 @@ interface Pairing { with: string; versions: string; slot?: string; stowSockets?:
 interface Manifest {
   id: string; version: string; type: string;
   animations?: { id: string; versions: string };
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; ragdoll?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; animationsLater?: string; model?: string; ragdoll?: string };
   clips?: ClipInfo[]; pairings?: Pairing[]; hitRegions?: Record<string, string[]>; defaultHidden?: string[]; sockets?: string[];
 }
 interface Pkg { id: string; version: string; base: string; manifest: Manifest; bytes: number }
@@ -157,7 +157,8 @@ async function main() {
   // 1. load ------------------------------------------------------------------
   const lodDefs = (m.files.lods ?? []).slice().sort((a, b) => a.level - b.level);
   const lodGltf = await Promise.all(lodDefs.map((d) => load(ch, d.file)));
-  const anims = (await load(an, an.manifest.files.animations!)).animations;
+  const clipFiles = [an.manifest.files.animations, an.manifest.files.animationsLater].filter((f): f is string => !!f);   // a game loads the second in the background
+  const anims = (await Promise.all(clipFiles.map((f) => load(an, f)))).flatMap((g) => g.animations);
   const rifleGltf = await load(rf, rf.manifest.files.model!);
   const missingClips = (an.manifest.clips ?? []).map((c) => c.name).filter((n) => !anims.some((a) => a.name === n));
   const pairing = (m.pairings ?? []).find((p) => p.with === rf.id);
@@ -456,7 +457,7 @@ function measure(crowd: Actor[], ms: number): Promise<Record<string, number>> {
 
 async function fileSizes(pkg: Pkg) {
   const out: Record<string, number> = {};
-  for (const f of [...(pkg.manifest.files.lods ?? []).map((l) => l.file), pkg.manifest.files.animations].filter((x): x is string => !!x)) {
+  for (const f of [...(pkg.manifest.files.lods ?? []).map((l) => l.file), pkg.manifest.files.animations, pkg.manifest.files.animationsLater].filter((x): x is string => !!x)) {
     const r = await fetch(pkg.base + f, { method: 'HEAD' });
     out[f] = Math.round(Number(r.headers.get('content-length') ?? 0) / 1024);
   }

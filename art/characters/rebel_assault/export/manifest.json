@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "character.rebel_assault",
   "type": "character",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.17.0",
   "animations": {
     "id": "animations.male_operator",
-    "versions": "^1.15.0"
+    "versions": "^1.17.0"
   },
   "files": {
     "lods": [
@@ -294,7 +294,11 @@
       "clips": [
         "ready_repair",
         "aim_repair",
-        "use_repair"
+        "use_repair",
+        "draw_repair",
+        "stow_repair",
+        "draw_crouch_repair",
+        "stow_crouch_repair"
       ],
       "offset": null
     },
@@ -318,7 +322,11 @@
       "clips": [
         "ready_charge",
         "aim_charge",
-        "stick_charge_wall"
+        "stick_charge_wall",
+        "draw_breach",
+        "stow_breach",
+        "draw_crouch_breach",
+        "stow_crouch_breach"
       ],
       "offset": null
     },
@@ -331,7 +339,11 @@
       "clips": [
         "ready_charge",
         "aim_charge",
-        "stick_charge_ground"
+        "stick_charge_ground",
+        "draw_bomb",
+        "stow_bomb",
+        "draw_crouch_bomb",
+        "stow_crouch_bomb"
       ],
       "offset": null
     },
@@ -386,7 +398,7 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the rebels' assault class, approved as a drawing (2026-12-29)",
+  "notes": "0.1.2: Pairings only: clips for taking the breach pack from the left thigh and putting it back. The model is unchanged. 0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the rebels' assault class, approved as a drawing (2026-12-29)",
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [

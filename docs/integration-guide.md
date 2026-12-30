@@ -29,10 +29,13 @@ const lods = await Promise.all(m.files.lods.map((l) => loader.loadAsync(base + l
 // class: pin a version inside m.animations.versions and load it once.
 const animBase = `./packages/${m.animations.id}/1.0.0/`;
 const a = await (await fetch(`${animBase}manifest.json`)).json();          // a.clips: loop, speeds, markers, …
-const clips = (await loader.loadAsync(animBase + a.files.animations)).animations;   // one file, every clip
+const clips = new Map((await loader.loadAsync(animBase + a.files.animations)).animations.map((c) => [c.name, c]));   // before play
+// The second clip file (contract 0.38): vehicles, parachute, rope. Do not wait for it.
+const later = a.files.animationsLater ? loader.loadAsync(animBase + a.files.animationsLater)
+  .then((g) => g.animations.forEach((c) => clips.set(c.name, c))) : Promise.resolve();
 ```
 
-- One animation package drives every character of a body class: load it once and play its clips on each character's mixer (they bind by bone name).
+- One animation package drives every character of a body class: load it once and play its clips on each character's mixer (they bind by bone name). Each entry of `a.clips` says in `file` which of the two files its clip is in. Before a clip from the second one, check that it is in the map, and wait with boarding, jumping or the rope if it is not.
 
 - Units are metres, +Y is up and the character faces +Z. The origin is between the feet, on the floor.
 - Hide the `defaultHidden` nodes (the bare-head `hair`). Each `removable` entry names the node to toggle and the hair variant to show.

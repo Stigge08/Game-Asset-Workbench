@@ -30,7 +30,7 @@ art/characters/
     gear/                       parametric gear builders (boots, gloves, belt,
                                 carrier, helmet, holster, pads)
     template.json               template id and version
-  (art/animations/<class>/export/   the class animation package: <class>_anims.glb + manifest)
+  (art/animations/<class>/export/   the class animation package: <class>_anims.glb, <class>_anims_later.glb + manifest)
   <character>/
     character.json              spec: height, mass, body targets, skin, hair,
                                 face, outfit, gear list and options, palette,

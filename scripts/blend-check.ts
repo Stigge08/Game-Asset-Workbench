@@ -18,6 +18,7 @@ import { NodeIO, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
+import { readClips } from './anims.js';
 
 type Kind = 'cut' | 'fade';
 /** [from, to, kind]: from's last frame -> to's first frame. */
@@ -86,7 +87,7 @@ const meta = new Map(manifest.clips.map((c) => [c.name, c]));
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-const doc = await io.read(join(dir, manifest.files.animations));
+const doc = await readClips((f) => io.read(f), manifestPath);
 
 type Pose = Map<string, THREE.Matrix4>;
 const nodes = doc.getRoot().listNodes();

@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { animationPackageOf, packages } from './packages';
+import { animationPackageOf, clipUrls, packages } from './packages';
 
 interface JumpClip { name: string; loop?: boolean; markers?: { name: string; time: number }[]; canopy?: Record<string, [number, number][]> }
 /** A value of a clip's `canopy` track at time t. */
@@ -81,7 +81,7 @@ async function jumper(who: string, side: string, gun: string) {
   const chest = new THREE.Group();
   if (gun) { const g = idOf('weapon', gun); chest.add((await load(g.url(g.manifest.files.model)!)).scene.clone(true)); chest.traverse((o) => { o.castShadow = true; }); }
   const meta = new Map((animationPackageOf(c.manifest)!.manifest.clips as unknown as JumpClip[]).map((k) => [k.name, k]));
-  const mixers = bodies.map((b) => new THREE.AnimationMixer(b)), clips = (await load(animationPackageOf(c.manifest)!.url(animationPackageOf(c.manifest)!.manifest.files.animations)!)).animations;
+  const mixers = bodies.map((b) => new THREE.AnimationMixer(b)), clips = (await Promise.all(clipUrls(animationPackageOf(c.manifest)!).map(load))).flatMap((g) => g.animations);
   const actions = mixers.map((x) => new Map(clips.map((k) => [k.name, x.clipAction(k)])));
   /** Sets the pose from clips with their weights, and gives what the parachute does then (section 13, "Clips"). */
   const mix = (list: [string, number, number][], steer = 0) => {

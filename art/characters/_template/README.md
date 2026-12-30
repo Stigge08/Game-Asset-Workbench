@@ -145,9 +145,11 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
-- **1.21.0** (2026-12-30): new stage `08u_leg_take`: twelve clips `draw_*` and `stow_*` for the breach pack, the proximity bomb and the repair tool on the left thigh.
+- **1.22.0** (2026-12-30): new stage `08u_leg_take`: twelve clips `draw_*` and `stow_*` for the breach pack, the proximity bomb and the repair tool on the left thigh.
   The stage tries many ways to hold each item and keeps the one the arm reaches best at the thigh, on the way and at the change of hands. `09_lod_export` writes the clip field `held`.
-  `ready_repair` (08l) holds the tool 7.5 cm further out, clear of the pouches on a vest; 08u makes it again. `animations.male_operator` 1.16.0.
+  `ready_repair` (08l) holds the tool 7.5 cm further out, clear of the pouches on a vest; 08u makes it again. `animations.male_operator` 1.17.0.
+- **1.21.0** (2026-12-30): stage 09 writes the class clips to two files, `<class>_anims.glb` and `<class>_anims_later.glb`. `animations.laterClips` in the body class lists
+  the starts of the clip names that go in the second one; a new kind of clip that is not needed before play is added there. `animations.male_operator` 1.16.0. No clip changed.
 - **1.20.0** (2026-12-30): new stage `08s_downed_pistol`: nine clips for shooting with one hand while downed. Its search for the reload keeps hands,
   forearm and pistol out of the clothed body (`Surface`), which other stages can use. `animations.male_operator` 1.15.0; every character has a new patch version for its pistol pairing.
 - **1.19.0** (2026-12-30): new stage `08r_rappel`: eight clips `rappel_*`, posed after the US Army's rappelling manual (TC 21-24).

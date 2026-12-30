@@ -219,8 +219,8 @@ let driver: THREE.AnimationMixer | null = null;
 async function crew(loader: GLTFLoader, vehicleClass?: string) {
   driver = null;
   const seat = def.seats?.find((s) => s.name === 'driver'), man = packages.find((x) => x.manifest.id === 'character.rugged_operator'), anims = man && animationPackageOf(man.manifest);
-  const clipFile = anims?.manifest.files.animations;
-  if (!seat || !man || !anims || !clipFile || anims.manifest.clips?.find((c) => c.name === 'vehicle_drive')?.vehicle?.class !== vehicleClass) return;
+  const drive = anims?.manifest.clips?.find((c) => c.name === 'vehicle_drive'), clipFile = anims?.manifest.files[(drive?.file ?? 'animations') as 'animations' | 'animationsLater'];
+  if (!seat || !man || !anims || !clipFile || drive?.vehicle?.class !== vehicleClass) return;
   const [body, moves] = await Promise.all([loader.loadAsync(man.url(man.manifest.files.lods![0].file)!), loader.loadAsync(anims.url(clipFile)!)]);
   const clip = moves.animations.find((a) => a.name === 'vehicle_drive');
   if (!clip) return;
