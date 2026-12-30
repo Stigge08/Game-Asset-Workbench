@@ -83,6 +83,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08m_prone_throw` | throwing a grenade lying down, with the long gun or the pistol kept in the left hand; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
 | `08n_parachute` | the parachute jump: falling, opening, hanging, steering, braking, landing; hands on the handles of `equipment.parachute_generic` (its pictures need that package's `source/raw`); `PROBE=1` shows the keys only |
 | `08o_pack_throw` | throwing a pack with the left hand while the right one keeps the gun: standing, crouched, lying down; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
+| `08r_rappel` | down a rope from the transport helicopter: hooking on and jumping off, sliding, landing with the gun drawn; its pictures need `source/rope.blend` and `source/raw/places.json` of `equipment.rappel_rope_generic`; `PROBE=1` shows the keys only, `CLOSE=<bone>:<from>:<width>` a close picture of a hand |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -141,6 +142,9 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.17.0** (2026-12-30): new stage `08r_rappel`: `rappel_hook`, `rappel_slide`, `rappel_land`, posed after the US Army's rappelling manual (TC 21-24).
+  The hands are solved on the rope: the guide hand on the line from the hook to where the rope comes from. It reports how far each fist is from the rope.
+  `animations.male_operator` 1.13.0.
 - **1.16.0** (2026-12-30): new stage `08o_pack_throw`: six clips `throw_pack_*`. It reports how far the hand is from the pack when it takes it
   and how close the swing comes to the leg. The packs get pairings, held by `socket_hand_l`. `animations.male_operator` 1.12.0.
 - **1.15.0** (2026-12-29): new stage `08n_parachute`: eight clips for the parachute jump, with the canopy's shapes over the clip in the manifest

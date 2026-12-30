@@ -45,6 +45,8 @@ const BUDGET = {
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
   equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 3 * 1024 * 1024 },
+  /** Rappelling rope with hook and sling, near to far, for each part. One material for all of it. */
+  rope: { tris: { rope: [24, 12, 6], short: [24, 12, 6], top: [1_300, 250], end: [900, 100], coil: [6_500, 1_500, 250], hook: [500, 100], sling: [600, 120], clip: [600, 150] } as Record<string, number[]>, tex: 512, packageBytes: 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
@@ -100,6 +102,12 @@ interface Clip {
   placed?: { position: number[]; quaternion: number[] };
   /** Parachute clips: the canopy's shapes over the clip. */
   canopy?: Record<string, number[][]>;
+  /** The way of his root over the clip, for the game: seconds, forward, left, up (m), turn (deg). */
+  rootPath?: { keys?: number[][] };
+  /** Clip on a rope: the middle of the rope in each hand socket's own frame (m). */
+  ropeGrip?: Record<string, number[]>;
+  /** Clip on a rope: how far ahead of his root the rope comes down (m). */
+  ropeAhead?: number;
 }
 /** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
 const FLAT_TYRES = [5_000, 1_200, 1_000];
@@ -132,7 +140,7 @@ interface WreckRecord {
   effects?: { name: string; at: number[] }[];
 }
 interface Place { position: number[]; quaternion: number[] }
-interface Wearer { versions?: string; file: string; triangles: { worn: number[]; empty: number[] }; canopy: Place & { bone: string }; chest?: { bone: string; places: Record<string, Place> } }
+interface Wearer { clip?: Place & { bone: string }; versions?: string; file: string; triangles: { worn: number[]; empty: number[] }; canopy: Place & { bone: string }; chest?: { bone: string; places: Record<string, Place> } }
 interface Manifest {
   manifestVersion: number;
   id: string;
@@ -153,6 +161,8 @@ interface Manifest {
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
   /** Parachute (docs/asset-contract.md section 13). */
+  /** Rope: its parts with their levels, and its measures (m). */
+  parts?: Record<string, { level: number; node: string; triangles: number }[]>; rope?: Record<string, number>; sling?: { length?: number; loose?: number; hookFoot?: number; clipBow?: number[] };
   canopy?: { shapes?: string[]; lods?: { level: number; node: string; triangles: number }[] };
   /** Parachute: the canopy lying on the ground, and which shape it has at which time of its fall. */
   ground?: { lods?: { level: number; node: string; triangles: number }[]; fall?: { time: number; shape: string | null }[] };
@@ -362,6 +372,13 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
         report('error', at, 'doorTrack must be [seconds, degrees open >= 0] pairs in rising time order', 'asset-contract §6: vehicle clips.');
       }
     }
+    if (clip.rootPath) {
+      const k = clip.rootPath.keys ?? [], end = duration;
+      if (k.length < 2 || k.some((x, i) => x.length !== 5 || !x.every(Number.isFinite) || (i > 0 && x[0] <= k[i - 1][0])) || k[0].some((x) => Math.abs(x) > 1e-6)) report('error', at, 'rootPath.keys needs rows of five numbers with rising times, from all zeros', 'asset-contract §14: clips.');
+      else if (end !== undefined && Math.abs(k[k.length - 1][0] - end) > 0.02) report('error', at, 'rootPath.keys must end when the clip ends', 'asset-contract §14: clips.');
+      if (clip.loop) report('error', at, 'rootPath on a looping clip', 'asset-contract §14: clips.');
+    }
+    if (clip.ropeGrip && ['l', 'r'].some((s) => clip.ropeGrip![s]?.length !== 3 || !clip.ropeGrip![s].every(Number.isFinite))) report('error', at, 'ropeGrip needs a place for l and r', 'asset-contract §14: clips.');
     if (clip.travel !== undefined) {
       const t = clip.travel;
       if (![t.forward, t.left, t.up].every((v) => typeof v === 'number' && Number.isFinite(v))) report('error', at, 'travel needs numeric forward, left and up (m)', 'asset-contract §6: traversal clips.');
@@ -764,8 +781,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     }
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
   } else if (m.type === 'equipment') {
-    await checkEquipment(m, where, dir);
-    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.equipment.packageBytes / 1024), ' KB');
+    const rope = (m as { kind?: string }).kind === 'rope';
+    await (rope ? checkRope : checkEquipment)(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET[rope ? 'rope' : 'equipment'].packageBytes / 1024), ' KB');
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
@@ -806,6 +824,36 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   }
   if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
   return out;
+}
+
+/** Rappelling rope: every part in every level, the sling's slack shape, the shared textures, and a place on the belt for each wearer. */
+async function checkRope(m: Manifest, where: string, dir: string) {
+  const see = 'asset-contract §14; run npm run rope:export.', B = BUDGET.rope;
+  for (const k of ['colour', 'normal', 'orm']) {
+    const f = m.files.textures?.[k];
+    if (!f || !existsSync(join(dir, f))) { report('error', where, `missing texture '${k}'`, see); continue; }
+    const head = readFileSync(join(dir, f));
+    budget(`${where} ${k}`, 'texture size', Math.max(head.readUInt32LE(20), head.readUInt32LE(24)), B.tex, 'px');
+    if (head.readUInt32LE(40) < 2) report('error', where, `texture ${k} has no mip levels`, see);
+  }
+  for (const k of ['radius', 'length', 'piece', 'short', 'start']) if (!Number.isFinite(m.rope?.[k])) report('error', where, `rope.${k} is not a number`, see);
+  if (![m.sling?.length, m.sling?.loose, m.sling?.hookFoot].every((x) => Number.isFinite(x)) || m.sling?.clipBow?.length !== 3) report('error', where, 'sling needs length, loose, hookFoot and clipBow', see);
+  const root = m.files.model && existsSync(join(dir, m.files.model)) ? (await io.read(join(dir, m.files.model))).getRoot() : null;
+  if (!root) report('error', where, `missing file '${m.files.model}'`, see);
+  for (const [part, limits] of Object.entries(B.tris)) {
+    if (m.parts?.[part]?.length !== limits.length) report('error', where, `parts.${part} needs ${limits.length} levels`, see);
+    for (const l of root ? m.parts?.[part] ?? [] : []) {
+      const at = `${where} ${l.node}`, mesh = root!.listNodes().find((n) => n.getName() === l.node)?.getMesh(), prims = mesh?.listPrimitives() ?? [], tris = prims.reduce((s, p) => s + (p.getIndices()?.getCount() ?? 0) / 3, 0);
+      if (!mesh) { report('error', at, 'node is missing or has no mesh', see); continue; }
+      if (tris !== l.triangles) report('error', at, `manifest says ${l.triangles} triangles, the file has ${tris}`, see);
+      if (prims.some((p) => !p.getAttribute('COLOR_0') || !p.getAttribute('TEXCOORD_0'))) report('error', at, 'has no vertex colours or no texture coordinates', see);
+      if (part === 'sling' && !((mesh.getExtras().targetNames as string[] | undefined) ?? []).includes('loose')) report('error', at, "shape 'loose' is missing", see);
+      budget(at, 'triangles', tris, limits[l.level] ?? 0);
+      budget(at, 'materials', prims.length, 1);
+    }
+  }
+  if (!Object.keys(m.wearers ?? {}).length) report('error', where, 'wearers is empty', see);
+  for (const [who, w] of Object.entries(m.wearers ?? {})) if (!w.clip?.bone || w.clip.position?.length !== 3 || w.clip.quaternion?.length !== 4 || Math.abs(Math.hypot(...w.clip.quaternion) - 1) > 1e-3) report('error', where, `wearer '${who}': clip needs a bone, a position and a unit quaternion`, see);
 }
 
 /** Parachute: every level of the canopy with every shape, one harness for each wearer, and the shared textures. */
@@ -870,7 +918,7 @@ async function checkWearers(m: Manifest, dir: string, all: { path: string; m: Ma
   for (const [who, w] of Object.entries(m.wearers ?? {})) {
     const at = `${m.id} wearer '${who}'`, c = all.find((x) => x.m.id === who && x.m.type === 'character');
     if (!c) { report('error', at, 'names an unknown character', 'Fix the id or add that package.'); continue; }
-    if (satisfies(w.versions ?? '', c.m.version) !== true) report('error', at, `the character is ${c.m.version}, outside the tested range '${w.versions}'`, 'Fit the harness again (asset-contract §13).');
+    if (satisfies(w.versions ?? '', c.m.version) !== true) report('error', at, `the character is ${c.m.version}, outside the tested range '${w.versions}'`, w.clip ? 'Export the rope again (asset-contract §14).' : 'Fit the harness again (asset-contract §13).');
     for (const g of Object.keys(w.chest?.places ?? {})) if (!all.some((x) => x.m.id === g)) report('error', at, `has a place for unknown weapon '${g}'`, 'Fix the id.');
     const theirs = c.m.files.lods?.[0]?.file, mine = join(dir, w.file ?? '');
     if (!theirs || !existsSync(join(dirname(c.path), theirs)) || !w.file || !existsSync(mine)) continue;
