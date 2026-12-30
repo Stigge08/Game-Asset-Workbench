@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · Windows that break · on `feat/broken-window`, waits for the owner's yes
+## 2026-12-30 · Windows that break · in `main`
 
-The owner ordered it in chat on 30 December 2026, for the window vault and the grappling hook.
+The owner ordered it in chat on 30 December 2026, for the window vault and the grappling hook, and approved it the same day.
 
 **What it is:** a broken version of the village's window, and a burst of glass and wood when it breaks. The same two parts serve every way a window can break: a soldier on the hook, the window vault, shots and grenades.
 
