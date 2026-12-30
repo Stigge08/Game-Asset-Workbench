@@ -6,7 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { animationPackageOf, packages, type ClipInfo, type Package, type Ragdoll } from './packages';
+import { animationPackageOf, clipUrls, packages, type ClipInfo, type Package, type Ragdoll } from './packages';
 import { Playtest } from './playtest';
 import { ragdollStandIn } from './standin';
 import { buildFixtures, Runner, SCENARIOS, type Stage } from './testbed';
@@ -160,8 +160,8 @@ async function loadPackage(pkg: Package): Promise<Loaded> {
   const ap = m.type === 'character' ? animationPackageOf(m) : undefined;
   if (m.type === 'character' && !ap) fail(`${m.id}: animation package '${m.animations?.id ?? '(not set)'}' not found; export the body class reference character.`);
   const clipInfos = (ap ? ap.manifest.clips : m.clips) ?? [];
-  const animUrl = ap ? ap.url(ap.manifest.files.animations) : m.type === 'character' || m.type === 'vehicle' || m.type === 'emplacement' ? undefined : pkg.url(m.files.model);
-  if (ap && !animUrl) fail(`${ap.manifest.id}: animations file '${ap.manifest.files.animations}' is missing.`);
+  const animUrl = ap || m.type === 'character' || m.type === 'vehicle' || m.type === 'emplacement' ? undefined : pkg.url(m.files.model);
+  if (ap) clips = (await Promise.all(clipUrls(ap).map(loadGltf))).flatMap((g) => g.animations);
   if (animUrl) clips = (await loadGltf(animUrl)).animations;
   for (const c of clipInfos) {
     if (!clips.some((k) => k.name === c.name)) fail(`${ap?.manifest.id ?? m.id}: clip '${c.name}' is in manifest.json but not in the animation file.`);

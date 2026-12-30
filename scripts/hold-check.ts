@@ -14,10 +14,11 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
+import { readClips } from './anims.js';
 
 const ART = resolve('art'), argv = process.argv.slice(2);
 const opt = (n: string) => { const i = argv.indexOf(n); return i < 0 ? undefined : argv.splice(i, 2)[1]; };
-const only = opt('--char')?.split(','), animFile = opt('--anims') ?? join(ART, 'animations/male_operator/export/male_operator_anims.glb');
+const only = opt('--char')?.split(','), animFile = opt('--anims') ?? join(ART, 'animations/male_operator/export/manifest.json');
 const at = (opt('--at') ?? '0,0.5').split(',').map(Number);
 const [weapon, ...clips] = argv;
 if (!weapon || !clips.length) { console.error('usage: hold-check <weapon folder> <clip>[@<legs>] ...'); process.exit(2); }
@@ -125,7 +126,7 @@ function depths(pts: THREE.Vector3[], body: ReturnType<typeof skinned>) {
   return out;
 }
 
-const gunDoc = await read(near('weapons', weapon)), anim = await read(animFile), gun = samples(gunDoc);
+const gunDoc = await read(near('weapons', weapon)), anim = await (animFile.endsWith('.json') ? readClips(read, animFile) : read(animFile)), gun = samples(gunDoc);
 const own = gunDoc.getRoot().listNodes().find((n) => n.getName() === 'hand');       // a charge is held by this node instead of its origin
 if (own) { const M = new THREE.Matrix4().fromArray(own.getWorldMatrix()).invert(); gun.forEach((p) => p.applyMatrix4(M)); }
 const chars = readdirSync(join(ART, 'characters')).filter((c) => !c.startsWith('_') && existsSync(join(ART, 'characters', c, 'export/manifest.json')) && (!only || only.includes(c)));

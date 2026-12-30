@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.37 (draft) · Manifest version: 1**
+**Contract version: 0.38 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -38,6 +38,7 @@
 0.35: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged. (0.34 is kept for the rebel outfits.)
 0.36: sliding down a rope from the transport helicopter (section 14): type `equipment` with `kind` `rope`, eight clips `rappel_*`, clip fields `rootPath`, `ropeAhead`, `ropeLeft`, `ropePull` and `ropeGrip`. An addition: nothing that existed changed.
 0.37: shooting with the pistol when downed (section 6, "Pistol when downed"): nine clips `*_downed_light`; the shot is an additive clip that is not a hit reaction. An addition: nothing that existed changed.
+0.38: the clips of an animation package ship in two files (section 5, "Two clip files"): `files.animations`, needed before play, and `files.animationsLater`, loaded in the background. Each clip names its file in `file`. The budget for the first download counts the first file only. **A reader that loads only `files.animations` no longer finds the vehicle, parachute and rappel clips.** No clip changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -264,7 +265,7 @@ A pairing that needs an offset records it in the pairing data. The target is **n
 | File | Contents |
 |---|---|
 | `<name>_lod0.glb`, `<name>_lod1.glb` | Skinned meshes and the skeleton, **no animations**. Both LODs use the same skeleton names. |
-| `<body class>_anims.glb` | In the body class's **animation package**: the class skeleton plus every clip; no meshes. It binds by bone name, so one file drives every character of the class, and clips update without touching meshes. |
+| `<body class>_anims.glb`, `<body class>_anims_later.glb` | In the body class's **animation package**: the class skeleton plus the clips, in two files (section 5, "Two clip files"); no meshes. It binds by bone name, so one package drives every character of the class, and clips update without touching meshes. |
 | `<name>.glb` | Weapons and props: single file, mesh plus moving parts and any clips. The manifest names it in `files.model`. |
 | `<name>_close.glb` | Weapon close-up level for the local player's first-person view (`files.closeUp`, optional). Same nodes, frames and UV layout as `files.model`, with more triangles and larger textures. Load it only for the weapon the local player carries. |
 | `manifest.json` | Described below. |
@@ -317,21 +318,26 @@ Its animation package, shared by every character of the body class:
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.2.0",
   "builtFrom": "character.rugged_operator@0.7.0",   // the class's reference character
-  "files": { "animations": "male_operator_anims.glb" },
+  "files": { "animations": "male_operator_anims.glb", "animationsLater": "male_operator_anims_later.glb" },
   "skeleton": { "root": "root", "boneCount": 76 },
   "clips": [
-    { "name": "idle", "loop": true },
-    { "name": "walk", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
+    { "name": "idle", "file": "animations", "loop": true },
+    { "name": "vehicle_drive", "file": "animationsLater", "loop": true },
+    { "name": "walk", "file": "animations", "loop": true, "referenceSpeed": 1.4, "markers": [ { "name": "foot_l_down", "time": 0.0 } ] }
   ],
   "provenance": { "sources": ["…"], "license": "…", "authoredWith": "Blender 5.3.1" }
 }
 ```
 
 - **Animation package:** load the character, then the animation package it names, at a version inside `animations.versions`. Every bone the clips animate exists in the character (the validator checks this), and both have the same `bodyClass`. The clip fields below live in the animation package's `clips`.
+- **Two clip files.** `files.animations` holds what a player needs from the start: moving, vaults, weapons, grenades, packs, tools, hits, going down and helping up. `files.animationsLater` holds what comes later in a game: vehicle seats (`vehicle_*`), the parachute (`skydive_*`, `parachute_*`) and the rope (`rappel_*`). Load the first before play and the second right after, in the background.
+  - A clip's `file` is the key in `files` of the file it is in. A clip without `file` is in `files.animations`, and a package may have no second file. Find a clip by this field, not by its name: a later version may move one.
+  - Both files have the same skeleton with the same rest pose and no meshes. Bind their clips to the same mixer; they mix with each other like clips of one file.
+  - Until the second file is there, do not start what needs it (board, jump, go down the rope), or let the character keep its last pose.
 - A weapon keeps its own clips (moving parts) in `files.model` and `clips`.
 
 - **LOD switch:** `screenHeightMin` is the fraction of the viewport height the character must cover to use that LOD. The game picks the first LOD (lowest level) whose minimum is met; the last LOD has no minimum and is used below every other threshold. Example: LOD0 at ≥ 0.25, LOD1 otherwise.
-- Clip **names** are the glTF animation names in the animation package's file.
+- Clip **names** are the glTF animation names in the animation package's files.
 - `referenceSpeed` is in m/s. It is required for in-place locomotion clips.
 - `moveDirection` (`forward`, `backward`, `left` or `right`, in the character's frame) is the direction the game moves the entity at `referenceSpeed` while the clip plays. Missing means `forward`. The character keeps facing forward, so a sideways or backward clip plays with the body facing the aim. Every locomotion loop starts on `foot_l_down`, so loops of different directions blend in phase: carry the normalized time over when switching, or line up the `foot_l_down` markers.
 - **Weapon clips over locomotion legs.** The game may play the legs (`root`, `pelvis` and the legs) from a locomotion clip and the upper body (`spine_01` and everything under it) from a weapon clip (`ready_*`, `aim_*`, `reload_*`, …). Keep the upper body's rotation as the weapon clip authored it: set `spine_01`'s rotation to legs pelvis⁻¹ × weapon-clip pelvis × weapon-clip `spine_01` (local rotations, sampled from the two clips at their own times; a clip without a `pelvis` or `spine_01` track has that bone at its rest rotation). Without this, the weapon clip's own stance (the carbine and launcher aims turn the hips about 20° to the right) and the legs' pelvis turn and tilt swing the weapon: over square legs the carbine points about 20° left. With it, the weapon points where the clip aims it, and the upper body still moves with the pelvis position. The locomotion clips keep the pelvis facing forward, so the upper body stays over the hips.
@@ -412,8 +418,9 @@ The validator reports a budget miss as a **warning**. It fails only with `--stri
 | Influences per vertex | 4 (no `JOINTS_1`) | 4 |
 | Morph targets | 0 | 0 |
 | Texture size | ≤ 2048 (ORM at half size) | ≤ 1024 (shipped: 512, ORM 256, no normal map) |
-| First download: character package plus its animation package | ≤ 8 MB total (6 MB before contract 0.8, 6.5 MB before 0.16, 7 MB until 29 December 2026; raised for the traversal, crouch, downed, prone, launcher, pistol and class tool clips). A further character of the same body class adds only its own package. | — |
-| Clip file | ≤ 200 KB per clip, on average | — |
+| First download: character package plus `files.animations` of its animation package | ≤ 8 MB total, without the later clip file (all clips counted before contract 0.38; 6 MB before contract 0.8, 6.5 MB before 0.16, 7 MB until 29 December 2026; raised for the traversal, crouch, downed, prone, launcher, pistol and class tool clips). A further character of the same body class adds only its own package. | — |
+| Clip files | ≤ 200 KB per clip, on average | — |
+| Later clip file, `files.animationsLater` | ≤ 2 MB (a proposal of 30 December 2026: about four times its size then) | — |
 
 | Item | Weapon (`files.model`) | Close-up level (`files.closeUp`) |
 |---|---|---|

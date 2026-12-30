@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { animationPackageOf, packages } from './packages';
+import { animationPackageOf, clipUrls, packages } from './packages';
 
 interface Level { level: number; node: string; screenHeightMin?: number }
 interface Kit {
@@ -76,7 +76,7 @@ scene.add(ship);
 
 // ---- a man on his rope
 const anim = animationPackageOf(idOf('character', 'rugged_operator').manifest)!, clipInfo = new Map((anim.manifest.clips as unknown as RopeClip[]).map((c) => [c.name, c]));
-const clips = (await load(anim.url(anim.manifest.files.animations!)!)).animations, lengthOf = (n: string) => clips.find((c) => c.name === n)!.duration, mark = (c: string, n: string) => clipInfo.get(c)!.markers!.find((m) => m.name === n)!.time;
+const clips = (await Promise.all(clipUrls(anim).map(load))).flatMap((g) => g.animations), lengthOf = (n: string) => clips.find((c) => c.name === n)!.duration, mark = (c: string, n: string) => clipInfo.get(c)!.markers!.find((m) => m.name === n)!.time;
 const AHEAD = clipInfo.get('rappel_land')!.ropeAhead ?? 0.29, PATH = clipInfo.get('rappel_hook')!.rootPath!.keys, TOUCH = mark('rappel_land', 'foot_l_down'), FAST = 7, SOFT = 1.6;
 const path = (t: number) => { let i = 1; while (i < PATH.length - 1 && PATH[i][0] < t) i++; const [a, b] = [PATH[i - 1], PATH[i]], w = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))); return a.map((x, k) => x + (b[k] - x) * w); };
 
