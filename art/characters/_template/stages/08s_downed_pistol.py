@@ -1,0 +1,346 @@
+"""Stage 08s: a fallen soldier shoots with the pistol, one hand (asset contract section 6, "Downed after a ragdoll").
+
+    npm run char -- <character> --stage 08s
+    NO_RENDER=1 ...   skip the review renders;  LOOK=right,...  the views;  FAST=1  reuse the last solved poses
+
+He lies propped on the left elbow as in downed_wave (08d; in 08h's terms from 08i) and stays on it. The right hand has the pistol.
+
+- aim_downed_light and aim_downed_light_up, _down, _l, _r (loops, in step with each other): the game mixes them for the directions between.
+- draw_downed_light, stow_downed_light: from downed_wave's first pose with empty hands to the aim, and back.
+
+Posed in the world like 08h. Axes as in 08c (Blender: the character faces -Y; his feet are ahead of him).
+"""
+import importlib
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import bpy  # noqa: E402
+from mathutils import Matrix, Vector, geometry  # noqa: E402
+
+import common as C  # noqa: E402
+
+R = importlib.import_module("06_rig")
+A = importlib.import_module("08_anim")
+WA = importlib.import_module("08b_weapon_anim")
+M = importlib.import_module("08c_motion")
+D = importlib.import_module("08d_motion")
+H = importlib.import_module("08h_prone")
+I = importlib.import_module("08i_getup")
+J = importlib.import_module("08j_launchers")
+K = importlib.import_module("08k_pistol_prone")
+
+PASS = "08s-1"
+CACHE = C.RENDERS / "08s_solved.json"
+FPS, SIDES, V = M.FPS, M.SIDES, Vector
+# the aims: degrees to his left, degrees up
+AIMS = {"": (0, 0), "_up": (0, 40), "_down": (0, -12), "_l": (45, 0), "_r": (-45, 0)}
+ARM = ("clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "neck_01", "head", "spine_01", "spine_02", "spine_03")
+
+
+def look(yaw, up):
+    y, p = math.radians(yaw), math.radians(up)
+    return V((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)))
+
+
+def gaze(rig):
+    """Where the face points."""
+    b = rig.pose.bones["head"]
+    return ((b.matrix @ b.bone.matrix_local.inverted()).to_3x3() @ V((0, -1, 0))).normalized()
+
+
+def leg_room(rig, a, b):
+    """Metres between the line a-b and the axis of the right thigh and shank (and the left foot)."""
+    P, out = rig.pose.bones, 9.0
+    for p, q in ((P["thigh_r"].head, P["calf_r"].head), (P["calf_r"].head, P["foot_r"].head), (P["foot_r"].head, P["ball_r"].tail),
+                 (P["foot_l"].head, P["ball_l"].tail)):
+        for i in range(9):
+            x = p.lerp(q, i / 8)
+            c, k = geometry.intersect_point_line(x, a, b)
+            out = min(out, (x - (c if 0 <= k <= 1 else a if k < 0 else b)).length)
+    return out
+
+
+def solve_aim(rig, body, pistol, base, left, yaw, up, start=None, done=None):
+    """The left elbow stays; trunk, neck and arm bring the eye behind the sights along the direction asked for: coordinate descent."""
+    lim = {"twist": (-32, 32), "lean": (-22, 22), "flex": (6, 44), "roll": (-8, 8), "neck": (-14, 30), "neck_y": (-14, 14), "neck_z": (-24, 24), "head_x": (-14, 22), "head_y": (-12, 12),
+           "head_z": (-34, 34), "clav_r": (-6, 16), "phi_r": (-10, 100), "reach": (0.36, 0.66), "off": (-0.06, 0.06), "cant": (-14, 14), "kn_r": (-12, 30)}
+    unit = {"reach": 0.008, "off": 0.006, "phi_r": 2.0}
+    d, s = look(yaw, up), pistol.nodes["sight"].translation
+    mid = dict(twist=base["twist"] + 0.35 * yaw, lean=base["lean"], flex=base["flex"] + 6, roll=0.0, neck=12.0, neck_y=0.0, neck_z=0.2 * yaw, head_x=6.0, head_y=0.0, head_z=0.3 * yaw,
+               clav_r=4.0, phi_r=35.0, reach=0.54, off=0.0, cant=0.0, kn_r=0.0)
+    mid = {k: max(lim[k][0], min(lim[k][1], v)) for k, v in mid.items()}
+    px, py, pz, pyaw, proll = base["pelvis"]
+    elbow = base["_elbow"]
+    full = lambda v: dict(base, gnd_l=0.0, pelvis=(px, py, pz, pyaw, proll + v["roll"]), curl_r=2.6, at_l=elbow, **{k: x for k, x in v.items() if k not in ("reach", "off", "cant", "roll")})      # noqa: E731
+
+    def cost(v):
+        b = full(v)
+        H.pose(rig, b)
+        eye = body.eye()
+        side = d.cross(H.Z).normalized()
+        W = WA.frame(eye, d, H.Z)
+        W = W @ H.rot(H.Y, v["cant"])
+        W.translation = eye + d * v["reach"] + side * v["off"] - (W.to_3x3() @ s)
+        H.pose(rig, b, W, left)
+        P = rig.pose.bones
+        T = WA.grip_target(rig, W)
+        miss = {"r": (P["hand_r"].matrix.translation - T.translation).length, "l": (P["hand_l"].matrix.translation - left.translation).length}
+        turned = {"r": WA.qangle(P["hand_r"].matrix, T), "l": WA.qangle(P["hand_l"].matrix, left)}
+        slid = (P["lowerarm_l"].head - elbow).length
+        g = gaze(rig)
+        off = math.degrees(g.angle(d))
+        tip = (W @ pistol.nodes["muzzle"]).translation
+        room = leg_room(rig, W.translation, tip + d * 1.2)
+        over = H.overshoot(rig, ARM)
+        e = (4.0 * (miss["r"] + miss["l"]) + 0.006 * max(0.0, turned["r"] - 1.0) + 0.003 * max(0.0, turned["l"] - 4.0) + 5.0 * max(0.0, slid - 0.004) + 0.006 * max(0.0, off - 9.0)
+             + 1.5 * abs(v["off"]) * 0.3 + 3.0 * max(0.0, 0.15 - room) + 0.004 * over + 0.0005 * sum(abs(v[k] - mid[k]) for k in lim if k not in unit) + 0.2 * abs(v["reach"] - mid["reach"]))
+        return e, dict(miss_mm={k: round(x * 1000, 1) for k, x in miss.items()}, wrists_deg={k: round(x, 1) for k, x in turned.items()}, elbow_l_slide_mm=round(slid * 1000, 1), face_off_deg=round(off, 1),
+                       leg_room_mm=round(room * 1000), limits_deg=round(over, 1), eye=[round(x, 2) for x in eye], muzzle=[round(x, 2) for x in tip]), W
+    best = (cost(done), done) if done else None
+    for st in () if done else ([dict(mid, **start)] if start else [mid, dict(mid, lean=-10.0, neck=20.0), dict(mid, flex=34.0, phi_r=60.0)]):
+        v = {k: max(lim[k][0], min(lim[k][1], x)) for k, x in st.items()}
+        c = cost(v)
+        for step in (6.0, 2.5, 1.0):
+            for _ in range(5):
+                was = c[0]
+                for k, (lo, hi) in lim.items():
+                    for dd in (-step, step):
+                        t = dict(v, **{k: max(lo, min(hi, v[k] + dd * unit.get(k, 1.0)))})
+                        ct = cost(t)
+                        if ct[0] < c[0] - 1e-6:
+                            c, v = ct, t
+                if was - c[0] < 1e-3:
+                    break
+        if best is None or c[0] < best[0][0]:
+            best = (c, v)
+    (e, out, W), v = best
+    return full(v), W, dict(out, cost=round(e, 4), values={k: round(x, 3) for k, x in v.items()}), v
+
+
+def rest(rig, names):
+    """downed_wave's first pose in 08h's terms, its left hand, its left elbow and its right hand."""
+    k = I.define(rig, names).keys[0]
+    left = k.left[1]
+    H.pose(rig, k.body, left=left, right=k.W)
+    return dict(k.body, _elbow=rig.pose.bones["lowerarm_l"].head.copy()), left, k.W
+
+
+class Clip(H.Clip):
+    """08h clip with the left elbow at one place on the ground; the weapon frame stands for the right hand when it is empty too."""
+    elbow = None
+
+    def pose(self, rig, f, lift=0.0):
+        b, W, L = self.at((f % self.N if self.loop else f) / FPS)
+        b = dict(b, at_l=self.elbow)
+        H.pose(rig, b, W, L)
+        return b, W, L
+
+
+def bare(b):
+    return {k: v for k, v in b.items() if k not in ("_elbow", "at_l")}
+
+
+def aim_clip(name, b, W, left, note):
+    def fn(t):
+        w = 2 * math.pi * t / 3.0
+        br = math.sin(w)
+        d = (W.to_3x3() @ V((0, -1, 0))).normalized()
+        q = H.rot(d.cross(H.Z).normalized(), 0.35 * br) @ H.rot(H.Z, 0.25 * math.sin(2 * w))        # one arm: the muzzle wanders a little
+        G = Matrix.Translation(W.translation + V((0.0010 * math.sin(2 * w), 0.0, 0.0030 * br))) @ q @ W.to_3x3().to_4x4()
+        return dict(b, flex=b["flex"] - 0.45 * br, head_x=b["head_x"] + 0.25 * br), G, left
+    return Clip(name, None, loop=True, N=90, fn=fn, meta={"note": note})
+
+
+def solve_draw(rig, base, left, W_aim, aim):
+    """The hand round the pistol in the holster, and a place in front of the chest on the way to the aim."""
+    lim = {"twist": (-24, 24), "lean": (-16, 24), "flex": (8, 44), "clav_r": (-10, 12), "phi": (-20, 130), "roll": (-10, 6)}
+    mid = dict(twist=4.0, lean=8.0, flex=28.0, clav_r=0.0, phi=60.0, roll=0.0)
+    px, py, pz, yaw, roll = base["pelvis"]
+    full = lambda v: dict(base, pelvis=(px, py, pz, yaw, roll + v["roll"]), twist=v["twist"], lean=v["lean"], flex=v["flex"], clav_r=v["clav_r"], phi_r=v["phi"], gnd_l=0.0,      # noqa: E731
+                          at_l=base["_elbow"], neck=18.0, neck_z=-8.0, head_x=16.0, head_z=-16.0)
+
+    def left_off(b):
+        P = rig.pose.bones
+        return (P["lowerarm_l"].head - base["_elbow"]).length * 1000
+
+    def cost(v):
+        b = full(v)
+        H.pose(rig, b)
+        W = WA.stowed(rig, "light")
+        H.pose(rig, b, W, left)
+        return K.arm_cost(rig, WA.grip_target(rig, W)) + 0.4 * max(0.0, left_off(b) - 4.0) + 0.04 * sum(abs(v[k] - mid[k]) for k in lim)
+    c, v = min((K.descend(cost, dict(mid, phi=p), lim, {"phi": 3.0}) for p in (40.0, 90.0)), key=lambda x: x[0])
+    grab = full(v)
+    H.pose(rig, grab)
+    W_h = WA.stowed(rig, "light")
+    H.pose(rig, grab, W_h, left)
+    got = dict(cost=round(c, 1), miss_mm=round((rig.pose.bones["hand_r"].matrix.translation - WA.grip_target(rig, W_h).translation).length * 1000, 1),
+               wrist_deg=round(WA.qangle(rig.pose.bones["hand_r"].matrix, WA.grip_target(rig, W_h)), 1), elbow_l_slide_mm=round(left_off(grab), 1), values={k: round(x, 1) for k, x in v.items()})
+    half = dict(WA.mix(bare(grab), bare(aim), 0.55), at_l=base["_elbow"])
+    lim2 = {"x": (-0.42, -0.10), "y": (-0.30, 0.10), "z": (0.52, 0.80), "yaw": (-40, 30), "pitch": (-70, 10), "cant": (-40, 40), "phi": (-10, 120)}
+    mid2 = dict(x=-0.26, y=-0.10, z=0.64, yaw=-5.0, pitch=-35.0, cant=0.0, phi=50.0)
+
+    def cost2(v):
+        W = H.gun(v["x"], v["y"], v["z"], yaw=v["yaw"], pitch=v["pitch"], cant=v["cant"])
+        H.pose(rig, dict(half, phi_r=v["phi"]), W, left)
+        return K.arm_cost(rig, WA.grip_target(rig, W)) + 30 * (abs(v["x"] - mid2["x"]) + abs(v["y"] - mid2["y"]) + abs(v["z"] - mid2["z"])) + 0.03 * abs(v["pitch"] - mid2["pitch"])
+    c2, v2 = K.descend(cost2, mid2, lim2, {"x": 0.006, "y": 0.006, "z": 0.006, "yaw": 3.0, "pitch": 3.0, "cant": 3.0, "phi": 3.0})
+    C.log("draw", json.dumps(got), "on the way", round(c2, 1), json.dumps({k: round(x, 2) for k, x in v2.items()}))
+    return grab, W_h, dict(half, phi_r=v2["phi"]), H.gun(v2["x"], v2["y"], v2["z"], yaw=v2["yaw"], pitch=v2["pitch"], cant=v2["cant"]), got
+
+
+def draw_clips(rig, base, left, hand0, aim, W_aim):
+    grab, W_h, half, W_mid, got = solve_draw(rig, base, left, W_aim, aim)
+    B = rig.data.bones
+    W0 = hand0 @ B["hand_r"].matrix_local.inverted() @ B["socket_hand_r"].matrix_local @ WA.ATTACH
+    up = (W_h.to_3x3() @ V((0.0, 1.0, 0.0))).normalized()                  # out of the holster: back along the barrel
+    W_near, W_lift = Matrix.Translation(up * 0.05 + V((-0.07, 0.0, 0.02))) @ W_h, Matrix.Translation(up * 0.14 + V((-0.035, 0.0, 0.02))) @ W_h
+    g, a, L, k = bare(grab), bare(aim), ("g", left), H.Key
+    rest_ = dict(bare(base), curl_r=base["curl_r"])
+    over = dict(WA.mix(rest_, g, 0.55), curl_r=0.5)
+    keys = [k(0.00, rest_, W0, L), k(0.44, dict(WA.mix(over, g, 0.8), curl_r=0.5), W_near, L), k(0.56, dict(g, curl_r=0.8), W_h, L), k(0.66, dict(g, curl_r=2.6), W_h, L),
+            k(0.82, dict(g, curl_r=2.6), W_lift, L), k(1.04, dict(bare(half), curl_r=2.6), W_mid, L), k(1.30, a, W_aim, L), k(1.50, a, W_aim, L)]
+    back = [k(round(1.50 - q.t, 3), q.body, q.W, q.left) for q in reversed(keys)]
+    return [Clip("draw_downed_light", keys, markers=[("attach_hand", 0.66)], meta={"note": "from downed_wave's first pose with empty hands to aim_downed_light's first pose"}),
+            Clip("stow_downed_light", back, markers=[("attach_stow", 0.84)], meta={"note": "from aim_downed_light's first pose to downed_wave's first pose with empty hands"})], got
+
+
+def blends(rig, names, first, elbow):
+    """Half-way and corner mixes of the five aims as a game makes them, joint by joint: where the pistol then points, how far the elbow and the feet move."""
+    B = rig.data.bones
+    par = {x: next((p.name for p in B[x].parent_recursive if p.name in names), None) for x in names}
+    order = sorted(names, key=lambda x: len(B[x].parent_recursive))
+    loc = {t: {x: (fr[par[x]].inverted() @ fr[x] if par[x] else fr[x]) for x in names} for t, fr in first.items()}
+    out = {}
+    for w in ({"_up": 0.5}, {"_down": 0.5}, {"_l": 0.5}, {"_r": 0.5}, {"_up": 0.5, "_l": 0.5}, {"_up": 0.5, "_r": 0.5}, {"_down": 0.5, "_l": 0.5}, {"_down": 0.5, "_r": 0.5}, {"_up": 0.75, "_r": 0.25}):
+        ws = dict(w, **{"": 1.0 - sum(w.values())})
+        new = {}
+        for x in order:
+            q0 = loc[""][x].to_quaternion()
+            q, p = None, V()
+            for t, k in ws.items():
+                qi = loc[t][x].to_quaternion()
+                qi = qi if qi.dot(q0) >= 0 else -qi
+                q = qi * k if q is None else q + qi * k
+                p += loc[t][x].translation * k
+            m = Matrix.Translation(p) @ q.normalized().to_matrix().to_4x4()
+            new[x] = new[par[x]] @ m if par[x] else m
+        d = ((new["socket_hand_r"] if "socket_hand_r" in new else new["hand_r"] @ B["hand_r"].matrix_local.inverted() @ B["socket_hand_r"].matrix_local) @ WA.ATTACH).to_3x3() @ V((0, -1, 0))
+        out["+".join(f"{t}{k}" for t, k in w.items())] = {"left_deg": round(math.degrees(math.atan2(d.x, -d.y)), 1), "up_deg": round(math.degrees(math.asin(d.normalized().z)), 1),
+                                                          "asked": [round(sum(AIMS[t][i] * k for t, k in w.items()), 1) for i in (0, 1)],
+                                                          "elbow_l_mm": round((new["lowerarm_l"].translation - elbow).length * 1000, 1), "hand_l_mm": round((new["hand_l"].translation - first[""]["hand_l"].translation).length * 1000, 1)}
+    return out
+
+
+class Props(K.Props):
+    def set(self, clip, f):
+        self.place(clip, f)
+        bpy.context.view_layer.update()
+
+    def reset(self, clip):
+        self.place(None, 0)
+
+
+def main():
+    C.load_stage("08r_rappel")
+    rig = bpy.data.objects["rig"]
+    A.stop(rig)
+    R.reset_pose(rig)                                     # 08r is saved in a pose
+    bpy.context.view_layer.update()
+    WA.setup(rig)
+    rr = json.loads((C.RENDERS / "06_rig_report.json").read_text())
+    for lim in (H.LIMITS, WA.LIMITS):
+        lim.update(rr["limits_local_xyz_deg"])
+    H.ORDERS.update(rr["limit_euler_order"])
+    WA.LIMITS["_orders"] = rr["limit_euler_order"]
+    names, objs = A.deform_names(rig), M.mesh_objects()
+    for o in [o for o in bpy.data.objects if ":" in o.name]:
+        bpy.data.objects.remove(o)
+    A.place_poles(rig, A.FEET)
+    body, pistol = WA.Body(rig), WA.Weapon(WA.LOADOUT["light"])
+    pistol.slot = "light"
+    db = json.loads(CACHE.read_text()) if os.environ.get("FAST") and CACHE.exists() else {}
+    solved, report = {}, {"stage": "08s_downed_pistol", "pass": PASS, "fps": FPS, "clips": {}, "solve": {}}
+    with C.rig_only():
+        base, left, hand0 = rest(rig, names)
+        start = None
+        for tail, (yaw, up) in AIMS.items():
+            b, W, rep, v = solve_aim(rig, body, pistol, base, left, yaw, up, done=db.get(tail),
+                                     start=start and {k: x for k, x in start.items() if k in ("flex", "neck", "head_x", "phi_r", "clav_r", "lean")})
+            start, db[tail] = start or v, v
+            solved[tail], report["solve"][tail or "ahead"] = (b, W), rep
+            C.log("aim" + tail, json.dumps({k: x for k, x in rep.items() if k != "values"}))
+        CACHE.write_text(json.dumps(db))
+        words = {"": "straight ahead over the feet", "_up": "40 degrees up", "_down": "12 degrees down", "_l": "45 degrees to his left", "_r": "45 degrees to his right"}
+        clips = [aim_clip("aim_downed_light" + t, bare(b), W, left, "on the left elbow, pistol in the right hand, " + words[t]) for t, (b, W) in solved.items()]
+        moves, report["solve"]["draw"] = draw_clips(rig, base, left, hand0, *solved[""])
+        clips += moves
+    A.play(rig, bpy.data.actions["downed_wave"], bpy.data.actions["downed_wave"].slots[0])
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+    wave0 = A.capture(rig, names)
+    A.stop(rig)
+    props, acts, first = Props(rig), {}, {}
+    for clip in clips:
+        clip.elbow, clip.wpn = base["_elbow"], pistol
+        frames, miss, step = [], {"l": [0.0, 0], "r": [0.0, 0], "elbow_l": [0.0, 0]}, [0.0, 0]
+        with C.rig_only():
+            for f in range(clip.N + 1):
+                _, W, L = clip.pose(rig, f)
+                P = rig.pose.bones
+                for s, d in (("r", P["hand_r"].matrix.translation - WA.grip_target(rig, W).translation), ("l", P["hand_l"].matrix.translation - L.translation), ("elbow_l", P["lowerarm_l"].head - clip.elbow)):
+                    miss[s] = max(miss[s], [round(d.length * 1000, 1), f])
+                frames.append(A.capture(rig, names))
+        if clip.name.startswith("aim"):
+            first[clip.name[len("aim_downed_light"):]] = frames[0]
+        elif clip.name.startswith("draw"):
+            clip.join_in, clip.join_out = wave0, first[""]
+        else:
+            clip.join_in, clip.join_out = first[""], wave0
+        H.blend_joins(rig, clip, frames, names)
+        for f in range(1, len(frames)):
+            step = max(step, [round((frames[f]["hand_r"].translation - frames[f - 1]["hand_r"].translation).length * 1000), f])
+        old = bpy.data.actions.get(clip.name)
+        if old:
+            bpy.data.actions.remove(old)
+        act, slot = A.bake(rig, clip.name, frames, names)
+        for n, t in clip.markers:
+            act.pose_markers.new(n).frame = int(round(t * FPS))
+        acts[clip.name] = (clip, act, slot)
+        R.reset_pose(rig)
+        out = M.check(rig, clip, act, slot, objs, H.LIMITS, H.ORDERS)
+        out.update(hand_target_miss_mm=miss, hand_r_step_mm=step, markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=dict(clip.meta, pairedWith=pistol.id))
+        report["clips"][clip.name] = out
+        C.log(clip.name, json.dumps({k: v for k, v in out.items() if k not in ("meta", "markers", "additive", "loop")}))
+    report["mixes"] = blends(rig, names, first, base["_elbow"])
+    for k, v in report["mixes"].items():
+        C.log("mix", k, json.dumps(v))
+    C.write_report("08s_downed_pistol_report", report)
+    props.place(None, 0)
+    for o in [o for o in bpy.data.objects if ":" in o.name]:
+        o.hide_render = True
+    C.save_stage("08s_downed_pistol")
+    if os.environ.get("NO_RENDER"):
+        return
+    M.floor_plane()
+    J.PASS = PASS
+    only = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else None
+    for view in os.environ.get("LOOK", "right,front,left,three_quarter_high").split(","):
+        fr = (-0.12, 1.22) if view != "three_quarter_high" else (-0.4, 1.2)
+        for name, (clip, act, slot) in acts.items():
+            if only and name not in only:
+                continue
+            if name.startswith("draw"):
+                J.strip(rig, act, slot, props, clip, [0, 4, 8, 11, 13, 17, 20, 22, 25, 28, 31, 35, 39, 45], view, (520, 380), fr, -0.1)
+            elif name.startswith("aim"):
+                J.strip(rig, act, slot, props, clip, [0], view, (520, 380), fr, -0.1)
+
+
+if __name__ == "__main__":
+    main()
