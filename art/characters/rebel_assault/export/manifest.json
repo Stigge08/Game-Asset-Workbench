@@ -42,7 +42,9 @@
     "socket_grenade_c",
     "socket_smoke_l",
     "socket_smoke_r",
-    "socket_flashlight"
+    "socket_flashlight",
+    "socket_charge_l",
+    "socket_charge_r"
   ],
   "meshNodes": [
     "body",
@@ -535,5 +537,11 @@
         1
       ]
     }
+  },
+  "carries": {
+    "weapon.breach_pack": [
+      "socket_charge_l",
+      "socket_charge_r"
+    ]
   }
 }

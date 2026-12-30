@@ -42,7 +42,8 @@
     "socket_grenade_c",
     "socket_smoke_l",
     "socket_smoke_r",
-    "socket_flashlight"
+    "socket_flashlight",
+    "socket_repair"
   ],
   "meshNodes": [
     "body",
@@ -535,5 +536,10 @@
         1
       ]
     }
+  },
+  "carries": {
+    "weapon.repair_tool": [
+      "socket_repair"
+    ]
   }
 }
