@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.35 (draft) · Manifest version: 1**
+**Contract version: 0.36 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -36,6 +36,7 @@
 0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
 0.34: seven class outfits (section 3, "Removable gear"): which soldiers share their skin images, and a soldier without a helmet has no `helmet`, `headset` or `hair_helmet` node; each class carries its own things on the left thigh: `carries` in the manifest, and the places `socket_charge_l`, `socket_charge_r` and `socket_repair` (section 3, "What is carried on the body"). An addition: nothing that existed changed.
 0.35: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged. (0.34 is kept for the rebel outfits.)
+0.36: sliding down a rope from the transport helicopter (section 14): type `equipment` with `kind` `rope`, eight clips `rappel_*`, clip fields `rootPath`, `ropeAhead`, `ropeLeft`, `ropePull` and `ropeGrip`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -615,3 +616,28 @@ A canopy with its lines, a pack with harness fitted to each character, and the p
 - **Levels:** `screenHeightMin` of the canopy counts the canopy with the man under it (8 m), that of the harness counts the man (1.85 m). The player's own canopy always stays at level 0: he looks straight up into it.
 - **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`) and export again.
 - **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024, package 3 MB.
+
+## 14. Rope from the helicopter (type `equipment`, `kind` `rope`)
+
+A rope, its fastening in the helicopter, the weighted end, a coil to kick out of the door, and a hook with a short sling for the man. One GLB, one material, one set of textures. Working example: `/rappel.html` in the workbench (`workbench/src/rappel.ts`).
+
+- **Parts:** `parts.<part>` lists the levels, near to far, with the node of each. Below the last `screenHeightMin` of `hook`, `sling` and `clip`, leave them out. `screenHeightMin` counts a man of 1.85 m.
+  - `rope` and `short`: a straight piece `rope.piece` or `rope.short` long, from its origin down -Y. Draw every piece of every rope as instances of these, so all ropes together take one draw call for each. Stretch the pieces a little along Y so that a whole number fills the length. Use `rope` where it hangs straight and `short` round the bends.
+  - `top`: the snap link and the rope's eye. Origin in the helicopter's eye (`socket_rope_*`), turned the way the rope pulls. The rope itself begins at `rope.start` on Y.
+  - `end`: the weighted end, origin where the rope stops.
+  - `coil`: the whole rope rolled up, for the kick out of the door. The game moves it, and lays the rope out behind it.
+  - `clip`: sits on the man's belt all the time, at `wearers.<character>.clip` in the bone named there. `sling.clipBow` is the place in it where the sling is fixed.
+  - `hook`: origin in the middle of the hole, +Y up the rope. The sling is fixed at `sling.hookFoot` on Y.
+  - `sling`: from the hook's foot, `sling.length` long. Shape key `loose` bends it when the hook is nearer than that.
+- **Way of the rope, while he hangs on it:** eye, guide hand (left), hook, round the right hip, brake hand (right), then straight down. The middle of the rope in each hand is `ropeGrip.l` / `ropeGrip.r` of the clip, in the frame of `socket_hand_*`. The hook lies `sling.length - sling.hookFoot` from the belt clip, in the direction of (his front + 0.32 × towards the eye + `ropePull` × his left), front and left taken from the belt clip.
+- **Clips** (`animations.male_operator`, whole body):
+  - `rappel_hook`, once, 1.8 s, from standing at `stand_rope_*` with his face to the open door, the same for both sides. Markers: `hand_on_bar` (left hand on the bar), `hook_on` (the hook closes on the rope; until then it is in his right hand), `feet_off` (he leaves the floor). `rootPath.keys` is the way of his root: `[seconds, forward, left, up, turn]` in metres and degrees (+ to his left) from where he stood, straight lines between the rows. The game moves him along it. It ends in the first pose of `rappel_slide`.
+  - `rappel_slide`, loop of 2 s. The game lowers him. The rope comes down `ropeAhead` metres ahead of his root.
+  - `rappel_land`, once, 2.17 s. Start it so that the root reaches the ground at `foot_l_down`, slowing to about 1.6 m/s. Markers: `foot_l_down`, `foot_r_down`, `hands_off` (the hook comes off, the rope hangs free), `gun_in_hand` (the medium weapon goes from the back to the hand). It ends in `ready_medium`; the game may fade to a run or to crouching from `gun_in_hand`.
+  - `rappel_stop`, once, 1.7 s, when the rope does not reach the ground: start it from `rappel_slide` with a 0.1 s fade so that he stands still at `stopped`. At `locked` the rope is fast in the hook: from then on it runs from the hook straight down, not round the hip, after two turns round itself just over the hook (radius 0.041 m, from 0.05 to 0.14 m over it), drawn with `short` pieces. It ends in the first pose of `rappel_hang`, a loop of 4 s.
+  - `rappel_aim`, loop of 4 s in step with `rappel_hang`: hips and legs to shoot from. Play it as the legs under any upper-body weapon clip (section 6, "Weapon clips over locomotion legs"): draw, ready, aim, fire, reload and stow, for the long guns and the pistol. Fade from `rappel_hang` in 0.3 s while the draw starts. The rope then comes down `ropeAhead` ahead and `ropeLeft` to the left of his root, clear of arms and gun. To aim to the side turn his root about the rope, not about himself; up and down goes over the spine as on the ground. Not for the rocket launcher: its tube would hit the rope.
+  - `rappel_let_go`, once, 1.7 s, from `rappel_hang`, into the first pose of `skydive_idle` (section 13). Markers: `hook_off`, `hands_off` (he falls from here). `rootPath` pushes him back 1 m from the rope; the fall comes on top.
+  - `rappel_shot`, once, 0.9 s, holds its last frame: hit while he slides or hangs (fade 0.1 s). At `hands_off` he is off the rope and falls; from there the game may hand over to its ragdoll at any time.
+- **Sway:** the rope below the brake hand, and a free rope, are the game's to swing. The pieces follow any curve.
+- **New outfit:** `npm run rope:export` measures the front of the belt on every character. Run it again when an outfit changes.
+- **Budget:** rope pieces 24 / 12 / 6 triangles, top 1,300 / 250, end 900 / 100, coil 6,500 / 1,500 / 250, hook 500 / 100, sling 600 / 120, clip 600 / 150, one material, textures 512, package 1 MB.

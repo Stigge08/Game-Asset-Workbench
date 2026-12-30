@@ -52,6 +52,8 @@ const JOINS: [string, string, Kind][] = [
   ['draw_prone_light', 'prone_idle_light', 'cut'], ['prone_idle_light', 'stow_prone_light', 'fade'], ['stow_prone_light', 'draw_prone_light', 'cut'],
   ['idle', 'vehicle_enter_driver', 'fade'], ['vehicle_enter_driver', 'vehicle_drive', 'cut'], ['vehicle_drive', 'vehicle_exit_driver', 'fade'], ['vehicle_exit_driver', 'idle', 'cut'],
   ['skydive_idle', 'parachute_open', 'fade'], ['parachute_open', 'parachute_idle', 'cut'], ['parachute_idle', 'parachute_flare', 'fade'], ['parachute_flare', 'parachute_land', 'cut'], ['parachute_land', 'idle', 'cut'],
+  ['idle', 'rappel_hook', 'fade'], ['rappel_hook', 'rappel_slide', 'cut'], ['rappel_slide', 'rappel_land', 'fade'], ['rappel_land', 'ready_medium', 'cut'],
+  ['rappel_slide', 'rappel_stop', 'fade'], ['rappel_stop', 'rappel_hang', 'cut'], ['rappel_hang', 'rappel_let_go', 'fade'], ['rappel_let_go', 'skydive_idle', 'cut'], ['rappel_slide', 'rappel_shot', 'fade'],
   ['stow_medium', 'idle', 'fade'], ['stow_light', 'idle', 'fade'], ['stow_heavy', 'idle', 'fade'], ['grenade_throw', 'idle', 'fade'],
   ['prone_idle', 'grenade_throw_prone', 'fade'], ['grenade_throw_prone', 'prone_idle', 'cut'], ['prone_idle_light', 'grenade_throw_prone_light', 'fade'], ['grenade_throw_prone_light', 'prone_idle_light', 'cut'],
   ['ready_medium', 'throw_pack_medium', 'fade'], ['throw_pack_medium', 'ready_medium', 'cut'], ['ready_light', 'throw_pack_light', 'fade'], ['throw_pack_light', 'ready_light', 'cut'],

@@ -1,0 +1,208 @@
+{
+ "manifestVersion": 1,
+ "id": "equipment.rappel_rope_generic",
+ "type": "equipment",
+ "kind": "rope",
+ "version": "0.1.0",
+ "files": {
+  "model": "rappel_rope_generic.glb",
+  "textures": {
+   "colour": "textures/rappel_rope_generic_colour.ktx2",
+   "normal": "textures/rappel_rope_generic_normal.ktx2",
+   "orm": "textures/rappel_rope_generic_orm.ktx2"
+  }
+ },
+ "material": {
+  "name": "M_rappel_rope",
+  "wrap": "repeat",
+  "doubleSided": false,
+  "vertexColour": "darkness: multiply the colour with it"
+ },
+ "parts": {
+  "rope": [
+   {
+    "level": 0,
+    "node": "rope_lod0",
+    "triangles": 24,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "rope_lod1",
+    "triangles": 12,
+    "screenHeightMin": 0.08
+   },
+   {
+    "level": 2,
+    "node": "rope_lod2",
+    "triangles": 6
+   }
+  ],
+  "short": [
+   {
+    "level": 0,
+    "node": "short_lod0",
+    "triangles": 24,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "short_lod1",
+    "triangles": 12,
+    "screenHeightMin": 0.08
+   },
+   {
+    "level": 2,
+    "node": "short_lod2",
+    "triangles": 6
+   }
+  ],
+  "top": [
+   {
+    "level": 0,
+    "node": "top_lod0",
+    "triangles": 1184,
+    "screenHeightMin": 0.2
+   },
+   {
+    "level": 1,
+    "node": "top_lod1",
+    "triangles": 208
+   }
+  ],
+  "end": [
+   {
+    "level": 0,
+    "node": "end_lod0",
+    "triangles": 740,
+    "screenHeightMin": 0.2
+   },
+   {
+    "level": 1,
+    "node": "end_lod1",
+    "triangles": 68
+   }
+  ],
+  "coil": [
+   {
+    "level": 0,
+    "node": "coil_lod0",
+    "triangles": 6002,
+    "screenHeightMin": 0.25
+   },
+   {
+    "level": 1,
+    "node": "coil_lod1",
+    "triangles": 1212,
+    "screenHeightMin": 0.08
+   },
+   {
+    "level": 2,
+    "node": "coil_lod2",
+    "triangles": 192
+   }
+  ],
+  "hook": [
+   {
+    "level": 0,
+    "node": "hook_lod0",
+    "triangles": 424,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "hook_lod1",
+    "triangles": 64,
+    "screenHeightMin": 0.1
+   }
+  ],
+  "sling": [
+   {
+    "level": 0,
+    "node": "sling_lod0",
+    "triangles": 512,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "sling_lod1",
+    "triangles": 92,
+    "screenHeightMin": 0.1
+   }
+  ],
+  "clip": [
+   {
+    "level": 0,
+    "node": "clip_lod0",
+    "triangles": 552,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "clip_lod1",
+    "triangles": 128,
+    "screenHeightMin": 0.1
+   }
+  ]
+ },
+ "rope": {
+  "radius": 0.02,
+  "length": 20,
+  "piece": 0.5,
+  "short": 0.03125,
+  "start": -0.259
+ },
+ "sling": {
+  "length": 0.16,
+  "loose": 0.05,
+  "hookFoot": -0.0532,
+  "clipBow": [0, 0.0785, 0.0135]
+ },
+ "wearers": {
+  "character.iron_medic": {
+   "versions": "^0.2.5",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0977, 0.1605],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rebel_jacket": {
+   "versions": "^0.2.5",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0992, 0.1645],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rebel_recon": {
+   "versions": "^0.2.5",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.096, 0.1559],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rebel_vest": {
+   "versions": "^0.2.5",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.098, 0.1612],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rugged_operator": {
+   "versions": "^0.9.5",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0977, 0.1604],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  }
+ },
+ "provenance": {
+  "sources": ["Modelled and painted in this repo by script; no scans or photos", "Position on the rope after US Army TC 21-24, Rappelling (public domain)"],
+  "license": "Project-owned",
+  "authoredWith": "Blender 5.3.1"
+ }
+}

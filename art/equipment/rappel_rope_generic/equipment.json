@@ -1,0 +1,18 @@
+{
+  "id": "equipment.rappel_rope_generic",
+  "version": "0.1.0",
+  "comment": "Rope for sliding down from a helicopter, with hook and sling for the man. Metres. Points are (fwd, up, left).",
+  "rope": { "radius": 0.020, "length": 20.0, "piece": 0.5, "overlap": 0.006, "short": 0.03125 },
+  "top": { "comment": "Snap link in the helicopter's eye and the rope's spliced eye. The origin is the eye's wire (socket_rope_*).", "eyeWire": 0.010, "wire": 0.006, "link": [0.092, 0.052], "loop": [0.062, 0.030], "serving": 0.10 },
+  "end": { "length": 0.30, "radius": 0.046 },
+  "coil": { "radius": 0.29, "layers": [4, 3, 3], "straps": 3 },
+  "hook": { "comment": "inside: length and width of the hole; the rope goes through it. Origin: the middle of the hole.", "inside": [0.094, 0.049], "wire": 0.0062 },
+  "sling": { "length": 0.16, "width": 0.026, "thick": 0.005, "loose": 0.05 },
+  "clip": { "inside": [0.042, 0.022], "wire": 0.0042, "tab": [0.046, 0.075], "height": 0.985 },
+  "screenHeightMin": { "comment": "Share of the picture height a man (1.85 m) takes, from which each level is used; below the last one the hook, sling and clip are not drawn.", "rope": [0.30, 0.08], "short": [0.30, 0.08], "top": [0.20], "end": [0.20], "coil": [0.25, 0.08], "hook": [0.30, 0.10], "sling": [0.30, 0.10], "clip": [0.30, 0.10] },
+  "levels": {
+    "comment": "sides of the rope, of the steel, and steps round a bow, for each level",
+    "piece": [12, 6, 3], "parts": [ { "rope": 12, "wire": 8, "bow": 8 }, { "rope": 6, "wire": 4, "bow": 3 } ],
+    "coil": [ { "sides": 5, "steps": 36 }, { "sides": 20, "steps": 18 }, { "sides": 8, "steps": 12 } ]
+  }
+}

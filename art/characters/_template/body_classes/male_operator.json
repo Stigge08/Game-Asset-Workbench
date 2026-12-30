@@ -15,8 +15,12 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.13.0",
+    "version": "1.14.0",
     "changelog": [
+      {
+        "version": "1.14.0",
+        "notes": "Down a rope from the transport helicopter: rappel_hook, rappel_slide, rappel_land, rappel_stop, rappel_hang, rappel_aim, rappel_let_go and rappel_shot are new. They fit equipment.rappel_rope_generic. All other clips are unchanged."
+      },
       {
         "version": "1.13.0",
         "notes": "grenade_throw: the right hand visibly takes the grenade off the vest, tugs it loose and brings it out before the pin. grenade_spawn is now at 0.333 s (was 0.45); grenade_pin (0.76), grenade_release (1.22) and the length (2.1 s) are as before. All other clips are unchanged."
