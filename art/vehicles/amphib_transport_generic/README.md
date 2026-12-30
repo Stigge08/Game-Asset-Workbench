@@ -9,7 +9,7 @@ Amphibious transport for ten: a driver, a machine gunner on the roof and eight p
 | Moving part | Bones | Range |
 |---|---|---|
 | Ramp | `ramp`, with the rams `ram_*` and `ram_rod_*` that point at each other | 0 shut, 47.5° level with the floor, 75.4° on the ground |
-| Wheels | `upright_<c>` > `wheel_<c>` | 12 cm down, 15 cm up; 45 cm up for the water. All four steer 16°, the rear pair the other way |
+| Wheels | `carrier_<c>` (up and down) > `upright_<c>` (steers) > `wheel_<c>` | 12 cm down, 15 cm up; 45 cm up for the water. All four steer 16°, the rear pair the other way |
 | Water jets | `jet_l`, `jet_r` > `jet_*_bucket` | 25° to each side; the scoop swings down 70° for going astern |
 | Roof gun | `turret` > `mg_yaw` > `mg_pitch` | as on the patrol truck |
 | Aerials | `antenna_1`, `antenna_2`, each with `_2` to `_5` | bend while driving |

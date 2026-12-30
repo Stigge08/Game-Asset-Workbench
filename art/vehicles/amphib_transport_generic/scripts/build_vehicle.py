@@ -39,7 +39,7 @@ for k, s in hull.SIDES:
     links += [{"bone": f"ram_{k}", "target": f"ram_rod_{k}"}, {"bone": f"ram_rod_{k}", "target": f"ram_{k}"}]
     BP.jet_rig(v, k, (JET[0], JET[1], s * JET[2]))
     v.bone(f"socket_smoke_exhaust_{k}", (-2.72, S.DECK + 1.04, s * 1.32))
-    v.bone(f"socket_smoke_{k}", (-1.40, S.DECK + .20, s * 1.40))
+    v.bone(f"socket_smoke_{k}", (-1.80, S.ROOF + .16, s * 1.10))
     v.bone(f"entry_side_{k}", (-1.37, 0, s * 2.05), "root")
     v.bone(f"light_tail_{k}", (-4.33, 1.66, s * 1.20))
     at = (-2.36, S.DECK + .045, s * 1.12)
@@ -81,7 +81,7 @@ manifest = {
                    deg("mg_pitch", [1, 0, 0], -roof_gun.UP, roof_gun.DOWN, "gun"), deg("steering_wheel", [0, 1, 0], -450, 450, "steering"), deg("wiper_l", [0, 1, 0], -70, 0, "wiper"), deg("wiper_r", [0, 1, 0], 0, 70, "wiper"),
                    *(deg(f"upright_{w['name']}", [0, 1, 0], -SU["steerMaxDeg"], SU["steerMaxDeg"], "steer") for w in wheels),
                    *(deg(f"jet_{k}", [0, 1, 0], -BP.JET["yawDeg"], BP.JET["yawDeg"], "jet") for k in "lr"), *(deg(f"jet_{k}_bucket", [1, 0, 0], -BP.JET["bucketDeg"], 0, "bucket") for k in "lr")],
-        "slides": [{"bone": f"upright_{w['name']}", "axis": [0, 1, 0], "min": -SU["droop"], "max": SU["retract"], "kind": "wheel"} for w in wheels],
+        "slides": [{"bone": f"carrier_{w['name']}", "axis": [0, 1, 0], "min": -SU["droop"], "max": SU["retract"], "kind": "wheel"} for w in wheels],
         "secondary": [e for i, _, _ in WHIPS for e in BP.aerial_sway(i)] + [sway(f"mirror_{k}", 9.0, .10, .20, 1.6) for k in "lr"] + [sway(f"shackle_{a}{k}", 2.1, .22, .055, 40, "hang") for a in "fr" for k in "lr"],
         "seats": [{"name": "driver", "node": "seat_driver", "entry": "entry_cab", "eye": "eye_driver", "controls": True}, {"name": "gunner", "node": "seat_gunner", "entry": "entry_cab"},
                   *({"name": n, "node": f"seat_{n}", "entry": "entry_ramp", "faces": "right" if n[0] == "l" else "left"} for n in passengers)],

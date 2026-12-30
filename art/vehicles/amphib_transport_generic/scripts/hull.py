@@ -52,7 +52,8 @@ def build(v, S, spec):
         L = lambda f, u, l: (f, u, s * l)                                                    # noqa: E731
         # rubbing strake: a rubber bar in a steel channel, drawn in with the bow
         for i, (a, b) in enumerate(((-4.26, -3.0), (-3.0, 0.0), (0.0, 3.06), (3.06, 4.36))):
-            v.part(f"strake_{k}{i}", v.hull([L(f, u, S.side(f) + e) for f in (a, b) for u, e in ((1.835, -.01), (1.945, -.01), (1.850, .062), (1.930, .062), (1.875, .078), (1.905, .078))]), colour="rubber", bevel=0)
+            v.part(f"strake_{k}{i}", v.hull([L(f, u, S.side(f) + e) for f in (a, b) for u, e in ((1.835, -.01), (1.945, -.01), (1.850, .062), (1.930, .062), (1.875, .078), (1.905, .078))
+                                                         for e in [e * (.25 if e > 0 and (f, i) in ((-4.26, 0), (4.36, 3)) else 1)]]), colour="rubber", bevel=0)
             v.part(f"strake_rail_{k}{i}", v.hull([L(f, u, S.side(f) + e) for f in (a, b) for u in (1.822, 1.958) for e in (-.01, .022)]), colour="steel", bevel=.003)
         v.bolts(f"strake_bolts_{k}", [(L(f, u, S.side(f) + .0), (0, 0, s)) for f in between((-4.1,), (2.9,), 15) for f in f for u in (1.795,)], .011, .010)
         # wheel openings: a rolled lip
@@ -102,7 +103,7 @@ def build(v, S, spec):
 def ramp(v, S):
     H, R, len_ = S.half, S.ramp, S.len
     out = lambda a, b: R(b, .014, a)                                                         # noqa: E731
-    plate = v.prism(rounded(rect(-H, .012, H, len_), .035, 2), out, lambda a, b: R(b, -.062, a))
+    plate = v.prism(rounded(rect(-H, .048, H, len_), .035, 2), out, lambda a, b: R(b, -.062, a))
     v.part("ramp_plate", v.halve(plate), "ramp", bevel=.005)
     for i in range(10):                                                                      # treads for wet boots on the inside
         t = .16 + .150 * i
@@ -112,9 +113,9 @@ def ramp(v, S):
         for i, (a, b) in enumerate(((.10, .78), (.86, len_ - .10))):                          # pressed stiffeners outside
             v.part(f"ramp_rib_{q}{i}", v.hull([R(t, x, q * l) for x, e in ((.012, 0), (.040, .022)) for t in (a + e, b - e) for l in (.12 + e, .73 - e)]), "ramp", "paint", .006)
         v.pipe(f"ramp_eye_{q}", [R(1.46, .010, q * .77), R(1.46, .070, q * .77), R(1.46, .070, q * .87), R(1.46, .010, q * .87)], .014, "ramp", "steel", 8)
-        for l in (.30, .62):
-            v.cyl(f"ramp_hinge_{q}{l}", (S.h[0], S.h[1], q * (l - .09)), (S.h[0], S.h[1], q * (l + .09)), .026, "ramp", "steel", 14)
-            v.box(f"ramp_hinge_leaf_{q}{l}", (S.h[0] - .080, S.h[1] - .024, q * (l + .135)), (.12, .050, .085), colour="steel", bevel=.005)
+        for i in range(8):                                                                   # one long hinge: knuckles of ramp and hull by turns
+            l0, own = .012 + i * .108, i % 2 == 0
+            v.cyl(f"ramp_hinge_{q}{i}", (S.h[0] - .012, S.h[1] - .012, q * l0), (S.h[0] - .012, S.h[1] - .012, q * (l0 + .102)), .027, "ramp" if own else "body", "steel", 14, bevel=.003)
         # latches at the top that hold it shut
         v.box(f"ramp_latch_{q}", (S.h[0] + S.d[0] * 1.42 - .10, S.h[1] + S.d[1] * 1.42 + .10, q * .965), (.16, .07, .065), colour="steel", bevel=.008)
         v.cyl(f"ramp_latch_pin_{q}", (S.h[0] + S.d[0] * 1.42 - .05, S.h[1] + S.d[1] * 1.42 + .07, q * .86), (S.h[0] + S.d[0] * 1.42 - .05, S.h[1] + S.d[1] * 1.42 + .07, q * .95), .018, "ramp", "steel", 10)

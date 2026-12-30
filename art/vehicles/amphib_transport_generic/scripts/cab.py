@@ -71,16 +71,17 @@ def build(v, S, spec):
     for k, s in SIDES:
         L = lambda f, u, l: (f, u, s * l)                                                    # noqa: E731
         # grab rail over the roof edge, nav lamp, mirror, smoke tubes
-        v.pipe(f"roof_rail_{k}", [L(-.86, R - .01, .90), L(-.86, R + .07, .88), L(-1.98, R + .07, .91), L(-1.98, R - .01, .93)], .013, colour="paint", segs=8)
+        v.pipe(f"roof_rail_{k}", [L(-.86, R - .01, .90), L(-.86, R + .07, .88), L(-1.56, R + .07, .90), L(-1.56, R - .01, .92)], .013, colour="paint", segs=8)
         u = D + .62
         w = m(-1.95, u)
         v.box(f"nav_box_{k}", L(-1.98, u + .045, w + .02), (.13, .10, .07), colour="dark", bevel=.008)
         v.turned(f"nav_lamp_{k}", L(-1.915, u + .045, w + .025), [(.030, 0), (.028, .022), (.014, .032), (0, .034)], (1, 0, 0), colour="red" if s > 0 else "green", segs=14)
-        BP.smoke_tubes(v, f"smoke_{k}", L(-1.42, D + .12, m(-1.5, D + .12) + .035), s)
+        BP.smoke_tubes(v, f"smoke_{k}", L(-1.76, R + .045, .945), s, yaw0=12, step=14, pitch=.36)
         M = f"mirror_{k}"
         f0, u0 = -.42, D + .50
         l0 = m(f0, u0)
-        v.pipe(f"mirror_arm_{k}", [L(f0, u0, l0 - .01), L(f0 + .05, u0 + .02, l0 + .12), L(f0 + .06, u0 + .02, l0 + .26)], .010, M, "dark", 8)
+        v.box(f"mirror_foot_{k}", L(f0 - .012, u0, l0 - .012), (.085, .11, .040), colour="dark", bevel=.008)
+        v.pipe(f"mirror_arm_{k}", [L(f0 - .01, u0, l0 - .02), L(f0 + .05, u0 + .02, l0 + .12), L(f0 + .06, u0 + .02, l0 + .26)], .010, M, "dark", 8)
         v.part(f"mirror_head_{k}", v.round_edges(v.hull([L(f0 + .06 + a, u0 - .02 + b, l0 + .27 + c) for a in (-.030, .035) for b in (-.15, .15) for c in (-.085, .085)]), .018, 2), M, "dark", 0)
         v.box(f"mirror_glass_{k}", L(f0 + .028, u0 - .02, l0 + .27), (.004, .26, .145), M, "mirror", 0)
         # wipers parked along the lower edge

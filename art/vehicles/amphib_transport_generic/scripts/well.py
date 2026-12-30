@@ -35,6 +35,7 @@ def build(v, S, P):
         legs = [P["fwd"][0] - .30] + [(a + b) / 2 for a, b in zip(P["fwd"], P["fwd"][1:])] + [P["fwd"][-1] + .30]
         for i, f in enumerate(legs):
             v.pipe(f"bench_leg_{k}{i}", [L(f, u - .02, l - .235), L(f, FL + .16, l - .16), L(f, FL + .004, l - .10)], .013, colour="steel", segs=8)
+            v.cyl(f"bench_foot_{k}{i}", L(f, FL, l - .10), L(f, FL + .012, l - .10), .036, colour="steel", segs=10)
             v.pipe(f"bench_arm_{k}{i}", [L(f, u - .02, l - .235), L(f, u - .02, W - .045)], .012, colour="steel", segs=7)
         for i, f in enumerate(P["fwd"]):
             pad = v.hull([L(f + a, u + b, c) for a in (-.285, .285) for b, c in ((-.020, l - .235), (-.020, W - .05), (.028, l - .215), (.018, W - .06))])
@@ -49,9 +50,9 @@ def build(v, S, P):
             v.box(f"stow_box_{k}{i}", L(f, FL + h / 2 + .004, .77), (w, h, .18), colour="olive", bevel=.008)
             v.box(f"stow_lid_{k}{i}", L(f, FL + h + .002, .77), (w + .012, .022, .19), colour="olive", bevel=.004)
             v.box(f"stow_latch_{k}{i}", L(f, FL + h - .02, .675), (.05, .05, .010), colour="steel", bevel=.002)
-    v.turned("fire_bottle", (3.12, 1.02, .86), [(0, 0), (.050, 0), (.058, .015), (.058, .30), (.040, .345), (.018, .36), (.018, .39), (0, .39)], (0, 1, 0), colour="red", segs=16)
-    for u in (1.10, 1.26):
-        v.box(f"fire_band_{u}", (3.12, u, .875), (.13, .022, .10), colour="dark", bevel=.003)
-    v.box("fire_valve", (3.12, 1.425, .86), (.07, .035, .035), colour="dark", bevel=.005)
-    v.box("aid_box", (3.14, 1.16, -.88), (.26, .22, .085), colour="olive", bevel=.010)
+    v.turned("fire_bottle", (2.96, 1.00, .86), [(0, 0), (.050, 0), (.058, .015), (.058, .30), (.040, .345), (.018, .36), (.018, .39), (0, .39)], (0, 1, 0), colour="red", segs=16)
+    for u in (1.08, 1.24):
+        v.box(f"fire_band_{u}", (2.96, u, .875), (.13, .022, .10), colour="dark", bevel=.003)
+    v.box("fire_valve", (2.96, 1.405, .86), (.07, .035, .035), colour="dark", bevel=.005)
+    v.box("aid_box", (3.0, 1.16, -.88), (.26, .22, .085), colour="olive", bevel=.010)
     v.zone = "ext"

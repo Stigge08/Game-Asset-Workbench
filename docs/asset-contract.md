@@ -601,8 +601,8 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `boat.waterline` | Height of the still water above the root, in metres, with crew and load. A vehicle that also drives has its root on the ground between the axles, so this is above 0 (1.12 for the transport). A boat that only floats has its root on the waterline: 0 |
 | `boat.jets[]` | One water jet each. `nozzle` turns about +Y to steer, up to `yawDeg` each way: + sends the water to the right, which swings the stern left and the bow right. `bucket` is the scoop for going astern: 0 is up and clear, −`bucketDeg` about +X covers the outlet. `outlet` is where the water leaves, for spray and wake |
 | `joints[]` | Extra kinds: `jet`, `bucket`, `steer` (a wheel's upright) and `ramp` (0 shut, `levelDeg` level with the floor, `maxDeg` on the ground) |
-| `slides[]` of kind `wheel` | An upright that moves straight up and down: `min` is full droop, `max` is pulled up for the water |
-| `suspension.type` `strut` | No arms and no kinematics table: move the upright by the wheel's travel. `bump` and `droop` on land, `retract` in the water. Steer only while the wheels are down |
+| `slides[]` of kind `wheel` | A wheel's carriage (`carrier` in `wheels[]`, above the upright) that moves straight up and down: `min` is full droop, `max` is pulled up for the water |
+| `suspension.type` `strut` | No arms and no kinematics table: move the `carrier` bone by the wheel's travel. `bump` and `droop` on land, `retract` in the water. Steer only while the wheels are down |
 | `wheels[].steerSign` | +1 front, −1 rear: the rear wheels steer the other way |
 | `seats[]` | `faces`: `left` or `right` for a passenger who sits sideways |
 
