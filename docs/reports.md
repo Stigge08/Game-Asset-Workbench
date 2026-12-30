@@ -39,9 +39,9 @@ Not in the orders: the owner ordered it in chat on 30 December 2026 and approved
 
 One material and one set of 512 textures (three pictures, at most about 1 MB of texture memory), five meshes in use at most: launcher, hook, two kinds of rope piece drawn as instances, and the rappelling clamp. Kept low by sharing one texture set, drawing the rope as instances and reusing the clamp. About 270 KB to download. The frame rate was not measured on the MacBook or with 32 soldiers.
 
-**Known:** lying down, the launcher goes up to 2 cm into a stowed rocket launcher. There is no holder on the thigh. In the middle of the step through a window some joints go past the limits of the rig for a few frames.
+**Known:** lying down, the launcher goes up to 2 cm into a stowed rocket launcher. There is no holder on the thigh. In the middle of the step through a window some joints go past the limits of the rig for a few frames, and in the kick his hands are up to 13 cm from the frame. On `rebel_support` the ammunition bag goes up to 5 cm into the window sill for three frames.
 
-**Checked:** @@CHECK@@
+**Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass; the 138 older clips are identical to before. The step through the window was measured in every frame against the real window: at most 1 cm into it, body or stowed guns, on `rugged_operator`. `npm run blend-check` marks 13 of the new joins, all for speed or for feet changing place, as with walking and running. Reviewed eight times from pictures. Not tried in the game.
 
 ## 2026-12-30 · Parachute harness and rope clip on all class outfits · in `main`
 
