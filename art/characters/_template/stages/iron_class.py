@@ -211,7 +211,7 @@ def engineer_helmet(kit, shell, rim):
     RC.goggles(kit, zed, colours=("black", "glass", "strap"), size=(0.068, 0.044))
     ear = Vector(kit.report["helmet"]["ear_centre_l"])
     arc(kit, shell, "helmet_lip", "helmet", -62, 62, lambda ph: [rim(ph) - 1.0, rim(ph) + 4.5], 0.0, 0.0130, taper=True)      # a short brow
-    RC.muffs(kit, ear.y + 0.010, ear.z + 0.004, 0.112, ("strap", "black", "marker", "black"), lambda sx: shell.at(sx * 90, rim(90) + 3)[0])
+    RC.muffs(kit, ear.y + 0.030, ear.z + 0.001, 0.084, ("strap", "black", "marker", "black"), lambda sx: shell.at(sx * 112, rim(112) + 3)[0])       # closed over the ear, as close as the operator's
 
 
 def tablet(kit):

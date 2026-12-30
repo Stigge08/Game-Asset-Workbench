@@ -1840,11 +1840,12 @@ def main():
                       "assign": assign, "from_bmesh": from_bmesh, "multi_bvh": multi_bvh, "band": band, "box": box, "lathe": lathe,
                       "tube": tube, "shell_patch": shell_patch}, plates, shell, rim_theta)
         if C.OUTFIT.get("head") == "bare":             # built like the others, then without a helmet: his own hair shows
+            away = ("helmet_", "hair_helmet") + (("shoulder_strap_",) if "net_mantle_low" in bpy.data.objects else ())      # under the net the straps only push through it
             for group in (low, high):
-                for o in [o for o in group if o.name.startswith("helmet_") or o.name == "hair_helmet"]:
+                for o in [o for o in group if o.name.startswith(away)]:
                     group.remove(o)
                     bpy.data.objects.remove(o)
-            for n in [o.name for o in bpy.data.objects if o.name == "hair_helmet" or o.name.startswith("helmet_")]:
+            for n in [o.name for o in bpy.data.objects if o.name.startswith(away)]:
                 bpy.data.objects.remove(bpy.data.objects[n])
             bpy.data.objects["hair"].hide_render = False
 

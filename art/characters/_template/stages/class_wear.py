@@ -417,9 +417,22 @@ class Wear:
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
-        pts = []
-        for e in bm.edges:
-            if len(e.link_faces) != 2 or e.calc_face_angle(0.0) > math.radians(55):
+        pts, link = [], list(range(len(bm.verts)))
+        bm.verts.index_update()
+
+        def root(i):
+            while link[i] != i:
+                link[i] = link[link[i]]
+                i = link[i]
+            return i
+        rim, long_ = [e for e in bm.edges if len(e.link_faces) != 2 or e.calc_face_angle(0.0) > math.radians(55)], {}
+        for e in rim:
+            link[root(e.verts[0].index)] = root(e.verts[1].index)
+        for e in rim:
+            k = root(e.verts[0].index)
+            long_[k] = long_.get(k, 0.0) + e.calc_length()
+        for e in rim:
+            if long_[root(e.verts[0].index)] > 0.16:                              # a short sharp fold on its own is no edge
                 a, b = (o.matrix_world @ v.co for v in e.verts)
                 k = max(1, int((b - a).length / 0.003))
                 pts += [a.lerp(b, i / k) for i in range(k + 1)]
@@ -504,7 +517,7 @@ class Wear:
                     row, dash = np.where(on, T.gauss(dist - off, 0.0013), 0), (np.mod(along, 0.0088) < 0.0056).astype(np.float32)
                     self.lay(on, (0.52, 0.43, 0.31), 0.52 * row * dash)
                     self.relief += 0.0003 * row * (dash - 0.6)
-            patch = np.maximum(np.abs(np.abs(x) - 0.098) / 0.026, np.abs(y - h + 0.030) / 0.034)      # a doubled piece where the handles pull
+            patch = np.maximum(np.abs(np.abs(x) - 0.086) / 0.026, np.abs(y - h + 0.030) / 0.034)      # a doubled piece where the handles pull
             sew = on & (np.abs(w) > d * 0.55)
             self.tone(sew & (patch < 1), 0.72)
             self.lay(sew, (0.60, 0.51, 0.37), 0.75 * T.gauss((patch - 0.86) * 0.026, 0.0013) * (np.mod(x + y, 0.0088) < 0.0056))

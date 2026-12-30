@@ -629,7 +629,7 @@ def synth(name, objs, report):
         gg = is_({"M_glove_guard"})                              # moulded knuckles: near black, dull
         col[gg] = np.broadcast_to(lin((0.155, 0.137, 0.118)), (gg.sum(), 3)) * (0.85 + 0.3 * fbm(p[gg], 80.0, 191, 2))[:, None]
         rough[gg] = 0.58
-        for s_ in ("l", "r"):                                    # plain loop field on each sleeve pocket (no insignia)
+        for s_ in ("l", "r") if C.OUTFIT.get("class") != "recon" else ():      # plain loop field on each sleeve pocket (no insignia); under the recon's net only slivers would show
             o_ = bpy.data.objects.get(f"pocket_sleeve_{s_}_low")
             if o_ is None:
                 continue

@@ -373,6 +373,40 @@ ANCHORS = {
 SKIN_FOLLOWS = ["shirt_low", "pants_low", "gloves_low", "cuffs_low", "boots_low"]
 
 
+def hang_free(o, W, much=0.62):
+    """Strips tied to a net: the top goes with the cloth, the tip more with the body, so that it falls when the arm is raised."""
+    link = list(range(len(o.data.vertices)))
+
+    def root(i):
+        while link[i] != i:
+            link[i] = link[link[i]]
+            i = link[i]
+        return i
+    for e in o.data.edges:
+        a, b = (root(i) for i in e.vertices)
+        link[a] = b
+    strips = {}
+    for v in o.data.vertices:
+        strips.setdefault(root(v.index), []).append((v.index, o.matrix_world @ v.co))
+    out = [dict(w) for w in W]
+    for part in strips.values():
+        top = max(part, key=lambda q: q[1].z)[1]
+        far = max((q - top).length for _, q in part) or 1.0
+        side = "l" if top.x > 0 else "r"
+        base = {}                                    # one weight for the whole top, or the strip shears
+        near = [W[i] for i, q in part if (q - top).length < 0.35 * far]
+        for w in near:
+            for b, x in w.items():
+                base[b] = base.get(b, 0.0) + x / len(near)
+        for i, q in part:
+            t = much * smoothstep(0.15, 1.0, (q - top).length / far)
+            w = {b: x * (1 - t) for b, x in base.items()}
+            for b, x in (("spine_03", 0.55), (f"clavicle_{side}", 0.45)):
+                w[b] = w.get(b, 0.0) + x * t
+            out[i] = w
+    return out
+
+
 def anchor(o, W):
     dg = bpy.context.evaluated_depsgraph_get()
     co = [o.matrix_world @ v.co for v in o.data.vertices]
@@ -670,6 +704,8 @@ def main():
             W = smooth_weights(o, W, 1, 0.3)
             W = [limit_normalise(w, k) for w in W]
             report.setdefault("anchored_vertices", {})[o.name] = na
+        if n.startswith("net_leaves"):
+            W = [limit_normalise(w, k) for w in hang_free(o, W)]
         write_weights(o, W, deform)
     for n, bones in UNIFORM.items():
         o = bpy.data.objects[n]

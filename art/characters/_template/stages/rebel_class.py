@@ -724,7 +724,7 @@ def muffs(kit, y, z, x, colours, hang):
         put(kit, f"helmet_arm_{s}", arm, lambda tag, a=a, b=b, sx=sx: D.tube_bm([a + UP * 0.012, a - UP * 0.004, (a + b) / 2 + Vector((sx * 0.007, 0, 0)), b], 0.0046, 5 if tag == "low" else 12, hint=Vector((0, 1, 0))))
 
 
-TOOL_ANGLE, TOOL_BACK = 70.0, 0.265                # degrees from the front to the left, and how far back along the hip: behind the arm that hangs down (measured in all clips)
+TOOL_ANGLE, TOOL_BACK = 105.0, 0.055                # degrees from the front to the left, and how far back along the hip: behind the arm that hangs down (measured in all clips)
 
 
 def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
@@ -733,7 +733,7 @@ def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
     a = math.radians(TOOL_ANGLE)
     n = Vector((math.sin(a), -math.cos(a), 0))
     s = UP.cross(n)
-    w, h, d = 0.280, 0.122, 0.125
+    w, h, d = 0.250, 0.122, 0.140
     tree = kit.multi_bvh([bpy.data.objects[x] for x in under], keep=lambda c: abs(c.x) < 0.27)
     mid, back = Vector((0, kit.hips_y, z0 + z)) + s * TOOL_BACK, 0.0
     for i in range(7):
@@ -742,15 +742,15 @@ def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
             hit, *_ = tree.ray_cast(q + n * 0.5, -n, 0.5)
             if hit is not None:
                 back = max(back, (hit - q).dot(n))
-    F = frame(mid + n * (back + 0.003), n, w, h, d)
+    F = frame(mid + n * (back + 0.015), n, w, h, d)                         # flat along the hip like the medics' bags, a little out: seen beside him from in front
     put(kit, "bag_body", colour, lambda tag: D.padded(F, tag, r=0.034, edge=0.026, bulge=0.004, belly=0.004), 50)
     put(kit, "bag_mouth", dark, lambda tag: D.slab(frame(F.at(0, h / 2 - 0.001, d * 0.5), UP, 1, 1, 1, up=n), 0, 0, w - 0.070, d - 0.052, -0.004, 0.0035, r=0.018, seg=1 if tag == "low" else 6))
-    for k, x in enumerate((-0.098, 0.098)):                                   # straps right round it, with buckles in front
+    for k, x in enumerate((-0.086, 0.086)):                                   # straps right round it, with buckles in front
         put(kit, f"bag_tape_{k}", strap, lambda tag, x=x: D.slab(F, x, 0, 0.026, h + 0.007, 0.010, d + 0.0065, r=0.012, seg=2 if tag == "low" else 6))
         put(kit, f"bag_buckle_{k}", metal, lambda tag, x=x: D.slab(F, x, 0.006, 0.032, 0.024, d + 0.004, d + 0.0105, r=0.004, seg=1 if tag == "low" else 5))
     for k, zz in enumerate((d * 0.24, d * 0.80)):                             # two handles that stand up
-        pts = [F.at(-0.098, h / 2 - 0.010, zz), F.at(-0.092, h / 2 + 0.030, zz), F.at(-0.058, h / 2 + 0.058, d * 0.5 + (zz - d * 0.5) * 0.45), F.at(0.058, h / 2 + 0.058, d * 0.5 + (zz - d * 0.5) * 0.45),
-               F.at(0.092, h / 2 + 0.030, zz), F.at(0.098, h / 2 - 0.010, zz)]
+        pts = [F.at(-0.086, h / 2 - 0.010, zz), F.at(-0.080, h / 2 + 0.030, zz), F.at(-0.050, h / 2 + 0.058, d * 0.5 + (zz - d * 0.5) * 0.45), F.at(0.050, h / 2 + 0.058, d * 0.5 + (zz - d * 0.5) * 0.45),
+               F.at(0.080, h / 2 + 0.030, zz), F.at(0.086, h / 2 - 0.010, zz)]
         for tag, sub, sides in (("low", 2, 5), ("high", 10, 14)):
             line = [Vector(RG._spline([tuple(p) for p in pts], j / sub)) for j in range((len(pts) - 1) * sub + 1)]
             kit.add(f"bag_handle_{k}", tag, kit.from_bmesh("part", D.tube_bm(line, 0.0088, sides, hint=n)), strap, sharp=60)
