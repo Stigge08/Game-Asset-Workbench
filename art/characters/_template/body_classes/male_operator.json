@@ -15,9 +15,13 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.19.0",
+    "version": "1.20.0",
     "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_", "grapple_", "draw_grapple", "stow_grapple", "swim_", "dive_"],
     "changelog": [
+      {
+        "version": "1.20.0",
+        "notes": "In through a window: vault_window from standing or walking, vault_window_run from running and through the glass, and break_window, two blows with the rifle butt. All in the first file. No other clip is changed."
+      },
       {
         "version": "1.19.0",
         "notes": "Swimming and diving, in the second file: swim_idle, swim_slow, swim_fast, swim_enter, swim_exit, swim_climb, swim_shot, dive_idle, dive_swim, dive_down and dive_up, with the clip fields surface, pivot, edge and rootPath. No other clip is changed."

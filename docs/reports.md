@@ -1,5 +1,38 @@
 # Reports to the game
 
+## 2026-12-30 · In through a window · on `feat/window-vault`, waits for the owner's yes
+
+Three clips for every character on the shared skeleton. The owner approved the movements on 30 December 2026 and asked for the breaking of the window. Animations only: no model, texture or bone changed, and no older clip.
+
+| Clip | Length | Starts from the wall | Moves ahead | From, into |
+|---|---|---|---|---|
+| `vault_window` | 2.4 s | 0.90 m | 2.24 m | standing or walking, into `walk` |
+| `vault_window_run` | 0.97 s | 1.42 m | 3.38 m, 3.5 m/s all the way | running, into `run` |
+| `break_window` | 1.67 s | 0.90 m | stands still | `ready_medium`, into `ready_medium` or `vault_window` |
+
+The carbine stays in the right hand. The clips work in and out of the house, square on and in the middle of the village's window.
+
+Package: `animations.male_operator` 1.20.0, 168 clips. The character packages are unchanged.
+
+**What the game has to do** (asset contract 0.43, section 6, "Windows")
+
+1. Running: play `vault_window_run`, also through a whole window. Otherwise play `vault_window`, after `break_window` if the window is whole.
+2. At the marker `window_break`, change the window and start the burst, as in the report on windows that break. If the window is already open, ignore the marker.
+3. When a clip ends, move the soldier on by its `travel`.
+
+`workbench/src/window.ts` shows all of it; try it on `/window.html` in the workbench.
+
+**Weight:** 0 triangles, 0 materials, 0 meshes, 0 texture memory. The first clip file grows by 60 KB, from 2.12 to 2.18 MB. The frame rate was not measured on the MacBook or with 32 soldiers.
+
+**Known**
+
+- Bags on the hip sink into the sill while the soldier sits on it: about 15 cm on Support, 12 cm on Engineer, 10 cm on Medic. In the run it is 8 to 15 cm for a moment.
+- On Support, a marksman rifle on the back goes up to 5 cm into the left arm in `vault_window`, and the machine gun 2 cm.
+- The left hand does not close exactly round the sill's edge.
+- No first-person version yet.
+
+**Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. `blend-check`: the joins into and out of walk and run are over its limit, by about as much as the older vaults. Guns on the back: clear on the reference character in all three. Looked at in Chrome on Windows, in and out, with three characters. Three review passes, only low findings left. Not tried in the game.
+
 ## 2026-12-30 · Windows that break · in `main`
 
 The owner ordered it in chat on 30 December 2026, for the window vault and the grappling hook, and approved it the same day.

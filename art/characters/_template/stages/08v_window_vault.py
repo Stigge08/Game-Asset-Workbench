@@ -38,7 +38,7 @@ D = importlib.import_module("08d_motion")
 A, M, R, WA = D.A, D.M, D.R, D.WA
 Key, P_, foot, walk_body, smooth = D.Key, D.P_, D.foot, D.walk_body, D.smooth
 
-PASS = "08v-18"
+PASS = "08v-19"
 FPS = M.FPS
 WIN = {"sill": 1.00, "top": 2.25, "width": 1.20, "depth": 0.30, "lip": 0.065}
 RIFLE = D.RIFLE_HIGH
@@ -53,7 +53,9 @@ def boxes(E):
     """What is solid round the opening whose near face lies E ahead, as (name, low corner, high corner)."""
     b, w = E + WIN["depth"], WIN["width"] / 2
     return [("sill", (-w, -b, 0.0), (w, -E, WIN["sill"])), ("lip", (-w, -b - WIN["lip"], 0.91), (w, -E + WIN["lip"], WIN["sill"])),
-            ("top", (-3, -b, WIN["top"]), (3, -E, 3.2)), ("left side", (w, -b, 0.0), (3, -E, 3.2)), ("right side", (-3, -b, 0.0), (-w, -E, 3.2))]
+            ("top", (-3, -b, WIN["top"]), (3, -E, 3.2)), ("left side", (w, -b, 0.0), (3, -E, 3.2)), ("right side", (-3, -b, 0.0), (-w, -E, 3.2)),
+            # the sides of the window's frame, which stay when it breaks (window_open); from either side of the wall
+            ("frame left", (w - 0.065, -E - 0.19, WIN["sill"]), (w, -E - 0.11, WIN["top"])), ("frame right", (-w, -E - 0.19, WIN["sill"]), (0.065 - w, -E - 0.11, WIN["top"]))]
 
 
 def points(objs):
@@ -152,9 +154,9 @@ def window_walk(rig, E=0.90):
         # side on to the wall before a leg comes up: the knees rise along the wall, not into it
         air(0.70, 0.56, 0.06, -84.0, 0.15, (0.42, 0.78, -5.0, 0.06), None, back=12.0, head_z=30.0, plant_r=foot("r", ab(0.50), -40.0, yaw=64.0)),
         air(0.79, 0.67, 0.14, -86.0, 0.18, (0.62, 1.07, 0.0, 0.08), (0.12, 0.40, -30.0), back=26.0, head_z=34.0, flex=28.0),
-        air(0.90, 0.80, 0.14, -82.0, 0.20, (0.66, 1.07), (0.44, 1.02, -12.0), back=26.0, head_z=36.0, flex=32.0),
-        air(1.02, 0.91, 0.11, -74.0, 0.20, (0.74, 1.04), (0.52, 1.07, -5.0), back=27.0, head_z=34.0, flex=36.0),
-        air(1.16, 1.00, 0.10, -50.0, 0.17, (0.78, 0.90), (0.62, 1.06), back=24.0, head_z=24.0, flex=35.0),
+        air(0.90, 0.80, 0.14, -82.0, 0.175, (0.60, 1.07), (0.44, 1.02, -12.0), back=26.0, head_z=36.0, flex=32.0),
+        air(1.02, 0.91, 0.11, -74.0, 0.165, (0.655, 1.04), (0.52, 1.07, -5.0), back=27.0, head_z=34.0, flex=36.0),
+        air(1.16, 1.00, 0.10, -50.0, 0.135, (0.75, 0.90), (0.62, 1.06), back=24.0, head_z=24.0, flex=35.0),
         air(1.30, 1.11, 0.10, -24.0, 0.12, (0.66, 0.70), (0.68, 0.96), back=12.0, head_z=12.0, flex=26.0, arm_l=(30.0, -10.0, 80.0, 0.0)),
         air(1.44, 1.29, 0.08, -8.0, 0.05, (0.54, 0.50), (0.60, 0.50, 4.0), back=-2.0, flex=24.0, ik_l=0.25, arm_l=(34.0, 8.0, 88.0, 0.0)),
         air(1.57, 1.49, 0.01, -2.0, 0.02, (0.40, 0.30), (0.52, 0.13, 6.0), back=-18.0, ik_l=0.0, open_l=0.5, arm_l=(32.0, 5.0, 65.0, 0.0), flex=22.0),
@@ -165,6 +167,7 @@ def window_walk(rig, E=0.90):
         step(TT, T, -0.02, R0, gnd("l", T + 0.55, 15.0), gnd("r", T - 0.18, -25.0), -4.0),
     ]
     meta = record(E, T, TT, 1.4, technique="sit_and_swing", leadLeg="l")
+    meta["traversal"]["approachSpeed"] = round(v, 3)                    # slower than the walk it comes from: he sits down on the way
     meta["note"] = "from walking or standing; carbine in the right hand; starts and ends on the walk's foot_l_down phase; move the entity forward by travel at the end"
     W = Vector((0.27, -(E + 0.19), WIN["sill"] + 0.085))
     clip = D.TClip("vault_window", keys, v=v, meta=meta, hands=plant(rig, W, Vector((0.45, -0.9, 0)).normalized(), tp, tr, Vector((-0.02, 0.12, 0.22)), Vector((0.05, -0.14, 0.20)), 0.16),
@@ -355,7 +358,7 @@ def wall(clip, cut=False):
 
 
 def main():
-    C.load_stage(os.environ.get("BASE_STAGE", "08u_leg_take"))
+    C.load_stage(os.environ.get("BASE_STAGE", "08w_swim"))
     rig = bpy.data.objects["rig"]
     A.stop(rig)
     R.reset_pose(rig)
