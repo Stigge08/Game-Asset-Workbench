@@ -662,8 +662,8 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers", "08k_pistol_prone", "08l_tools", "08m_prone_throw", "08n_parachute", "08o_pack_throw", "08p_grenade_take", "08r_rappel"):   # 08c: turns, jump/fall/land, downed, hits;
-        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers; 08k: pistol prone; 08l: tools; 08m: grenade throw lying down; 08n: parachute; 08o: pack throw; 08p: grenade_throw again, in place of 08b's; 08r: down a rope
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers", "08k_pistol_prone", "08l_tools", "08m_prone_throw", "08n_parachute", "08o_pack_throw", "08p_grenade_take", "08r_rappel", "08s_downed_pistol"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers; 08k: pistol prone; 08l: tools; 08m: grenade throw lying down; 08n: parachute; 08o: pack throw; 08p: grenade_throw again, in place of 08b's; 08r: down a rope; 08s: pistol when downed
         mpath = C.RENDERS / f"{stage}_report.json"
         rep = json.loads(mpath.read_text()) if mpath.exists() else {"clips": {}}
         motion.update(rep["clips"])

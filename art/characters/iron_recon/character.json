@@ -62,8 +62,12 @@
     "head": "bare"
   },
   "package": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "changelog": [
+      {
+        "version": "0.1.1",
+        "notes": "Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged."
+      },
       {
         "version": "0.1.0",
         "notes": "first build: the Iron Division's recon class, approved as a drawing (2026-12-29): bare head, netting over the shoulders, binoculars"

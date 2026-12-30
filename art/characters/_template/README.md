@@ -85,6 +85,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08o_pack_throw` | throwing a pack with the left hand while the right one keeps the gun: standing, crouched, lying down; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
 | `08p_grenade_take` | `grenade_throw` again (defined in 08b), with the right hand taking the grenade off the vest; `COMPARE=1` only says how far it is from the saved clip, `LOOK=<views>`, `FR=<frames>` |
 | `08r_rappel` | down a rope from the transport helicopter: hooking on and jumping off, sliding, landing with the gun drawn, stopping, hanging, aiming, letting go, being shot; its pictures need `source/rope.blend` and `source/raw/places.json` of `equipment.rappel_rope_generic`; `PROBE=1` shows the keys only, `CLOSE=<bone>:<from>:<width>` a close picture of a hand |
+| `08s_downed_pistol` | the pistol when downed, on the left elbow: five aims, draw, put away, one shot (additive), reload. The poses are searched for and kept in `renders/08s_solved.json`; `FAST=1` uses them again, `ONLY=<clips>`, `LOOK=<views>` |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -143,6 +144,8 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.20.0** (2026-12-30): new stage `08s_downed_pistol`: nine clips for shooting with one hand while downed. Its search for the reload keeps hands,
+  forearm and pistol out of the clothed body (`Surface`), which other stages can use. `animations.male_operator` 1.15.0; every character has a new patch version for its pistol pairing.
 - **1.19.0** (2026-12-30): new stage `08r_rappel`: eight clips `rappel_*`, posed after the US Army's rappelling manual (TC 21-24).
   The hands are solved on the rope: the guide hand on the line from the hook to where the rope comes from. It reports how far each fist is from the rope.
   `animations.male_operator` 1.14.0.
