@@ -43,7 +43,18 @@ The owner wants this (30 December), for windows low enough that the hook makes n
 - As for the other vaults, write in the report: length, travel, the speed it is made for, how far from the wall it starts, and what is in the hands. Rifle in hand all the way, as in `vault_medium`, is best if it looks right.
 - Check with the largest of the seven outfits. **Show the owner** a film against the real window block.
 
-### 2. Clips
+### 2. Grappling hook: aiming to the left (`grapple_aim_l`)
+
+The owner tried the hook in the game. Aiming left, "the arm is barely moving".
+
+- **Now:** the pistol points the right way (87 degrees left), but the right arm stays bent across the chest and the torso hardly turns.
+- **Wanted:** torso and head turn left, and the right arm reaches out across the body with the pistol well clear of the chest. Seen from behind it should read as clearly as `grapple_aim_r` does.
+- **Keep:** the same length and `aimDirection`, and the left hand on the rope at the same `ropeGrip` and `ropeAhead`.
+- **Check the middle:** straight at the wall the game mixes `_r` and `_l`. If that looks odd with the new pose, add a `grapple_aim_ahead` as well.
+
+The climb itself is fine as it is: the game plays it at 1 m/s, so no new climbing animation is needed.
+
+### 3. Clips
 
 In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, the pack throw, 1.12.0, and taking the grenade off the vest, 1.13.0, are done, thank you):
 
@@ -52,7 +63,7 @@ In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, th
 2. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 3. Small faults found on the way
+### 4. Small faults found on the way
 
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
 - A place for a flashlight on the left of the chest, by the strap and clear of the collar, on all ten characters: `socket_flashlight_l`, facing ahead. The game places it by itself until then.
