@@ -32,7 +32,7 @@ ASSET_DIR=art/vehicles/patrol_generic bash art/vehicles/_template/stages/seat_ch
 | `scripts/paint.py` | Paints base colour, ORM and normal maps from the bakes: paint, camouflage, dust, wear |
 | `scripts/lods.py` | Which parts each detail level keeps |
 | `scripts/wreck.py`, `paint_wreck.py` | Burnt-out version: shape and paint. The shared tools and review renders are in the template. Used when `vehicle.json` has a `wreck` record |
-| `scripts/roof_gun.py`, `gun_clearance.py` | Roof machine gun with its mount; where it can point without touching anything |
+| `scripts/gun_clearance.py` | Where the roof machine gun can point without touching anything. The gun itself is in the template (`roof_gun.py`) |
 | `scripts/clearance.py` | Tyre clearance |
 | `../_template/stages/` | Shared: mesh and rig helpers, suspension table, UVs and bakes, export, renders, seat check (poses are `seating` in `vehicle.json`) |
 

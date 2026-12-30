@@ -1,5 +1,11 @@
 # Vehicle template changelog
 
+## 1.10.0
+- New `boat_parts.py`, shared by the boats: water jets with reversing scoops, cleats, whip aerials, smoke tubes, lifebuoy, rope coil, searchlight.
+- Moved here from the patrol truck, so that others can use them: `roof_gun.py` (gun, ring and shield), `wheels.py` (wheel and flat tyre) and `steering.py` (steering wheel). The truck's mesh is unchanged to 0.0 mm. No rebuild needed.
+- `render.py`: parts in the manifest's `links` without `stretch` point at each other in the pictures.
+- `seat_check.py`: a seat may have nothing above it (`"roof": { "<seat>": [] }`).
+
 ## 1.9.1
 - `seat_check.py`: a seat may set `"faces": "left"` or `"right"` for a gunner who looks out to a side. His points are then (out, up, left of where he looks).
 - Nothing changes for the other seats. No rebuild needed.

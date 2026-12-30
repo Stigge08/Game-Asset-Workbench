@@ -1,6 +1,8 @@
-"""The patrol truck's roof machine gun and its mount: our own design, a heavy belt-fed gun ahead of the shield, fired by the gunner.
+"""Roof machine gun for a gunner standing in a hatch, with its ring, shield and mount: our own design, a heavy belt-fed gun ahead of the shield, fired by the gunner.
 mg_yaw turns on the arm in front of the shield, mg_pitch tilts the gun; the names are those of the tank's machine gun."""
 import math
+
+from vehicle_lib import grow, rect, rounded
 
 YAW, UP, DOWN = 10, 25, 10                                                               # limits in degrees
 
@@ -102,3 +104,34 @@ def build(v, T, ROOF):
     v.box("mg_sight_post", (f + 0.590, g + 0.060, 0), (0.012, 0.090, 0.010), P, "dark", 0.002)
     v.ring("mg_sight_ring", (f + 0.590, g + 0.121, 0), 0.0165, 0.0025, "fwd", P, "dark", 12, 5)
     v.cyl("mg_sight_bead", (f + 0.590, g + 0.105, 0), (f + 0.590, g + 0.1225, 0), 0.002, P, "dark", 6)
+
+
+def ring(v, T, ROOF):
+    """The turning ring at the hatch, the armoured shield with its two windows and the post for the gun. The hatch needs a hole of 0.425 m radius."""
+    H = ROOF - 1.95                                                                      # heights below are for a roof at 1.95 m
+    v.turned("turret_ring_fixed", (T, ROOF - 0.004, 0), [(0.435, 0), (0.525, 0), (0.525, 0.028), (0.515, 0.034), (0.435, 0.034)], (0, 1, 0), closed=True, segs=36)
+    v.turned("turret_ring", (T, ROOF, 0), [(0.43, 0.032), (0.51, 0.032), (0.51, 0.064), (0.502, 0.070), (0.43, 0.070)], (0, 1, 0), "turret", "steel", 36, closed=True)
+    v.bolts("turret_bolts", [((T + 0.470 * math.cos(a), ROOF + 0.070, 0.470 * math.sin(a)), (0, 1, 0)) for a in (math.tau * i / 20 for i in range(20))], 0.0100, 0.008, "turret", "dark")
+    PLAN = [(-0.30, 0.55), (0.24, 0.55), (0.53, 0.26), (0.53, 0.10)]
+    for s in (1, -1):
+        for i, (a, b) in enumerate(zip(PLAN, PLAN[1:])):
+            L = math.dist(a, b)
+            out = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L)                              # inboard, in plan
+            inw = (out[0], 0, s * out[1])
+
+            def fn(t, u, d=0.0, a=a, b=b, L=L, s=s, out=out):
+                q = 0.08 * (u - (H + 2.02)) - d
+                return (T + a[0] + (b[0] - a[0]) * t / L + out[0] * q, u, s * (a[1] + (b[1] - a[1]) * t / L + out[1] * q))
+            win = rect(L / 2 - 0.125, (H + 2.19), L / 2 + 0.125, (H + 2.36)) if L > 0.3 else None
+            v.sheet(f"shield_{s}{i}", [(-0.010, (H + 2.02)), (L + 0.010, (H + 2.02)), (L + 0.003, (H + 2.41)), (-0.003, (H + 2.41))], fn, inw, 0.020, bone="turret", holes=(win,) if win else (), bevel=0.003)
+            if win:
+                v.sheet(f"shield_glass_{s}{i}", grow(win, 0.006), lambda t, u, fn=fn: fn(t, u, -0.004), inw, 0.014, bone="turret", colour="glass", bevel=0)
+                v.sheet(f"shield_frame_{s}{i}", rounded(grow(win, 0.024), 0.012, 2), lambda t, u, fn=fn: fn(t, u, 0.012), inw, 0.016, bone="turret", colour="dark", holes=(rounded(grow(win, -0.004), 0.008, 2),), bevel=0.003)
+            else:
+                v.box(f"shield_foot_{s}{i}", (T + 0.505, (H + 2.035), s * 0.18), (0.055, 0.045, 0.05), "turret", "steel", 0.005)
+        v.box(f"shield_foot_{s}b", (T - 0.02, (H + 2.035), s * 0.525), (0.10, 0.045, 0.055), "turret", "steel", 0.005)
+        v.box(f"shield_gusset_{s}", (T + 0.372, (H + 2.10), s * 0.366), (0.026, 0.16, 0.026), "turret", "steel", 0.004)
+    v.box("shield_sill", (T + 0.533, (H + 2.054), 0), (0.020, 0.060, 0.215), "turret", bevel=0.003)
+    v.cyl("mount_post", (T + 0.47, (H + 2.02), 0), (T + 0.47, ROOF + 0.092, 0), 0.03, "turret", "steel", 18, bevel=0.004)
+    v.cyl("mount_collar", (T + 0.47, (H + 2.018), 0), (T + 0.47, (H + 2.045), 0), 0.050, "turret", "steel", 18, bevel=0.005)
+    v.box("mount_beam", (T + 0.475, (H + 2.028), 0), (0.085, 0.022, 0.52), "turret", "steel", 0.005)

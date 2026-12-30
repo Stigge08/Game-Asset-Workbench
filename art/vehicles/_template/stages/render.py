@@ -2,6 +2,7 @@
 
 blender -b <file.blend> --python render.py -- <asset dir> <tag> <view,view,...>
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -45,6 +46,13 @@ def pose(turns):
             is_ = turns.get("tyres", {}).get(w[6:], "tyre")
             b.scale = (1, 1, 1) if is_ == what else (0.0001,) * 3
     rig.pose.bones["root"].location = (0, turns.get("lift", 0), 0)
+    bpy.context.view_layer.update()
+    for k in LINKS:                                                                        # rams and rods point at each other, as in the game
+        b, to = rig.pose.bones[k["bone"]], rig.pose.bones[k["target"]]
+        b.rotation_mode = "QUATERNION"
+        b.rotation_quaternion = (1, 0, 0, 0)
+        bpy.context.view_layer.update()
+        b.rotation_quaternion = Vector((0, 1, 0)).rotation_difference(b.matrix.to_3x3().inverted() @ (to.head - b.head))
     travel = turns.get("track_travel", ())                                                # tracked vehicles: wheel travel in metres, front to rear
     if travel or TRACKED:
         R = TRACKED
@@ -60,6 +68,8 @@ def pose(turns):
 
 
 SLIDES = set()
+base = Path(asset).resolve() / "source" / "manifest_base.json"
+LINKS = [k for k in json.loads(base.read_text())["vehicle"].get("links", []) if not k.get("stretch")] if base.exists() else []
 DROOP = VL.load_spec(Path(asset).resolve()).get("rotor", {}).get("droopDeg", 0)
 TRACKED = VL.load_spec(Path(asset).resolve()).get("running")
 REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})

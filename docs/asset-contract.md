@@ -594,6 +594,20 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Road wheels.** For wheel travel *t*, turn the arm about +X by asin(`armRise` / *r*) − asin((`armRise` − *t*) / *r*), with *r* = √(`armLength`² + `armRise`²), take the same angle off the wheel's roll, and move the `track` bone up by *t*. The links between two wheels follow both. `workbench/src/vehicle/tank.ts` is a reference player.
 
+**Boats (draft).** `vehicleClass` is `amphibious_transport` (drives and floats) or `attack_boat` (floats only). Bones, materials, wheels, seats, guns and secondary motion follow the rules above. The `boat` record adds:
+
+| Field | Meaning |
+|---|---|
+| `boat.waterline` | Height of the still water above the root, in metres, with crew and load. A vehicle that also drives has its root on the ground between the axles, so this is above 0 (1.12 for the transport). A boat that only floats has its root on the waterline: 0 |
+| `boat.jets[]` | One water jet each. `nozzle` turns about +Y to steer, up to `yawDeg` each way: + sends the water to the right, which swings the stern left and the bow right. `bucket` is the scoop for going astern: 0 is up and clear, −`bucketDeg` about +X covers the outlet. `outlet` is where the water leaves, for spray and wake |
+| `joints[]` | Extra kinds: `jet`, `bucket`, `steer` (a wheel's upright) and `ramp` (0 shut, `levelDeg` level with the floor, `maxDeg` on the ground) |
+| `slides[]` of kind `wheel` | An upright that moves straight up and down: `min` is full droop, `max` is pulled up for the water |
+| `suspension.type` `strut` | No arms and no kinematics table: move the upright by the wheel's travel. `bump` and `droop` on land, `retract` in the water. Steer only while the wheels are down |
+| `wheels[].steerSign` | +1 front, −1 rear: the rear wheels steer the other way |
+| `seats[]` | `faces`: `left` or `right` for a passenger who sits sideways |
+
+The game owns floating, waves and speed. The numbers in `tuning` (`waterTopSpeed`, `waterTurnDegPerS`) are starting values. Nodes: `socket_jet_<l|r>`, `light_nav_<l|r>` (red left, green right), `light_search`, `stand_*` (feet of someone standing in the open well), `entry_ramp`, `entry_side_<l|r>`.
+
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 
 **Wrecks.** A burnt-out vehicle is a separate package (`vehicle.<name>_wreck`, type `vehicle`) with the intact vehicle's origin, scale, bone names and bone places, so the game can hide one and show the other in the same frame. Its `vehicle` record holds only `body`, `wheelbase`, `track` and `bounds`, or for a helicopter or tank `body`, `bounds` and its own `collision` boxes in rest places; there are no seats, joints or suspension. It is static apart from its loose parts. The game adds fire, smoke and embers. The `wreck` record:

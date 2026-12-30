@@ -4,6 +4,7 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
+import steering
 import vehicle_lib as VL
 from vehicle_lib import rect, rounded, spline
 
@@ -119,14 +120,7 @@ def build(v, X):
     v.pipe("handset_cord", spline([(0.545, 0.905, -0.185), (0.50, 0.86, -0.19), (0.53, 0.83, -0.12), (0.60, 0.90, -0.10)], 5), 0.005, colour="rubber", segs=6)
 
     # ------------------------------------------------------------ steering
-    q = Vector((0, 0, 1)).rotation_difference(VL.W(*COLUMN).normalized()).to_matrix().to_4x4()
-    turn = lambda o: (o.data.transform(Matrix.Translation(VL.W(*STEER)) @ q), o)[1]      # noqa: E731
-    turn(v.ring("steering_rim", (0, 0, 0), 0.19, 0.0145, "up", "steering_wheel", "rubber", 28, 8))
-    for i, a in enumerate((0, 180, 270)):                                              # left, right, bottom
-        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-        for o in (-0.014, 0.014):
-            turn(v.pipe(f"steering_spoke_{i}{o}", [(s_ * 0.045 + c * o, -0.022, c * 0.045 - s_ * o), (s_ * 0.110 + c * o, -0.012, c * 0.110 - s_ * o), (s_ * 0.184 + c * o * 0.7, 0, c * 0.184 - s_ * o * 0.7)], 0.0055, "steering_wheel", "dark", 7))
-    turn(v.turned("steering_hub", (0, -0.045, 0), [(0.032, -0.02), (0.050, 0), (0.054, 0.022), (0.048, 0.034), (0.030, 0.038), (0, 0.039)], (0, 1, 0), "steering_wheel", "dark", 24))
+    steering.wheel(v, STEER, COLUMN)
     col = lambda d: (STEER[0] - d * COLUMN[0], STEER[1] - d * COLUMN[1], STEER[2])       # noqa: E731
     v.cyl("steering_column", col(0.10), col(0.56), 0.022, colour="dark", segs=14)
     v.pipe("steering_shaft", [col(0.55), (0.80, 0.868, 0.465), (0.965, 0.80, 0.46)], 0.012, colour="steel", segs=8)
