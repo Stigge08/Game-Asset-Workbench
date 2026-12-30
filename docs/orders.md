@@ -38,7 +38,24 @@ The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenad
 The owner orders this directly in your session (30 December): a hook every soldier has, to get up on roofs and in at windows. It comes on the rappel branch. In the report, please write for the game: what the clips are called and their markers, how he hangs from
 and climbs the rope, how the hook flies and what it holds on to, the highest wall and the smallest window they are made for, and how he gets over the edge of a roof and over a window sill.
 
-### 3. Swimming and diving
+How it plays (owner, 30 December): the player climbs up and down the rope as he likes and can stop anywhere on it. Stopped, he can use his gun. So besides the throw and the top, it needs:
+
+- climbing up and climbing down as loops, with the feet against the wall; write the speed in m/s each is made for.
+- stopping from either, hanging still with the feet on the wall, and going on again.
+- hanging still with the gun: taking it in hand, aiming, firing, reloading and putting it back. Use the `rappel_*` clips again wherever they fit against a wall.
+- letting go, and being shot off the rope.
+
+### 3. Vaulting in through a window
+
+The owner wants this (30 December), for windows low enough that the hook makes no sense. The game starts it with the jump key. Animations only, for the shared skeleton.
+
+- The village's window: sill 1.0 m over the floor, opening 1.2 m wide and 1.25 m high (1.0 to 2.25 m), in the outer wall of the kit (`art/buildings/village`). `vault_medium` clears a wall of 1.0 m, but was made for one with nothing above it:
+  here head, back, helmet and the gun on the back must stay under the top of the opening, and elbows and gun inside its sides.
+- `vault_window`: from standing or walking. `vault_window_run`: from running, quick and in one movement. Both work in and out, end on the feet, and flow into walking or running.
+- As for the other vaults, write in the report: length, travel, the speed it is made for, how far from the wall it starts, and what is in the hands. Rifle in hand all the way, as in `vault_medium`, is best if it looks right.
+- Check with the largest of the seven outfits. **Show the owner** a film against the real window block.
+
+### 4. Swimming and diving
 
 The owner wants this early (30 December). The game cannot swim yet, so nothing there waits for it: speeds are ours to propose. Animations only, for the shared skeleton. No new models.
 
@@ -59,7 +76,7 @@ Loops stay in place; write in the report the speed in m/s that each stroke is ma
 - All must flow into each other without a jump, also when he changes from slow to fast in the middle of a stroke.
 - **Show the owner** 2, 3 and 4 first, as a film or in the viewer with a flat plane as the surface, then go on with the rest.
 
-### 4. Clips
+### 5. Clips
 
 In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, the pack throw, 1.12.0, and taking the grenade off the vest, 1.13.0, are done, thank you):
 
@@ -68,7 +85,7 @@ In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, th
 2. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 5. Small faults found on the way
+### 6. Small faults found on the way
 
 - The parachute's harness is not fitted to the seven new outfits yet. The game needs it before they can jump with it.
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
