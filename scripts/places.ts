@@ -7,6 +7,8 @@
  * An asset's places.json says where they are. A character's place is either on the skin of its clothes,
  *   { "on": "spine_03", "dir": 113, "height": 1.18 }     dir: degrees from straight ahead, + to its left; height in metres, standing in `idle`; "aside": metres to the side of the middle, for a face that does not look away from the body
  * or on the top of a shoulder, { "on": "spine_03", "left": -0.215, "forward": -0.01, "tilt": 15 }. A gun's is { "at": [forward, up, left] } in mm.
+ * `item` names the thing his class carries there; those go into the manifest as `carries`. Charges and the repair tool are written smaller than
+ * they are in the hand (`size` below): the place's node is turned for the item and scaled, so the item still hangs on it with no offset.
  * They are written as plain nodes: only the JSON part of a GLB changes, so meshes, textures, bones and clips stay byte for byte.
  * Run it again after an export of the asset; scripts/char.ts does that after stage 09.
  */
@@ -19,13 +21,27 @@ import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 
-interface Place { on?: string; dir?: number; height?: number; aside?: number; sink?: number; left?: number; forward?: number; tilt?: number; at?: number[] }
-interface Item { id: string; size: [number, number, number]; centre: [number, number, number]; round?: boolean; tipped?: boolean }
+interface Place { on?: string; dir?: number; height?: number; aside?: number; sink?: number; left?: number; forward?: number; tilt?: number; at?: number[]; item?: string }
+interface Item { id: string; size: [number, number, number]; centre: [number, number, number]; round?: boolean; tipped?: boolean; turn?: THREE.Matrix4 }
 /** The item each place is made for: size left, up, forward (m), the middle of that box from the item's origin. */
 const PACK: Item = { id: 'medpack', size: [0.12, 0.092, 0.043], centre: [0, 0, 0.0215] };
 const SMOKE: Item = { id: 'smoke_grenade', size: [0.052, 0.132, 0.054], centre: [0, -0.001, 0.002], round: true };
 const GRENADE: Item = { id: 'grenade_generic', size: [0.062, 0.088, 0.066], centre: [0, 0.01, 0], round: true, tipped: true };
 const LIGHT: Item = { id: 'flashlight', size: [0.03, 0.034, 0.076], centre: [0, -0.017, 0] };
+/** An item hung on the leg smaller than it is: `box` is its bounds (min, max) in its own axes; side, up and out say which of these point to the soldier's side, up and away from him. */
+function hung(id: string, scale: number, box: [number[], number[]], side: number[], up: number[], out: number[]): Item {
+  const v = (a: number[]) => new THREE.Vector3().fromArray(a), axes = [v(side), v(up), v(out)], lo = v(box[0]), hi = v(box[1]), mid = lo.clone().add(hi).multiplyScalar(0.5), ext = hi.sub(lo);
+  const size = axes.map((a) => Math.abs(a.dot(ext)) * scale) as Item['size'];
+  const turn = new THREE.Matrix4().makeBasis(axes[0], axes[1], axes[2]).transpose().scale(v([scale, scale, scale]));       // item axes to place axes
+  turn.setPosition(mid.applyMatrix4(turn).negate().add(v([0, 0, size[2] / 2])));                                            // its back on the clothes, its middle on the place
+  return { id, size, centre: [0, 0, size[2] / 2], turn };
+}
+const HUNG: Record<string, Item> = {
+  breach_pack: hung('breach_pack', 0.5, [[-0.114, 0, -0.142], [0.114, 0.089, 0.196]], [-1, 0, 0], [0, 0, 1], [0, 1, 0]),
+  proximity_bomb: hung('proximity_bomb', 0.48, [[-0.127, 0, -0.133], [0.099, 0.069, 0.112]], [1, 0, 0], [0, 0, -1], [0, 1, 0]),
+  repair_tool: hung('repair_tool', 0.7, [[-0.033, -0.101, -0.069], [0.033, 0.114, 0.24]], [0, -1, 0], [0, 0, -1], [1, 0, 0]),
+};
+const itemOf = (socket: string, p: Place) => HUNG[p.item ?? ''] ?? ITEMS[socket];
 export const ITEMS: Record<string, Item> = { socket_pack_l: PACK, socket_pack_r: PACK, socket_grenade_c: GRENADE, socket_smoke_l: SMOKE, socket_smoke_r: SMOKE, socket_flashlight: LIGHT };
 const POSES: [clip: string, part: number, gun?: string, legs?: string][] = [
   ['idle', 0], ['walk', 0], ['walk', 0.25], ['walk', 0.5], ['walk', 0.75], ['walk_back', 0], ['walk_back', 0.5], ['crouch_walk', 0], ['crouch_walk', 0.5], ['run', 0], ['run', 0.5], ['sprint', 0.25], ['crouch_idle', 0], ['ready_medium', 0, 'rifle_generic'], ['ready_medium', 0, 'rifle_generic', 'crouch_idle'],
@@ -102,9 +118,9 @@ const clips = () => read(join(ART, 'animations/male_operator/export/male_operato
 /** Where a character's places are: node transforms under their bones, found on its clothes as it stands in `idle`. */
 async function solve(name: string, spec: Record<string, Place>, r: Rig, anim: Document) {
   pose(r, anim, 'idle', 0);
-  const s = skinned(r.doc), out: Record<string, { parent: string; matrix: THREE.Matrix4 }> = {}, hit = V();
+  const s = skinned(r.doc), out: Record<string, { parent: string; matrix: THREE.Matrix4; turn?: THREE.Matrix4 }> = {}, hit = V();
   for (const [socket, p] of Object.entries(spec)) {
-    const item = ITEMS[socket], half = item.size.map((x) => x / 2), limb = REGION(p.on!);
+    const item = itemOf(socket, p), half = item.size.map((x) => x / 2), limb = REGION(p.on!);
     if (!r.nodes.has(p.on!)) throw new Error(`${name} ${socket}: no bone ${p.on}`);
     const solid = s.bone.map((b) => p.height === undefined ? REGION(b) === 'trunk' : REGION(b) === 'trunk' || (limb === 'leg' && REGION(b) === 'leg'));
     const cast = (o: THREE.Vector3, d: THREE.Vector3) => {
@@ -134,16 +150,16 @@ async function solve(name: string, spec: Record<string, Place>, r: Rig, anim: Do
     const local = mat(r.nodes.get(p.on!)!).invert().multiply(F), pos = V(), q = new THREE.Quaternion(), sc = V();
     local.decompose(pos, q, sc);
     if (sc.distanceTo(V(1, 1, 1)) > 0.01) throw new Error(`${name} ${socket}: the bone is scaled`);
-    out[socket] = { parent: p.on!, matrix: new THREE.Matrix4().compose(pos, q, V(1, 1, 1)) };
+    out[socket] = { parent: p.on!, matrix: new THREE.Matrix4().compose(pos, q, V(1, 1, 1)), turn: item.turn };
   }
   return out;
 }
 
 /** Adds or moves nodes in the JSON part of a GLB; the binary part is copied as it is. */
-function patch(file: string, add: Record<string, { parent: string; matrix: THREE.Matrix4 }>) {
-  const b = readFileSync(file), len = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + len).toString('utf8')) as { nodes: { name?: string; children?: number[]; translation?: number[]; rotation?: number[] }[] };
-  for (const [name, { parent, matrix }] of Object.entries(add)) {
-    const p = V(), q = new THREE.Quaternion(); matrix.decompose(p, q, V());
+function patch(file: string, add: Record<string, { parent: string; matrix: THREE.Matrix4; turn?: THREE.Matrix4 }>) {
+  const b = readFileSync(file), len = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + len).toString('utf8')) as { nodes: { name?: string; children?: number[]; translation?: number[]; rotation?: number[]; scale?: number[] }[] };
+  for (const [name, { parent, matrix, turn }] of Object.entries(add)) {
+    const p = V(), q = new THREE.Quaternion(), sc = V(); (turn ? matrix.clone().multiply(turn) : matrix).decompose(p, q, sc);
     const at = g.nodes.findIndex((n) => n.name === parent);
     if (at < 0) throw new Error(`${file}: no node ${parent}`);
     let i = g.nodes.findIndex((n) => n.name === name);
@@ -151,6 +167,7 @@ function patch(file: string, add: Record<string, { parent: string; matrix: THREE
     for (const n of g.nodes) if (n.children?.includes(i)) { n.children = n.children.filter((c) => c !== i); if (!n.children.length) delete n.children; }
     (g.nodes[at].children ??= []).push(i);
     g.nodes[i].translation = p.toArray().map((x) => +x.toFixed(5)); g.nodes[i].rotation = q.toArray().map((x) => +x.toFixed(6));
+    if (turn) g.nodes[i].scale = sc.toArray().map((x) => +x.toFixed(4)); else delete g.nodes[i].scale;
   }
   let text = Buffer.from(JSON.stringify(g), 'utf8');
   text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 0x20)]);
@@ -159,7 +176,8 @@ function patch(file: string, add: Record<string, { parent: string; matrix: THREE
   writeFileSync(file, Buffer.concat([head, text, rest]));
 }
 
-async function checkCharacter(name: string, spec: Record<string, Place>) {
+async function checkCharacter(name: string, all: Record<string, Place>) {
+  const other = Object.values(all).some((p) => p.item), spec = Object.fromEntries(Object.entries(all).filter(([k, p]) => !other || p.item || !k.startsWith('socket_pack')));   // a place his class leaves empty is not measured
   const r = await rig(name), anim = await clips(), places = await solve(name, spec, r, anim), man = json(join(pathOf('characters', name), 'manifest.json')), guns = new Map<string, number[]>();
   const gun = async (id: string) => {
     if (!guns.has(id)) {
@@ -185,11 +203,11 @@ async function checkCharacter(name: string, spec: Record<string, Place>) {
     const at = Object.fromEntries(Object.entries(places).map(([k, p]) => [k, mat(r.nodes.get(p.parent)!).multiply(p.matrix)])) as Record<string, THREE.Matrix4>;
     for (const k of ['socket_grenade_l', 'socket_grenade_r']) at[k] = mat(r.nodes.get(k)!);
     for (const k of Object.keys(places)) {
-      const it = ITEMS[k], e = at[k].clone().invert().elements, h = it.size.map((x) => x / 2), own = REGION(places[k].parent);
+      const it = itemOf(k, spec[k]), e = at[k].clone().invert().elements, h = it.size.map((x) => x / 2), own = REGION(places[k].parent);
       const depth = (o: number[]) => { let d = 0; for (let i = 0; i < o.length; i += 3) { const x = o[i], y = o[i + 1], z = o[i + 2]; let m = Infinity; for (let a = 0; a < 3 && m > d; a++) m = Math.min(m, h[a] - Math.abs(e[a] * x + e[a + 4] * y + e[a + 8] * z + e[a + 12] - it.centre[a])); if (m > d) d = m; } return d; };
       for (const [what, o] of Object.entries(obs)) if (what !== own) note(k, what, depth(o), label);
       if (clip === 'idle') note(k, 'own clothes', depth(obs[own]), label);
-      for (const [j, M] of Object.entries(at)) if (j !== k) note(k, j.slice(7), depth(moved(boxPts(ITEMS[j] ?? GRENADE), M)), label);
+      for (const [j, M] of Object.entries(at)) if (j !== k) note(k, j.slice(7), depth(moved(boxPts(spec[j] ? itemOf(j, spec[j]) : GRENADE), M)), label);
       const q = moved(boxPts(it), at[k]); let low = 0; for (let i = 1; i < q.length; i += 3) low = Math.max(low, -q[i]); note(k, 'ground', low, label);
     }
   }
@@ -214,6 +232,9 @@ if (check) {
       const at = await solve(name, spec, await rig(name), anim!);
       for (const l of m.files.lods) patch(join(dir, l.file), at);
       m.sockets = [...new Set([...m.sockets, ...names])];
+      const carries: Record<string, string[]> = {};
+      for (const [k, p] of Object.entries(spec)) if (p.item) (carries[`weapon.${p.item}`] ??= []).push(k);
+      if (Object.keys(carries).length) m.carries = carries; else delete m.carries;
     } else {
       const at = Object.fromEntries(Object.entries(spec).map(([k, p]) => [k, { parent: name, matrix: new THREE.Matrix4().makeTranslation(p.at![2] / 1000, p.at![1] / 1000, p.at![0] / 1000) }]));
       for (const f of [m.files.model, m.files.closeUp].filter(Boolean)) patch(join(dir, f), at);

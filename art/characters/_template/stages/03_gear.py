@@ -1783,7 +1783,7 @@ def main():
             for o in low + high:
                 if o.data.materials[0] == M_POUCH:
                     o.data.materials[0] = iron["bag"]
-            RIM_KEYS[:] = IG.RIM_KEYS
+            RIM_KEYS[:] = IG.rim_keys()
         plates = build_carrier(L, shirt_low, pants_low, belts["low"], (iron["carrier"] if C.IRON else M_CAMO, M_POUCH, M_HARD, M_MAG, M_PATCH),
                                low, high, report, slim=C.IRON)
 
@@ -1815,7 +1815,7 @@ def main():
               "hips_y": hips_y, "sole_bottom": SOLE_BOTTOM, "sole_top": SOLE_TOP}
     if C.REBEL:
         col = C.OUTFIT["colors"]
-        rough = {"accent": 0.9, "leather": 0.7, "helmet": 0.85}
+        rough = {"accent": 0.9, "leather": 0.7, "helmet": 0.85, "steel": 0.55, "rust": 0.8, "pack": 0.6, "packtop": 0.6, "packmark": 0.6}
         mats = {k: material(f"M_rebel_{k}", v, rough.get(k, 0.88)) for k, v in col.items()}
         mats["canvas"] = material("M_rebel_canvas", [x * 1.28 for x in col["gear"]], 0.9)
         mats["wrap"] = material("M_rebel_wrap", [x * 0.80 for x in col["under"]], 0.95)
@@ -1839,6 +1839,15 @@ def main():
             IG.build({"L": L, "G": G, "low": low, "high": high, "report": report, "mats": iron, "hips_y": hips_y, "belt": belts["low"],
                       "assign": assign, "from_bmesh": from_bmesh, "multi_bvh": multi_bvh, "band": band, "box": box, "lathe": lathe,
                       "tube": tube, "shell_patch": shell_patch}, plates, shell, rim_theta)
+        if C.OUTFIT.get("head") == "bare":             # built like the others, then without a helmet: his own hair shows
+            away = ("helmet_", "hair_helmet") + (("shoulder_strap_",) if "net_mantle_low" in bpy.data.objects else ())      # under the net the straps only push through it
+            for group in (low, high):
+                for o in [o for o in group if o.name.startswith(away)]:
+                    group.remove(o)
+                    bpy.data.objects.remove(o)
+            for n in [o.name for o in bpy.data.objects if o.name.startswith(away)]:
+                bpy.data.objects.remove(bpy.data.objects[n])
+            bpy.data.objects["hair"].hide_render = False
 
     # --- game body: remove skin inside gloves and boots
     gbones = G.dominant_bones(body_game)
@@ -1848,6 +1857,8 @@ def main():
         b = gbones[i]
         if C.REBEL and b in ("head", "neck_01"):       # scarf and hood cover all but the eyes; a helmet comes off
             p = gco[i] - L.h["head"]
+            if C.OUTFIT.get("class"):              # bare face and throat
+                return False
             if C.OUTFIT["head"] != "hood" and p.z > -0.005:
                 return False
             return not (p.y < -0.02 and -0.02 < p.z < 0.105)
@@ -1908,7 +1919,7 @@ def main():
     for o in bpy.data.collections["game_low"].objects:
         o.hide_render = False
     hair = bpy.data.objects["hair"]
-    hair.hide_render = True                   # helmet on: the pressed hair variant is shown
+    hair.hide_render = "hair_helmet" in bpy.data.objects or C.REBEL                   # helmet on: the pressed hair variant is shown
     paths = C.render_views(f"{PASS}_gear", res=(960, 1080))
     C.contact_sheet(paths, f"{PASS}_gear_turnaround")
     paths = C.render_views(f"{PASS}_head", views=("front", "three_quarter", "left", "back", "right"),
@@ -1921,7 +1932,7 @@ def main():
         o.hide_render = True
     for o in list(bpy.data.collections["bake_high"].objects) + high + [body_game] + [o for o in [bpy.data.objects.get("hair_helmet")] if o]:
         o.hide_render = False
-    hair.hide_render = True
+    hair.hide_render = "hair_helmet" in bpy.data.objects or C.REBEL
     paths = C.render_views(f"{PASS}_gear_high", views=("front", "three_quarter", "back"), res=(960, 1080))
     C.contact_sheet(paths, f"{PASS}_gear_high_turnaround")
 

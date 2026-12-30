@@ -3,8 +3,12 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.9.5",
+    "version": "0.9.6",
     "changelog": [
+      {
+        "version": "0.9.6",
+        "notes": "Hair no longer mirrors the sky: its roughness in the shared skin image is higher. Meshes, the other images, nodes and clips are unchanged."
+      },
       {
         "version": "0.9.5",
         "notes": "Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged."

@@ -1,0 +1,10 @@
+{
+  "socket_pack_l": { "on": "thigh_l", "dir": 85, "height": 0.885 },
+  "socket_pack_r": { "on": "thigh_l", "dir": 85, "height": 0.775 },
+  "socket_grenade_c": { "on": "spine_03", "dir": -113, "height": 1.2 },
+  "socket_smoke_l": { "on": "spine_03", "dir": 112, "height": 1.212 },
+  "socket_smoke_r": { "on": "spine_03", "dir": 138, "height": 1.212 },
+  "socket_flashlight": { "on": "spine_03", "left": -0.225, "forward": 0.01, "tilt": 0, "sink": 0.007 },
+  "socket_charge_l": { "on": "thigh_l", "dir": 85, "height": 0.893, "item": "proximity_bomb" },
+  "socket_charge_r": { "on": "thigh_l", "dir": 85, "height": 0.767, "item": "proximity_bomb" }
+}

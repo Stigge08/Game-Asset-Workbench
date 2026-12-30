@@ -112,10 +112,17 @@ def iron_rules():
     names = sorted(o.name for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_low"))
     pick = lambda *p: [n for n in names if n.startswith(p)]  # noqa: E731
     RIGID["head"] += pick("helmet_")
-    RIGID["spine_03"] += pick("kit_")
+    RIGID["spine_03"] += pick("kit_", "hold_smoke_")
+    RIGID["thigh_l"] += pick("hold_pack_")
+    FIXED.update({n: {"spine_01": 0.6, "pelvis": 0.4} for n in pick("flap_upper")})
+    RIGID["pelvis"] += pick("flap_lower")
+    RIGID["lowerarm_twist_01_l"] = RIGID.get("lowerarm_twist_01_l", []) + pick("arm_tablet", "arm_strap")
     FIXED.update({n: {"pelvis": 0.94, "thigh_l": 0.06} for n in pick("bag_") if n != "bag_strap_low"})      # stays upright beside the hip when he sits
     SOFT["bag_strap_low"] = (["spine_01", "spine_02", "spine_03", "clavicle_r", "pelvis"], 4, 4)
     LAYERS["shirt_low"] += pick("bag_strap")
+    NET = ["spine_03", "neck_01"] + sided(["clavicle_<s>", "helper_deltoid_<s>", "upperarm_<s>", "upperarm_twist_01_<s>"])
+    SOFT.update({n: (NET, 4, 8) for n in pick("net_mantle", "net_leaves")})
+    RIGID["spine_03"] += pick("net_mark")
     prune_rules({o.name for o in bpy.data.objects if o.type == "MESH"})
 
 
@@ -153,6 +160,19 @@ def rebel_rules():
     ANCHORS["rag_hem_low"] = [(n, "thigh_r") for n in pick("holster_thigh_strap", "holster_buckle_0", "holster_buckle_1")]
     LAYERS["shirt_low"] += pick("rag_vest", "rig_belt", "rig_bandolier", "rag_wrist", "rag_armband", "rag_sash")
     LAYERS["pants_low"] += pick("rag_hem", "rag_shin")
+    # The classes (rebel_class.py): scrap plates that follow the arm, and what hangs on the chest strap as one piece.
+    SOFT.update({n: (SPINE, 4, 4) for n in pick("kit_strap", "kit_belt")})
+    FIXED.update({n: {"spine_03": 0.7, "spine_02": 0.3} for n in pick("kit_") if not n.startswith(("kit_strap", "kit_belt"))})
+    FIXED.update({n: {"pelvis": 0.94, "thigh_l": 0.06} for n in pick("bag_") if n != "bag_strap_low"})      # as the Iron Medic's
+    SOFT.update({n: (["spine_01", "spine_02", "spine_03", "clavicle_r", "pelvis"], 4, 4) for n in pick("bag_strap")})
+    SOFT.update({n: ([x.replace("<s>", "l") for x in LIMB], 4, 1) for n in pick("rag_sleeve_l")})
+    LAYERS["shirt_low"] += pick("bag_strap")
+    RIGID["thigh_l"] += pick("hold_pack")            # holders go with the places for packs and smoke (contract, section 3)
+    RIGID["spine_03"] += pick("hold_smoke")
+    for s in SIDES:
+        FIXED.update({n: {f"clavicle_{s}": 0.35, f"helper_deltoid_{s}": 0.65} for n in pick(f"guard_top_{s}")})
+        FIXED.update({n: {f"helper_deltoid_{s}": 0.5, f"upperarm_{s}": 0.5} for n in pick(f"guard_arm_{s}")})
+    LAYERS["shirt_low"] += pick("kit_strap")
     prune_rules(here, pick("rag_wrist"))
 
 
@@ -351,6 +371,40 @@ ANCHORS = {
 }
 # Skin hidden under these garments' edges copies the garment's weights, so it cannot poke out.
 SKIN_FOLLOWS = ["shirt_low", "pants_low", "gloves_low", "cuffs_low", "boots_low"]
+
+
+def hang_free(o, W, much=0.62):
+    """Strips tied to a net: the top goes with the cloth, the tip more with the body, so that it falls when the arm is raised."""
+    link = list(range(len(o.data.vertices)))
+
+    def root(i):
+        while link[i] != i:
+            link[i] = link[link[i]]
+            i = link[i]
+        return i
+    for e in o.data.edges:
+        a, b = (root(i) for i in e.vertices)
+        link[a] = b
+    strips = {}
+    for v in o.data.vertices:
+        strips.setdefault(root(v.index), []).append((v.index, o.matrix_world @ v.co))
+    out = [dict(w) for w in W]
+    for part in strips.values():
+        top = max(part, key=lambda q: q[1].z)[1]
+        far = max((q - top).length for _, q in part) or 1.0
+        side = "l" if top.x > 0 else "r"
+        base = {}                                    # one weight for the whole top, or the strip shears
+        near = [W[i] for i, q in part if (q - top).length < 0.35 * far]
+        for w in near:
+            for b, x in w.items():
+                base[b] = base.get(b, 0.0) + x / len(near)
+        for i, q in part:
+            t = much * smoothstep(0.15, 1.0, (q - top).length / far)
+            w = {b: x * (1 - t) for b, x in base.items()}
+            for b, x in (("spine_03", 0.55), (f"clavicle_{side}", 0.45)):
+                w[b] = w.get(b, 0.0) + x * t
+            out[i] = w
+    return out
 
 
 def anchor(o, W):
@@ -613,6 +667,32 @@ def stress(rig, body_game, report, shown):
     R.reset_pose(rig)
 
 
+def lining_follows(o, W):
+    """A hood is two layers a few mm apart. The inner one takes the weights of the outer one over it, and no
+    point follows the other side's collarbone: else the lining breaks through as dark holes when an arm is lifted."""
+    me, mw = o.data, o.matrix_world
+    W = [{b: x for b, x in w.items() if not (b == "clavicle_l" and (mw @ v.co).x < -0.05 or b == "clavicle_r" and (mw @ v.co).x > 0.05)} or w
+         for v, w in zip(me.vertices, W)]
+    faces = [tuple(p.vertices) for p in me.polygons]
+    tree = BVHTree.FromPolygons([v.co for v in me.vertices], faces)
+    out = list(W)
+    for v in me.vertices:
+        p = mw @ v.co
+        axis = Vector((p.x, p.y + 0.04, p.z - min(p.z - 0.05, 1.70)))         # as stage 09 tells the lining
+        if v.normal.dot(axis) >= 0:
+            continue
+        at, n, i, _ = tree.ray_cast(v.co - v.normal * 2e-4, -v.normal, 0.020)
+        if at is None or n.dot(v.normal) > -0.5:
+            continue
+        near = [(1 / max(1e-5, (me.vertices[j].co - at).length), W[j]) for j in faces[i]]
+        total, w = sum(q for q, _ in near), {}
+        for q, one in near:
+            for b, x in one.items():
+                w[b] = w.get(b, 0.0) + x * q / total
+        out[v.index] = w
+    return out
+
+
 # ------------------------------------------------------------------ main
 def main():
     C.load_stage("06_rig")
@@ -645,11 +725,14 @@ def main():
                 t = min(1.0, max(0.0, (base + 0.055 - (o.matrix_world @ v.co).z) / 0.070))
                 W[i] = {b: (1 - t) * W[i].get(b, 0.0) + t * free[i].get(b, 0.0) for b in {*W[i], *free[i]}}
             W = [limit_normalise(w, k) for w in smooth_weights(o, W, 2)]
+            W = [limit_normalise(w, k) for w in lining_follows(o, W)] if n == "rag_hood_low" else W
         if o.name in ANCHORS:
             W, na = anchor(o, W)
             W = smooth_weights(o, W, 1, 0.3)
             W = [limit_normalise(w, k) for w in W]
             report.setdefault("anchored_vertices", {})[o.name] = na
+        if n.startswith("net_leaves"):
+            W = [limit_normalise(w, k) for w in hang_free(o, W)]
         write_weights(o, W, deform)
     for n, bones in UNIFORM.items():
         o = bpy.data.objects[n]

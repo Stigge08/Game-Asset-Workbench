@@ -34,6 +34,7 @@
 0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
 0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
+0.34: seven class outfits (section 3, "Removable gear"): which soldiers share their skin images, and a soldier without a helmet has no `helmet`, `headset` or `hair_helmet` node; each class carries its own things on the left thigh: `carries` in the manifest, and the places `socket_charge_l`, `socket_charge_r` and `socket_repair` (section 3, "What is carried on the body"). An addition: nothing that existed changed.
 0.35: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged. (0.34 is kept for the rebel outfits.)
 0.36: sliding down a rope from the transport helicopter (section 14): type `equipment` with `kind` `rope`, eight clips `rappel_*`, clip fields `rootPath`, `ropeAhead`, `ropeLeft`, `ropePull` and `ropeGrip`. An addition: nothing that existed changed.
 
@@ -110,7 +111,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 | `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`); fuze up, oriented for the same-side hand to take it |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
-| `socket_pack_*`, `socket_grenade_c`, `socket_smoke_*`, `socket_flashlight` | per character | see "What is carried on the body" |
+| `socket_pack_*`, `socket_charge_*`, `socket_repair`, `socket_grenade_c`, `socket_smoke_*`, `socket_flashlight` | per character | see "What is carried on the body" |
 
 **Hand socket frame.** The origin is the centre of the grip handle, 2 cm off the palm, between the heel of the hand and the knuckles. A pistol grip rakes forward at the top by **18°** (`GRIP_ANGLE_DEG` in `06_rig.py`), so the socket's +Y (weapon up) and +Z (bore) are the hand's pinky→index and finger axes turned by that angle about the palm normal. A weapon whose `grip` node is its origin with identity rotation, and whose handle is raked 18°, attaches with no offset. A weapon with a different grip angle records the difference as its pairing offset.
 
@@ -121,8 +122,8 @@ Some gear can be removed in play, for example a helmet that is shot off.
 - **Worn copy:** each removable item ships as its own named mesh node in the character GLB, skinned 100 % to one bone. The helmet and headset use `head`. The game hides the item by toggling the node's visibility.
 - **Baked shading:** removable items never occlude in the baked maps of the parts that stay (skin, hair, clothing). Their AO would stay behind as dark shapes once they are removed. The worn item's own contact shadow comes from real-time lighting.
 - **Mesh nodes:** a character GLB has one node per role, the same in every LOD: `body` (skin, eyes, brows, lashes), `hair`, `hair_helmet`, `clothing`, `gear`, `helmet`, `headset`. The manifest lists them in `meshNodes`; `defaultHidden` names the ones the game hides at spawn, and `removable` says which hair variant goes with each state.
-- **Shared skin images:** the class outfits of one soldier (`character.rugged_operator`, `character.iron_medic`) have the same head and hands, with the same UVs. The images of their material `M_<name>_skin` are the same bytes in every GLB of the same level. Compare the embedded images (length and content, or a hash) when loading and keep one texture for all.
-- **Fewer nodes:** a character ships only the nodes it needs. One whose hair is always covered has no `hair` or `hair_helmet`, and a uniform with one material for all that is worn has `clothing` and no `gear`. Read `meshNodes`; do not expect the full list.
+- **Shared skin images:** the class outfits of one side have the same head and hands (`rugged_operator`, `iron_medic`, `iron_support`, `iron_engineer`, `iron_recon`; and `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), with the same UVs. The images of their material `M_<name>_skin` are the same bytes in every GLB of the same level. Compare the embedded images (length and content, or a hash) when loading and keep one texture for all.
+- **Fewer nodes:** a character ships only the nodes it needs. One whose hair is always covered has no `hair` or `hair_helmet`, a bare-headed one (`iron_recon`) has `hair` but no `helmet`, `headset` or `hair_helmet`, and a uniform with one material for all that is worn has `clothing` and no `gear`. Read `meshNodes`; do not expect the full list.
 - **Hair variant:** a hair variant fitted under the item is shipped with it. The character GLB has `hair` for a bare head and `hair_helmet` for a helmet; show exactly one.
 - **Loose copy:** the same item is also published as a standalone GLB prop. Its origin is the matching socket frame, so `prop.world = socket.world` places it exactly where the worn copy was.
 - **Shared textures:** the prop uses the same texture file as the character's gear set; it references the file rather than embedding a copy. A loose item adds no texture download.
@@ -188,10 +189,14 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 | Place | Item | Where |
 |---|---|---|
 | `socket_pack_l`, `socket_pack_r` | `weapon.medpack` or `weapon.ammo_pack`; both fit both | Outside of the left thigh, `_l` above `_r`, for the left hand. On `iron_medic`: `_l` on the rear of the medical bag at his left hip, `_r` on the thigh below the bag |
+| `socket_charge_l`, `socket_charge_r` | Assault: `weapon.breach_pack`. Recon: `weapon.proximity_bomb` | Outside of the left thigh. Breach packs side by side, `_l` in front. Bombs one above the other, `_l` above |
+| `socket_repair` | Engineer: `weapon.repair_tool` | Outside of the left thigh, nozzle down, grip to the rear |
 | `socket_grenade_l`, `socket_grenade_r`, `socket_grenade_c` | `weapon.grenade_generic` | Sides of the vest; `_c` is behind `_r`, for the right hand |
 | `socket_smoke_l`, `socket_smoke_r` | `weapon.smoke_grenade` | Left flank behind the grenade, `_l` in front of `_r` |
 | `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
 
+- **Who carries what:** the manifest's `carries` names the things of the class and their places, for example `{"weapon.breach_pack": ["socket_charge_l", "socket_charge_r"]}`. Medics carry two medpacks, Supports two ammo packs, Assaults two breach packs, Recons two proximity bombs and Engineers one repair tool. Do not hang them on another class. The pack places are on every character, but only the classes that carry packs use them. A character without `carries` belongs to no class.
+- **Smaller on the leg:** the nodes `socket_charge_*` and `socket_repair` have a scale (breach pack 0.50, proximity bomb 0.48, repair tool 0.70). The item still hangs on them with no offset. In the hand it has its full size: ease position, turn and size together when it is taken. No clip takes these three from the leg yet.
 - These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
 - **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
 - **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.

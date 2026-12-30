@@ -636,8 +636,8 @@ def place_pockets(L: Landmarks, shirt_surface, pants_surface, grid: int, tag: st
         pockets.append(surface_pocket(f"pocket_sleeve_{side}_{tag}", shirt_surface, p, -arm, 0.115, 0.145, 0.008, grid, flap_h=0.045,
                                       flatness=0.15))   # thin arm: a flat front would lift the edges
     wanted = C.OUTFIT.get("pockets")
-    if wanted is not None:                 # an outfit can leave some out
-        for p in [p for p in pockets if p.name.split("_")[1] not in wanted]:
+    if wanted is not None:                 # an outfit can leave some out: "thigh" keeps both, "thigh_r" one side
+        for p in [p for p in pockets if p.name.split("_")[1] not in wanted and "_".join(p.name.split("_")[1:3]) not in wanted]:
             pockets.remove(p)
             bpy.data.objects.remove(p)
     return pockets

@@ -22,6 +22,14 @@ BAG_ANGLE, BAG_Z = 101.0, 0.926               # where the medic's bag hangs: deg
 BAG = (0.236, 0.206, 0.150)                   # width, height, depth
 
 
+def rim_keys():
+    """The rim of this class's helmet."""
+    if C.OUTFIT["class"] == "medic":
+        return RIM_KEYS
+    import iron_class
+    return iron_class.RIMS[C.OUTFIT["class"]]
+
+
 def frame(o, n, w, h, d, up=UP):
     F = D.Frame.__new__(D.Frame)
     F.n = Vector(n).normalized()
@@ -117,18 +125,20 @@ def medic_vest(kit, plates):
     cross(kit, "kit_patch", P, 0, 0, 0.058, 0.0022)
 
 
-def medic_bag(kit):
-    """A square bag on the left hip. Its strap runs over the right shoulder, under the front plate."""
+def medic_bag(kit, names=("shirt_{}", "pants_low", "cummerbund_low", "plate_back_low", "shoulder_strap_r_low", "shoulder_strap_l_low", "belt_low"), under=("belt_low", "pants_low"), run=((0, -0.03, 1.335), (0.832, 0, 0.555)), reach=0.24, signs=True, colours=("bag", "strap", "black")):
+    """A square bag on the left hip. Its strap runs over the right shoulder, under the front plate. names: what the strap
+    lies on; under: what the bag lies on, reach: how far out that may be; run: a point and the normal of the strap's plane.
+    signs: the green crosses. colours: cloth, straps, buckles. Returns the frame of the bag."""
+    cloth, band_, dark = colours
     z = kit.pz
-    names = ("shirt_{}", "pants_low", "cummerbund_low", "plate_back_low", "shoulder_strap_r_low", "shoulder_strap_l_low", "belt_low")
     for tag in ("low", "high"):                                               # both follow the low clothes, so the fine strap lies right on the plain one
-        tree = kit.multi_bvh([bpy.data.objects[n.format("low")] for n in names], keep=lambda c: abs(c.x) < 0.205 + max(0.0, c.z - z - 1.38) * 0.35)
-        kit.add("bag_strap", tag, RG.strap(kit, tree, (0, -0.03, 1.335 + z), (0.832, 0, 0.555), 0.036, tag, 0.0030, 0.0025, keep=0.10, segs=(56, 112)), "strap", sharp=50)
+        tree = kit.multi_bvh([bpy.data.objects[n.format("low")] for n in names], keep=lambda c: abs(c.x) < (0.30 if reach > 0.25 and c.z - z < 1.05 else 0.205 + max(0.0, c.z - z - 1.38) * 0.35))      # also on the hem of a coat
+        kit.add("bag_strap", tag, RG.strap(kit, tree, Vector(run[0]) + Vector((0, 0, z)), run[1], 0.036, tag, 0.0030, 0.0025, keep=0.10, segs=(56, 112)), band_, sharp=50)
     a = math.radians(BAG_ANGLE)
     n = Vector((math.sin(a), -math.cos(a), 0))
     s = UP.cross(n)
     w, h, d = BAG
-    tree = kit.multi_bvh([bpy.data.objects[x] for x in ("belt_low", "pants_low", "bag_strap_low")], keep=lambda c: abs(c.x) < 0.24)
+    tree = kit.multi_bvh([bpy.data.objects[x] for x in (*under, "bag_strap_low")], keep=lambda c: abs(c.x) < reach)
     mid, back = Vector((0, kit.hips_y, BAG_Z + z)), 0.0
     for i in range(7):
         for j in range(7):
@@ -138,23 +148,29 @@ def medic_bag(kit):
                 back = max(back, (hit - q).dot(n))
     F = frame(mid + n * (back + 0.002), n, w, h, d)
     lid = frame(F.at(0, h / 2 - 0.052, 0), n, w + 0.008, 0.114, d + 0.008)
-    put(kit, "bag_body", "bag", lambda tag: D.padded(F, tag, r=0.020, edge=0.014, bulge=0.006, belly=0.004), 50)
-    put(kit, "bag_lid", "bag", lambda tag: D.padded(lid, tag, r=0.018, edge=0.012, bulge=0.004), 50)
+    put(kit, "bag_body", cloth, lambda tag: D.padded(F, tag, r=0.020, edge=0.014, bulge=0.006, belly=0.004), 50)
+    put(kit, "bag_lid", cloth, lambda tag: D.padded(lid, tag, r=0.018, edge=0.012, bulge=0.004), 50)
     low_y = -lid.h / 2
     for k, x in enumerate((-0.084, 0.084)):
-        put(kit, f"bag_tape_{k}", "strap", lambda tag, x=x: D.slab(lid, x, low_y - 0.008, 0.024, 0.104, lid.d - 0.014, lid.d + 0.0045, r=0.002, seg=1))
+        put(kit, f"bag_tape_{k}", band_, lambda tag, x=x: D.slab(lid, x, low_y - 0.008, 0.024, 0.104, lid.d - 0.014, lid.d + 0.0045, r=0.002, seg=1))
         B = frame(lid.at(x, low_y - 0.004, lid.d + 0.002), n, 0.032, 0.036, 0.010)
-        put(kit, f"bag_buckle_{k}", "black", lambda tag, B=B: D.padded(B, tag, r=0.006, edge=0.003, bulge=0.0008))
-    cross(kit, "bag_front", lid, 0, 0.008, 0.088, lid.d + 0.0030)
-    for tag_, sx in (("fore", -1), ("aft", 1)):                              # seen from in front and from behind
+        put(kit, f"bag_buckle_{k}", dark, lambda tag, B=B: D.padded(B, tag, r=0.006, edge=0.003, bulge=0.0008))
+    if signs:
+        cross(kit, "bag_front", lid, 0, 0.008, 0.088, lid.d + 0.0030)
+    for tag_, sx in (("fore", -1), ("aft", 1)) if signs else ():                              # seen from in front and from behind
         E = frame(F.at(sx * w / 2, 0, d / 2), F.s * sx, d, h, 0.01)
         cross(kit, f"bag_{tag_}", E, 0, -0.004, 0.112, 0.0085)
     hi = bpy.data.objects["bag_body_high"]
     D.add(hi, D.frame_seam(F, F.w, F.h, F.d + 0.003, inset=0.014))
     D.add(bpy.data.objects["bag_lid_high"], D.frame_seam(lid, lid.w, lid.h, lid.d + 0.002, inset=0.012))
+    return F
 
 
 def build(ctx, plates, shell, rim):
     kit = RG.Kit(ctx)
+    if C.OUTFIT["class"] != "medic":
+        import iron_class
+        return iron_class.build(kit, C.OUTFIT["class"], plates, shell, rim)
     helmet(kit, shell, rim)
-    {"medic": lambda: (medic_vest(kit, plates), medic_bag(kit))}[C.OUTFIT["class"]]()
+    medic_vest(kit, plates)
+    medic_bag(kit)
