@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · The clips in two files · on `feat/split-clips`
+## 2026-12-30 · The clips in two files · in `main`
 
-Job 2 in the orders ("Splitting the clips into two files"). `animations.male_operator` 1.16.0, asset contract 0.38. Exported and checked; waits for the owner's yes to go into `main`.
+Job 2 in the orders ("Splitting the clips into two files"). `animations.male_operator` 1.16.0, asset contract 0.38. In `main` since 30 December 2026, on the owner's yes.
 
 | | File | Clips | Size | Limit | Room left |
 |---|---|---|---|---|---|
