@@ -140,7 +140,7 @@ def shade(o, k, around=()):
             if p in ("top", "bottom", "side", "flap"):
                 cell = int(min(U - 1, max(0, (lat(f) + 1) / 2 * U)))
                 dark[j] = (0.80 if cell in (0, U // 2, U - 1) or p == "flap" else 1.0) * (1 + 0.07 * math.sin(cell * 2.4 + 1))       # no two cells quite alike
-    dark = [0.22 if p == "mouth" else 0.8 if p == "pilot" and hasattr(k, "dim") else d for p, d in zip(k.part, dark)]
+    dark = [0.42 if p == "mouth" else 0.8 if p == "pilot" and hasattr(k, "dim") else d for p, d in zip(k.part, dark)]
     for poly in me.polygons:
         for li, i in zip(poly.loop_indices, poly.vertices):
             q = c[i] * dark[poly.index]

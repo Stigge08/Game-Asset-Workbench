@@ -61,8 +61,9 @@ class Heap:
                 for u in us:
                     p, b = self.cloth(m, u, 0), self.cloth(m, u, 0.045)
                     d = b - p
-                    low = p + d * 0.75 - A([0, 0.16, 0])
-                    low[1] = max(0.0, low[1])
+                    w = self.down(m)                                         # lying, only a narrow lip is left of them
+                    low = p + d * (0.75 - 0.4 * w) - A([0, 0.16 - 0.11 * w, 0])
+                    low[1] = max(0.004, low[1])
                     out += [p, low]
                 pts.append(out)
             self.add(pts, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(U)], "mouth", [("bottom", w, h) for w in wave for h in (0.01, 0.05)], [u for u in us for _ in (0, 1)])
@@ -71,10 +72,13 @@ class Heap:
         """A flat band along a way, for every moment one."""
         pts, n = [], len(ways[0])
         for way in ways:
-            out = []
+            out, side = [], None
             for i, p in enumerate(way):
                 d = way[min(n - 1, i + 1)] - way[max(0, i - 1)]
                 x = np.cross(d, [0, 1, 0]) if abs(d[1]) < 0.9 * np.linalg.norm(d) else np.cross(d, [1, 0, 0])
+                if side is not None and x.dot(side) < 0:                    # no twist in the band
+                    x = -x
+                side = x
                 x *= w / 2 / max(1e-6, np.linalg.norm(x))
                 out += [p - x, p + x]
             pts.append(out)
@@ -114,7 +118,7 @@ class Heap:
                 k = min(1.0, q / 0.75)
                 g = a + (foot - a) * k
                 g[[0, 2]] += (heart - b)[[0, 2]] * 0.7 * k * (1 - k) * 1.3
-                g += A([0.25, 0, 1.0]) * math.sin(math.pi * k) * math.sin(2.6 * k + 5 * u + 2 * back) * min(0.32, 0.1 + 0.5 * slack)
+                g += A([0.25, 0, 1.0]) * math.sin(math.pi * k) * math.sin(2.6 * k + 2.5 * s + 2 * back) * min(0.20, 0.1 + 0.5 * slack) * (0.7 + 0.5 * abs(u))
                 g[1] = 0.010 if q > 0 else a[1]
                 if q > 0.75:
                     e = (q - 0.75) / 0.25
@@ -151,7 +155,7 @@ class Heap:
             lies = smooth(1 - (hang[1] - 0.02) / 0.5)                         # 0 hanging as a tail, 1 a flat rag
             tail = hang - e
             tail /= max(1e-6, np.linalg.norm(tail))
-            ways.append([self.cloth(m, 0, 0.7) + lift, e + lift * 0.5, e + (hang - e) * 0.5 + A([0, -0.05 * lies, 0]), hang + A([0, 0.01, 0])])
+            ways.append([self.cloth(m, 0, 0.93) + lift, e + lift * 0.5, e + (hang - e) * 0.5 + A([0.08, -0.06, 0.16 * lies + 0.05]), hang + A([0, 0.01, 0])])
             ways[-1][2][1] = max(0.012, ways[-1][2][1])
             rag, bag = [], []
             for ring, size in ((0, 1.0), (1, 0.5)):
@@ -160,7 +164,7 @@ class Heap:
                     x, z = math.cos(g), math.sin(g)
                     k = 0.19 + 0.045 * math.sin(2.3 * i + 1)
                     rag.append(hang + A([x * k * 1.55 * size + 0.05 * ring, 0.004 - hang[1] + ring * (0.045 + 0.02 * math.sin(2.1 * i)), z * k * size + 0.06 * ring * x]))
-                    bag.append(hang + tail * (0.34 if ring == 0 else 0.12) + A([x, 0, z]) * (0.10 if ring == 0 else 0.13))
+                    bag.append(hang + tail * (0.45 if ring == 0 else 0.14) + A([x, 0, z]) * (0.07 if ring == 0 else 0.12))
             rag.append(hang + A([0.07, 0.03, 0.05]))
             bag.append(hang)
             pts.append([a * lies + b * (1 - lies) for a, b in zip(rag, bag)])
