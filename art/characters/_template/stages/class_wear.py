@@ -139,7 +139,8 @@ class Wear:
         wipe = m & (y < 0) & (ax > 0.10) & (ax < 0.27)                              # hands wiped on the hips
         self.lay(wipe, (0.165, 0.135, 0.105), 0.55 * T.gauss(z - 0.98, 0.055) * T.sstep(0.46, 0.60, T.fbm(p, 30.0, 863, 5, stretch=(1.0, 1.0, 0.4))))
         spot = 0.72 * self.n(7.5, 865, 5) + 0.28 * self.n(60, 867, 4)               # a few oil stains with a firm edge and a darker middle
-        self.lay(m, (0.135, 0.115, 0.095), 0.50 * T.sstep(0.612, 0.622, spot) + 0.26 * T.sstep(0.640, 0.670, spot))
+        self.lay(m, (0.135, 0.115, 0.095), 0.30 * T.sstep(0.648, 0.664, spot) + 0.22 * T.sstep(0.670, 0.700, spot))
+        self.lay(m, (0.260, 0.225, 0.175), 0.20 * T.sstep(0.50, 0.66, self.n(10, 873, 5)))       # a thin film, so that it is not laundry-clean
         self.lay(m, (0.150, 0.125, 0.100), 0.55 * T.sstep(0.735, 0.750, self.n(95, 869, 3)) * T.sstep(0.50, 0.62, self.n(6, 871, 3)))      # splashes
 
     def sewn_on(self):
@@ -381,6 +382,71 @@ class Wear:
         self.lay(m, (0.235, 0.195, 0.155), 0.50 * self.T.sstep(0.36, 0.50, cuff) * self.T.sstep(0.3, 0.6, self.n(22, 833, 5)))
 
 
+    def of(self, name, *mats, room=0.002):
+        """Texels of one part: inside the box of its plain mesh and of one of the materials."""
+        o = bpy.data.objects.get(f"{name}_low")
+        if o is None:
+            return np.zeros(len(self.p), bool)
+        q = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices], np.float32)
+        return self.is_(*mats) & np.all((self.p > q.min(0) - room) & (self.p < q.max(0) + room), axis=1)
+
+    def tools(self):
+        """The tool bag of both Engineers, sewn from panels, its tools worn bright; the tablet shows a map."""
+        T, p, z = self.T, self.p, self.z
+        o = bpy.data.objects.get("bag_hammer_low")
+        if o is not None:
+            a = math.radians(68.0)                                                # as rebel_class.tool_bag() turns it
+            n = np.array((math.sin(a), -math.cos(a), 0), np.float32)
+            s = np.cross(np.array((0, 0, 1), np.float32), n)
+            on = self.of("bag_body", "M_iron_toolhide", "M_rebel_hide")
+            q = np.array([tuple(bpy.data.objects["bag_body_low"].matrix_world @ v.co) for v in bpy.data.objects["bag_body_low"].data.vertices], np.float32)
+            c = (q.max(0) + q.min(0)) / 2
+            half, h, d = np.abs((q - c) @ s).max(), np.abs(q[:, 2] - c[2]).max(), np.abs((q - c) @ n).max()
+            x, y, w = (p - c) @ s, p[:, 2] - c[2], (p - c) @ n
+            end = half - np.abs(x)
+            self.tone(on, 0.86 + 0.42 * (self.n(9, 931, 5) - 0.5))
+            for dist, along in ((end - 0.040, y + w), (h - 0.016 - y, x), (y + h - 0.030, x)):      # end panels, the hem of the mouth, the seam of the bottom
+                self.tone(on, 1 - 0.55 * T.gauss(dist, 0.0018) - 0.22 * T.gauss(dist, 0.008))
+                self.relief += np.where(on, -0.0005 * T.gauss(dist, 0.0018), 0)
+                for off in (-0.0065, 0.0065):
+                    row, dash = np.where(on, T.gauss(dist - off, 0.0013), 0), (np.mod(along, 0.0088) < 0.0056).astype(np.float32)
+                    self.lay(on, (0.62, 0.53, 0.39), 0.80 * row * dash)
+                    self.relief += 0.0003 * row * (dash - 0.6)
+            patch = np.maximum(np.abs(np.abs(x) - 0.098) / 0.026, np.abs(y - h + 0.030) / 0.034)      # a doubled piece where the handles pull
+            sew = on & (np.abs(w) > d * 0.55)
+            self.tone(sew & (patch < 1), 0.72)
+            self.lay(sew, (0.60, 0.51, 0.37), 0.75 * T.gauss((patch - 0.86) * 0.026, 0.0013) * (np.mod(x + y, 0.0088) < 0.0056))
+            rub = np.maximum(T.sstep(0.020, 0.004, end), self.near(np.where(on, self.edge, 0), 7)) * T.sstep(0.34, 0.58, self.n(48, 933, 4))
+            self.lay(on, (0.50, 0.375, 0.255), 0.66 * rub)
+            self.lay(on, (0.155, 0.115, 0.080), 0.60 * T.sstep(-h + 0.045, -h + 0.004, y + 0.03 * (self.n(22, 935, 4) - 0.5)))
+            self.lay(on, (0.120, 0.085, 0.060), 0.46 * T.sstep(0.56, 0.68, self.n(15, 937, 5)))
+            self.lay(on, (0.47, 0.35, 0.235), 0.50 * T.sstep(0.70, 0.74, T.fbm(p, 80.0, 939, 2, stretch=(0.25, 0.25, 1.0))))      # scratches
+            head = self.of("bag_hammer_head", "M_iron_black", "M_rebel_metal")
+            self.col[head] = (T.lin((0.33, 0.32, 0.30)) * (0.62 + 0.70 * self.n(60, 941, 4))[:, None])[head]
+            self.lay(head, (0.66, 0.65, 0.62), 0.80 * self.near(np.where(head, self.edge, 0), 3) * T.sstep(0.34, 0.55, self.n(75, 943, 3)))
+            self.rough[head] = 0.42
+            for k in (0, 1):
+                grip = self.of(f"bag_pliers_{k}", "M_iron_marker", "M_rebel_accent")
+                self.tone(grip, 0.60 + 0.35 * self.n(45, 945, 4))
+                self.lay(grip, (0.200, 0.180, 0.155), 0.55 * T.sstep(0.44, 0.62, self.n(52, 947, 4)))
+        lens = self.is_("M_rebel_lens")
+        if lens.any():                                                           # dusty glass with a paler sky side
+            top = np.percentile(z[lens], (2, 98))
+            t = np.clip((z - top[0]) / max(top[1] - top[0], 1e-3), 0, 1)
+            self.tone(lens, 0.46 + 0.62 * t ** 1.5)
+            self.lay(lens, (0.40, 0.36, 0.29), 0.36 * T.sstep(0.45, 0.65, self.n(60, 949, 4)))
+        screen = self.is_("M_iron_screen")
+        if screen.any():
+            q = p[screen] - p[screen].mean(0)
+            ax = np.linalg.eigh(np.cov(q.T))[1]
+            u, v = (p - p[screen].mean(0)) @ ax[:, 2], (p - p[screen].mean(0)) @ ax[:, 1]
+            grid = np.maximum(T.gauss(np.mod(u, 0.014) - 0.007, 0.0006), T.gauss(np.mod(v, 0.014) - 0.007, 0.0006))
+            f = self.n(22, 951, 3)
+            line = np.maximum.reduce([T.gauss(f - k, 0.007) for k in (0.36, 0.44, 0.52, 0.60)])
+            c_ = T.mix(np.broadcast_to(T.lin((0.105, 0.155, 0.185)), p.shape), np.broadcast_to(T.lin((0.30, 0.44, 0.48)), p.shape), np.clip(0.55 * line + 0.28 * grid, 0, 1))
+            c_ = T.mix(c_, np.broadcast_to(T.lin((0.72, 0.86, 0.90)), p.shape), T.sstep(0.0042, 0.0032, np.hypot(u - 0.012, v + 0.006)))      # where he is
+            self.col[screen] = c_[screen]
+
     def iron(self):
         """Issued gear in one colour: seams and rubbed edges draw its parts apart, dirt gathers under and between them."""
         T, p, z, ao = self.T, self.p, self.z, self.ao
@@ -421,11 +487,12 @@ class Wear:
 def paint_iron(T, *args):
     w = Wear(T, *args)
     w.iron()
+    w.tools()
     np.clip(w.col, 0.004, 1, out=w.col)
 
 
 def paint(T, *args):
     w = Wear(T, *args)
-    for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under, w.sewn_on, w.signs):
+    for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under, w.sewn_on, w.signs, w.tools):
         step()
     np.clip(w.col, 0.004, 1, out=w.col)

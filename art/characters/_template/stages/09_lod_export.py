@@ -457,7 +457,7 @@ def drop_hidden(objs, reach=0.009):
                 if inside:                                                     # away from the middle of the head, whichever way the strand faces
                     d = (q - Vector((0, -0.02, 1.74))).normalized()
                     hit = tree.ray_cast(q + d * 4e-4, d, 0.09)
-                    while hit[0] is not None and owner[hit[2]] == k:
+                    while hit[0] is not None and objs[owner[hit[2]]].name.startswith("hair"):      # past the loose hair, which is hidden under a helmet
                         hit = tree.ray_cast(hit[0] + d * 4e-4, d, 0.09)
                     return hit[0] is not None and objs[owner[hit[2]]].name.startswith("helmet_")
                 hit = tree.ray_cast(q + n * 2e-4, n, reach)

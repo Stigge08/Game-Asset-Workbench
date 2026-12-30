@@ -259,7 +259,7 @@ def engineer(kit, plates, shell, rim):
     put(kit, "kit_mark", "marker", lambda tag: D.slab(M, 0, 0, 0.046, 0.026, 0.0, 0.0034, r=0.003, seg=1 if tag == "low" else 4))
     RC.tool_bag(kit, "toolhide", "strap", "black", "black", ("belt_low", "pants_low"))
     tablet(kit)
-    RC.holders(kit, cans=RC.COAT_CANS, drop=0.120)
+    RC.holders(kit, cans=RC.COAT_CANS, drop=0.150)
 
 
 # ------------------------------------------------------------------ Recon
