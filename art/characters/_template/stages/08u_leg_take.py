@@ -41,7 +41,7 @@ O = importlib.import_module("08o_pack_throw")
 PASS = "08u-5"
 FPS, SIDES = M.FPS, M.SIDES
 V, T3 = Vector, Matrix.Translation
-FROM = "08r_rappel"
+FROM = "08s_downed_pistol"
 # item: the clip's word, the outfits it is measured on, the places (the first is the one taken first), the ready clip it ends in
 ITEMS = {"breach": ("breach_pack", ("rugged_operator", "rebel_assault"), ("socket_charge_l", "socket_charge_r")),
          "bomb": ("proximity_bomb", ("iron_recon", "rebel_recon"), ("socket_charge_r", "socket_charge_l")),
@@ -309,7 +309,7 @@ def where(rig, clip, t):
 def main():
     C.load_stage(FROM)
     rig = bpy.data.objects["rig"]
-    R.reset_pose(rig)                                     # 08r is saved in a pose
+    R.reset_pose(rig)                                     # the stage before may be saved in a pose
     WA.setup(rig)
     rr = json.loads((C.RENDERS / "06_rig_report.json").read_text())
     for lim in (H.LIMITS, WA.LIMITS):

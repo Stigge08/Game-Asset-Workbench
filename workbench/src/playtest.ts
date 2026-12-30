@@ -636,7 +636,7 @@ export class Playtest {
       case 'KeyE': if (this.mode === 'downed') this.revive(); break;
       case 'KeyH': this.dom.help.hidden = !this.dom.help.hidden; break;
       case 'KeyJ': {
-        const names = [...this.h.additive.keys()];
+        const names = [...this.h.additive.keys()].filter((n) => n.startsWith('hit_'));
         if (names.length) this.hitSelf(names[Math.floor(Math.random() * names.length)]);
         break;
       }

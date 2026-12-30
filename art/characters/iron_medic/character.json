@@ -23,11 +23,15 @@
     }
   },
   "package": {
-    "version": "0.2.7",
+    "version": "0.2.8",
     "changelog": [
       {
-        "version": "0.2.7",
+        "version": "0.2.8",
         "notes": "Pairings only: the new clips that take the breach pack, the proximity bomb and the repair tool from the thigh. The model is unchanged."
+      },
+      {
+        "version": "0.2.7",
+        "notes": "Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged."
       },
       {
         "version": "0.2.6",
