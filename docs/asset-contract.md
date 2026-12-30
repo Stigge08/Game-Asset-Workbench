@@ -40,6 +40,7 @@
 0.37: shooting with the pistol when downed (section 6, "Pistol when downed"): nine clips `*_downed_light`; the shot is an additive clip that is not a hit reaction. An addition: nothing that existed changed.
 0.38: the clips of an animation package ship in two files (section 5, "Two clip files"): `files.animations`, needed before play, and `files.animationsLater`, loaded in the background. Each clip names its file in `file`. The budget for the first download counts the first file only. **A reader that loads only `files.animations` no longer finds the vehicle, parachute and rappel clips.** No clip changed.
 0.39: taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back (section 3, "What is carried on the body"): twelve clips `draw_*` and `stow_*` for the tools, and the clip field `held`. `carries` names the item that is taken first at the front. `ready_repair` holds the tool 7.5 cm further out, clear of the pouches on a vest. The rest is an addition.
+0.41: swimming and diving (section 15): eleven clips `swim_*` and `dive_*` in the second clip file, clip fields `surface`, `pivot` and `edge`, and `rootPath` as in section 14. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -668,3 +669,26 @@ A rope, its fastening in the helicopter, the weighted end, a coil to kick out of
 - **Sway:** the rope below the brake hand, and a free rope, are the game's to swing. The pieces follow any curve.
 - **New outfit:** `npm run rope:export` measures the front of the belt on every character. Run it again when an outfit changes.
 - **Budget:** rope pieces 24 / 12 / 6 triangles, top 1,300 / 250, end 900 / 100, coil 6,500 / 1,500 / 250, hook 500 / 100, sling 600 / 120, clip 600 / 150, one material, textures 512, package 1 MB.
+
+## 15. In the water
+
+Swimming and diving for every character on the shared skeleton. Animations only, all in the second clip file. In every clip both hands are empty: put the gun and tools away before `swim_enter`.
+
+- **Depth:** `surface` is the height of the water's surface over the root in metres, `1.35` in all clips at the surface. He starts to swim where the water is 1.35 m deep, so the root needs no jump: until then it follows the bottom, from then on it stays 1.35 m under the surface. Waves may lift and lower it.
+- **Loops:** `referenceSpeed` is the speed the stroke is made for; play faster or slower with the real speed, from 0.7 to 1.3 times.
+  - `swim_idle`, 4.8 s: treads water, head and shoulders up, looks round.
+  - `swim_slow`, 2.0 s, 0.6 m/s: breaststroke, head above the water.
+  - `swim_fast`, 1.6 s, 1.2 m/s: front crawl. He breathes to his right once in every turn of the arms.
+  - `dive_idle`, 4.8 s: hangs level under water. `dive_swim`, 2.4 s, 0.8 m/s: one long pull, one kick, a glide.
+  - There are no clips for backwards and sideways. Turn the man the way he swims and leave the camera where it is; within 0.4 s for a full turn round.
+- **From one loop to another:** fade 0.35 s, at any time in the stroke. From `swim_slow` or `swim_idle` start `swim_fast` at 0. From `swim_fast` start `swim_slow` at 1.1 s, where the arms go forward.
+- **Up and down under water:** turn the whole man about `pivot` (`[0, 1, 0]` from the root, his middle), nose down or up, up to 80 degrees. The root itself is 1 m under his middle, also when he is near the bottom: test the ground against his body, not against the root.
+- **Clips that move him:** `rootPath.keys` is the way of his root as in section 14: `[seconds, forward, left, up, turn]`. The game moves him along it.
+  - `swim_enter`, 1.3 s, 0.55 m ahead: from wading into the first pose of `swim_slow`. Marker `feet_off`.
+  - `swim_exit`, 1.9 s, 0.6 m ahead: from the first pose of `swim_slow` on to his feet. Markers `foot_l_down`, `foot_r_down`. The bottom must be 1.35 m under the surface there. It ends in a step; fade to walking or standing in 0.25 s.
+  - `dive_down`, 1.9 s, 1.5 m ahead and 1.3 m down: from `swim_slow` head first into `dive_swim`. Markers `head_under`, `feet_under`. Needs 2.3 m of water. From `swim_idle` or `swim_fast` fade 0.25 s.
+  - `dive_up`, 2.0 s, 0.8 m ahead and 1.2 m up: from `dive_swim` through the surface, a breath, into `swim_idle`. Its `surface` is 2.55, counted from where the root starts: start it when his root is 2.55 m under the surface. Marker `head_out`.
+  - `swim_climb`, 3.27 s: from `swim_idle` up over an edge on to his feet. `edge.height` is how high the edge is over the surface (0.5 m), `edge.ahead` how far ahead of his root its wall is (0.45 m). Put him there, with his face to the wall, then start. For another height (0.3 to 0.7 m) add the difference to the way up between 0 and `hands_down`. Markers `hands_down`, `knee_r_down`, `foot_r_down`, `foot_l_down`. Needs a level place 0.9 m deep behind the edge.
+- **`swim_shot`**, 3.2 s, holds its last frame: hit at the surface; he goes limp and floats face down. Fade 0.1 s from any clip at the surface. No blood. Under water use the ragdoll with the water's lift, or let `dive_idle` stop.
+- **Guns on the back:** they stay clear of arms, legs and head as well as in running or better (`npm run stow:check -- <clips>`).
+- **Not ours:** splashes, rings, bubbles and wet cloth are effects. Good moments for a splash: the hand goes in at 0.0 s (right) and 0.8 s (left) of `swim_fast`, the kick at 1.5 s of `swim_slow`.

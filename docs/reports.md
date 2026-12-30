@@ -1,5 +1,36 @@
 # Reports to the game
 
+## 2026-12-30 · Swimming and diving · branch `feat/swim`, waits for the owner's yes
+
+Eleven clips for every character on the shared skeleton, order 5. Animations only: no model, texture or bone changed, and no older clip.
+
+| Clip | Length | Speed or way | From, into |
+|---|---|---|---|
+| `swim_idle` | loop 4.8 s | still | |
+| `swim_slow` | loop 2.0 s | 0.6 m/s | |
+| `swim_fast` | loop 1.6 s | 1.2 m/s | |
+| `dive_idle` | loop 4.8 s | still | |
+| `dive_swim` | loop 2.4 s | 0.8 m/s | |
+| `swim_enter` | 1.3 s | 0.55 m ahead | wading, into `swim_slow` |
+| `swim_exit` | 1.9 s | 0.6 m ahead | `swim_slow`, into walking |
+| `dive_down` | 1.9 s | 1.5 m ahead, 1.3 m down | `swim_slow`, into `dive_swim` |
+| `dive_up` | 2.0 s | 0.8 m ahead, 1.2 m up | `dive_swim`, into `swim_idle` |
+| `swim_climb` | 3.3 s | up on an edge 0.5 m over the water | `swim_idle`, into standing |
+| `swim_shot` | 3.2 s, holds its last frame | still | any clip at the surface |
+
+Package: `animations.male_operator` 1.19.0. All eleven are in the second clip file, which grows from 0.50 to 0.80 MB (limit 2 MB). The first download does not grow.
+
+**What the game has to do** (asset contract 0.41, section 15)
+
+1. Start swimming where the water is 1.35 m deep. From then on keep his root 1.35 m under the surface (`surface` in the manifest).
+2. Put gun and tools away before `swim_enter`: both hands are empty in all clips.
+3. Move him along `rootPath` in the clips that have it, as with the rope.
+4. Backwards and to the sides: turn the man the way he swims and leave the camera where it is. There are no clips of their own for it.
+5. Under water, turn the whole man up and down about `pivot`, 1 m over his root.
+6. For `swim_climb`, place him 0.45 m from the wall (`edge`) and facing it.
+
+**Not in it:** splashes, rings, bubbles and wet cloth. The contract says when each hand and the kick go into the water.
+
 ## 2026-12-30 · Parachute harness and rope clip on all class outfits · branch `feat/harness-outfits`, waits for the owner's yes
 
 First of the small faults in the orders. The pack and harness now fit the seven new outfits (`iron_support`, `iron_engineer`, `iron_recon`, `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), and were fitted again on the five older ones. The rope had the same gap, so its belt clip is measured on all twelve too.
