@@ -86,15 +86,14 @@ Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel 
 
 ### 5. Clips
 
-In this order, for the shared skeleton:
+In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, and the pack throw, 1.12.0, are done, thank you):
 
-1. **Throwing a pack with the left hand:** it takes one from the body and throws it a short way, while the right hand keeps the gun. Upper body only, standing, crouched and lying down.
-2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Standing and crouched (lying down is done, 1.10.0).
-3. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
-4. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
+1. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Standing and crouched (lying down is done, 1.10.0).
+2. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
+3. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
    Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
-5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
-6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
+4. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
+5. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
 ## Later, in no fixed order
 
