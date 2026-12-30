@@ -29,7 +29,7 @@ for d in ("source", "renders"):
     (ASSET / d).mkdir(exist_ok=True)
 TEX, SCHEME = os.environ.get("TEX"), os.environ.get("SCHEME", "olive")       # TEX=1: painted, SCHEME: whose colours
 CLAY = {"top": (.21, .23, .15), "side": (.21, .23, .15), "bottom": (.17, .19, .125), "rib": (.09, .10, .07), "flap": (.19, .20, .135), "line": (.45, .44, .38), "riser": (.33, .30, .21), "toggle": (.40, .10, .05), "metal": (.42, .42, .42),
-        "slider": (.13, .14, .10), "pilot": (.36, .34, .26), "web": (.33, .30, .21), "pad": (.24, .22, .16), "pack": (.17, .18, .12), "pack2": (.17, .18, .12), "handle": (.42, .09, .05), "handle2": (.10, .10, .09), "bind": (.33, .30, .21)}
+        "slider": (.13, .14, .10), "mouth": (.05, .05, .035), "pilot": (.36, .34, .26), "web": (.33, .30, .21), "pad": (.24, .22, .16), "pack": (.17, .18, .12), "pack2": (.17, .18, .12), "handle": (.42, .09, .05), "handle2": (.10, .10, .09), "bind": (.33, .30, .21)}
 
 
 KIND = {"pack": "pack", "pack2": "pack", "flap": "pack", "pad": "pack", "web": "web", "bind": "web", "metal": "metal", "handle": "handle", "handle2": "handle2"}
@@ -140,6 +140,7 @@ def shade(o, k, around=()):
             if p in ("top", "bottom", "side", "flap"):
                 cell = int(min(U - 1, max(0, (lat(f) + 1) / 2 * U)))
                 dark[j] = (0.80 if cell in (0, U // 2, U - 1) or p == "flap" else 1.0) * (1 + 0.07 * math.sin(cell * 2.4 + 1))       # no two cells quite alike
+    dark = [0.22 if p == "mouth" else 0.8 if p == "pilot" and hasattr(k, "dim") else d for p, d in zip(k.part, dark)]
     for poly in me.polygons:
         for li, i in zip(poly.loop_indices, poly.vertices):
             q = c[i] * dark[poly.index]
@@ -282,7 +283,7 @@ if os.environ.get("GROUND"):                                                  # 
     cam = sc.camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
     n = len(spec["ground"]["moments"])
-    shots = [("lie_front", 0, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32), ("lie_side", 0, n, (-2.4, 1.7, 6.0), (-2.6, 0.2, 0), 32), ("lie_above", 0, n, (-2.2, 11, 0.2), (-2.4, 0, 0), 45), ("lie_close", 0, n, (0.9, 1.3, 1.3), (-0.6, 0.0, 0), 32),
+    shots = [("lie_front", 0, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32), ("lie_side", 0, n, (-2.4, 1.7, 6.0), (-2.6, 0.2, 0), 32), ("lie_above", 0, n, (-2.2, 9, 0.2), (-2.4, 0, 0), 45), ("lie_close", 0, n, (0.9, 1.3, 1.3), (-0.6, 0.0, 0), 32),
              ("lie_mid", 1, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32), ("lie_far", 2, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32)] + [(f"fall_{i}", 0, i, (9, 3.4, 9), (-1.5, 2.6, 0), 32) for i in range(n)]
     sc.render.resolution_x, sc.render.resolution_y = 900, 640
     for name, lod, moment, eye, at, lens in shots:

@@ -32,7 +32,7 @@ How to use it is in docs/asset-contract.md, section 13. See it on the characters
 | Triangles | Level 0 | 1 | 2 |
 |---|---|---|---|
 | Canopy with lines | 3,988 | 1,700 | 324 |
-| The same on the ground | 1,685 | 520 | 108 |
+| The same on the ground | 1,793 | 592 | 108 |
 | Pack with harness, packed | 2,694 | 506 | 200 |
 | The same, emptied | 2,360 | 458 | 204 |
 

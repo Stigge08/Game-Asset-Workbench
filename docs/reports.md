@@ -11,7 +11,7 @@ Job 5 in the orders. The package is on the branch, not in `main` yet, together w
 - **Canopy** with lines, risers and handles in one mesh. Same measures as in the game today. Shapes: open, just out of the pack, half open, turning left and right, braking.
 - **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
 - **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
-- **Canopy on the ground:** when he lets go it falls behind him in 2.4 s and stays there, crumpled, about 5 × 5 m and 0.6 m high ([pictures](parachute/clips/ground.jpg)). Not in the orders; the owner asked for it on 30 December.
+- **Canopy on the ground:** when he lets go it falls behind him in 2.4 s and stays there, crumpled, about 6 × 5 m and 0.7 m high ([pictures](parachute/clips/ground.jpg)). Not in the orders; the owner asked for it on 30 December.
 - **Colours:** olive and sand, one for each side.
 - **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, built on 1.10.0; the 95 clips before it keep their names, lengths and markers): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
 
@@ -30,7 +30,7 @@ Job 5 in the orders. The package is on the branch, not in `main` yet, together w
 | | Near | Middle | Far |
 |---|---|---|---|
 | Canopy with lines | 3,988 | 1,700 | 324 |
-| The same on the ground | 1,685 | 520 | 108 |
+| The same on the ground | 1,793 | 592 | 108 |
 | Pack with harness, packed / emptied | 2,694 / 2,360 | 506 / 458 | 200 / 204 |
 
 - One material, two meshes and two draw calls for each man. Textures: 1024, about 3 MB of graphics memory for one side and 1 MB more for both. Package 2.3 MB for all five characters. A canopy on the ground is one draw call and needs no new textures.

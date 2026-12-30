@@ -57,9 +57,9 @@ def field(kind, at, strength, **kw):
 
 rng = np.random.default_rng(4)
 wind = field("WIND", (0, 0, 3), G["wind"])
-wind.rotation_euler = (math.radians(-90), 0, math.radians(14))                # blows to the back
+wind.rotation_euler = (math.radians(-90), 0, math.radians(G["turn"]))                # blows to the back
 gust = field("TURBULENCE", (0, 1, 2), G["gusts"], size=1.4, noise=1.0, seed=int(G["seed"]))
-pull = field("FORCE", (0.3, 2, 0.4), -G["gather"], shape="LINE", falloff_power=0)  # the lines, slack but still tied together, draw both ends in
+pull = field("FORCE", (G["aside"], 2, 0.4), -G["gather"], shape="LINE", falloff_power=0)  # the lines, slack but still tied together, draw both ends in
 pull.rotation_euler = (math.radians(90), 0, 0)
 out, t0 = [], time.time()
 for f in range(1, G["frames"] + 1):
@@ -87,7 +87,10 @@ cam.location, cam.data.lens = (7.5, -8.5, 5.2), 34
 from mathutils import Vector  # noqa: E402
 cam.rotation_euler = (Vector((0, 1.5, 1.5)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 sc.render.resolution_x = sc.render.resolution_y = 700
-for f in (15, 35, 55, G["frames"]):
+for f, eye in ((22, 0), (42, 0), (G["frames"], 0), (G["frames"], 1)):
+    if eye:
+        cam.location = (0, 0.8, 11)
+        cam.rotation_euler = (0, 0, 0)
     me2 = bpy.data.meshes.new("x")
     me2.from_pydata(to_b(out[f - 1]).tolist(), [], [list(p.vertices) for p in me.polygons])
     me2.polygons.foreach_set("use_smooth", [True] * len(me2.polygons))
@@ -95,6 +98,6 @@ for f in (15, 35, 55, G["frames"]):
     sc.collection.objects.link(b)
     o.hide_render = True
     sc.frame_set(1)
-    sc.render.filepath = str(ASSET / "renders" / f"04_sim{os.environ.get('N', '')}_{f:03d}.png")
+    sc.render.filepath = str(ASSET / "renders" / f"04_sim{os.environ.get('N', '')}_{f:03d}{eye}.png")
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(b)

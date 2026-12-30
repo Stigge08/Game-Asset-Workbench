@@ -17,6 +17,12 @@ class Heap:
         for f in range(len(P)):                                             # the wind carries it back, clear of the man, until it lies
             P[f, ..., 0] -= G["back"] * smooth(f / G["calm"])
         P[..., 1] = np.maximum(P[..., 1] - 0.03, 0.004)                     # the simulation keeps a little air under the cloth
+        for _ in range(3):                                                  # a hem does not break into small teeth
+            for rim in (P[1:, :, 0], P[1:, :, -1], P[1:, 0], P[1:, -1]):
+                rim[:, 1:-1] = rim[:, 1:-1] * 0.5 + (rim[:, :-2] + rim[:, 2:]) * 0.25
+        for rim in (P[-1, :, 0], P[-1, :, -1], P[-1, 0], P[-1, -1]):         # and it lies on the ground, where it is near it
+            low = rim[:, 1] < 0.16
+            rim[low, 1] = 0.004
         self.P, self.at = P, [f - 1 for f in G["moments"]] + [len(P) - 1]   # moments of the fall, the last one is how it lies
         self.wing = canopy.Canopy(self.C, {"brake": (1, 1)})
         self.form = [[] for _ in self.at]
@@ -48,6 +54,18 @@ class Heap:
         wave = [abs((i / self.lv["across"] + 1) % 2 - 1) for i in range(U + 1)]
         q = [[i * (W + 1) + k, (i + 1) * (W + 1) + k, (i + 1) * (W + 1) + k + 1, i * (W + 1) + k + 1] for i in range(U) for k in range(W)]
         self.add([[self.cloth(m, u, v) for u in us for v in vs] for m in range(len(self.at))], q, "top", [("top", w, v) for w in wave for v in vs], [u for u in us for _ in vs])
+        if self.lv["mouth"]:                                                # the open mouths of the cells: a dark lip under the front edge
+            pts = []
+            for m in range(len(self.at)):
+                out = []
+                for u in us:
+                    p, b = self.cloth(m, u, 0), self.cloth(m, u, 0.045)
+                    d = b - p
+                    low = p + d * 0.75 - A([0, 0.16, 0])
+                    low[1] = max(0.0, low[1])
+                    out += [p, low]
+                pts.append(out)
+            self.add(pts, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(U)], "mouth", [("bottom", w, h) for w in wave for h in (0.01, 0.05)], [u for u in us for _ in (0, 1)])
 
     def ribbon(self, ways, w, part, kind):
         """A flat band along a way, for every moment one."""
@@ -78,18 +96,31 @@ class Heap:
         return smooth(self.at[m] / 24)
 
     def line(self, s, back, u, v, n):
-        ways = []
+        """One line: straight while it carries; then the slack lies on the ground, bundled near the riser, and only the end rises to the cloth."""
+        ways, long = [], None
         for m in range(len(self.at)):
             a, b = self.riser(m, s, back, 1.0), self.cloth(m, u, v)
-            w = self.down(m)
+            d = np.linalg.norm(b - a)
+            long = long or d
+            slack = max(0.0, 1 - d / long)
+            w = smooth(slack / 0.12)
+            b = self.cloth(m, u, v * (1 - w))                               # lying, it comes out from under the front edge, not through the cloth
+            heart = self.cloth(m, s * 0.5, 0)                                # the lines of one riser run together before they fan out
+            foot = A([a[0] + (b[0] - a[0]) * 0.8, 0.010, a[2] + (b[2] - a[2]) * 0.8])
             way = []
             for i in range(n + 1):
                 q = i / n
                 p = a + (b - a) * q
-                side = 0.34 * math.sin(math.pi * q) * math.sin(6.5 * q + 9 * u + 3 * back)
-                p = p + A([0.4 * side, 0, side]) * w
-                p[1] = p[1] * (1 - w) + w * max(0.010 + 0.004 * ((i + int(9 * u)) % 3), b[1] * smooth(q, 0.75, 1.0) if m == len(self.at) - 1 else p[1] * q ** 1.5)
-                way.append(p)
+                k = min(1.0, q / 0.75)
+                g = a + (foot - a) * k
+                g[[0, 2]] += (heart - b)[[0, 2]] * 0.7 * k * (1 - k) * 1.3
+                g += A([0.25, 0, 1.0]) * math.sin(math.pi * k) * math.sin(2.6 * k + 5 * u + 2 * back) * min(0.32, 0.1 + 0.5 * slack)
+                g[1] = 0.010 if q > 0 else a[1]
+                if q > 0.75:
+                    e = (q - 0.75) / 0.25
+                    g = g + (b - g) * e
+                    g[1] = 0.010 + (b[1] - 0.02 - 0.010) * e * e
+                way.append(p * (1 - w) + g * w)
             ways.append(way)
         self.ribbon(ways, self.lv["wide"], "line", "cord")
 
@@ -111,22 +142,31 @@ class Heap:
                     c = (a + b) / 2 + A([0.0, 0.016, s * 0.03])
                     pts.append([c + e * d + i * x + j * y for e in (-1, 1) for i, j in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
                 self.add(pts, [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [3, 2, 1, 0], [4, 5, 6, 7]], "toggle", [("handle", k, q) for q in (0, 1) for k in (1, 1, 0, 0)])
-        lift = A([0, 0.03, 0])                                               # the pilot chute with its band, limp over the back edge
-        ends = [self.cloth(m, 0, 1.0) for m in M]
-        out = [e + (A([-0.55, 0, 0.15]) * (1 - self.down(m)) + A([-0.60, 0, 0.42]) * self.down(m)) for m, e in zip(M, ends)]
+        lift = A([0, 0.03, 0])                                               # the pilot chute, limp: it hangs from the back edge and is dragged down first
+        n, pts, ways = 9 if self.lv["small"] else 6, [], []
         for m in M:
-            out[m][1] = max(0.05, out[m][1] - 0.2) if m < len(self.at) - 1 else 0.05
-        self.ribbon([[self.cloth(m, 0, 0.40) + lift, self.cloth(m, 0, 0.7) + lift, ends[m] + lift, out[m]] for m in M], 0.03, "riser", "web")
-        n = 9 if self.lv["small"] else 6
-        pts = []
-        for m in M:
-            ring = [out[m] + A([math.cos(g) * r, 0, math.sin(g) * r]) for g, r in ((2 * math.pi * i / n, 0.27 + 0.035 * math.sin(3.7 * i)) for i in range(n))]
-            inner = [out[m] + (p - out[m]) * 0.55 + A([0, 0.075 + 0.02 * math.sin(2.9 * i), 0]) for i, p in enumerate(ring)]
-            for p in ring:
-                p[1] = max(0.004, p[1] - 0.05)
-            pts.append(ring + inner + [out[m] + A([0.02, 0.085, 0.01])])
+            e, w = self.cloth(m, 0, 1.0), self.down(m)
+            hang = e + A([-0.55, -0.35, 0.10]) * (1 - w) + A([-0.45, 0, 0.40]) * w
+            hang[1] = max(0.02, hang[1] * (1 - w) + (e[1] - 1.1) * w)
+            lies = smooth(1 - (hang[1] - 0.02) / 0.5)                         # 0 hanging as a tail, 1 a flat rag
+            tail = hang - e
+            tail /= max(1e-6, np.linalg.norm(tail))
+            ways.append([self.cloth(m, 0, 0.7) + lift, e + lift * 0.5, e + (hang - e) * 0.5 + A([0, -0.05 * lies, 0]), hang + A([0, 0.01, 0])])
+            ways[-1][2][1] = max(0.012, ways[-1][2][1])
+            rag, bag = [], []
+            for ring, size in ((0, 1.0), (1, 0.5)):
+                for i in range(n):
+                    g = 2 * math.pi * i / n
+                    x, z = math.cos(g), math.sin(g)
+                    k = 0.19 + 0.045 * math.sin(2.3 * i + 1)
+                    rag.append(hang + A([x * k * 1.55 * size + 0.05 * ring, 0.004 - hang[1] + ring * (0.045 + 0.02 * math.sin(2.1 * i)), z * k * size + 0.06 * ring * x]))
+                    bag.append(hang + tail * (0.34 if ring == 0 else 0.12) + A([x, 0, z]) * (0.10 if ring == 0 else 0.13))
+            rag.append(hang + A([0.07, 0.03, 0.05]))
+            bag.append(hang)
+            pts.append([a * lies + b * (1 - lies) for a, b in zip(rag, bag)])
+        self.ribbon(ways, 0.03, "riser", "web")
         self.add(pts, [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)] + [[n + i, 2 * n, n + (i + 1) % n] for i in range(n)], "pilot",
-                 [("pilot", abs(2 * i / n - 1), h) for h in (0, 0.6) for i in range(n)] + [("pilot", 0.5, 1)])
+                 [("bottom", 0.35 + 0.3 * abs(2 * i / n - 1), 0.40 + 0.06 * h) for h in (0, 1) for i in range(n)] + [("bottom", 0.5, 0.48)])
 
     def make(self):
         self.sheet()
