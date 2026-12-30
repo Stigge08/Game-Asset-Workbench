@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-30 · Parachute harness and rope clip on all class outfits · branch `feat/harness-outfits`, waits for the owner's yes
+## 2026-12-30 · Parachute harness and rope clip on all class outfits · in `main`
 
 First of the small faults in the orders. The pack and harness now fit the seven new outfits (`iron_support`, `iron_engineer`, `iron_recon`, `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), and were fitted again on the five older ones. The rope had the same gap, so its belt clip is measured on all twelve too.
 
