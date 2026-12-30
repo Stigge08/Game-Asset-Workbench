@@ -166,8 +166,8 @@ def deck(v, S):
             v.box(f"engine_bar_{k}{i}", L(f, D + .243, .675), (.022, .014, .58), colour="steel", bevel=.003)
         v.bolts(f"engine_bolts_{k}", [(L(f, D + .25, l), (0, 1, 0)) for f in (-3.98, -3.38, -2.78) for l in (.345, 1.005)], .012, .009, segs=6)
         # exhaust with a heat shield, up beside the cab
-        v.pipe(f"exhaust_{k}", [L(-2.72, D + .12, 1.02), L(-2.66, D + .12, 1.22), L(-2.60, D + .22, 1.30), L(-2.60, D + .92, 1.30), L(-2.70, D + 1.02, 1.32)], .050, colour="dark", segs=12)
-        v.turned(f"exhaust_shield_{k}", L(-2.60, D + .32, 1.30), [(.060, 0), (.072, 0), (.072, .50), (.060, .50)], (0, 1, 0), colour="steel", segs=16, closed=True)
+        v.pipe(f"exhaust_{k}", [L(-2.72, D + .12, 1.02), L(-2.66, D + .12, 1.22), L(-2.60, D + .22, 1.30), L(-2.60, D + .68, 1.30), L(-2.70, D + .78, 1.32)], .050, colour="dark", segs=12)
+        v.turned(f"exhaust_shield_{k}", L(-2.60, D + .32, 1.30), [(.060, 0), (.072, 0), (.072, .32), (.060, .32)], (0, 1, 0), colour="steel", segs=16, closed=True)
         v.box(f"exhaust_foot_{k}", L(-2.60, D + .16, 1.31), (.05, .34, .05), colour="paint", bevel=.006)
         for i in range(2):                                                                   # jerrycans in a rack
             f = -3.12 - i * .21

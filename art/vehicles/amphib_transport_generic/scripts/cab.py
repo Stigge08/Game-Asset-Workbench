@@ -32,7 +32,7 @@ def rig(v, S, spec):
         v.bone(f"light_head_{k}", (3.95, S.DECK + .115, s * 1.135))
         p = front(.10)
         v.bone(f"wiper_{k}", (p[0] + .03, p[1] + .02, s * .56), axis=(.86, .45, 0))
-    v.bone("light_search", (-.72, S.ROOF + .13, -.80))
+    v.bone("light_search", (.30, S.DECK + .40, -1.40))
     v.bone("foot_throttle", (-.325, 1.545, .46))
     v.bone("foot_brake", (-.34, 1.60, .58))
     d, g = spec["seats"]["driver"], spec["seats"]["gunner"]
@@ -76,7 +76,7 @@ def build(v, S, spec):
         w = m(-1.95, u)
         v.box(f"nav_box_{k}", L(-1.98, u + .045, w + .02), (.13, .10, .07), colour="dark", bevel=.008)
         v.turned(f"nav_lamp_{k}", L(-1.915, u + .045, w + .025), [(.030, 0), (.028, .022), (.014, .032), (0, .034)], (1, 0, 0), colour="red" if s > 0 else "green", segs=14)
-        BP.smoke_tubes(v, f"smoke_{k}", L(-1.76, R + .045, .945), s, yaw0=12, step=14, pitch=.36)
+        BP.smoke_tubes(v, f"smoke_{k}", L(-1.72, R - .055, m(-1.8, R - .055) + .030), s, yaw0=14, step=14, pitch=.22)
         M = f"mirror_{k}"
         f0, u0 = -.42, D + .50
         l0 = m(f0, u0)
@@ -90,7 +90,9 @@ def build(v, S, spec):
         v.pipe(f"wiper_arm_{k}", [scr(s * .56, .10, .034), scr(s * .34, .165, .034)], .0065, Wp, "dark", 6)
         v.pipe(f"wiper_blade_{k}", [scr(s * .52, .175, .026), scr(s * .14, .175, .026)], .007, Wp, "rubber", 6)
     v.pipe("roof_rail_front", [(-.74, R - .01, .66), (-.72, R + .05, .64), (-.72, R + .05, -.30), (-.74, R - .01, -.32)], .012, colour="paint", segs=8)
-    BP.searchlight(v, "search", (-.80, R + .130, -.80), r=.075)
+    BP.searchlight(v, "search", (.20, D + .40, -1.40), r=.090)                                    # on the side deck: out of the gun's way
+    v.cyl("search_mast", (.20, D - .01, -1.40), (.20, D + .27, -1.40), .020, colour="dark", segs=12)
+    v.cyl("search_mast_foot", (.20, D - .002, -1.40), (.20, D + .016, -1.40), .055, colour="steel", segs=14)
     BP.lifebuoy(v, "buoy", (-2.31, D + .335, -.70), "fwd")
     v.box("buoy_hook", (-2.27, D + .63, -.70), (.12, .05, .06), colour="steel", bevel=.004)
     roof_gun.ring(v, T, R)

@@ -38,8 +38,8 @@ for k, s in hull.SIDES:
     v.bone(f"ram_rod_{k}", b, "ramp", axis=tuple(x - y for x, y in zip(a, b)))
     links += [{"bone": f"ram_{k}", "target": f"ram_rod_{k}"}, {"bone": f"ram_rod_{k}", "target": f"ram_{k}"}]
     BP.jet_rig(v, k, (JET[0], JET[1], s * JET[2]))
-    v.bone(f"socket_smoke_exhaust_{k}", (-2.72, S.DECK + 1.04, s * 1.32))
-    v.bone(f"socket_smoke_{k}", (-1.80, S.ROOF + .16, s * 1.10))
+    v.bone(f"socket_smoke_exhaust_{k}", (-2.72, S.DECK + .80, s * 1.32))
+    v.bone(f"socket_smoke_{k}", (-1.80, S.ROOF + .02, s * 1.20))
     v.bone(f"entry_side_{k}", (-1.37, 0, s * 2.05), "root")
     v.bone(f"light_tail_{k}", (-4.33, 1.66, s * 1.20))
     at = (-2.36, S.DECK + .045, s * 1.12)
