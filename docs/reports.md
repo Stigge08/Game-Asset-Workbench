@@ -2,7 +2,7 @@
 
 ## 2026-12-29 · What is carried on the body, and a flashlight · `feat/body-places`
 
-Job 2 in the orders. Not in `main`: waits for the owner. The commit is the newest one on the branch with this report in it.
+Job 2 in the orders. In `main` since 30 December 2026.
 
 **Models**, all 0.1.0, each with a close-up file for first person:
 
