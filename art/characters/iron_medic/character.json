@@ -23,8 +23,12 @@
     }
   },
   "package": {
-    "version": "0.2.3",
+    "version": "0.2.4",
     "changelog": [
+      {
+        "version": "0.2.4",
+        "notes": "Pairings list the clips for throwing a grenade lying down (animations 1.10.0). Meshes, textures and nodes are unchanged."
+      },
       {
         "version": "0.2.3",
         "notes": "Places socket_pack_l/r, socket_grenade_c, socket_smoke_l/r and socket_flashlight added. Meshes, textures, clips and the other nodes are unchanged."

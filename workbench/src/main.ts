@@ -438,18 +438,22 @@ function updateLoadout() {
   const paired = pairedInHand(src.info, t);
   // One medium weapon is carried at a time; clips paired with the carbine play with whichever it is.
   const isMedium = (m: Package['manifest']) => (m.slot ?? 'medium') === 'medium';
+  // Lying down the gun waits in the left hand while the right one throws: then the grenade is a second item in hand.
+  const thrown = current?.pkg.manifest.pairings?.find((p) => p.slot === 'grenade' && p.with !== paired?.id && p.clips?.includes(src.info?.name ?? ''));
+  const spawnAt = markerTime(src.info, 'grenade_spawn') ?? Infinity, releaseAt = markerTime(src.info, 'grenade_release') ?? Infinity;
   const asked = paired ? paired.id : src.selected;
   // Clips that move the weapon's own parts belong to the weapon they are paired with.
   const inHand = !src.info?.nodeTracks && carried.some((c) => c.pkg.manifest.id === asked && isMedium(c.pkg.manifest)) ? ui.medium.value : asked;
   for (const c of carried) {
-    const held = c.pkg.manifest.id === inHand;
+    const second = !!thrown && paired?.slot !== 'grenade' && c.pkg.manifest.id === thrown.with;
+    const held = c.pkg.manifest.id === inHand || (second && t >= spawnAt && t < releaseAt);
     c.hand.visible = held;
     fitStowed(c, src.info, t);                 // first: a hand carry starts from the stowed copy
-    updateCarry(c, held ? paired?.carry ?? -1 : -1, src.info, t);
+    updateCarry(c, held && !second ? paired?.carry ?? -1 : -1, src.info, t);
     for (const s of c.stowed) {
       // Of several of a kind, the one in the hand leaves its own place empty; the light sits on the gun when that has a place for it.
       const takenOut = c.pkg.manifest.slot === 'mount' ? held || carried.some((g) => g.pkg.manifest.id === inHand && !!g.hand.getObjectByName('flashlight')) : c.pkg.manifest.slot === 'grenade'
-        ? s === c.stowed[0] && (held || !!(paired?.spawned && paired.slot === 'grenade'))
+        ? s === c.stowed[0] && (held || (second && t >= spawnAt) || !!(paired?.spawned && paired.slot === 'grenade'))
         : held;
       s.root.visible = ui.stow.checked && !takenOut && (!isMedium(c.pkg.manifest) || c.pkg.manifest.id === ui.medium.value);
     }
