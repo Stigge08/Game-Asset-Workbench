@@ -52,7 +52,7 @@ SILL = HELI["sideDoor"]["sill"]
 STAND = round(HELI["ropes"]["out"] - 1.30, 3)        # m, from his root at stand_rope_* out to the rope
 BAR = 2.87 - SILL                                    # m over the sill: middle of the bar
 EYE = 2.75 - SILL                                    # socket_rope_*
-ROPE = 0.30                                          # m: the rope comes down this far ahead of his root while he hangs on it
+ROPE = 0.36                                          # m: the rope comes down this far ahead of his root while he hangs on it
 PLACES = json.loads((KIT / "source" / "raw" / "places.json").read_text())
 SLING, FOOT = SPEC["sling"]["length"], -PLACES["hookFoot"]
 
@@ -88,15 +88,15 @@ def side(s, **kw):
 AIR = dict(Q=(0.0, 0.0, 0.0), hip=(0.0, 0.0, 0.0), leg_l=(0.0,) * 5, leg_r=(0.0,) * 5, air=0.0, air_l=0.0, air_r=0.0)
 # hand: pt place, ax way of the thumb, elb way of the elbow (x outward), grip how closed, on how much of it, hips: 1 = place and thumb follow the hips
 # (in the resting body), guide: 1 = on the rope between the hook and the eye at the arm's length; up: 1 = that rope runs straight up
-FREE = {f"{k}_{s}": v for s in "lr" for k, v in dict(pt=(0.0, -0.3, 1.1), ax=(0.0, 0.0, 1.0), elb=(0.7, 0.3, -0.7), grip=1.1, on=0.0, hips=0.0, guide=0.0).items()}
+FREE = {f"{k}_{s}": v for s in "lr" for k, v in dict(pt=(0.0, -0.3, 1.1), ax=(0.0, 0.0, 1.0), elb=(0.7, 0.3, -0.7), grip=1.1, on=0.0, hips=0.0, guide=0.0, long=0.96).items()}
 ST = dict(M.STAND, **AIR, **FREE, up=0.0)
-GUIDE = side("l", ax=(0.0, 0.0, 1.0), elb=(0.80, 0.10, -0.60), grip=1.75, on=1.0, guide=1.0, hips=0.0, pt=(0.0, -ROPE, 1.7))
-OUT_ = side("r", pt=(-0.500, 0.105, 0.945), ax=(0.72, -0.66, 0.20), elb=(0.60, 0.80, 0.10), grip=1.75, on=1.0, hips=1.0)         # the rope runs
-BACK = side("r", pt=(-0.290, 0.190, 0.985), ax=(0.55, -0.82, 0.10), elb=(0.75, 0.70, -0.10), grip=2.0, on=1.0, hips=1.0)        # the rope is held
+GUIDE = side("l", ax=(0.0, 0.0, 1.0), elb=(0.80, 0.10, -0.60), grip=2.7, on=1.0, guide=1.0, hips=0.0, pt=(0.0, -ROPE, 1.7), long=0.96)
+OUT_ = side("r", pt=(-0.500, 0.105, 0.945), ax=(0.72, -0.66, 0.20), elb=(0.60, 0.80, 0.10), grip=2.7, on=1.0, hips=1.0)         # the rope runs
+BACK = side("r", pt=(-0.290, 0.190, 0.985), ax=(0.55, -0.82, 0.10), elb=(0.75, 0.70, -0.10), grip=2.8, on=1.0, hips=1.0)        # the rope is held
 # in the air: Q tips him (belly down +), hip from its rest place, leg (thigh forward, out, knee, toes down, toes out)
 DOWN = dict(ST, **GUIDE, **OUT_)
 DOWN.update(Q=(-24.0, 0.0, 0.0), hip=(0.0, 0.0, 0.0), leg_l=(44.0, 10.0, 20.0, 4.0, 6.0), leg_r=(38.0, 11.0, 26.0, 6.0, 8.0), air=1.0, air_l=1.0, air_r=1.0, up=1.0,
-            flex=4.0, twist=-9.0, lean=-2.0, neck=9.0, neck_y=0.0, head_x=12.0, head_y=-4.0, head_z=-34.0, clav_l=20.0, clav_r=-4.0)
+            flex=4.0, twist=-9.0, lean=-2.0, neck=17.0, neck_y=0.0, head_x=27.0, head_y=-4.0, head_z=-38.0, clav_l=20.0, clav_r=-4.0)
 
 
 def sliding(t):
@@ -120,7 +120,7 @@ def hook_at(rig, eye):
     """The belt clip's bow and the middle of the hook when the rope carries him: out from the belt, up towards the eye."""
     G = hips(rig)
     bow = G @ BELT @ V((0, *PLACES["clipBow"]))
-    d = ((eye - bow).normalized() * 0.85 + (G.to_3x3() @ V((0, -1, 0))) * 0.55).normalized()
+    d = ((eye - bow).normalized() * 0.32 + (G.to_3x3() @ V((0, -1, 0)))).normalized()        # under the pouch over his belt, then up
     return bow, bow + d * (SLING + FOOT)
 
 
@@ -145,8 +145,8 @@ def arms(rig, b, W, eye):
         h_, g_ = min(1.0, max(0.0, b[f"hips_{s}"])), min(1.0, max(0.0, b[f"guide_{s}"]))
         goal, ax = (W @ V(b[f"pt_{s}"])).lerp(G @ V(b[f"pt_{s}"]), h_), (Wr @ V(b[f"ax_{s}"])).lerp(G.to_3x3() @ V(b[f"ax_{s}"]), h_).normalized()
         l1, l2 = (B[f"lowerarm_{s}"].head_local - B[f"upperarm_{s}"].head_local).length, (B[f"hand_{s}"].head_local - B[f"lowerarm_{s}"].head_local).length
-        if g_ > 0:                                                          # where the rope passes at 0.96 of the arm's length from the shoulder
-            c, R_ = sh - hook, 0.96 * (l1 + l2) + 0.075
+        if g_ > 0:                                                          # where the rope passes at `long` of the arm's length from the shoulder
+            c, R_ = sh - hook, b[f"long_{s}"] * (l1 + l2) + 0.075
             m_ = c.dot(rope)
             goal = goal.lerp(hook + rope * (m_ + math.sqrt(max(0.0, R_ * R_ - (c.length_squared - m_ * m_)))), g_)
             ax = ax.lerp(rope, g_).normalized()
@@ -292,7 +292,7 @@ def hook_on(end):
     for s, sx in SIDES:
         ball = A.FEET[s].ball
         on_edge[s] = M.std(dx=-abs(ball.x) - 0.150, dy=EDGE - ball.y, yaw=-sx * 180.0 + 7.0, pitch=-6.0)
-    half = {"r": on_edge["r"], "l": ft(-14.0, -16.0)["l"]}
+    half = {"r": on_edge["r"], "l": M.std(*[a + (b - a) * 0.45 for a, b in zip(ft(-14.0, -16.0)["l"][1][:3], on_edge["l"][1][:3])], lift=0.07, pitch=-8.0)}
     kp = [K(0.0, ST, f0), K(0.20, look, ft(0.0, -4.0)), K(0.40, reach, ft(-13.0, -15.0)), K(0.50, click, ft(-14.0, -16.0)), K(0.62, under, ft(-16.0, -16.0)), K(0.82, turn, half, arc={"r": 0.07}), K(1.02, edge, on_edge, arc={"l": 0.09}), K(1.17, bend, on_edge),
           K(1.32, dict(jump, air_l=1.0, air_r=1.0), on_edge), K(1.50, swing, on_edge), K(1.70, end, on_edge)]
     clip = Rope("rappel_hook", kp, markers=[("hand_on_bar", 0.40), ("hook_on", 0.50), ("feet_off", 1.2667)])
@@ -316,8 +316,8 @@ def landing(start):
     brake = dict(start, **BACK)
     brake.update(**ground, Q=(-31.0, 0.0, 0.0), hip=(0.0, 0.015, -0.045), flex=12.0, neck=14.0, head_x=14.0, leg_l=(56.0, 9.0, 30.0, 0.0, 6.0), leg_r=(50.0, 10.0, 36.0, 2.0, 8.0), clav_l=25.0)
     near = dict(brake, Q=(-13.0, 0.0, 0.0), hip=(0.0, 0.035, -0.060), flex=9.0, leg_l=(27.0, 6.0, 24.0, 0.0, 6.0), leg_r=(18.0, 6.0, 28.0, 4.0, 7.0), clav_l=18.0, head_z=-20.0)
-    touch = dict(near, air=0.0, air_l=0.0, air_r=0.0, flex=9.0, neck=8.0, head_x=8.0, head_z=-8.0)
-    low = dict(touch, pelvis=(0.0, 0.085, -0.270, -4.0, 2.0), hinge=20.0, flex=16.0, lean=0.0, twist=-4.0, neck=0.0, head_x=-6.0, head_z=0.0, head_y=0.0, clav_l=10.0)
+    touch = dict(near, long_l=0.86, air=0.0, air_l=0.0, air_r=0.0, flex=9.0, neck=8.0, head_x=8.0, head_z=-8.0)
+    low = dict(touch, long_l=0.74, pelvis=(0.0, 0.085, -0.270, -4.0, 2.0), hinge=20.0, flex=16.0, lean=0.0, twist=-4.0, neck=0.0, head_x=-6.0, head_z=0.0, head_y=0.0, clav_l=10.0)
     # the left drops to the hook and snaps it off, the right lets the rope go and is already by the gun
     unhook = dict(low, pelvis=(-0.010, 0.060, -0.220, -8.0, 0.0), hinge=15.0, flex=13.0, neck=4.0, head_x=4.0, clav_l=0.0,
                   **{})
@@ -329,7 +329,7 @@ def landing(start):
     clip = Rope("rappel_land", [K(0.0, start, ft(0, 0, ahead, behind)), K(0.18, brake, ft(0, 0, ahead, behind)), K(0.37, near, ft(4.0, -6.0, ahead, behind)), K(0.4667, touch, ft(3.0, -12.0, ahead, behind)), K(0.63, low, ft(0.0, -26.0, ahead, behind)),
                                 K(0.80, unhook, ft(0.0, -24.0, ahead, behind)), K(1.02, turn, ft(0.0, -12.0, ahead, behind)), K(1.40, stand, ft(0.0, 0.0, 0.0, behind), arc={"l": 0.05}), K(2.0667, stand, f0)],
                 markers=[("foot_l_down", 0.4667), ("foot_r_down", 0.5333), ("hands_off", 0.8), ("gun_in_hand", 1.2)], meta={"end": "ready_medium"})
-    clip.draw = (0.65, 0.88, 1.18)
+    clip.draw = (0.65, 0.88, 1.18, 1.36, 1.98)
     return clip
 
 
@@ -339,12 +339,13 @@ def define_clips():
     return [hook_on(start), slide, landing(start)]
 
 
-def blended(rig, names, a, b, w):
+def blended(rig, names, a, b, w_up, w_low):
     """Two captured poses mixed bone by bone in their own spaces."""
     B, new = rig.data.bones, {}
     for n in sorted(names, key=lambda k: len(B[k].parent_recursive)):
         p = B[n].parent.name if B[n].parent and B[n].parent.name in names else None
         x, y = (g[p].inverted() @ g[n] if p else g[n] for g in (a, b))
+        w = w_low if n in ("root", "pelvis") or n.split("_")[0] in ("thigh", "calf", "foot", "ball") else w_up
         m = Matrix.LocRotScale(x.translation.lerp(y.translation, w), x.to_quaternion().slerp(y.to_quaternion(), w), None)
         new[n] = new[p] @ m if p else m
     return new
@@ -458,7 +459,7 @@ class Kit:
             r, side_ = fist["r"], G.to_3x3() @ V((-0.38, -0.07, -0.02))
             bez = lambda a, c, d, e, u: a * (1 - u) ** 3 + c * 3 * u * (1 - u) ** 2 + d * 3 * u * u * (1 - u) + e * u ** 3      # noqa: E731
             ax = (G.to_3x3() @ V(b["ax_r"])).normalized()
-            self.lay([bez(hook, hook + side_ * 0.55 + V((0, 0, -.03)), r + ax * 0.15 + G.to_3x3() @ V((-.10, 0, 0)), r, i / 24) for i in range(25)], short, n2)
+            self.lay([bez(hook, hook + side_ * 0.22 + V((0, 0, -.12)), r + ax * 0.15 + G.to_3x3() @ V((-.10, 0, 0)), r, i / 24) for i in range(25)], short, n2)
             low = r + V((0, 0.02, -0.50))
             self.lay([bez(r, r - ax * 0.14, low + V((0, 0, .22)), low, i / 24) for i in range(25)], short, n2)
             self.lay([low, low + V((0, 0, -1.5))], long, n1)
@@ -486,7 +487,7 @@ class Kit:
 
 def belt_place(rig):
     """The belt clip's place on his front, in the resting body: just off the cloth at the belt's height."""
-    z, best = 1.005, None
+    z, best = 0.972, None
     dg = bpy.context.evaluated_depsgraph_get()
     for o in M.mesh_objects():
         e = o.evaluated_get(dg)
@@ -526,7 +527,7 @@ def pictures(rig, kit, clip, frames=None):
         kit.set(clip, f, W if clip.world or not way else clip.root(f / FPS).inverted())
         clip.way = None if clip.world else way
         for v in paths:
-            paths[v] += C.render_views(f"{PASS}_{clip.name}_{v}_f{f:03d}", views=(v,), res=(size, size), frame=(-0.75, 2.25) if clip.world else (-0.12, 2.28), target_y=-0.55 if clip.world else -0.05)
+            paths[v] += C.render_views(f"{PASS}_{clip.name}_{v}_f{f:03d}", views=(v,), res=(size, size), frame=tuple(float(v) for v in os.environ["FRAME"].split(",")) if os.environ.get("FRAME") else (-0.75, 2.25) if clip.world else (-0.12, 2.28), target_y=-0.55 if clip.world else -0.05)
         A.stop(rig) if rig.animation_data and rig.animation_data.action else None
     clip.way, clip.world = way, False
     for v, ps in paths.items():
@@ -611,11 +612,11 @@ def main():
                 miss = max([miss, *clip.pose(rig, f).values()])
                 frames.append(A.capture(rig, names))
         if clip.draw:
-            t0, a, b = clip.draw
+            t0, a, b, c, d = clip.draw                                      # the trunk and arms first, hips and legs when the feet stand
             for f in range(clip.N + 1):
                 w = HF.ease(a, b, f / FPS)
                 if w > 0:
-                    frames[f] = blended(rig, names, frames[f], draw[min(len(draw) - 1, max(0, f - int(round(t0 * FPS))))], w)
+                    frames[f] = blended(rig, names, frames[f], draw[min(len(draw) - 1, max(0, f - int(round(t0 * FPS))))], w, HF.ease(c, d, f / FPS))
         return frames, miss
 
     made = {}
@@ -642,6 +643,8 @@ def main():
         C.log(clip.name, json.dumps({k: v for k, v in rep.items() if k not in ("markers", "additive", "loop", "meta")}))
     if os.environ.get("ARMDBG"):
         return
+    clips[1].pose(rig, 0)
+    C.log("hook in rappel_slide", [round(v, 4) for v in hook_at(rig, eye_of(None, None))[1]], "ROPE", ROPE, [b for b in names if "thigh" in b or "calf" in b or "root" in b])
     if not os.environ.get("PROBE"):
         path = C.RENDERS / "08r_rappel_report.json"
         if only and path.exists():
