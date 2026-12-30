@@ -29,17 +29,41 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 `feat/parachute` (1657802): package 0.2.0 and its clips are approved. Left: ask the owner for the merge into `main`.
 
-### 2. The other class outfits
+### 2. Rappelling from the transport helicopter
+
+The owner wants this next (30 December). If you are in the middle of another job, finish it first. The game is building it now with a plain rope and a pose made in code; yours replace them.
+
+**How it shall look (the owner's words):** he hooks on to the bar over the side door and makes a quick, tactical, professional rappel all the way down without stopping. He stops only if the rope does not touch the ground, and then he can use his gun while he hangs there.
+
+**Models**
+
+- **Bar:** a strong bar over each side door, outside, that the ropes hang from at `socket_rope_*` (1.80 m out, 2.75 m up). If the model has none, add it to the helicopter, and to the wreck if it shows. Nothing else about the helicopter changes: nodes, doors and measures stay.
+- **Rope:** dark, about 4 cm thick, 20 m long, with a weighted end. It must sway, and shorten from the top, so make it a repeating piece or give it bones, whichever is lightest, and say which. Four hang at once. Also one coiled or folded piece that is kicked out of the door.
+- **Hook with a short sling:** in the hand while he hooks on, then between his harness and the rope. No new harness on the body: it must work on all five characters and the class outfits to come.
+
+**Clips** for the shared skeleton. The place of the body along the rope is the game's; the clips stay in place there. Heights and speed are not settled, so loops must join at any length.
+
+1. `rappel_hook`: from standing at `stand_rope_*`, he reaches up, hooks on to the bar and rope, turns and swings out. Quick, about 1.5 s. For left and right door, mirrored if that works. Marker where the hook is on, and where the feet leave the floor.
+2. `rappel_slide`: loop, fast down. Both hands on the rope, legs together and slightly bent, body steady, eyes on the ground.
+3. `rappel_land`: brakes over the last metres, lands on bent knees, lets go of the rope and takes up his gun, straight into a run or a crouch. Marker where the hands let go, and where the gun is back in the hand.
+4. `rappel_stop`: brakes hard at the end of the rope and locks it. `rappel_hang`: loop, hanging still with a slight turn and sway.
+5. `rappel_aim`: hanging, the rope locked at the harness, the gun up and in use. For the long guns and for the pistol, aiming up, down and to the sides, with recoil and reload. Use the upper bodies we have where they fit, so that only the hanging legs and hips are new.
+6. `rappel_let_go`: unhooks from the hang and drops, into the falling clip of the parachute.
+7. `rappel_shot`: hit while on the rope, he loses his grip and falls, into the ragdoll.
+
+The launcher and the gun on the back must not cut into the rope or the arms. Begin with 1 to 3, **show the owner** them as a film or in the viewer from the side and from the door, then go on with the rest.
+
+### 3. The other class outfits
 
 The second round of drawings (`feat/class-looks`, 075e009) is approved: build them, with the places for what is carried built in, and a holder that stays on the clothes when a thing is taken (the owner's choice of 29 December). In this order: Rebel Assault, Rebel Medic, Iron Support, Rebel Support, Iron Engineer,
 Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel Recon `rebel_recon`.
 
-- One at a time. **Show the owner** each before beginning the next; while you wait, go on with job 3.
+- One at a time. **Show the owner** each before beginning the next; while you wait, go on with job 4.
 - No wrench on the Engineers. Nothing on the back, no red cross, a scarf only on the rebel Recon. The drawings are the last word on the rest.
 - As `iron_medic`: same skeleton, sockets, clips, `helmet` node and `stowFit`, two materials, no more triangles than today, skin images shared byte for byte. Write the texture memory in the report.
 - With them: the hair on `rugged_operator` shines too much in the sun, and the dark patch on `rebel_vest`'s right shoulder must not come back.
 
-### 3. Clips
+### 4. Clips
 
 In this order, for the shared skeleton:
 
@@ -59,7 +83,7 @@ In this order, for the shared skeleton:
 
 ## Not yet
 
-- Fuel drop and rappel clips: not tried in the game yet.
+- Fuel drop: not tried in the game yet.
 - Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, swimming and diving, motocross bikes, a transport boat with a machine gun,
   an attack boat, horses. No work on these until the game has tried them and they are ordered here.
 - The transport plane is fine as it is. Cut pieces of house blocks.
