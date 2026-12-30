@@ -181,7 +181,9 @@ class Wear:
         r = np.hypot(away[:, 0], away[:, 2]) / 0.028
         dent = shell & (p[:, 1] < -0.09)
         self.tone(dent, 1 + (-0.42 * T.sstep(-0.1, 0.8, away[:, 2] / 0.028) + 0.10 * T.sstep(0.1, -0.8, away[:, 2] / 0.028)) * T.sstep(1.0, 0.55, r))
-        self.lay(dent, (0.285, 0.255, 0.225), 0.8 * T.sstep(0.46, 0.36, r + 0.5 * (self.n(70, 896, 4) - 0.5)))
+        self.lay(dent, (0.80, 0.77, 0.68), 0.55 * T.gauss(r - 0.86, 0.10) * T.sstep(0.0, -0.6, away[:, 2] / 0.028))      # the lower rim catches the light
+        chip = np.hypot(away[:, 0] - 0.010, away[:, 2] - 0.012) / 0.0085 + 0.9 * (self.n(110, 896, 4) - 0.5)
+        self.lay(dent, (0.285, 0.255, 0.225), 0.8 * T.sstep(0.80, 0.62, chip))      # paint sprung off at its upper edge
         bag = self.is_("M_rebel_bag") & (p[:, 0] > 0.19) & (z < 1.08)
         if bag.any():
             b0 = float(np.percentile(z[bag], 1))
@@ -411,13 +413,14 @@ class Wear:
             return
         a = np.arctan2(p[:, 0], -(p[:, 1] + 0.045))                                # 0 in front
         level = z + 0.046 * np.maximum(0, np.cos(a)) ** 3                          # the collar is lower in front
-        level = level + 0.0035 * (self.n(13, 961, 3) - 0.5) * 2
+        level = level + 0.0060 * (self.n(9, 961, 3) - 0.5) * 2
         k = np.clip(np.rint((level - 1.516) / 0.036), 0, 3)
         d = level - (1.516 + 0.036 * k)
-        self.tone(on, 1 - 0.46 * T.gauss(d, 0.0034) - 0.20 * T.gauss(d, 0.0110))
+        worn = 0.35 + 0.65 * T.sstep(0.36, 0.62, self.n(11, 962, 4))                # not every row as deep, nor all along
+        self.tone(on, 1 - worn * (0.42 * T.gauss(d, 0.0034) + 0.20 * T.gauss(d, 0.0110)))
         self.relief += np.where(on, -0.0011 * T.gauss(d, 0.0036), 0)
         self.thread(on, d - 0.0012, a * 0.18, 0.0012, 0.0095)
-        self.lay(on, (0.19, 0.165, 0.135), 0.60 * T.gauss(d, 0.0065) * T.sstep(0.34, 0.60, self.n(20, 963, 5)))
+        self.lay(on, (0.19, 0.165, 0.135), 0.42 * worn * T.gauss(d, 0.0065) * T.sstep(0.34, 0.60, self.n(20, 963, 5)))
         pull = np.abs(self.n(9, 965, 2, (1.0, 1.0, 0.30)) - 0.5)                   # short creases that the rows pull across the padding
         crease = T.sstep(0.030, 0.004, pull) * T.sstep(0.020, 0.003, np.abs(d)) * T.sstep(0.38, 0.55, self.n(26, 967, 3))
         self.tone(on, 1 - 0.34 * crease)
@@ -441,11 +444,11 @@ class Wear:
         box = self.is_("M_rebel_green") & (p[:, 0] > 0.19) & (z < 1.10)
         if box.any():
             low = float(np.percentile(z[box], 1))
-            rub = self.near(np.where(box, self.edge, 0), 9) * T.sstep(0.36, 0.58, self.n(52, 981, 4))
-            self.lay(box, (0.42, 0.385, 0.285), 0.70 * rub)
+            rub = self.near(np.where(box, self.edge, 0), 5) * T.sstep(0.36, 0.58, self.n(52, 981, 4))
+            self.lay(box, (0.38, 0.355, 0.255), 0.55 * rub)
             self.lay(box, (0.215, 0.180, 0.130), 0.66 * T.sstep(low + 0.085, low + 0.004, z) * T.sstep(0.26, 0.56, self.n(22, 983, 5)))
-            self.lay(box, (0.150, 0.140, 0.095), 0.44 * T.sstep(0.54, 0.67, self.n(14, 985, 5)))
-            self.lay(box, (0.40, 0.375, 0.28), 0.50 * T.sstep(0.70, 0.74, T.fbm(p, 78.0, 987, 2, stretch=(1.0, 0.25, 1.0))))
+            self.lay(box, (0.150, 0.140, 0.095), 0.20 * T.sstep(0.50, 0.74, self.n(14, 985, 5)))
+            self.lay(box, (0.36, 0.34, 0.25), 0.34 * T.sstep(0.76, 0.80, T.fbm(p, 120.0, 987, 2, stretch=(1.0, 0.14, 1.0))))
         for k in range(3):                                                       # pouches rubbed at the corners
             q = self.of(f"kit_pouch_{k}", "M_rebel_green", "M_rebel_canvas")
             self.lay(q, (0.42, 0.385, 0.285), 0.50 * self.near(np.where(q, self.edge, 0), 6) * T.sstep(0.36, 0.58, self.n(60, 989, 3)))
@@ -455,7 +458,8 @@ class Wear:
         T, p, z = self.T, self.p, self.z
         o = bpy.data.objects.get("bag_hammer_low")
         if o is not None:
-            a = math.radians(68.0)                                                # as rebel_class.tool_bag() turns it
+            import rebel_class as RC
+            a = math.radians(RC.TOOL_ANGLE)
             n = np.array((math.sin(a), -math.cos(a), 0), np.float32)
             s = np.cross(np.array((0, 0, 1), np.float32), n)
             on = self.of("bag_body", "M_iron_toolhide", "M_rebel_hide")

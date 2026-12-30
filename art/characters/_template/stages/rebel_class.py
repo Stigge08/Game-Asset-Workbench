@@ -724,15 +724,18 @@ def muffs(kit, y, z, x, colours, hang):
         put(kit, f"helmet_arm_{s}", arm, lambda tag, a=a, b=b, sx=sx: D.tube_bm([a + UP * 0.012, a - UP * 0.004, (a + b) / 2 + Vector((sx * 0.007, 0, 0)), b], 0.0046, 5 if tag == "low" else 12, hint=Vector((0, 1, 0))))
 
 
+TOOL_ANGLE, TOOL_BACK = 100.0, 0.100                # degrees from the front to the left, and how far back along the hip: behind the arm that hangs down (measured in all clips)
+
+
 def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
     """A low, wide tool bag with two handles on the left hip: open on top, a hammer and pliers looking out. No wrench."""
     z = kit.pz
-    a = math.radians(68.0)                                                    # its rear end stands out from the hip: it must show from in front and behind
+    a = math.radians(TOOL_ANGLE)
     n = Vector((math.sin(a), -math.cos(a), 0))
     s = UP.cross(n)
-    w, h, d = 0.335, 0.122, 0.135
+    w, h, d = 0.305, 0.122, 0.125
     tree = kit.multi_bvh([bpy.data.objects[x] for x in under], keep=lambda c: abs(c.x) < 0.27)
-    mid, back = Vector((0, kit.hips_y, z0 + z)), 0.0
+    mid, back = Vector((0, kit.hips_y, z0 + z)) + s * TOOL_BACK, 0.0
     for i in range(7):
         for j in range(5):
             q = mid + s * ((i / 6 - .5) * w * .8) + UP * ((j / 4 - .5) * h * .9)
@@ -751,7 +754,7 @@ def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
         for tag, sub, sides in (("low", 2, 5), ("high", 10, 14)):
             line = [Vector(RG._spline([tuple(p) for p in pts], j / sub)) for j in range((len(pts) - 1) * sub + 1)]
             kit.add(f"bag_handle_{k}", tag, kit.from_bmesh("part", D.tube_bm(line, 0.0088, sides, hint=n)), strap, sharp=60)
-    H = [F.at(0.036, h / 2 - 0.030, d * 0.50), F.at(0.078, h / 2 + 0.100, d * 0.58)]          # hammer: shaft and head
+    H = [F.at(0.036, h / 2 - 0.030, d * 0.50), F.at(0.072, h / 2 + 0.078, d * 0.58)]          # hammer: shaft and head
     put(kit, "bag_hammer", strap, lambda tag: D.tube_bm(H, 0.0075, 5 if tag == "low" else 14, hint=n))
     t = (H[1] - H[0]).normalized()
     G = frame(H[1] - n * 0.013, n, 0.092, 0.029, 0.027, up=t)
