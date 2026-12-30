@@ -170,7 +170,7 @@ def support(kit, plates, shell, rim):
             hit, *_ = tree.ray_cast(Vector((x, -0.6, top.z - 0.02 * zz)), Vector((0, 1, 0)), 0.8)
             far = min(far, hit.y) if hit is not None else far
     for name, y, w, h in (("upper", -0.050, 0.180, 0.160), ("lower", -0.158, 0.150, 0.124)):
-        G = frame(Vector((0, far - (0.002 if name == "upper" else 0.004), top.z + y)), Vector((0, -1, 0.05)), w, h, 0.013)
+        G = frame(Vector((0, far - (0.0125 if name == "upper" else 0.002), top.z + y)), Vector((0, -1, 0.05)), w, h, 0.013)
         put(kit, f"flap_{name}", "carrier", lambda tag, G=G: D.padded(G, tag, r=0.030 if G.h < 0.125 else 0.012, edge=0.006, bulge=0.003))
     run = (0, -0.03, 1.3155), (1.0, 0.254, 0.596)                             # clear of the smoke cans
     F = side_bag(kit, "bag", "strap", "black", "brass", "black", ("shirt_{}", "pants_low", "cummerbund_low", "plate_back_low", "shoulder_strap_r_low", "shoulder_strap_l_low", "belt_low", "kit_collar_low"),

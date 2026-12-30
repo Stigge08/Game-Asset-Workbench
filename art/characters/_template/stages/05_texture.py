@@ -68,7 +68,8 @@ ROUGH.update({"M_rebel_steel": 0.50, "M_rebel_rust": 0.82, "M_rebel_charge": 0.9
               "M_rebel_green": 0.92, "M_rebel_field": 0.88, "M_rebel_cross": 0.88})
 ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
               "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12, "M_iron_glass": 0.14, "M_iron_screen": 0.16, "M_iron_brass": 0.42, "M_iron_toolhide": 0.72,
-              "M_iron_net": 0.95, "M_iron_leaf": 0.95, "M_iron_twig": 0.95, "M_rebel_brass": 0.42})
+              "M_iron_net": 0.95, "M_iron_leaf": 0.95, "M_iron_twig": 0.95, "M_rebel_brass": 0.42, "M_rebel_lens": 0.14})
+IRON_CLASS = C.IRON and C.OUTFIT.get("class") in ("support", "engineer", "recon")      # the medic shipped before the wear layer
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
 DYED = {"M_rebel_jacket", "M_rebel_trousers", "M_rebel_under", "M_rebel_wrap", "M_rebel_accent"}
 CAMO = {"M_clothing", "M_carrier", "M_helmet", "M_pouch"}
@@ -404,7 +405,7 @@ def synth(name, objs, report):
         tone_ = 1.0 + 0.16 * (fbm(p, 14.0, 431, 4) - 0.5) + 0.10 * (fbm(p, 90.0, 433, 2) - 0.5)
         rub = sstep(0.66, 0.72, fbm(p, 70.0, 435, 3)) * sstep(0.50, 0.62, fbm(p, 9.0, 437, 2))
         if C.OUTFIT.get("class") == "support":              # the heavy one wears the side's camouflage
-            col[shell_] = mix(camo(p[shell_]), col[shell_], 0.35)
+            col[shell_] = mix(camo(p[shell_]) * 0.92, col[shell_], 0.16)
         col[shell_] = mix(col * tone_[:, None], col * 0.70, rub * 0.7)[shell_]
         relief += np.where(shell_, 0.00012 * (fbm(p, 300.0, 439, 1) - 0.5), 0.0)
     net_ = is_({"M_iron_net"})
@@ -509,6 +510,9 @@ def synth(name, objs, report):
             crease, depth = np.where(dyed, soft_crease, crease), np.where(dyed, 0.20 if C.OUTFIT.get("class") else 0.34, 0.50)
             if C.OUTFIT.get("class"):                   # the folds are in the shape and in the AO map already: painted on top they read as blotches
                 cav = np.where(dyed, cav * 0.30, cav)
+        if IRON_CLASS:                                  # straps lie close over other gear: its shadow baked into them reads as smears
+            flat_ = is_({"M_iron_strap"})
+            depth, cav = np.where(flat_, 0.12, depth), np.where(flat_, cav * 0.15, cav)
         col = col * (1.0 - depth * crease)[:, None]
         # Relief too fine for the high mesh. The atlas has about 1 mm per texel, so this is the
         # coarse grid of ripstop cloth and the grain of heavy nylon, not single threads.
@@ -558,7 +562,7 @@ def synth(name, objs, report):
         dust = np.where(is_({"M_padcap"}), 0.14 + 0.34 * sstep(0.35, 0.65, fbm(p, 26.0, 145, 3)), dust)      # knees meet the ground
         dust = np.where(is_({"M_boot"}), 0.10 + 0.16 * sstep(0.30, 0.06, z), dust)
         dust = np.where(leg_strap & ~knee_strap, 0.05, dust)
-        dust = np.where(is_({"M_rebel_glass", "M_iron_glass", "M_iron_screen"}), 0.10 * sstep(0.5, 0.7, n_mid), dust)
+        dust = np.where(is_({"M_rebel_glass", "M_rebel_lens", "M_iron_glass", "M_iron_screen"}), 0.10 * sstep(0.5, 0.7, n_mid), dust)
         marks = is_({"M_rebel_field", "M_rebel_cross", "M_iron_field", "M_iron_cross", "M_iron_marker", "M_iron_lamp"})       # the signs stay readable
         dust = np.where(marks, 0.05 + 0.12 * sstep(0.5, 0.75, n_mid), np.where(is_({"M_iron_helmet"}), dust * 0.6, dust))
         if C.REBEL:                                     # the set colours stay readable
@@ -654,6 +658,8 @@ def synth(name, objs, report):
             if pack_:                                              # the print lies over the wear, a little rubbed
                 col[ink] = mix(col[ink], np.broadcast_to(lin((0.80, 0.77, 0.68)), col[ink].shape), 0.85)
                 report["brand_texels"] = int(ink.sum())
+        if IRON_CLASS:
+            CW.paint_iron(sys.modules[__name__], p, names, col, rough, relief, cv, a, sel, SL.floor_lift(), C.OUTFIT)
         relief += 0.0011 * mud * (0.35 + 0.65 * fbm(p, 95.0, 333, 3))          # caked mud stands proud
         report.setdefault("mud_cover", {})[name] = round(float((mud > 0.3).mean()), 3)
     else:

@@ -431,6 +431,51 @@ def tris_of(stdout):
     return (int(m.group(1)), int(m.group(2))) if m else (None, None)
 
 
+HIDE_IN = ("belt_", "bag_", "cummerbund", "holster_thigh_strap", "holster_buckle", "kneepad_strap", "shoulder_strap", "plate_", "kit_", "pouch_", "hold_", "helmet_band", "helmet_nape", "helmet_rib", "helmet_shield", "helmet_side", "helmet_lip")
+
+
+def drop_hidden(objs, reach=0.009):
+    """Faces of straps, plates and pouches that lie against what they are worn on: no camera sees them. The outfits
+    of the Iron classes are over the triangle budget with them. The clothes and the body under them stay whole."""
+    verts, polys, owner = [], [], []
+    for k, o in enumerate(objs):
+        n0 = len(verts)
+        verts += [o.matrix_world @ v.co for v in o.data.vertices]
+        polys += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons]
+        owner += [k] * len(o.data.polygons)
+    tree, gone = BVHTree.FromPolygons(verts, polys), 0
+    for k, o in enumerate(objs):
+        inside = o.name == "hair_helmet"                                       # worn only with the helmet: what is up in it goes
+        if not inside and not o.name.startswith(HIDE_IN):
+            continue
+        mw, turn, bad = o.matrix_world, o.matrix_world.to_3x3(), []
+        for p in o.data.polygons:
+            n = (turn @ p.normal).normalized()
+            c = mw @ p.center
+            pts = [c] + [c.lerp(mw @ o.data.vertices[i].co, 0.88) for i in p.vertices]
+            def shut(q):
+                if inside:                                                     # away from the middle of the head, whichever way the strand faces
+                    d = (q - Vector((0, -0.02, 1.74))).normalized()
+                    hit = tree.ray_cast(q + d * 4e-4, d, 0.09)
+                    while hit[0] is not None and owner[hit[2]] == k:
+                        hit = tree.ray_cast(hit[0] + d * 4e-4, d, 0.09)
+                    return hit[0] is not None and objs[owner[hit[2]]].name.startswith("helmet_")
+                hit = tree.ray_cast(q + n * 2e-4, n, reach)
+                return hit[0] is not None and owner[hit[2]] != k
+            if all(shut(q) for q in pts):
+                bad.append(p.index)
+        if bad:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.faces.ensure_lookup_table()
+            faces = [bm.faces[i] for i in bad]
+            gone += sum(len(f.verts) - 2 for f in faces)
+            bmesh.ops.delete(bm, geom=faces, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+    return gone
+
+
 def mark_linings(objs):
     """Thick cloth has an outer and an inner face. The far mesh keeps only the outer one: simplified,
     the inner one breaks through as dark holes. Marked on the parts, before they are joined."""
@@ -809,6 +854,8 @@ def main():
                          "shapes": {b["name"]: b.get("radius", b.get("halfExtents")) for b in rag["bodies"]}}
     if C.REBEL:
         report["lining_faces"] = mark_linings(objs)
+    elif C.OUTFIT.get("class") in ("support", "engineer", "recon"):
+        report["hidden_triangles_removed"] = drop_hidden(objs)
     nodes = build_nodes(objs, mats)
     report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
     RAW.mkdir(parents=True, exist_ok=True)

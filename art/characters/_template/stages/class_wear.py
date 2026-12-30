@@ -300,6 +300,49 @@ class Wear:
         self.lay(m, (0.235, 0.195, 0.155), 0.50 * self.T.sstep(0.36, 0.50, cuff) * self.T.sstep(0.3, 0.6, self.n(22, 833, 5)))
 
 
+    def iron(self):
+        """Issued gear in one colour: seams and rubbed edges draw its parts apart, dirt gathers under and between them."""
+        T, p, z, ao = self.T, self.p, self.z, self.ao
+        cloth, strap, leather = self.is_("M_iron_carrier", "M_iron_bag"), self.is_("M_iron_strap"), self.is_("M_iron_toolhide")
+        sewn = cloth | leather
+        self.tone(cloth, 0.93 + 0.30 * (self.n(5.0, 901, 4) - 0.5) + 0.20 * (self.n(34, 903, 4) - 0.5))
+        self.tone(sewn, 1 - 0.52 * T.sstep(0.90, 0.45, ao))                        # where one part lies against another
+        self.lay(sewn, (0.205, 0.170, 0.125), 0.50 * T.sstep(0.90, 0.45, ao) * T.sstep(0.30, 0.62, self.n(26, 905, 4)))
+        wide = self.near(np.where(sewn, self.edge, 0), 9)
+        row = T.gauss(wide - 0.40, 0.075) * np.where(sewn, 1, 0)                    # a sewn line just inside the edges
+        dash = (np.mod(p @ np.array([1.0, 1.0, 1.0], np.float32), 0.0090) < 0.0058).astype(np.float32)
+        self.tone(sewn, 1 - 0.30 * row)
+        self.lay(sewn, (0.60, 0.525, 0.385), 0.55 * row * dash)
+        self.relief += 0.00030 * row * (dash - 0.6)
+        rub = T.sstep(0.60, 0.95, wide) * T.sstep(0.36, 0.60, self.n(58, 907, 4))
+        self.col[:] = T.mix(self.col, self.col * 1.30 + 0.018, np.where(sewn, 0.60 * rub, 0))
+        self.lay(sewn, (0.225, 0.185, 0.135), 0.46 * T.sstep(0.53, 0.66, self.n(11, 909, 5)) * (0.5 + 0.5 * self.n(60, 911, 3)))          # handled and leaned on
+        low = np.where(np.abs(p[:, 0]) < 0.14, T.sstep(1.06, 0.93, z), 0)          # the flap in front meets the ground when he kneels
+        far = self.is_("M_iron_bag") & (p[:, 0] > 0.19) & (z < 1.08)
+        if far.any():
+            b0 = float(np.percentile(z[far], 1))
+            low = np.where(far, T.sstep(b0 + 0.085, b0 + 0.005, z), low)
+        self.lay(sewn, (0.255, 0.210, 0.155), 0.62 * low * T.sstep(0.28, 0.58, self.n(24, 913, 5)))
+        weave = T.gauss(np.mod((p[:, 0] + z) * 330, 1.0) - 0.5, 0.22) + T.gauss(np.mod((p[:, 0] - z) * 330, 1.0) - 0.5, 0.22)
+        self.tone(strap, 0.88 + 0.12 * weave + 0.22 * (self.n(30, 915, 4) - 0.5))
+        self.relief += np.where(strap, 0.00016 * weave, 0)
+        self.col[:] = T.mix(self.col, self.col * 1.45 + 0.015, np.where(strap, 0.50 * self.near(np.where(strap, self.edge, 0), 3) * T.sstep(0.35, 0.60, self.n(70, 917, 3)), 0))
+        glass = self.is_("M_iron_glass")
+        if glass.any():                                                          # sky above, a slanting reflection
+            z0, z1 = np.percentile(z[glass], (2, 98))
+            t = np.clip((z - z0) / max(z1 - z0, 1e-3), 0, 1)
+            slant = np.mod((p[:, 0] + 0.6 * (z - z0)) / 0.085, 1.0)
+            self.tone(glass, 0.75 + 1.10 * t ** 2 + 0.70 * T.sstep(0.10, 0.16, slant) * T.sstep(0.42, 0.36, slant))
+            self.lay(glass, (0.30, 0.27, 0.22), 0.05 * T.sstep(0.56, 0.72, self.n(40, 919, 4)))
+            self.rough[glass] = 0.09
+
+
+def paint_iron(T, *args):
+    w = Wear(T, *args)
+    w.iron()
+    np.clip(w.col, 0.004, 1, out=w.col)
+
+
 def paint(T, *args):
     w = Wear(T, *args)
     for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under):
