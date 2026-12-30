@@ -327,17 +327,18 @@ def mantle(kit, over, colour, leaves):
             edge = kit.multi_bvh([o])
         kit.add("net_mantle", tag, o, colour, thick=0.0035, sharp=180)
     spots, i = [], 0                                                          # a few tied on over the shoulders, close rows of long strips round the edge
-    for f, many in ((0.26, 14), (0.42, 20), (0.56, 28), (0.70, 40), (0.84, 50), (0.985, 62)):
+    for f, many in ((0.24, 16), (0.40, 24), (0.55, 32), (0.70, 44), (0.84, 58), (0.985, 72)):
         for k in range(many):
             i += 1
             a = TAU * (k + 0.5 * (many % 4 == 0) + 1.3 * noise.noise(Vector((i * 1.7, 0.3, 5)))) / many
+            a += 0.20 * math.sin(2 * a)                                        # closer at the sides, where the net is widest
             spots.append((a, min(1.0, f + 0.10 * noise.noise(Vector((i * 2.3, 4.1, 1)))), i))
     groups = {(tag, k): bmesh.new() for tag in ("low", "high") for k in range(len(leaves))}
     mark = Vector((0.135, -0.13, 1.425 + z))
     for a, f, i in spots:
         col = column(a, 20, 0.0185)
         p = col[min(20, round(20 * f)) - 1]
-        if (p - mark).length < 0.055 and p.y < 0 or p.y < -0.05 and abs(p.x) < 0.078 and p.z < 1.47 + z:      # the blue mark and the binoculars stay free
+        if p.y < 0 and abs(p.x - mark.x) < 0.048 and -0.045 < p.z - mark.z < 0.125 or p.y < -0.05 and abs(p.x) < 0.078 and p.z < 1.47 + z:      # the blue mark and the binoculars stay free
             continue
         rnd = lambda k: noise.noise(Vector((i * 3.1, k * 7.7, 2.2)))      # noqa: E731
         out = (p - c)
@@ -349,12 +350,22 @@ def mantle(kit, over, colour, leaves):
         s, turn = down.cross(nn), 0.6 * rnd(4)                                 # no two lie the same way
         s, nn = s * math.cos(turn) + nn * math.sin(turn), nn * math.cos(turn) - s * math.sin(turn)
         ln, w = 0.066 + 0.046 * hang + 0.060 * rnd(2), 0.0155 + 0.0080 * rnd(3)
-        for tag, seg in (("low", 1), ("high", 9)):
+        path = [p]                                                             # it lies on the net, and hangs free below the edge
+        side, at_, cell = UP.cross(out) * (0.30 * rnd(1)), 20.0 * f, sum((v - u).length for u, v in zip(col, col[1:])) / 20
+        for q in range(1, 11):
+            at_ += ln / 10 / cell
+            if at_ <= 19.99:
+                k = int(at_)
+                path.append(col[k].lerp(col[k + 1], at_ - k) + side * ln * q / 10 + out * (0.0020 + 0.0030 * abs(rnd(5))) * q / 10)
+            else:
+                path.append(path[-1] + (down + UP * -0.6 * q / 10).normalized() * ln / 10)
+        mid, tip = path[5], path[10]
+        for tag, seg in (("low", 1), ("high", 10)):
             bm = groups[tag, (0, 1, 0, 2, 0, 1, 2)[i % 7] % len(leaves)]
             if tag == "low":
-                ring = [p + s * w * 0.45, p + down * ln * 0.5 + s * w, p + down * ln + s * w * 0.42, p + down * ln - s * w * 0.42, p + down * ln * 0.5 - s * w, p - s * w * 0.45]
+                ring = [p + s * w * 0.45, mid + s * w, tip + s * w * 0.42, tip - s * w * 0.42, mid - s * w, p - s * w * 0.45]
                 ring = [bm.verts.new(q) for q in ring]
-                f0 = bm.verts.new(p + down * ln * 0.5 + nn * 0.005)
+                f0 = bm.verts.new(mid + nn * 0.005)
                 for k in range(6):
                     bm.faces.new((ring[k], ring[(k + 1) % 6], f0))
                 bm.faces.new((ring[0], ring[5], ring[4], ring[1]))
@@ -364,7 +375,7 @@ def mantle(kit, over, colour, leaves):
                 for k in range(seg + 1):
                     t = k / seg
                     ww = w * (0.42 + 0.56 * math.sin(math.pi * t) ** 0.8) * (1 + 0.10 * math.sin(9 * t + 2.3 * i))      # a torn strip with a blunt end
-                    q = p + down * ln * t + nn * 0.004 * math.sin(math.pi * t) + s * 0.004 * math.sin(5 * t + i)
+                    q = path[k] + nn * 0.004 * math.sin(math.pi * t) + s * 0.004 * math.sin(5 * t + i)
                     rows.append([bm.verts.new(q + s * x * ww + nn * y) for x, y in ((-1, 0.0008), (-0.4, 0.0022), (0, 0.0006), (0.4, 0.0022), (1, 0.0008), (0, -0.0022))])
                 for u, v in zip(rows, rows[1:]):
                     for k in range(6):

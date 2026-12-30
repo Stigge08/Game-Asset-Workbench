@@ -320,16 +320,18 @@ class Wear:
         cloth = self.is_("M_rebel_canvas", "M_rebel_gear", "M_rebel_charge", "M_rebel_bag", "M_rebel_green")
         self.relief[skin] *= 0.35                                                 # the even crackle read as dried mud
         near = self.near(np.where(skin | cloth, self.edge, 0), 4)
+        waist, tool = self.on_part("rag_chest_waist", "M_rebel_hide"), self.of("bag_body", "M_rebel_hide")
+        near = np.where(waist | tool, 0.35 * near, near)                            # the folds of the waistcoat are not edges; tools() paints the bag
         some = T.sstep(0.38, 0.60, self.n(66, 811, 4))
         broad_ = self.is_("M_rebel_hide") | (p[:, 0] > 0.205)
         self.tone(skin, 0.90 + 0.34 * (self.n(16, 813, 5) - 0.5))
         self.lay(skin, (0.36, 0.265, 0.18), np.where(broad_, 0.70, 0.34) * near ** 2 * (0.45 + 0.55 * self.n(140, 812, 3)))
         wide = self.near(np.where(skin, self.edge, 0), 10)                          # a row of stitches just inside the edge
         rim_ = self.near(np.where(skin, 0, 1), 10, outside=1.0)                      # all round a flat piece, also where its edge is not sharp
-        wide = np.where(self.is_("M_rebel_hide"), np.maximum(wide, rim_), wide)
+        wide = np.where(waist, rim_, np.where(self.is_("M_rebel_hide"), np.maximum(wide, rim_), wide))
         panel, inner = self.panel()                                                 # the holder on the thigh: measured on the panel itself
         wide = np.where(panel, np.clip(1 - inner / 0.0145, 0, 1), wide)
-        broad = self.is_("M_rebel_hide") | panel                                     # not on narrow straps
+        broad = (self.is_("M_rebel_hide") & ~tool) | panel                                     # not on narrow straps
         row = T.gauss(wide - 0.42, 0.070) * broad
         dash = (np.mod(p @ np.array([1.0, 1.0, 1.0], np.float32), 0.0082) < 0.0053).astype(np.float32)
         self.tone(skin, 1 - 0.28 * row)
@@ -390,6 +392,64 @@ class Wear:
         q = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices], np.float32)
         return self.is_(*mats) & np.all((self.p > q.min(0) - room) & (self.p < q.max(0) + room), axis=1)
 
+    def on_part(self, name, *mats, reach=0.0025):
+        """Texels that lie on one part itself, also where others pass through its box."""
+        from mathutils.bvhtree import BVHTree
+        on = self.of(name, *mats)
+        if on.any():
+            o = bpy.data.objects[f"{name}_low"]
+            tree = BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [tuple(f.vertices) for f in o.data.polygons])
+            at = np.flatnonzero(on)
+            on[at] = [tree.find_nearest(q, reach)[0] is not None for q in self.p[at].tolist()]
+        return on
+
+    def padding(self):
+        """The rebel Support: quilted rows round the thick collar, rolls over the nape that shade each other, a used ammunition box."""
+        T, p, z = self.T, self.p, self.z
+        on = self.on_part("rag_collar", "M_rebel_jacket")
+        if not on.any():
+            return
+        a = np.arctan2(p[:, 0], -(p[:, 1] + 0.045))                                # 0 in front
+        level = z + 0.046 * np.maximum(0, np.cos(a)) ** 3                          # the collar is lower in front
+        level = level + 0.0035 * (self.n(13, 961, 3) - 0.5) * 2
+        k = np.clip(np.rint((level - 1.516) / 0.036), 0, 3)
+        d = level - (1.516 + 0.036 * k)
+        self.tone(on, 1 - 0.46 * T.gauss(d, 0.0034) - 0.20 * T.gauss(d, 0.0110))
+        self.relief += np.where(on, -0.0011 * T.gauss(d, 0.0036), 0)
+        self.thread(on, d - 0.0012, a * 0.18, 0.0012, 0.0095)
+        self.lay(on, (0.19, 0.165, 0.135), 0.60 * T.gauss(d, 0.0065) * T.sstep(0.34, 0.60, self.n(20, 963, 5)))
+        pull = np.abs(self.n(9, 965, 2, (1.0, 1.0, 0.30)) - 0.5)                   # short creases that the rows pull across the padding
+        crease = T.sstep(0.030, 0.004, pull) * T.sstep(0.020, 0.003, np.abs(d)) * T.sstep(0.38, 0.55, self.n(26, 967, 3))
+        self.tone(on, 1 - 0.34 * crease)
+        self.relief += np.where(on, -0.0006 * crease, 0)
+        puff = T.sstep(0.007, 0.016, np.abs(d))                                     # the rolls themselves are rubbed and bleached
+        self.col[:] = T.mix(self.col, self.col * 1.30 + 0.012, np.where(on, 0.55 * puff * T.sstep(0.42, 0.62, self.n(24, 969, 4)), 0))
+        r = np.hypot(p[:, 0], p[:, 1] + 0.045)
+        self.lay(on, (0.215, 0.175, 0.135), 0.66 * T.sstep(1.598, 1.628, z) * T.sstep(0.185, 0.150, r) * (0.35 + 0.75 * self.n(30, 971, 4)))      # where the neck and chin rub
+        for j in range(3):
+            on = self.on_part(f"helmet_guard_{j}", "M_rebel_jacket")
+            h = z + 0.006 * (1 + np.cos(a))                                        # the rolls hang a little lower at the back
+            top, foot = 1.764 - 0.031 * j - 0.013, 1.764 - 0.031 * j - 0.044
+            if j:
+                self.tone(on, 1 - 0.58 * T.sstep(top - 0.013, top - 0.001, h))      # under the roll above
+                self.lay(on, (0.17, 0.15, 0.125), 0.55 * T.sstep(top - 0.018, top - 0.004, h) * T.sstep(0.30, 0.58, self.n(26, 975, 4)))
+            self.thread(on, h - foot - 0.0095, a * 0.12, 0.0013, 0.0090)
+            self.col[:] = T.mix(self.col, self.col * 1.35 + 0.015, np.where(on, 0.55 * T.sstep(foot + 0.008, foot + 0.001, h) * T.sstep(0.36, 0.58, self.n(50, 977, 3)), 0))
+            self.lay(on, (0.215, 0.180, 0.140), 0.40 * T.sstep(0.50, 0.66, self.n(18, 979 + j, 5)))
+        sewn = self.is_("M_rebel_green", "M_rebel_canvas")
+        self.tone(sewn, 1 - 0.50 * T.sstep(0.92, 0.48, self.ao))
+        box = self.is_("M_rebel_green") & (p[:, 0] > 0.19) & (z < 1.10)
+        if box.any():
+            low = float(np.percentile(z[box], 1))
+            rub = self.near(np.where(box, self.edge, 0), 9) * T.sstep(0.36, 0.58, self.n(52, 981, 4))
+            self.lay(box, (0.42, 0.385, 0.285), 0.70 * rub)
+            self.lay(box, (0.215, 0.180, 0.130), 0.66 * T.sstep(low + 0.085, low + 0.004, z) * T.sstep(0.26, 0.56, self.n(22, 983, 5)))
+            self.lay(box, (0.150, 0.140, 0.095), 0.44 * T.sstep(0.54, 0.67, self.n(14, 985, 5)))
+            self.lay(box, (0.40, 0.375, 0.28), 0.50 * T.sstep(0.70, 0.74, T.fbm(p, 78.0, 987, 2, stretch=(1.0, 0.25, 1.0))))
+        for k in range(3):                                                       # pouches rubbed at the corners
+            q = self.of(f"kit_pouch_{k}", "M_rebel_green", "M_rebel_canvas")
+            self.lay(q, (0.42, 0.385, 0.285), 0.50 * self.near(np.where(q, self.edge, 0), 6) * T.sstep(0.36, 0.58, self.n(60, 989, 3)))
+
     def tools(self):
         """The tool bag of both Engineers, sewn from panels, its tools worn bright; the tablet shows a map."""
         T, p, z = self.T, self.p, self.z
@@ -404,7 +464,7 @@ class Wear:
             half, h, d = np.abs((q - c) @ s).max(), np.abs(q[:, 2] - c[2]).max(), np.abs((q - c) @ n).max()
             x, y, w = (p - c) @ s, p[:, 2] - c[2], (p - c) @ n
             end = half - np.abs(x)
-            self.tone(on, 0.86 + 0.42 * (self.n(9, 931, 5) - 0.5))
+            self.tone(on, 0.90 + 0.26 * (self.n(9, 931, 5) - 0.5))
             for dist, along in ((end - 0.040, y + w), (h - 0.016 - y, x), (y + h - 0.030, x)):      # end panels, the hem of the mouth, the seam of the bottom
                 self.tone(on, 1 - 0.55 * T.gauss(dist, 0.0018) - 0.22 * T.gauss(dist, 0.008))
                 self.relief += np.where(on, -0.0005 * T.gauss(dist, 0.0018), 0)
@@ -416,10 +476,10 @@ class Wear:
             sew = on & (np.abs(w) > d * 0.55)
             self.tone(sew & (patch < 1), 0.72)
             self.lay(sew, (0.60, 0.51, 0.37), 0.75 * T.gauss((patch - 0.86) * 0.026, 0.0013) * (np.mod(x + y, 0.0088) < 0.0056))
-            rub = np.maximum(T.sstep(0.020, 0.004, end), self.near(np.where(on, self.edge, 0), 7)) * T.sstep(0.34, 0.58, self.n(48, 933, 4))
-            self.lay(on, (0.50, 0.375, 0.255), 0.66 * rub)
+            rub = np.maximum(T.sstep(0.020, 0.004, end), self.near(np.where(on, self.edge, 0), 4)) * T.sstep(0.40, 0.66, self.n(48, 933, 4))
+            self.lay(on, (0.44, 0.33, 0.225), 0.44 * rub)
             self.lay(on, (0.155, 0.115, 0.080), 0.60 * T.sstep(-h + 0.045, -h + 0.004, y + 0.03 * (self.n(22, 935, 4) - 0.5)))
-            self.lay(on, (0.120, 0.085, 0.060), 0.46 * T.sstep(0.56, 0.68, self.n(15, 937, 5)))
+            self.lay(on, (0.150, 0.108, 0.076), 0.26 * T.sstep(0.52, 0.76, self.n(12, 937, 4)))
             self.lay(on, (0.47, 0.35, 0.235), 0.50 * T.sstep(0.70, 0.74, T.fbm(p, 80.0, 939, 2, stretch=(0.25, 0.25, 1.0))))      # scratches
             head = self.of("bag_hammer_head", "M_iron_black", "M_rebel_metal")
             self.col[head] = (T.lin((0.33, 0.32, 0.30)) * (0.62 + 0.70 * self.n(60, 941, 4))[:, None])[head]
@@ -493,6 +553,6 @@ def paint_iron(T, *args):
 
 def paint(T, *args):
     w = Wear(T, *args)
-    for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under, w.sewn_on, w.signs, w.tools):
+    for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under, w.sewn_on, w.signs, w.tools, w.padding):
         step()
     np.clip(w.col, 0.004, 1, out=w.col)
