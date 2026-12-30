@@ -317,7 +317,7 @@
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [
-        -0.0287,
+        -0.0288,
         0.04,
         -0.07
       ],
@@ -330,7 +330,7 @@
     },
     "weapon.lmg_generic": {
       "position": [
-        -0.0071,
+        -0.007,
         0,
         0
       ],
@@ -343,7 +343,20 @@
     },
     "weapon.marksman_generic": {
       "position": [
-        -0.0013,
+        -0.0395,
+        0.04,
+        -0.1
+      ],
+      "quaternion": [
+        -0.00053,
+        0.00871,
+        -0.06105,
+        0.9981
+      ]
+    },
+    "weapon.rifle_generic": {
+      "position": [
+        0.0018,
         0,
         0
       ],
@@ -354,22 +367,9 @@
         0.99726
       ]
     },
-    "weapon.rifle_generic": {
-      "position": [
-        0.0027,
-        0,
-        0
-      ],
-      "quaternion": [
-        0.0032,
-        0.05224,
-        0.06096,
-        0.99677
-      ]
-    },
     "weapon.smg_generic": {
       "position": [
-        -0.0409,
+        -0.0404,
         0.04,
         -0.11
       ],
@@ -395,7 +395,7 @@
       "over": {
         "weapon.grenadier_generic": {
           "position": [
-            -0.0522,
+            -0.0523,
             0.019,
             0
           ],
@@ -408,8 +408,8 @@
         },
         "weapon.lmg_generic": {
           "position": [
-            -0.0558,
-            0.0203,
+            -0.0554,
+            0.0201,
             0
           ],
           "quaternion": [
@@ -421,15 +421,15 @@
         },
         "weapon.marksman_generic": {
           "position": [
-            -0.0572,
-            0.0208,
+            -0.0591,
+            0.0215,
             0
           ],
           "quaternion": [
-            0.0298,
-            0.0819,
+            0.02385,
+            0.06555,
             0,
-            0.99619
+            0.99756
           ]
         },
         "weapon.rifle_generic": {
@@ -447,8 +447,8 @@
         },
         "weapon.smg_generic": {
           "position": [
-            -0.0704,
-            0.0256,
+            -0.0698,
+            0.0254,
             0
           ],
           "quaternion": [
