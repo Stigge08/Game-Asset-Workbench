@@ -28,6 +28,7 @@ sys.path.insert(0, str(HERE))
 
 import bpy  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import common as C  # noqa: E402
 import heft as HF  # noqa: E402
@@ -297,9 +298,9 @@ def opening(start, end):
     # the lines come taut: the shoulders are snatched up and back, head, arms and legs are thrown the other way
     snatch = dict(start, **c, G=(44.0, 5.0, 6.0), pos=(0.0, -0.28, 1.34), flex=15.0, neck=18.0, head_x=17.0, clav_l=20.0, clav_r=20.0, leg_l=(-2.0, 22.0, 46.0, 28.0, 8.0), leg_r=(-10.0, 24.0, 72.0, 28.0, 8.0),
                   hand_l=(0.56, -0.24, 1.18), hand_r=(0.60, -0.16, 1.12), elb_l=(0.7, 0.5, -0.2), elb_r=(0.7, 0.5, -0.2), palm_l=(-0.4, 0.2, -0.8), palm_r=(-0.4, 0.2, -0.8))
-    through = dict(snatch, G=(-9.0, -5.0, 11.0), pos=HUNG, flex=20.0, neck=16.0, head_x=15.0, leg_l=(46.0, 15.0, 30.0, 14.0, 8.0), leg_r=(20.0, 12.0, 62.0, 18.0, 8.0),
+    through = dict(snatch, G=(-9.0, -5.0, 11.0), pos=HUNG, flex=20.0, neck=16.0, head_x=15.0, leg_l=(18.0, 12.0, 60.0, 18.0, 8.0), leg_r=(46.0, 15.0, 30.0, 14.0, 8.0),
                    hand_l=(0.44, -0.34, 1.36), hand_r=(0.48, -0.28, 1.28), clav_l=14.0, clav_r=14.0, palm_l=(-0.4, -0.7, -0.4), palm_r=(-0.4, -0.7, -0.4))
-    far = dict(through, G=(-30.0, -4.0, 6.0), flex=9.0, neck=3.0, head_x=1.0, leg_l=(54.0, 12.0, 24.0, 8.0, 8.0), leg_r=(38.0, 10.0, 46.0, 14.0, 8.0), hand_l=(0.31, -0.24, 1.80), hand_r=(0.34, -0.26, 1.72), palm_l=(-0.6, -0.8, 0.0), palm_r=(-0.6, -0.8, 0.0))
+    far = dict(through, G=(-30.0, -4.0, 6.0), flex=9.0, neck=3.0, head_x=1.0, leg_l=(36.0, 10.0, 46.0, 14.0, 8.0), leg_r=(54.0, 12.0, 24.0, 8.0, 8.0), hand_l=(0.31, -0.24, 1.80), hand_r=(0.34, -0.26, 1.72), palm_l=(-0.6, -0.8, 0.0), palm_r=(-0.6, -0.8, 0.0))
     back = dict(end, G=(9.0, 3.0, -4.0), flex=1.0, neck=-6.0, head_x=-8.0, leg_l=(8.0, 5.0, 46.0, 20.0, 8.0), leg_r=(-2.0, 7.0, 54.0, 24.0, 9.0), hand_l=(0.27, -0.10, 1.90), hand_r=(0.28, -0.12, 1.87), curl_l=0.4, curl_r=0.4, grab_l=0.0, grab_r=0.0)
     take = dict(end, G=(-12.0, -1.0, 0.0), neck=-9.0, head_x=-11.0, leg_l=(42.0, -1.0, 38.0, 8.0, 6.0), leg_r=(33.0, 1.0, 30.0, 11.0, 8.0), curl_l=2.5, curl_r=1.2)
     keys = [(0.0, start), (0.10, round_), (0.20, reach), (0.27, grip), (0.42, throw), (0.54, held), (0.70, wait), (0.82, snatch), (1.00, through), (1.30, far), (1.84, back), (2.27, take), (2.60, plus(end, G=(3.0, 0.5, 0.0), neck=-3.0)), (3.0, end)]
@@ -315,15 +316,16 @@ def landing():
     feet = lambda l, r, dl=0.0, dr=0.0: {"l": M.idle_feet(pitch=l, dy=dl)["l"], "r": M.idle_feet(pitch=r, dy=dr)["r"]}      # noqa: E731
     touch = dict(st, **hold, pelvis=(-0.005, 0.045, -0.105, -2.0, 0.0), hinge=9.0, flex=5.0, lean=0.0, twist=0.0, neck=1.0, head_x=0.0, head_y=0.0, neck_y=0.0, head_z=0.0, clav_l=-6.0, clav_r=-6.0)
     # the weight comes down on the left foot, then both; the arms fly forward, the head nods
-    low = dict(touch, pelvis=(0.022, 0.105, -0.345, -5.0, 3.0), hinge=40.0, flex=20.0, lean=-3.0, twist=5.0, neck=-8.0, head_x=-10.0, **free(grab=0.0, hand=(0.40, -0.48, 1.30), elb=(0.75, 0.6, -0.4), palm=(-0.5, 0.0, -0.85), curl=0.9, clav=6.0))
-    up_ = dict(low, pelvis=(-0.012, 0.050, -0.170, 2.0, -4.0), hinge=15.0, flex=8.0, lean=4.0, twist=-3.0, neck=1.0, head_x=0.0, **free(hand=(0.27, -0.30, 1.30), elb=(0.8, 0.3, -0.7), palm=(-0.6, 0.7, 0.0), curl=0.8, clav=4.0))
+    # no deeper than this: the barrel on the chest would go into the left thigh (GUNDBG)
+    low = dict(touch, pelvis=(0.022, 0.080, -0.245, -5.0, 3.0), hinge=14.0, flex=9.0, lean=-3.0, twist=5.0, neck=8.0, head_x=6.0, **free(grab=0.0, hand=(0.40, -0.48, 1.30), elb=(0.75, 0.6, -0.4), palm=(-0.5, 0.0, -0.85), curl=0.9, clav=6.0))
+    up_ = dict(low, pelvis=(-0.012, 0.050, -0.150, 2.0, -4.0), hinge=9.0, flex=7.0, lean=4.0, twist=-3.0, neck=1.0, head_x=0.0, **free(hand=(0.27, -0.30, 1.30), elb=(0.8, 0.3, -0.7), palm=(-0.6, 0.7, 0.0), curl=0.8, clav=4.0))
     # both hands up to the releases at the collarbones, and a short hard pull down
-    find = dict(up_, pelvis=(-0.030, 0.035, -0.110, 0.0, -5.0), hinge=8.0, flex=5.0, lean=5.0, twist=0.0, neck=4.0, head_x=4.0, **free(hand=(0.185, -0.250, 1.480), elb=(0.80, 0.10, -0.60), palm=(-0.10, 0.98, 0.0), curl=1.5, clav=7.0))
-    pull = dict(find, pelvis=(-0.030, 0.045, -0.160, 0.0, -4.0), hinge=14.0, flex=14.0, neck=5.0, head_x=5.0, **free(hand=(0.235, -0.275, 1.225), curl=2.5, clav=-6.0))
+    find = dict(up_, pelvis=(-0.030, 0.030, -0.090, 0.0, -5.0), hinge=8.0, flex=5.0, lean=5.0, twist=0.0, neck=4.0, head_x=4.0, **free(hand=(0.185, -0.250, 1.480), elb=(0.80, 0.10, -0.60), palm=(-0.10, 0.98, 0.0), curl=1.5, clav=7.0))
+    pull = dict(find, pelvis=(-0.030, 0.038, -0.130, 0.0, -4.0), hinge=14.0, flex=14.0, neck=5.0, head_x=5.0, **free(hand=(0.235, -0.275, 1.225), curl=2.5, clav=-6.0))
     # thumbs under the straps, up and out over the shoulders, and the arms back: the pack drops behind him
-    strap = dict(find, pelvis=(-0.020, 0.028, -0.090, -2.0, -2.0), hinge=8.0, flex=5.0, lean=2.0, neck=2.0, head_x=0.0, **free(hand=(0.205, -0.250, 1.475), curl=2.0, clav=5.0))
-    lift = dict(strap, pelvis=(-0.012, 0.020, -0.085, -4.0, 0.0), hinge=6.0, flex=0.0, lean=-2.0, twist=5.0, neck=0.0, head_x=-3.0, **free(hand=(0.440, -0.190, 1.430), elb=(0.6, 0.7, -0.6), palm=(-0.3, 0.9, -0.2), curl=1.6, clav=12.0))
-    shrug = dict(st, pelvis=(-0.030, -0.006, -0.085, -5.0, -3.0), hinge=5.0, flex=-11.0, lean=3.0, neck=-2.0, head_x=-3.0, twist=-3.0,
+    strap = dict(find, pelvis=(-0.020, 0.018, -0.050, -2.0, -2.0), hinge=8.0, flex=5.0, lean=2.0, neck=2.0, head_x=0.0, **free(hand=(0.205, -0.250, 1.475), curl=2.0, clav=5.0))
+    lift = dict(strap, pelvis=(-0.012, 0.012, -0.040, -4.0, 0.0), hinge=6.0, flex=0.0, lean=-2.0, twist=5.0, neck=0.0, head_x=-3.0, **free(hand=(0.440, -0.190, 1.430), elb=(0.6, 0.7, -0.6), palm=(-0.3, 0.9, -0.2), curl=1.6, clav=12.0))
+    shrug = dict(st, pelvis=(-0.030, -0.006, -0.050, -5.0, -3.0), hinge=5.0, flex=-11.0, lean=3.0, neck=-2.0, head_x=-3.0, twist=-3.0,
                  **free(on=1.0, hand=(0.43, 0.135, 1.030), elb=(0.45, 0.9, 0.0), palm=(-0.4, 0.8, -0.2), curl=0.7, clav=-6.0))
     drop = dict(st, pelvis=(-0.048, 0.020, -0.050, -5.0, -7.0), flex=11.0, hinge=2.0, lean=8.0, head_z=5.0, **free(on=0.45, hand=(0.34, 0.06, 0.98), elb=(0.6, 0.8, 0.1), palm=(-0.8, 0.2, 0.0), curl=0.9))
     ahead, behind = -0.15, 0.10                                         # m: the left foot lands in front, the right behind; each steps in under him later
@@ -484,6 +486,40 @@ def half_turn(rig, a, b, side):
     return out_
 
 
+def gun_in_legs(rig, jump, clip, frames=None):
+    """How deep the rifle on the chest goes into the trousers' thighs, mm for each frame (GUNDBG=1 with PROBE).
+    From the thigh bone straight out through the rifle's point to the cloth."""
+    pants, out_ = bpy.data.objects["pants_low"], {}
+    guns = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("rifle_08n")]
+    guns += [o for g in list(guns) for o in g.children_recursive if o.type == "MESH" and o not in guns]
+    pts = [(g, [v.co.copy() for v in g.data.vertices]) for g in guns]
+    for f in frames or range(clip.N + 1):
+        clip.pose(rig, f)
+        jump.set(clip, f)
+        e = pants.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        m = e.to_mesh()
+        tree = BVHTree.FromPolygons([e.matrix_world @ v.co for v in m.vertices], [tuple(p.vertices) for p in m.polygons])
+        e.to_mesh_clear()
+        worst = 0.0
+        for s, _ in SIDES:
+            b = rig.pose.bones[f"thigh_{s}"]
+            h, d = b.head.copy(), b.tail - b.head
+            for g, co in pts:
+                mw = g.matrix_world
+                for c in co:
+                    p = mw @ c
+                    t = (p - h).dot(d) / d.length_squared
+                    if 0.12 < t < 1.0:
+                        o = h + d * t
+                        r = p - o
+                        if 1e-4 < r.length < 0.13:
+                            hit = tree.ray_cast(o, r.normalized(), 0.2)
+                            if hit[0]:
+                                worst = max(worst, hit[3] - r.length)
+        out_[f] = round(worst * 1000)
+    return {f: v for f, v in out_.items() if v}
+
+
 def main():
     src = next(n for n in ("08m_prone_throw", "08l_tools") if (C.SOURCE / f"{n}.blend").exists())
     C.load_stage(src)
@@ -512,7 +548,9 @@ def main():
             return
         jump = Jump(rig)
         for clip in clips:
-            if not only or clip.name in only:
+            if os.environ.get("GUNDBG") and clip.name in (only or []):
+                print("GUN", clip.name, gun_in_legs(rig, jump, clip))
+            elif not only or clip.name in only:
                 pictures(rig, jump, clip)
         return
     first = {}
