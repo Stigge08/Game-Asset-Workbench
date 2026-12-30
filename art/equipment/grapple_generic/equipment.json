@@ -9,6 +9,8 @@
     "grip": { "rake": 18, "width": 0.031, "depth": 0.046, "down": 0.082 }
   },
   "hook": { "prongs": 3, "prong": 0.128, "wire": 0.0042, "open": 62, "head": 0.034, "comment": "Origin: the ring at its tail, where the rope is tied. +Z of the game's frame is the way it flies. Shape key open: 0 folded in the launcher, 1 sprung open." },
-  "rope": { "radius": 0.0045, "length": 12.0, "piece": 0.5, "short": 0.03125 },
+  "rope": { "radius": 0.0055, "length": 12.0, "piece": 0.5, "short": 0.03125 },
+  "worn": { "bone": "thigh_r", "direction": -95, "height": 0.71, "sink": 0.006, "back": 0.02, "boxes": [[[0.042, -0.075, 0], [0.026, 0.185, 0.021]], [[-0.032, -0.134, 0], [0.046, 0.054, 0.046]], [[-0.04, 0.012, 0], [0.062, 0.032, 0.017]]], "comment": "Place on the thigh, degrees from straight ahead (+ to his left) and metres, in his resting pose. boxes: the launcher as [middle, half size]: its up side, against its bore, out from the leg." },
+  "screenHeightMin": { "comment": "Share of the picture height a man (1.85 m) takes, from which each level is used; below the last one the launcher on his thigh is not drawn.", "launcher": [0.35, 0.14, 0.05], "hook": [0.35, 0.14, 0.05], "rope": [0.30, 0.08], "short": [0.30, 0.08] },
   "levels": [ { "sides": 16, "wire": 8, "turns": 11 }, { "sides": 8, "wire": 4, "turns": 0 }, { "sides": 5, "wire": 3, "turns": 0 } ]
 }

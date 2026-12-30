@@ -132,6 +132,7 @@ class Mesh:
         if shape:
             o.shape_key_add(name="Basis")
             k = o.shape_key_add(name=shape[0])
+            k.value = 0.0
             for j, p in enumerate(shape[1]):
                 k.data[j].co = p
         return o

@@ -1,7 +1,7 @@
 """Launcher, folding hook and rope pieces (asset contract section 15), with review pictures.
 
 blender -b --factory-startup --python scripts/build.py -- <asset dir> [tag] [views,...]
-RAW=1: also source/raw/grapple.glb for the export;  NO_RENDER=1: no pictures."""
+Run scripts/paint.mjs first for the painted look (CLAY=1: plain colours).  RAW=1: also source/raw/grapple.glb for the export;  NO_RENDER=1: no pictures."""
 import json
 import math
 import os
@@ -28,7 +28,41 @@ def P(fwd, up, left=0.0):
     return V((left, -fwd, up))
 
 
+TEX = (ASSET / "textures_master" / "colour.png").exists() and not os.environ.get("CLAY")      # painted: one material for everything
+
+
+def painted():
+    m = bpy.data.materials.get("M_grapple")
+    if m:
+        return m
+    m = bpy.data.materials.new("M_grapple")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+
+    def image(file, data):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(str(ASSET / "textures_master" / file))
+        if data:
+            n.image.colorspace_settings.name = "Non-Color"
+        return n.outputs["Color"]
+    vc, mul, sep, nm = nt.nodes.new("ShaderNodeVertexColor"), nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeSeparateColor"), nt.nodes.new("ShaderNodeNormalMap")
+    vc.layer_name, mul.data_type, mul.blend_type = "dark", "RGBA", "MULTIPLY"
+    mul.inputs[0].default_value = 1
+    nt.links.new(image("colour.png", False), mul.inputs[6])
+    nt.links.new(vc.outputs["Color"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], b.inputs["Base Color"])
+    nt.links.new(image("orm.png", True), sep.inputs[0])
+    nt.links.new(sep.outputs["Green"], b.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], b.inputs["Metallic"])
+    nt.links.new(image("normal.png", True), nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 def material(kind):
+    if TEX:
+        return painted()
     m = bpy.data.materials.get(kind)
     if not m:
         m = bpy.data.materials.new(kind)

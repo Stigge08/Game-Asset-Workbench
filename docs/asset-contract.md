@@ -641,3 +641,28 @@ A rope, its fastening in the helicopter, the weighted end, a coil to kick out of
 - **Sway:** the rope below the brake hand, and a free rope, are the game's to swing. The pieces follow any curve.
 - **New outfit:** `npm run rope:export` measures the front of the belt on every character. Run it again when an outfit changes.
 - **Budget:** rope pieces 24 / 12 / 6 triangles, top 1,300 / 250, end 900 / 100, coil 6,500 / 1,500 / 250, hook 500 / 100, sling 600 / 120, clip 600 / 150, one material, textures 512, package 1 MB.
+
+## 15. Grappling hook (type `equipment`, `kind` `grapple`)
+
+A small launcher every soldier carries, the folding hook it shoots, and its thin rope of 12 m. One GLB, one material, one set of textures. He climbs up a wall on it, runs along the wall, shoots his pistol from it, and goes in by a window or over the roof. Working example: `/grapple.html` in the workbench (`workbench/src/grapple.ts`); `?what=try` is steered by hand.
+
+- **Parts:** `parts.<part>` lists the levels as in section 14.
+  - `launcher`: origin and axes as a pistol's, so it takes the same place in the hand (`socket_hand_r`) and the same aim clip, `aim_light`. When it is not in his hand it sits on his right thigh under the pistol: `wearers.<character>.launcher` is its place in the bone named there. Every soldier has it, whatever else he carries.
+  - `hook`: origin in the ring at its tail, +Z the way it flies. Shape key `open`: 0 folded, 1 sprung open. Before the shot its origin is at `hookLoaded` in the launcher; the rope comes out at `ropeOut`.
+  - `rope` and `short`: straight pieces, drawn as instances as in section 14.
+  - The clamp that holds him is the rappelling rope's belt clip, sling and hook (section 14), on this rope at the height the sling allows. It follows him up and holds when he stops, so both hands may let go.
+- **Where it can hold:** the game decides. A window: the hook goes in over the sill, about 0.35 m from the middle, and catches on the inside of the wall. A roof: it catches in the tiles about 1.5 m up from the edge. The rope then bends over the edge and hangs `ropeAhead` from his root, the wall's face `wallAhead` from it.
+- **Clips** (`animations.male_operator`). `ropeGrip` and `rootPath` as in section 14.
+  - `draw_grapple`, `stow_grapple`, once, 1 s, upper body over any legs: launcher from the thigh to `aim_light`, and back. Markers `attach_hand`, `attach_stow`. Aim with `aim_light`, bent up at the spine; carry it in `ready_light`.
+  - `grapple_start`, once, 2.5 s, from `ready_light` in front of the wall: launcher away, two hard pulls on the rope, clamp on, first foot on the wall. Markers `launcher_stow`, `rope_tested`, `clamp_on`, `feet_off`. Into the first pose of `grapple_climb`.
+  - `grapple_climb`, loop of 1.4 s: hand over hand, feet on the wall. The game lifts his root `climbSpeed` m/s. Play it backwards to go down.
+  - `grapple_hang`, loop of 4 s: hangs still. Fade 0.2 s from any moment of the climb.
+  - `grapple_side_l`, `grapple_side_r`, loops of 0.6 s: runs along the wall, `sideSpeed` m/s to his left (- to his right). Set the playing speed from his real speed.
+  - `grapple_aim_r`, `_up`, `_l`, `_down`, loops of 4 s in step: hangs by the clamp and one hand and points the pistol `aimDirection` degrees (to his left, up). Mix them for the directions between. `grapple_pistol_draw` and `grapple_pistol_stow`, once, 1 s, between `grapple_hang` and `grapple_aim_r`; `grapple_pistol_reload`, once, 2.2 s, from and to `grapple_aim_r`. Markers as for the other pistol clips.
+  - `grapple_window`, once: over the sill one leg first, sideways and low, into `crouch_idle` inside. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `leg_over`, `feet_down`.
+  - `grapple_window_break`, once: the same for a whole window. At `window_break` change the window to its broken shape: glass and bars are gone from the opening.
+  - `grapple_roof`, once: over the roof's edge into `crouch_idle` on the slope (34° is what it is made for). Start it when his root is `edgeAbove` under the edge; the edge is `edgeAhead` from his root. Markers `hand_on_edge`, `foot_on_roof`, `feet_down`.
+  - Hit while he hangs: fade 0.1 s to `rappel_shot`.
+- **Swing:** he hangs under the edge the rope bends over, and swings about that point like a weight on a string. Tilt his root with the rope, about the line through the wall, so that his hands stay on it. Gravity pulls him back under the edge; running pushes him along the wall, which stops by itself at about 20°. The working example does it in five lines. Any window he can reach this way he can go in by, also when the hook holds on the roof or in another window: bring him in 0.35 s to the start of the window clip, upright, and play it.
+- **New outfit:** `npm run grapple:export` measures the thigh of every character. Run it again when an outfit changes.
+- **Budget:** launcher 2,400 / 350 / 150 triangles, hook 560 / 100 / 70, rope pieces 16 / 10 / 6, one material, textures 512, package 0.5 MB.

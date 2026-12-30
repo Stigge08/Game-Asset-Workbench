@@ -159,11 +159,51 @@
   "clipBow": [0, 0.0785, 0.0135]
  },
  "wearers": {
+  "character.iron_engineer": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0976, 0.1601],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
   "character.iron_medic": {
-   "versions": "^0.2.5",
+   "versions": "^0.2.6",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0977, 0.1605],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.iron_recon": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0979, 0.161],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.iron_support": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.1053, 0.1809],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rebel_assault": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0995, 0.1651],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rebel_engineer": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.098, 0.1613],
     "quaternion": [0.17761, 0, 0, 0.9841]
    }
   },
@@ -175,11 +215,27 @@
     "quaternion": [0.17761, 0, 0, 0.9841]
    }
   },
+  "character.rebel_medic": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0994, 0.1651],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
   "character.rebel_recon": {
-   "versions": "^0.2.5",
+   "versions": "^0.2.6",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.096, 0.1559],
+    "quaternion": [0.17761, 0, 0, 0.9841]
+   }
+  },
+  "character.rebel_support": {
+   "versions": "^0.1.0",
+   "clip": {
+    "bone": "pelvis",
+    "position": [0, -0.0984, 0.1624],
     "quaternion": [0.17761, 0, 0, 0.9841]
    }
   },
@@ -192,7 +248,7 @@
    }
   },
   "character.rugged_operator": {
-   "versions": "^0.9.5",
+   "versions": "^0.9.6",
    "clip": {
     "bone": "pelvis",
     "position": [0, -0.0977, 0.1604],
