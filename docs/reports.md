@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-30 · In through a window · on `feat/window-vault`, waits for the owner's yes
+## 2026-12-30 · In through a window · in `main`
 
 Three clips for every character on the shared skeleton. The owner approved the movements on 30 December 2026 and asked for the breaking of the window. Animations only: no model, texture or bone changed, and no older clip.
 
