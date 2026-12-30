@@ -58,7 +58,6 @@ const CHARACTER_SOCKETS = [
   'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r',
   'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head',
   'socket_grenade_c', 'socket_smoke_l', 'socket_smoke_r', 'socket_pack_l', 'socket_pack_r', 'socket_flashlight',   // contract 0.28
-  'socket_charge_l', 'socket_charge_r', 'socket_repair',   // contract 0.34
 ];
 /** Required weapon nodes by loadout slot (asset contract §3). A manifest without a slot is a medium weapon. */
 const WEAPON_NODES: Record<string, string[]> = {

@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.34 (draft) · Manifest version: 1**
+**Contract version: 0.35 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -34,7 +34,8 @@
 0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
 0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
-0.34: seven class outfits (section 3, "Removable gear"): which soldiers share their skin images, and a soldier without a helmet has no `helmet`, `headset` or `hair_helmet` node. An addition: nothing that existed changed.
+0.34: seven class outfits (section 3, "Removable gear"): which soldiers share their skin images, and a soldier without a helmet has no `helmet`, `headset` or `hair_helmet` node; each class carries its own things on the left thigh: `carries` in the manifest, and the places `socket_charge_l`, `socket_charge_r` and `socket_repair` (section 3, "What is carried on the body"). An addition: nothing that existed changed.
+0.35: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged. (0.34 is kept for the rebel outfits.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -109,7 +110,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 | `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`); fuze up, oriented for the same-side hand to take it |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
-| `socket_pack_*`, `socket_grenade_c`, `socket_smoke_*`, `socket_flashlight` | per character | see "What is carried on the body" |
+| `socket_pack_*`, `socket_charge_*`, `socket_repair`, `socket_grenade_c`, `socket_smoke_*`, `socket_flashlight` | per character | see "What is carried on the body" |
 
 **Hand socket frame.** The origin is the centre of the grip handle, 2 cm off the palm, between the heel of the hand and the knuckles. A pistol grip rakes forward at the top by **18°** (`GRIP_ANGLE_DEG` in `06_rig.py`), so the socket's +Y (weapon up) and +Z (bore) are the hand's pinky→index and finger axes turned by that angle about the palm normal. A weapon whose `grip` node is its origin with identity rotation, and whose handle is raked 18°, attaches with no offset. A weapon with a different grip angle records the difference as its pairing offset.
 
@@ -157,7 +158,7 @@ Every character is designed and animated for the same loadout, so weapons and ch
   - `attach_hand_r` and `attach_hand_l` (`draw_heavy`, `stow_heavy`): that hand carries the item by the body of the weapon, not by the grip, between its stow socket and the grip. At the marker, parent the item to `socket_hand_r` or `socket_hand_l` keeping its world transform. The next marker moves it on: the other hand in the same way, `attach_hand` to `socket_hand_r` with the usual grip alignment, `attach_stow` to its stow socket with the usual alignment. `draw_heavy` runs `attach_hand_r`, `attach_hand_l`, `attach_hand`; `stow_heavy` runs `attach_hand_l`, `attach_hand_r`, `attach_stow`. The clip brings the item to within a few millimetres of each of those places, so the switch does not jump.
   - `attach_grip` (`reload_heavy`, `reload_prone_heavy`): the launcher is in the right hand at the start. At `attach_hand_l` it goes to the left hand as above, and at `attach_grip` back to `socket_hand_r` with the usual grip alignment.
   - `breech_open`, `rocket_take`, `rocket_in`, `rocket_home`, `breech_shut` (rocket launcher), `round_take`, `round_in`, `pump_back`, `pump_forward` (grenade launcher) are cues for sound and the ammunition count. The parts themselves move by `nodeTracks` (section 6).
-  - `grenade_spawn` marks when the grenade appears in the hand; `grenade_pin` marks the left hand pulling the pin (presentation only); `grenade_release` marks when it leaves the hand.
+  - `grenade_spawn` marks when the grenade goes from its place to the hand: at that moment show it in `socket_hand_r` and hide the one at `socket_grenade_r` (for a smoke grenade, the one it is taken from). In `grenade_throw` the hand is then on `socket_grenade_r`, so nothing jumps. Read the time from the manifest; `grenade_pin` marks the left hand pulling the pin (presentation only); `grenade_release` marks when it leaves the hand.
   - `mag_out` and `mag_in` (reloads): at `mag_out` the magazine node moves to `socket_hand_l`, keeping its world transform; at `mag_in` it returns to the weapon at its own local transform. The clip brings the hand back to the same place relative to the weapon, so the magazine seats exactly. What happens to ammunition is the game's decision.
   - As with all markers, the game owns which item is equipped and every outcome.
 
@@ -187,10 +188,14 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 | Place | Item | Where |
 |---|---|---|
 | `socket_pack_l`, `socket_pack_r` | `weapon.medpack` or `weapon.ammo_pack`; both fit both | Outside of the left thigh, `_l` above `_r`, for the left hand. On `iron_medic`: `_l` on the rear of the medical bag at his left hip, `_r` on the thigh below the bag |
+| `socket_charge_l`, `socket_charge_r` | Assault: `weapon.breach_pack`. Recon: `weapon.proximity_bomb` | Outside of the left thigh. Breach packs side by side, `_l` in front. Bombs one above the other, `_l` above |
+| `socket_repair` | Engineer: `weapon.repair_tool` | Outside of the left thigh, nozzle down, grip to the rear |
 | `socket_grenade_l`, `socket_grenade_r`, `socket_grenade_c` | `weapon.grenade_generic` | Sides of the vest; `_c` is behind `_r`, for the right hand |
 | `socket_smoke_l`, `socket_smoke_r` | `weapon.smoke_grenade` | Left flank behind the grenade, `_l` in front of `_r` |
 | `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
 
+- **Who carries what:** the manifest's `carries` names the things of the class and their places, for example `{"weapon.breach_pack": ["socket_charge_l", "socket_charge_r"]}`. Medics carry two medpacks, Supports two ammo packs, Assaults two breach packs, Recons two proximity bombs and Engineers one repair tool. Do not hang them on another class. The pack places are on every character, but only the classes that carry packs use them. A character without `carries` belongs to no class.
+- **Smaller on the leg:** the nodes `socket_charge_*` and `socket_repair` have a scale (breach pack 0.50, proximity bomb 0.48, repair tool 0.70). The item still hangs on them with no offset. In the hand it has its full size: ease position, turn and size together when it is taken. No clip takes these three from the leg yet.
 - These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
 - **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
 - **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.

@@ -912,6 +912,70 @@ def heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h):
                                                                      ("attach_stow", round(T - 0.36, 3))], carry=hold, follow=True)]
 
 
+T_TAKE = 10 / 30        # s: the grenade goes over from the vest to the hand
+
+
+def grenade_clip(grenade):
+    # --- grenade throw (overhand, in place) ------------------------------------------
+    # 08d review: pin pulled with both hands at the sternum, the twist loaded into the hips and
+    # trunk, the cocked hand well behind and above the shoulder (elbow at shoulder height).
+    grasp_g = ("frame", lambda r, b: grip_target(r, stowed(r, "grenade")))
+    wind = dict(RELAX, foot_l=(0.03, -0.16, 12.0), foot_r=(-0.02, 0.12, 20.0), pelvis=(0.0, 0.03, -0.045, -36.0, 4.0),
+                twist=-41.0, flex=-5.0, lean=7.0, head_z=62.0, curl_r=2.9, curl_l=0.4)
+    throw = dict(wind, pelvis=(0.0, -0.04, -0.05, 15.0, -3.0), twist=26.0, flex=17.0, lean=-5.0, head_z=-13.0)
+    follow = dict(throw, pelvis=(0.0, -0.06, -0.075, 20.0, -4.0), twist=35.0, flex=34.0, head_z=-30.0)
+    pin = dict(RELAX, foot_l=(0.02, -0.08, 10.0), foot_r=(-0.02, 0.06, 16.0), flex=9.0, neck=6.0, head_x=12.0,
+               curl_r=2.9, curl_l=1.6, breath=0.3)
+    look = dict(RELAX, curl_r=0.3, lean=-6.0, clav_r=9.0, twist=-9.0, flex=8.0, neck=9.0, head_x=12.0, head_z=-26.0)
+    tug = dict(look, lean=-13.0, twist=-19.0, clav_r=3.0, flex=11.0, curl_r=2.6)                          # he gives with it before it comes loose
+    clear = dict(mix(look, pin, 0.35), twist=5.0, lean=-1.0, curl_r=1.3, curl_l=0.8)           # and the pull turns the chest back
+    near_g = ("frame", lambda r, b: Matrix.Translation(Vector((-0.13, -0.10, -0.05))) @ grip_target(r, stowed(r, "grenade")))
+    meet_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.17, -0.33, 1.20)), Vector((-0.8, -0.6, 0.15))))
+    mid_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.27, -0.24, 0.98)), Vector((-0.4, -0.75, -0.5))))
+    near_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.14, -0.34, 1.22)), Vector((-0.85, -0.55, 0.12))))
+    # Cocked and release: palm forward, so pinky->index (grip up) points to the body's left.
+    # Placed from the right shoulder joint at each key's pose: cocked behind and above it (elbow
+    # at shoulder height), released forward and up of it with the arm nearly straight.
+    sh = lambda r: r.matrix_world @ r.pose.bones["upperarm_r"].head                       # noqa: E731
+    W_wind = lambda r, b: frame(sh(r) + Vector((-0.20, 0.31, 0.14)), Vector((0, 0.3, 0.95)), X)   # noqa: E731
+    W_rel = lambda r, b: frame(sh(r) + Vector((-0.30, -0.29, 0.41)), Vector((0, -0.9, 0.4)), Vector((0.7, 0, 0.7)))  # noqa: E731
+    # Pulled out forward and to his right with the palm turned forward and the fingers loose: the grenade is smaller than the
+    # glove, so a closed fist hides it. Here it is seen from the front before it goes to the left hand.
+    W_clear = lambda r, b: frame(sh(r) + Vector((-0.08, -0.26, -0.20)), Vector((-0.45, -0.85, 0.2)), Vector((-0.2, -0.2, 0.95)))   # noqa: E731
+    W_shown = lambda r, b: frame(sh(r) + Vector((-0.03, -0.29, -0.18)), Vector((-0.35, -0.90, 0.2)), Vector((-0.1, -0.2, 0.95)))   # noqa: E731
+    W_pin = lambda r, b: frame(sh(r) + Vector((0.17, -0.30, -0.16)), Vector((0.2, -1, 0)), X)    # noqa: E731
+    ring = lambda r, b, dx: hand_at(r, "l", (W_pin(r, b) @ Vector((0.0, 0.0, 0.0))) + Vector((0.05 + dx, -0.02, 0.06)),  # noqa: E731
+                                    Vector((-1.0, -0.3, -0.2)))
+    point_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.08, -0.66, 1.36)), Vector((-0.1, -1, 0.10))))
+    tuck_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.18, -0.20, 1.15)), Vector((-0.4, -0.6, 0.3))))
+    # Set elbows (not searched): a change in how he takes it leaves the throw as it is.
+    e = lambda x, y, z: {"r": Vector((x, y, z)), "_auto_r": True}                            # noqa: E731
+    l = lambda p, x, y, z: dict(p, l=Vector((x, y, z)), _auto_l=True)                         # noqa: E731
+    e_take, e_out, e_pin, e_wind, e_follow = e(-0.45, 0.5, 0.6), e(-0.7, 0.3, 0.8), e(-0.9, 0.4, 1.0), e(-0.6, 0.8, 0.6), e(-0.9, 0.8, 0.6)
+    keys = [Key(0.00, RELAX),
+            # 08p: he looks down at it, comes with an open hand from the front and outside, closes the hand, and
+            # pulls the grenade off and out before it goes up to the other hand.
+            Key(0.13, mix(RELAX, look, 0.6), None, near_g, "hang", e_take),
+            Key(0.20, dict(look, curl_r=0.8), None, grasp_g, "hang", e_take),
+            Key(0.26, dict(look, curl_r=2.4), None, grasp_g, "hang", e_take),
+            Key(T_TAKE, tug, lambda r, b: stowed(r, "grenade"), "grip", mid_l, l(e_take, 0.5, 0.1, 1.0)),
+            Key(0.52, clear, W_clear, "grip", meet_l, l(e_out, 0.4, -0.3, 1.0)),
+            Key(0.58, mix(clear, pin, 0.3), W_shown, "grip", near_l, l(e_out, 0.4, -0.3, 1.1)),
+            # Brought up in front of the sternum; the left hand takes the ring and pulls it out to the left.
+            Key(0.70, pin, W_pin, "grip", ("frame", lambda r, b: ring(r, b, 0.0)), l(e_pin, 0.3, -0.4, 1.4)),
+            Key(0.76, pin, W_pin, "grip", ("frame", lambda r, b: ring(r, b, 0.10)), l(e_pin, 0.3, -0.4, 1.4)),
+            # Out to the side at shoulder height on the way up (keeps the arm off the chest).
+            Key(0.88, mix(pin, wind, 0.6), lambda r, b: frame(sh(r) + Vector((-0.30, 0.04, 0.04)), Vector((0, -0.3, 0.95)), X),
+                "grip", "hang", e_pin),
+            Key(1.02, wind, W_wind, "grip", point_l, l(e_wind, 0.3, -0.4, 1.4)),
+            Key(1.22, throw, W_rel, "grip", tuck_l, l(e_wind, 0.3, 0.0, 1.0)),
+            # Follow-through: the empty hand sweeps down across to the left hip.
+            Key(1.52, follow, None, ("frame", lambda r, b: grip_target(r, frame(sh(r) + Vector((0.36, -0.33, -0.52)),
+                                                                                  Vector((0.3, -0.8, -0.4)), X))), tuck_l, l(e_follow, 0.3, 0.0, 1.0)),
+            Key(2.10, RELAX)]
+    return Clip("grenade_throw", grenade, keys, markers=[("grenade_spawn", T_TAKE), ("grenade_pin", 0.76), ("grenade_release", 1.22)])
+
+
 def define_clips(rig, body, W):
     rifle, pistol, launcher, grenade = W["medium"], W["light"], W["heavy"], W["grenade"]
     clips = []
@@ -1053,44 +1117,7 @@ def define_clips(rig, body, W):
                                               Key(3.0, aim_h, W_aim_h, "grip", "support", poles_h)], loop=True))
     clips += heavy_draw(rig, body, launcher, aim_h, W_aim_h, poles_h)
 
-    # --- grenade throw (overhand, in place) ------------------------------------------
-    # 08d review: pin pulled with both hands at the sternum, the twist loaded into the hips and
-    # trunk, the cocked hand well behind and above the shoulder (elbow at shoulder height).
-    grasp_g = ("frame", lambda r, b: grip_target(r, stowed(r, "grenade")))
-    wind = dict(RELAX, foot_l=(0.03, -0.16, 12.0), foot_r=(-0.02, 0.12, 20.0), pelvis=(0.0, 0.03, -0.045, -36.0, 4.0),
-                twist=-41.0, flex=-5.0, lean=7.0, head_z=62.0, curl_r=2.9, curl_l=0.4)
-    throw = dict(wind, pelvis=(0.0, -0.04, -0.05, 15.0, -3.0), twist=26.0, flex=17.0, lean=-5.0, head_z=-13.0)
-    follow = dict(throw, pelvis=(0.0, -0.06, -0.075, 20.0, -4.0), twist=35.0, flex=34.0, head_z=-30.0)
-    pin = dict(RELAX, foot_l=(0.02, -0.08, 10.0), foot_r=(-0.02, 0.06, 16.0), flex=9.0, neck=6.0, head_x=12.0,
-               curl_r=2.9, curl_l=1.6, breath=0.3)
-    # Cocked and release: palm forward, so pinky->index (grip up) points to the body's left.
-    # Placed from the right shoulder joint at each key's pose: cocked behind and above it (elbow
-    # at shoulder height), released forward and up of it with the arm nearly straight.
-    sh = lambda r: r.matrix_world @ r.pose.bones["upperarm_r"].head                       # noqa: E731
-    W_wind = lambda r, b: frame(sh(r) + Vector((-0.20, 0.31, 0.14)), Vector((0, 0.3, 0.95)), X)   # noqa: E731
-    W_rel = lambda r, b: frame(sh(r) + Vector((-0.30, -0.29, 0.41)), Vector((0, -0.9, 0.4)), Vector((0.7, 0, 0.7)))  # noqa: E731
-    W_pin = lambda r, b: frame(sh(r) + Vector((0.17, -0.30, -0.16)), Vector((0.2, -1, 0)), X)    # noqa: E731
-    ring = lambda r, b, dx: hand_at(r, "l", (W_pin(r, b) @ Vector((0.0, 0.0, 0.0))) + Vector((0.05 + dx, -0.02, 0.06)),  # noqa: E731
-                                    Vector((-1.0, -0.3, -0.2)))
-    point_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.08, -0.66, 1.36)), Vector((-0.1, -1, 0.10))))
-    tuck_l = ("frame", lambda r, b: hand_at(r, "l", Vector((0.18, -0.20, 1.15)), Vector((-0.4, -0.6, 0.3))))
-    keys = [Key(0.00, RELAX),
-            Key(0.35, dict(RELAX, curl_r=0.8, lean=-2.0, clav_r=12.0, twist=-5.0, head_z=-8.0), None, grasp_g, "hang"),   # shoulder up and back for reach
-            Key(0.45, dict(RELAX, curl_r=2.2, lean=-2.0, clav_r=12.0, twist=-5.0, head_z=-6.0), lambda r, b: stowed(r, "grenade"), "grip", "hang"),
-            # Brought up in front of the sternum; the left hand takes the ring and pulls it out to the left.
-            Key(0.62, pin, W_pin, "grip", ("frame", lambda r, b: ring(r, b, 0.0))),
-            Key(0.76, pin, W_pin, "grip", ("frame", lambda r, b: ring(r, b, 0.10))),
-            # Out to the side at shoulder height on the way up (keeps the arm off the chest).
-            Key(0.88, mix(pin, wind, 0.6), lambda r, b: frame(sh(r) + Vector((-0.30, 0.04, 0.04)), Vector((0, -0.3, 0.95)), X),
-                "grip", "hang"),
-            Key(1.02, wind, W_wind, "grip", point_l, {"r": Vector((-0.8, 0.4, 1.3))}),
-            Key(1.22, throw, W_rel, "grip", tuck_l, {"r": Vector((-0.6, 0.2, 1.4))}),
-            # Follow-through: the empty hand sweeps down across to the left hip.
-            Key(1.52, follow, None, ("frame", lambda r, b: grip_target(r, frame(sh(r) + Vector((0.36, -0.33, -0.52)),
-                                                                                  Vector((0.3, -0.8, -0.4)), X))), tuck_l),
-            Key(2.10, RELAX)]
-    clips.append(Clip("grenade_throw", grenade, keys, markers=[("grenade_spawn", 0.45), ("grenade_pin", 0.76),
-                                                              ("grenade_release", 1.22)]))
+    clips.append(grenade_clip(grenade))
     pitches = {}
     for nm, bb in (("aim_medium", aim_m), ("ready_medium", ready_m), ("reload_medium", reload_m), ("aim_heavy", aim_h)):
         pose_body(rig, bb, 0.0)

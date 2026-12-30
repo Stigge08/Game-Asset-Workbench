@@ -29,6 +29,7 @@ Output: source/09_lod_export.blend, source/export_raw/*.glb, export/*, renders/0
 renders/09_lod_export_report.json
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -43,6 +44,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.geometry import barycentric_transform  # noqa: E402
 
 import common as C  # noqa: E402
 
@@ -536,6 +538,64 @@ def mark_linings(objs):
     return count
 
 
+def tuck_under_hood(objs, reach=0.030, depth=0.012):
+    """The smock's shoulders lie right under the hood and break through it when an arm is lifted: what the hood covers goes further in."""
+    hood = next((o for o in objs if o.name.startswith("rag_hood_low")), None)
+    o = next((o for o in objs if o.name == "shirt_low"), None)
+    if hood is None or o is None:
+        return 0
+    over = BVHTree.FromPolygons([hood.matrix_world @ v.co for v in hood.data.vertices], [tuple(p.vertices) for p in hood.data.polygons])
+    mw, turn, back = o.matrix_world, o.matrix_world.to_3x3(), o.matrix_world.inverted()
+    move = {}
+    for v in o.data.vertices:
+        p, n = mw @ v.co, (turn @ v.normal).normalized()
+        if over.ray_cast(p - n * 2e-3, n, reach)[0] is not None:
+            move[v.index] = back @ (p - n * depth)
+    # The scarf's windings at the sides of the neck lie inside the hood, where nobody sees them, and come out through its folds.
+    scarf = next(o for o in objs if o.name.startswith("rag_scarf_low"))
+    bm = bmesh.new()
+    bm.from_mesh(scarf.data)
+    gone = []
+    for p in bm.faces:
+        at = scarf.matrix_world @ p.calc_center_median()
+        if abs(at.x) > 0.098 and over.ray_cast(at, Vector((math.copysign(1, at.x), 0, 0)), 0.070)[0] is not None:
+            gone.append(p)
+    hidden = len(gone)
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(scarf.data)
+    bm.free()
+    # What lies under the cape of the hood is painted black by the baked shadow. It takes the hood's outer colour, so that a deep fold shows no hole.
+    me, hw = hood.data, hood.matrix_world
+    uv, lined = me.uv_layers["atlas"].data, me.attributes["lining"].data
+    pts = [hw @ v.co for v in me.vertices]
+    def inside(p):                                   # also where the layers lie too far apart for mark_linings
+        c, n = hw @ p.center, hw.to_3x3() @ p.normal
+        return lined[p.index].value or n.dot(Vector((c.x, c.y + 0.03, 0)).normalized()) < -0.15
+    outer = [p for p in me.polygons if not inside(p)]
+    tree = BVHTree.FromPolygons(pts, [tuple(p.vertices) for p in outer])
+    painted = 0
+    for ob, faces in ((hood, [p for p in me.polygons if inside(p) and (hw @ p.center).z < 1.68]),
+                      (o, [p for p in o.data.polygons if all(i in move for i in p.vertices)])):
+        layer, new = ob.data.uv_layers["atlas"].data, {}
+        for p in faces:
+            at, _, k, _ = tree.find_nearest(ob.matrix_world @ p.center, 0.060)
+            if at is None:
+                continue
+            q = outer[k]
+            a, b, c = (pts[i] for i in q.vertices[:3])
+            ua, ub, uc = (uv[i].uv.to_3d() for i in q.loop_indices[:3])
+            mid = barycentric_transform(at, a, b, c, ua, ub, uc)
+            for i in p.loop_indices:                 # a small patch of the outer face, whatever the size of this one
+                new[i] = (mid + ((uv[q.loop_indices[(i - p.loop_start) % len(q.vertices)]].uv.to_3d() - mid) * 0.5)).to_2d()
+            painted += 1
+        for i, w in new.items():
+            layer[i].uv = w
+    for i, co in move.items():
+        o.data.vertices[i].co = co
+    o.data.update()
+    return {"vertices": len(move), "scarf_faces_removed": hidden, "faces_with_outer_colour": painted}
+
+
 def strip_linings(nodes):
     for ob in nodes:
         bm = bmesh.new()
@@ -585,7 +645,7 @@ def optimize_all(report):
 
 # ------------------------------------------------------------------ 6. manifest
 def class_clips():
-    """Clip fields and weapon pairings from the 08 to 08o reports (reference character only)."""
+    """Clip fields and weapon pairings from the 08 to 08p reports (reference character only)."""
     anim = json.loads((C.RENDERS / "08_anim_report.json").read_text())["clips"]
     clips = []
     for name in ("idle", "walk", "run"):
@@ -602,14 +662,15 @@ def class_clips():
             c["markers"] = [{"name": n, "time": round(t, 3)} for n, t in sorted(w["markers"].items(), key=lambda x: x[1])]
         clips.append(c)
     motion = {}
-    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers", "08k_pistol_prone", "08l_tools", "08m_prone_throw", "08n_parachute", "08o_pack_throw"):   # 08c: turns, jump/fall/land, downed, hits;
-        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers; 08k: pistol prone; 08l: tools; 08m: grenade throw lying down; 08n: parachute; 08o: pack throw
+    for stage in ("08c_motion", "08d_motion", "08e_locomotion", "08f_vehicle", "08g_revive", "08h_prone", "08i_getup", "08j_launchers", "08k_pistol_prone", "08l_tools", "08m_prone_throw", "08n_parachute", "08o_pack_throw", "08p_grenade_take"):   # 08c: turns, jump/fall/land, downed, hits;
+        # 08d: traversal, crouch; 08e: sprint, backward, sideways, ready_light; 08f: vehicle; 08g: revive; 08h: prone; 08i: getting up; 08j: launchers; 08k: pistol prone; 08l: tools; 08m: grenade throw lying down; 08n: parachute; 08o: pack throw; 08p: grenade_throw again, in place of 08b's
         mpath = C.RENDERS / f"{stage}_report.json"
         rep = json.loads(mpath.read_text()) if mpath.exists() else {"clips": {}}
         motion.update(rep["clips"])
         weapon["pairings"] += rep.get("pairings", [])
         for pr in weapon["pairings"]:
             pr["versions"] = rep.get("versions", {}).get(pr["with"], pr["versions"])
+    clips = [c for c in clips if c["name"] not in motion]      # a later stage made it again
     for name, d in motion.items():
         c = {"name": name, "loop": d["loop"]}
         meta = d.get("meta", {})
@@ -703,7 +764,7 @@ def animations_manifest(bones, clips):
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "clips": clips,
         "provenance": {
-            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08o) "
+            "sources": ["Keyframed and solved in this repo by script (humanoid template stages 08 to 08p) "
                         f"on the {CLASS} skeleton"],
             "license": "Original work of this project",
             "authoredWith": f"Blender {bpy.app.version_string}",
@@ -854,6 +915,7 @@ def main():
                          "shapes": {b["name"]: b.get("radius", b.get("halfExtents")) for b in rag["bodies"]}}
     if C.REBEL:
         report["lining_faces"] = mark_linings(objs)
+        report["tucked_under_hood"] = tuck_under_hood(objs)
     elif C.OUTFIT.get("class") in ("support", "engineer", "recon"):
         report["hidden_triangles_removed"] = drop_hidden(objs)
     nodes = build_nodes(objs, mats)

@@ -20,7 +20,7 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 
 **Changed in older packages**
 
-- `rebel_recon` 0.2.6: the jacket is dark navy, like the other rebels', by choice of the owner. `rebel_vest` and `rebel_jacket` are not used as classes and keep their colours.
+- `rebel_recon` 0.2.6: the jacket is dark navy, like the other rebels', by choice of the owner. The dark specks on the hood at the right shoulder are gone when he reloads, aims or throws a pack; in `grenade_throw` a small mark is left beside the face for a moment. `rebel_vest` and `rebel_jacket` are not used as classes and keep their colours.
 - `rugged_operator` 0.9.6 and `iron_medic` 0.2.6: hair no longer shines white in the sun. Only one skin image changed.
 
 **What the game has to do** (asset contract 0.34)
@@ -29,9 +29,24 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 2. Keep one copy of the skin images per side. They are the same bytes in `rugged_operator`, `iron_medic`, `iron_support`, `iron_engineer` and `iron_recon`, and in `rebel_assault`, `rebel_medic`, `rebel_support` and `rebel_engineer`. `rebel_recon` is older and has its own. Update all five Iron soldiers together, or the old and new images are both loaded.
 3. Read `meshNodes`. `iron_recon` is bare-headed and has no `helmet` node; the class rebels have no `hair`.
 4. Each package has its own places for packs, grenades, smoke and flashlight, and its own corrections for weapons on the back (`stowFit`).
+5. Hang on the left thigh only what the class carries, by `carries` in the manifest (contract, section 3, "What is carried on the body"), and take a piece away when it is used. This is the owner's choice of 30 December:
+
+   | Class | On the left thigh | Places | Size on the leg |
+   |---|---|---|---|
+   | Medic | 2 medpacks | `socket_pack_l`, `socket_pack_r` | full |
+   | Support | 2 ammo packs | `socket_pack_l`, `socket_pack_r` | full |
+   | Assault | 2 breach packs, side by side | `socket_charge_l`, `socket_charge_r` | 50 % |
+   | Recon | 2 proximity bombs, one above the other | `socket_charge_l`, `socket_charge_r` | 48 % |
+   | Engineer | 1 repair tool | `socket_repair` | 70 % |
+
+   The size is in the place's node, so hang the item there with no offset. In the hand it is full size.
 
 **Known**
 
+- No clip takes a breach pack, a proximity bomb or the repair tool from the leg yet: ease it to the hand.
+- The hanging left hand comes within the front breach pack's outline by up to 14 mm in `idle`.
+- `rebel_recon`: that mark in `grenade_throw`.
+- `rugged_operator` and `rebel_recon` have no leather holder on the thigh; the things hang on the clothes.
 - The parachute harness is not fitted to these seven yet.
 - With the carbine held ready, the stock sinks up to 32 mm into the thick jackets of Rebel Medic, Support and Engineer (21 mm on the approved `rugged_operator`).
 - Smoke cans touch the swinging arm by up to 22 mm while walking. The flashlight touches the head by 15 mm on `rebel_assault` in some poses.
@@ -40,6 +55,36 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 - The owner may want other shoulders on `rebel_assault` later.
 
 **Checked:** validation 59 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Places measured in 25 poses on each. Every outfit reviewed against its drawing until no high or medium remark was left. Seen in the workbench from the exported files. Not tried in the game.
+
+## 2026-12-30 · Taking a grenade off the vest · in `main`
+
+Job 4.1 in the orders ("Taking a grenade off the vest"). In `main` since 30 December 2026, on the owner's yes. The owner approved the clip the same day.
+
+**What changed:** `grenade_throw` in `animations.male_operator` 1.13.0, for all five characters. The right hand reaches to the grenade on the right side of the vest, closes on it, tugs it loose and brings it out in front, before the pin. It is one clip for the upper body, standing, walking and crouched. Every other clip is unchanged.
+
+| | Before | Now |
+|---|---|---|
+| Length | 2.1 s | 2.1 s |
+| `grenade_spawn` | 0.45 s | **0.333 s** |
+| `grenade_pin` | 0.76 s | 0.76 s |
+| `grenade_release` | 1.22 s | 1.22 s |
+
+From the pin on the throw is the one approved earlier (within 8 mm).
+
+**What the game has to do** (asset contract 0.35, section 3, Markers)
+
+1. Read `grenade_spawn` from the manifest. If 0.45 s is written in the game's code, change it, or the grenade stays on the vest after the hand has left.
+2. At that moment show the grenade in `socket_hand_r` and hide the one at `socket_grenade_r`. The hand is on it then (within 1 mm on `rugged_operator`), so it needs no easing.
+3. The characters need no new version: they accept 1.13.0 as they are.
+
+**Weight:** no new meshes, materials or textures (0 triangles, 0 MB of texture memory). The clip package is 1.98 MB, 1 KB more than before.
+
+**Known**
+
+- The grenade (6.4 cm) is smaller than the gloved hand. It is hidden during the grab, and from his right side also while he holds it. From the front it is seen in the hand from about 0.45 s.
+- The smoke grenade uses the same clip, so the hand goes to the hand grenade's place and not to the smoke grenade's.
+- Seen in the workbench on all five characters, standing. Crouched was seen in Blender only, on `rugged_operator`. Not tried in the game.
+- Not from this clip: on `rebel_recon` the dark inside of the hood shows through on the right shoulder in many clips (also `reload_light` and `throw_pack_light`). It needs a fix in the character.
 
 ## 2026-12-30 · Throwing a pack with the left hand · in `main`
 

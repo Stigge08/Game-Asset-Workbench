@@ -667,6 +667,32 @@ def stress(rig, body_game, report, shown):
     R.reset_pose(rig)
 
 
+def lining_follows(o, W):
+    """A hood is two layers a few mm apart. The inner one takes the weights of the outer one over it, and no
+    point follows the other side's collarbone: else the lining breaks through as dark holes when an arm is lifted."""
+    me, mw = o.data, o.matrix_world
+    W = [{b: x for b, x in w.items() if not (b == "clavicle_l" and (mw @ v.co).x < -0.05 or b == "clavicle_r" and (mw @ v.co).x > 0.05)} or w
+         for v, w in zip(me.vertices, W)]
+    faces = [tuple(p.vertices) for p in me.polygons]
+    tree = BVHTree.FromPolygons([v.co for v in me.vertices], faces)
+    out = list(W)
+    for v in me.vertices:
+        p = mw @ v.co
+        axis = Vector((p.x, p.y + 0.04, p.z - min(p.z - 0.05, 1.70)))         # as stage 09 tells the lining
+        if v.normal.dot(axis) >= 0:
+            continue
+        at, n, i, _ = tree.ray_cast(v.co - v.normal * 2e-4, -v.normal, 0.020)
+        if at is None or n.dot(v.normal) > -0.5:
+            continue
+        near = [(1 / max(1e-5, (me.vertices[j].co - at).length), W[j]) for j in faces[i]]
+        total, w = sum(q for q, _ in near), {}
+        for q, one in near:
+            for b, x in one.items():
+                w[b] = w.get(b, 0.0) + x * q / total
+        out[v.index] = w
+    return out
+
+
 # ------------------------------------------------------------------ main
 def main():
     C.load_stage("06_rig")
@@ -699,6 +725,7 @@ def main():
                 t = min(1.0, max(0.0, (base + 0.055 - (o.matrix_world @ v.co).z) / 0.070))
                 W[i] = {b: (1 - t) * W[i].get(b, 0.0) + t * free[i].get(b, 0.0) for b in {*W[i], *free[i]}}
             W = [limit_normalise(w, k) for w in smooth_weights(o, W, 2)]
+            W = [limit_normalise(w, k) for w in lining_follows(o, W)] if n == "rag_hood_low" else W
         if o.name in ANCHORS:
             W, na = anchor(o, W)
             W = smooth_weights(o, W, 1, 0.3)
