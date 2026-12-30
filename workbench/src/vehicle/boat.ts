@@ -155,7 +155,9 @@ async function load() {
   let m: BoatManifest, url: string, lod = 0;
   if (key.startsWith('build:')) {
     const dir = `/@fs/${__REPO__}/art/vehicles/${key.slice(6)}/source/`;
-    m = await (await fetch(`${dir}manifest_base.json`)).json(); url = `${dir}${key.slice(6)}_raw.glb`;
+    m = await (await fetch(`${dir}manifest_base.json`)).json(); url = `${dir}${key.slice(6)}_textured.glb`;                    // the painted one if someone exported it, else the plain build
+    const r = await fetch(url, { method: 'HEAD' }).catch(() => null);
+    if (!r?.ok || r.headers.get('content-type')?.includes('html')) url = `${dir}${key.slice(6)}_raw.glb`;
     ($('lod').parentElement as HTMLElement).style.display = 'none';
   } else {
     const p = ready.find((x) => x.manifest.id === key)!, { lods } = (p.manifest as unknown as { files: { lods: { level: number; file: string }[] } }).files, levels = $('lod') as HTMLSelectElement;
@@ -193,7 +195,7 @@ async function load() {
     lid.renderOrder = 2; model.add(lid); lines.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), amber));
   }
   model.add(lines); scene.add(model, helpers);
-  if (!def.wheels.length) $('wheels-row').style.display = 'none';
+  if (!def.wheels.length) { $('wheels-row').style.display = 'none'; $('auto').textContent = 'Show me: a round on the water'; }
   for (const j of def.joints as Joint[]) if (/^(turret|gun|ramp|door|hatch)$/.test(j.kind)) {
     // Right on the slider is right for a turret, up for a gun and open for the rest.
     const flip = j.kind === 'turret' || j.kind === 'gun' || Math.abs(j.minDeg) > Math.abs(j.maxDeg), s = document.createElement('input'), l = document.createElement('label');
