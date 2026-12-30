@@ -25,37 +25,22 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-### 1. Parachute: done
+### Done since the morning, thank you
 
-In `main` (6085b30). The game takes it after what is carried on the body. Thank you. Go on with job 2.
+The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The game takes them after what it is doing now.
 
-### 2. Rappelling from the transport helicopter
+### 1. Shooting when downed
 
-The owner wants this next (30 December). If you are in the middle of another job, finish it first. The game has it since 30 December with a plain rope and poses made in code; yours replace them.
+`feat/downed-pistol` (46a6f35): finish it and ask the owner for the merge.
 
-**How it shall look (the owner's words):** he hooks on to the bar over the side door and makes a quick, tactical, professional rappel all the way down without stopping. He stops only if the rope does not touch the ground, and then he can use his gun while he hangs there.
+### 2. Grapple hook
 
-**Models**
-
-- **Bar:** the game finds that the model already has a bar with rope eyes over each side door. Check that it looks strong enough and that the hook fits it; build a new one only if not. Nothing else about the helicopter changes: nodes, doors and measures stay.
-- **Rope:** dark, about 4 cm thick, 20 m long, with a weighted end. It must sway, and shorten from the top, so make it a repeating piece or give it bones, whichever is lightest, and say which. Four hang at once. Also one coiled or folded piece that is kicked out of the door.
-- **Hook with a short sling:** in the hand while he hooks on, then between his harness and the rope. No new harness on the body: it must work on all five characters and the class outfits to come.
-
-**Clips** for the shared skeleton. The place of the body along the rope is the game's; the clips stay in place there. Heights and speed are not settled, so loops must join at any length.
-
-1. `rappel_hook`: from standing at `stand_rope_*`, he reaches up, hooks on to the bar and rope, turns and swings out. Quick, about 1.5 s. For left and right door, mirrored if that works. Marker where the hook is on, and where the feet leave the floor.
-2. `rappel_slide`: loop, fast down. Both hands on the rope, legs together and slightly bent, body steady, eyes on the ground.
-3. `rappel_land`: brakes over the last metres, lands on bent knees, lets go of the rope and takes up his gun, straight into a run or a crouch. Marker where the hands let go, and where the gun is back in the hand.
-4. `rappel_stop`: brakes hard at the end of the rope and locks it. `rappel_hang`: loop, hanging still with a slight turn and sway.
-5. `rappel_aim`: hanging, the rope locked at the harness, the gun up and in use. For the long guns and for the pistol, aiming up, down and to the sides, with recoil and reload. Use the upper bodies we have where they fit, so that only the hanging legs and hips are new.
-6. `rappel_let_go`: unhooks from the hang and drops, into the falling clip of the parachute.
-7. `rappel_shot`: hit while on the rope, he loses his grip and falls, into the ragdoll.
-
-The launcher and the gun on the back must not cut into the rope or the arms. Begin with 1 to 3, **show the owner** them as a film or in the viewer from the side and from the door, then go on with the rest.
+The owner orders this directly in your session (30 December): a hook every soldier has, to get up on roofs and in at windows. It comes on the rappel branch. In the report, please write for the game: what the clips are called and their markers, how he hangs from
+and climbs the rope, how the hook flies and what it holds on to, the highest wall and the smallest window they are made for, and how he gets over the edge of a roof and over a window sill.
 
 ### 3. Swimming and diving
 
-The owner wants this next after rappelling (30 December). The game cannot swim yet, so nothing there waits for it: speeds are ours to propose. Animations only, for the shared skeleton. No new models.
+The owner wants this early (30 December). The game cannot swim yet, so nothing there waits for it: speeds are ours to propose. Animations only, for the shared skeleton. No new models.
 
 **How it plays:** in deep water the gun and tools are put away by themselves, and come back when he gets out. He swims slowly as a rule and does the crawl stroke when he sprints. Crouch dives.
 
@@ -74,25 +59,20 @@ Loops stay in place; write in the report the speed in m/s that each stroke is ma
 - All must flow into each other without a jump, also when he changes from slow to fast in the middle of a stroke.
 - **Show the owner** 2, 3 and 4 first, as a film or in the viewer with a flat plane as the surface, then go on with the rest.
 
-### 4. The other class outfits
-
-The second round of drawings (`feat/class-looks`, 075e009) is approved: build them, with the places for what is carried built in, and a holder that stays on the clothes when a thing is taken (the owner's choice of 29 December). In this order: Rebel Assault, Rebel Medic, Iron Support, Rebel Support, Iron Engineer,
-Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel Recon `rebel_recon`.
-
-- One at a time. **Show the owner** each before beginning the next; while you wait, go on with job 5.
-- No wrench on the Engineers. Nothing on the back, no red cross, a scarf only on the rebel Recon. The drawings are the last word on the rest.
-- As `iron_medic`: same skeleton, sockets, clips, `helmet` node and `stowFit`, two materials, no more triangles than today, skin images shared byte for byte. Write the texture memory in the report.
-- With them: the hair on `rugged_operator` shines too much in the sun, and the dark patch on `rebel_vest`'s right shoulder must not come back.
-
-### 5. Clips
+### 4. Clips
 
 In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, the pack throw, 1.12.0, and taking the grenade off the vest, 1.13.0, are done, thank you):
 
-1. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
-2. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
+1. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
    Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
-3. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
-4. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
+2. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
+3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
+
+### 5. Small faults found on the way
+
+- The parachute's harness is not fitted to the seven new outfits yet. The game needs it before they can jump with it.
+- The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
+- Clips for taking a breach pack, a proximity bomb and the repair tool from the leg: the game eases them to the hand until then.
 
 ## Later, in no fixed order
 
