@@ -55,6 +55,7 @@ const BUDGET = {
 const CHARACTER_SOCKETS = [
   'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r',
   'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head',
+  'socket_grenade_c', 'socket_smoke_l', 'socket_smoke_r', 'socket_pack_l', 'socket_pack_r', 'socket_flashlight',   // contract 0.28
 ];
 /** Required weapon nodes by loadout slot (asset contract §3). A manifest without a slot is a medium weapon. */
 const WEAPON_NODES: Record<string, string[]> = {
@@ -63,6 +64,8 @@ const WEAPON_NODES: Record<string, string[]> = {
   light: ['grip', 'muzzle', 'magazine'],
   grenade: ['grip'],
   tool: ['grip'],
+  pack: ['grip', 'hand'],
+  mount: ['grip', 'beam'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
 const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement)\.[a-z0-9_]+$/;

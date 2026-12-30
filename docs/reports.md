@@ -1,5 +1,60 @@
 # Reports to the game
 
+## 2026-12-29 · What is carried on the body, and a flashlight · `feat/body-places`
+
+Job 2 in the orders. In `main` since 30 December 2026.
+
+**Models**, all 0.1.0, each with a close-up file for first person:
+
+| Package | What | Size |
+|---|---|---|
+| `weapon.medpack` | Green pouch with a white cross | 12 × 10 × 4 cm |
+| `weapon.ammo_pack` | Three magazines in a sand-coloured carrier with a yellow band | 12 × 9 × 4 cm |
+| `weapon.smoke_grenade` | Tall grey can with a yellow band | 5 × 13 cm |
+| `weapon.flashlight` | Short lamp with a clamp; the light leaves at `beam` | 7.6 cm |
+
+**Places**, on all five characters and seven guns. Only nodes were added: every mesh, texture, bone and older node in the 24 files is the same as before, and `stowFit` and the clips too.
+
+| Place | Where |
+|---|---|
+| `socket_pack_l`, `socket_pack_r` | Outside of the left thigh, one above the other. On `iron_medic`: flat on the rear end of his bag, and the thigh below it |
+| `socket_grenade_c` | Right side of the vest, behind `socket_grenade_r` |
+| `socket_smoke_l`, `socket_smoke_r` | Left flank, behind the grenade |
+| `socket_flashlight` | On top of the right shoulder |
+| `flashlight` on every gun | Under the barrel |
+
+**Two places are not where the order had them**
+
+- The packs are both on the left thigh: belts and vests are full, and in front they hit the thighs when he crouches or the ground when he lies down.
+- The light is on top of the shoulder, not on its front: there the stock goes through it when he aims.
+
+**What the game has to do** (asset contract 0.30, section 3, "What is carried on the body")
+
+1. Put an item's root on its place with no offset, and take it away when it is used.
+2. Hold a pack in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. On the ground, turn its +Z up.
+3. Hold and throw the smoke grenade as the hand grenade, with `grenade_throw`.
+4. Show the flashlight on the gun in the hand or on the shoulder, not on both. A holstered pistol has no room for it.
+5. The node `beam` on the shoulder turns with the chest, up to 26° to his right when he aims a long gun. For a light that goes where he looks, take the place from the node and the direction from the aim.
+
+**Known**
+
+- On `iron_medic` the lower pack goes about 2 cm into his own bag while he crawls. Elsewhere what is left is 6 mm at most, against an arm, the head or a gun on the back.
+- On the pistol the lamp stands about 3 cm past the muzzle, since the fingers are behind it.
+- The items have no holder that stays on the clothes when they are taken. The owner decided on 29 December: the new class outfits get one, these five stay as they are.
+- There are no clips yet for taking a pack, a smoke grenade or the centre grenade from its place (jobs 4.1 to 4.3).
+
+**Weight.** Each item is one mesh with one material. Triangles are spent on the outline; stitches, weave, ribs and seams are in the normal map.
+
+| Package | Triangles | Close-up file | Texture memory | Close-up |
+|---|---|---|---|---|
+| `weapon.medpack` | 1012 | 1012 | 3 MB | 12 MB |
+| `weapon.ammo_pack` | 1592 | 1592 | 3 MB | 12 MB |
+| `weapon.smoke_grenade` | 855 | 855 | 3 MB | 12 MB |
+| `weapon.flashlight` | 792 | 792 | 3 MB | 12 MB |
+
+Texture memory is worked out from the picture sizes at one byte per pixel, not measured in the game. The items have no far level. One of each on 32 soldiers is 136 000 triangles, and 4 draw calls each, so draw them as instances and leave them out beyond about 30 m, where they are a few pixels.
+
+**Checks run:** type check, validator tests and build pass; `npm run validate`: 51 packages, 0 errors and the known warning about the length of the radio voices. `npm run places -- --check`: 25 poses standing, walking, running, crouched, lying and aiming on all five, nothing in the gun in the hand or in the ground. The 24 changed character and gun files compared with `main`: only the new nodes differ. Two reviews, no high or medium finding left (`art/weapons/medpack/reviews`). The workbench was tried in Chrome on `iron_medic`, before the last small changes to places and models. Not tried in the game.
 ## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
 
 In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.

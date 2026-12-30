@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "weapon.rifle_generic",
   "type": "weapon",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "slot": "medium",
   "template": "weapon_base@1.0.0",
   "files": {
@@ -12,6 +12,7 @@
   "nodes": [
     "charging_handle",
     "eject",
+    "flashlight",
     "lens_front",
     "lens_rear",
     "magazine",
@@ -38,7 +39,7 @@
     "width_m": 0.079
   },
   "referenceDimensions": {
-    "gripAngleDeg": 18.0,
+    "gripAngleDeg": 18,
     "boreAboveGripM": 0.092,
     "sightAboveGripM": 0.18,
     "lengthOfPullM": 0.332,
@@ -48,121 +49,121 @@
   "nodeFrames": {
     "grip": {
       "origin_fwd_up_left_m": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "muzzle": {
       "origin_fwd_up_left_m": [
         0.545,
         0.092,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "support_hand": {
       "origin_fwd_up_left_m": [
         0.24,
         0.066,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "stock_butt": {
       "origin_fwd_up_left_m": [
         -0.296,
         0.074,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "sight": {
       "origin_fwd_up_left_m": [
         0.1,
         0.18,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "magazine": {
       "origin_fwd_up_left_m": [
         0.108,
         0.02,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "charging_handle": {
       "origin_fwd_up_left_m": [
         -0.025,
         0.112,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "eject": {
@@ -186,34 +187,51 @@
       "origin_fwd_up_left_m": [
         0.157,
         0.18,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "lens_rear": {
       "origin_fwd_up_left_m": [
         0.0295,
         0.18,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
+      ]
+    },
+    "flashlight": {
+      "origin_fwd_up_left_m": [
+        0.372,
+        0.065,
+        0
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
       ]
     }
   },

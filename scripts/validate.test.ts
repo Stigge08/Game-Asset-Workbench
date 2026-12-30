@@ -65,12 +65,12 @@ async function main() {
       animations: { id: 'animations.good_class', versions: '^0.1.0' },
       files: { lods: [{ level: 0, file: 'good_lod0.glb' }] },
       skeleton: { root: 'root' },
-      sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'],
+      sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head', 'socket_grenade_c', 'socket_smoke_l', 'socket_smoke_r', 'socket_pack_l', 'socket_pack_r', 'socket_flashlight'],
       hitRegions: { head: ['head'] },
       pairings: [{ with: 'weapon.rifle', versions: '^0.1.0', clips: ['walk'] }],
       provenance: { sources: ['test'] },
     });
-    const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'];
+    const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head', 'socket_grenade_c', 'socket_smoke_l', 'socket_smoke_r', 'socket_pack_l', 'socket_pack_r', 'socket_flashlight'];
     await glb(join(ok, 'good_lod0.glb'), bones);
     const w = pkg(root, 'weapons', 'rifle', {
       manifestVersion: 1, id: 'weapon.rifle', type: 'weapon', version: '0.1.0', files: { model: 'rifle.glb' },

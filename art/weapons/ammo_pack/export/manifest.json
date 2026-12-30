@@ -1,0 +1,81 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.ammo_pack",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "pack",
+  "template": "weapon_base@1.5.0",
+  "files": {
+    "model": "ammo_pack.glb",
+    "closeUp": "ammo_pack_close.glb"
+  },
+  "nodes": [
+    "hand"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.003,
+      0.044
+    ],
+    "up_m": [
+      -0.044,
+      0.047
+    ],
+    "left_m": [
+      -0.059,
+      0.059
+    ],
+    "length_m": 0.047,
+    "height_m": 0.091,
+    "width_m": 0.118
+  },
+  "use": "ammo",
+  "referenceDimensions": {
+    "widthM": 0.12,
+    "heightM": 0.095,
+    "depthM": 0.044
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "hand": {
+      "origin_fwd_up_left_m": [
+        0.054,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        0.0,
+        -1.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/ammo_pack, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}
