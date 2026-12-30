@@ -27,24 +27,11 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ### Done since the morning, thank you
 
+Shooting when downed (1.15.0), the clips in two files (1.16.0) and taking breach pack, bomb and repair tool from the leg (1.17.0) are in `main` too. The game takes the two files together with the rappelling. 2 MB is fine as the limit for the second file.
+
 The parachute, rappelling (`animations.male_operator` 1.14.0), taking the grenade off the vest, and all seven class outfits are in `main`. The outfits and the grenade are in the game; rappelling is next, then the parachute.
 
-### 1. Shooting when downed
-
-`feat/downed-pistol` (46a6f35): finish it and ask the owner for the merge.
-
-### 2. Splitting the clips into two files
-
-Your own suggestion, and the owner said yes (30 December). The heaviest soldier with all clips is at 7.8 MB of the 8 MB allowed, so this comes before any new clips. The limit stays as it is for what loads first.
-
-- **First file, needed before one can play:** walking, running, crouching, lying down, jumping and the vaults (the coming window vault too), weapons, reloading, grenades, packs, tools and charges, being hit, going down, shooting when downed, helping up.
-- **Second file, fetched in the background right after:** rappelling, parachute, vehicle seats and getting in and out, and the coming grapple hook, swimming and diving.
-- If a clip seems to belong in the other file, move it and say why in the report.
-- Same skeleton, clip names, markers and lengths as now: no clip may change by being moved. The manifest says which file each clip is in.
-- The game takes both files in one update, together with its own change. Until then it stays on the version it has, so nothing there breaks.
-- Write in the report: the size of each file, the new total for the heaviest soldier before play and after, how much room is left in each, and what the game must change to read them.
-
-### 3. Grapple hook
+### 1. Grapple hook
 
 The owner orders this directly in your session (30 December): a hook every soldier has, to get up on roofs and in at windows. It comes on the rappel branch. In the report, please write for the game: what the clips are called and their markers, how he hangs from
 and climbs the rope, how the hook flies and what it holds on to, the highest wall and the smallest window they are made for, and how he gets over the edge of a roof and over a window sill.
@@ -56,7 +43,7 @@ How it plays (owner, 30 December): the player climbs up and down the rope as he 
 - hanging still with the gun: taking it in hand, aiming, firing, reloading and putting it back. Use the `rappel_*` clips again wherever they fit against a wall.
 - letting go, and being shot off the rope.
 
-### 4. Vaulting in through a window
+### 2. Vaulting in through a window
 
 The owner wants this (30 December), for windows low enough that the hook makes no sense. The game starts it with the jump key. Animations only, for the shared skeleton.
 
@@ -66,7 +53,7 @@ The owner wants this (30 December), for windows low enough that the hook makes n
 - As for the other vaults, write in the report: length, travel, the speed it is made for, how far from the wall it starts, and what is in the hands. Rifle in hand all the way, as in `vault_medium`, is best if it looks right.
 - Check with the largest of the seven outfits. **Show the owner** a film against the real window block.
 
-### 5. Swimming and diving
+### 3. Swimming and diving
 
 The owner wants this early (30 December). The game cannot swim yet, so nothing there waits for it: speeds are ours to propose. Animations only, for the shared skeleton. No new models.
 
@@ -87,7 +74,7 @@ Loops stay in place; write in the report the speed in m/s that each stroke is ma
 - All must flow into each other without a jump, also when he changes from slow to fast in the middle of a stroke.
 - **Show the owner** 2, 3 and 4 first, as a film or in the viewer with a flat plane as the surface, then go on with the rest.
 
-### 6. Clips
+### 4. Clips
 
 In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, the pack throw, 1.12.0, and taking the grenade off the vest, 1.13.0, are done, thank you):
 
@@ -96,13 +83,12 @@ In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, th
 2. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 7. Small faults found on the way
+### 5. Small faults found on the way
 
-- The parachute's harness is not fitted to the seven new outfits yet. The game needs it before they can jump with it.
+- The parachute's harness on the seven new outfits: done on `feat/harness-outfits`, ask the owner for the merge.
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
 - A place for a flashlight on the left of the chest, by the strap and clear of the collar, on all ten characters: `socket_flashlight_l`, facing ahead. The game places it by itself until then.
 - A real hand grenade in place of the first stand-in, which is one flat, light colour without a texture. It hangs on the vest and is seen up close in the hand. Same size, origin and sockets as now.
-- Clips for taking a breach pack, a proximity bomb and the repair tool from the leg: the game eases them to the hand until then.
 
 ## Later, in no fixed order
 
