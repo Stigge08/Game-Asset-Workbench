@@ -16,10 +16,10 @@ def rig(v, spec):
         v.bone(f"carrier_{k}", (f, R, s * W["kingpinLeft"]))
         v.bone(f"upright_{k}", (f, R, s * W["kingpinLeft"]), f"carrier_{k}")
         v.bone(f"wheel_{k}", (f, R, s * W["left"]), f"upright_{k}")
-        for t in ("tyre", "flat"):
+        for t in () if "wreck" in spec else ("tyre", "flat"):                            # rubber can sink or come off; a wreck has none
             v.bone(f"wheel_{k}_{t}", (f, R, s * W["left"]), f"wheel_{k}")
         out.append({"name": k, "wheel": f"wheel_{k}", "upright": f"upright_{k}", "carrier": f"carrier_{k}", "side": s, "steer": True, "steerSign": 1 if k[0] == "f" else -1, "drive": True, "handbrake": k[0] == "r",
-                    "centre": [s * W["left"], R, f], "radius": R, "width": W["width"], "tyre": f"wheel_{k}_tyre", "flat": f"wheel_{k}_flat", "flatRadius": round(R * .775, 3), "rimRadius": round(W["rimRadius"] + .012, 3)})
+                    "centre": [s * W["left"], R, f], "radius": R, "width": W["width"], **({} if "wreck" in spec else {"tyre": f"wheel_{k}_tyre", "flat": f"wheel_{k}_flat", "flatRadius": round(R * .775, 3), "rimRadius": round(W["rimRadius"] + .012, 3)})})
     return out
 
 
@@ -28,8 +28,9 @@ def build(v, spec):
     R, TW, K, C = W["radius"], W["width"], W["kingpinLeft"], W["left"]
     for k, (f, s) in corners(spec).items():
         U, B = f"upright_{k}", f"wheel_{k}"
-        WL.wheel(v, B, (f, R, s * C), B, s, R, TW, W["rimRadius"], f"{B}_tyre")
-        WL.flat_tyre(v, B, (f, R, s * C), f"{B}_flat", s, R, TW, W["rimRadius"])
+        WL.wheel(v, B, (f, R, s * C), B, s, R, TW, W["rimRadius"], None if "wreck" in spec else f"{B}_tyre")
+        if "wreck" not in spec:
+            WL.flat_tyre(v, B, (f, R, s * C), f"{B}_flat", s, R, TW, W["rimRadius"])
         L = lambda a, u, l: (f + a, u, s * l)                                                # noqa: E731
         # two rails on the hull; a carriage slides on them and holds the leg, which turns to steer; an oil cylinder above lifts it
         Q = f"carrier_{k}"

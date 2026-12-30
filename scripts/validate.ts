@@ -127,8 +127,10 @@ const FLAT_TYRES = [5_000, 1_200, 1_000];
 /** Vehicle record (asset contract section 10). */
 interface VehicleRecord {
   body?: string;
-  wheels?: { name: string; wheel: string; upright?: string; arm?: string; caster?: string; armLower?: string; armUpper?: string; tyre?: string; flat?: string; flatRadius?: number; rimRadius?: number; radius: number; centre: number[] }[];
-  suspension?: { bump: number; droop: number; armLength?: number; armRise?: number; kinematics?: Record<string, number[]>; steering?: { rack: string; wheel: string } };
+  wheels?: { name: string; wheel: string; upright?: string; carrier?: string; steerSign?: number; arm?: string; caster?: string; armLower?: string; armUpper?: string; tyre?: string; flat?: string; flatRadius?: number; rimRadius?: number; radius: number; centre: number[] }[];
+  suspension?: { type?: string; retract?: number; bump: number; droop: number; armLength?: number; armRise?: number; kinematics?: Record<string, number[]>; steering?: { rack?: string; wheel: string } };
+  /** Boats, also those that drive on land. */
+  boat?: { waterline: number; jets: { nozzle: string; bucket: string; outlet: string; yawDeg: number; bucketDeg: number }[]; dry?: { half: number; profile: number[][] }[] };
   links?: { bone: string; target: string }[];
   propshafts?: { bone: string }[];
   joints?: { bone: string; axis: number[]; minDeg?: number; maxDeg?: number; continuous?: boolean; kind?: string; rpm?: number }[];
@@ -1031,9 +1033,19 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
     name(b.bone, 'breakable');
     if (!(b.massKg > 0) || b.box?.centre?.length !== 3 || b.box?.size?.length !== 3) report('error', where, `breakable part '${b.bone}' needs massKg and a box`, 'asset-contract §10.');
   }
-  if (!tank && !v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
+  const boat = v.boat;
+  if (boat) {
+    if (!(boat.waterline >= 0)) report('error', where, 'boat.waterline must be 0 or more', 'Metres above the root: asset-contract §10, Boats.');
+    if (!boat.jets?.length) report('error', where, 'boat.jets is empty', 'List every water jet.');
+    for (const j of boat.jets ?? []) {
+      name(j.nozzle, 'boat.jets'); name(j.bucket, 'boat.jets'); name(j.outlet, 'boat.jets');
+      if (!(j.yawDeg > 0 && j.bucketDeg > 0)) report('error', where, `jet '${j.nozzle}' needs yawDeg and bucketDeg above 0`, 'asset-contract §10, Boats.');
+    }
+    for (const d of boat.dry ?? []) if (!(d.half > 0) || !(d.profile?.length >= 3) || d.profile.some((p) => p.length !== 2)) report('error', where, 'boat.dry needs half above 0 and a profile of at least 3 [z, y] points', 'asset-contract §10, Boats.');
+  }
+  if (!tank && !boat && !v.wheels?.length) report('error', where, 'vehicle.wheels is empty', 'List every road wheel.');
   for (const w of v.wheels ?? []) {
-    for (const b of [w.wheel, w.upright, w.armLower, w.armUpper, w.arm, w.caster, w.tyre, w.flat]) name(b, `wheels.${w.name}`);
+    for (const b of [w.wheel, w.upright, w.carrier, w.armLower, w.armUpper, w.arm, w.caster, w.tyre, w.flat]) name(b, `wheels.${w.name}`);
     if ((w.tyre || w.flat) && !(w.tyre && w.flat && w.radius > w.flatRadius! && w.flatRadius! > w.rimRadius! && w.rimRadius! > 0)) report('error', where, `wheel '${w.name}' needs tyre, flat, flatRadius and rimRadius together, each smaller than the one before`, 'asset-contract §10.');
     if (!(w.radius > 0) || w.centre?.length !== 3) report('error', where, `wheel '${w.name}' needs a radius and a centre`, 'Metres, glTF axes.');
     else if (Math.abs(w.centre[1] - w.radius) > 0.005) report('error', where, `wheel '${w.name}' does not stand on the ground (centre ${w.centre[1]}, radius ${w.radius})`, 'At rest the wheel centre is one radius above the origin plane.');
@@ -1068,9 +1080,14 @@ function checkVehicle(where: string, m: Manifest, lods: GlbStats[]) {
     if (!(r.rpm > 0 && r.radius > 0) || Math.abs(Math.hypot(...(r.axis ?? [])) - 1) > 1e-3) report('error', where, `rotor '${r.bone}' needs rpm and radius above 0 and a unit axis`, 'asset-contract §10, Helicopters.');
   }
   if (!s && v.rotors?.length) { /* aircraft: the landing gear are plain joints */ }
+  else if (!s && boat && !v.wheels?.length) { /* only floats */ }
   else if (!s) report('error', where, 'vehicle.suspension is missing', 'asset-contract §10.');
   else if (tank) { if (!(s.bump > 0 && s.droop > 0 && s.armLength! > 0)) report('error', where, 'a tank\'s suspension needs bump, droop and armLength', 'asset-contract §10, Tanks.'); }
-  else {
+  else if (s.type === 'strut') {
+    name(s.steering?.wheel, 'steering');
+    if (!(s.bump > 0 && s.droop > 0 && s.retract! >= s.bump)) report('error', where, 'a strut suspension needs bump, droop and retract, and retract at least bump', 'asset-contract §10, Boats.');
+    for (const w of v.wheels ?? []) if (!w.carrier || Math.abs(w.steerSign ?? 0) !== 1) report('error', where, `wheel '${w.name}' needs a carrier and steerSign 1 or -1`, 'asset-contract §10, Boats.');
+  } else {
     name(s.steering?.rack, 'steering'); name(s.steering?.wheel, 'steering');
     const t = s.kinematics?.travel ?? [];
     if (t.length < 2 || t.some((x, i) => i > 0 && x <= t[i - 1])) report('error', where, 'suspension.kinematics.travel must rise', 'Re-run the kinematics table.');

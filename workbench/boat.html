@@ -25,11 +25,18 @@
         <label>Waves <input id="waves" type="range" min="0" max="2" step="any" value="0.7" /></label>
         <label id="wheels-row">Wheels <select id="wheels"><option value="auto">By themselves</option><option value="down">Down</option><option value="up">Pulled up</option></select></label>
       </section>
+      <section>
+        <h2>Wreck</h2>
+        <div id="wreck-info" class="muted"></div>
+        <div class="row"><button id="blow">Blow it up (B)</button></div>
+        <label class="check"><input id="throw" type="checkbox" checked /> Throw the loose parts</label>
+      </section>
       <section><h2>Moving parts</h2><div id="parts"></div></section>
       <section>
         <h2>Show</h2>
         <label class="check"><input id="frames" type="checkbox" /> Seats, muzzles and entry points</label>
         <label class="check"><input id="line" type="checkbox" /> Waterline and the dry room</label>
+        <label class="check"><input id="boxes" type="checkbox" /> Collision boxes</label>
       </section>
       <section><h2>Live</h2><pre id="stats"></pre></section>
       <div id="errors"></div>

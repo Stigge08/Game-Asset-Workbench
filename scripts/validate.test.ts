@@ -106,6 +106,14 @@ async function main() {
       vehicle: { ...noWheels, seats: pilot, tracks: [side('l'), side('r')], suspension: { bump: 0.2, droop: 0.1, armLength: 0.4, armRise: 0.2 }, gun: { bone: 'body', recoil: 0.3, muzzle: 'body' }, joints: [{ bone: 'body', axis: [0, 1, 0], kind: 'turret', continuous: true }], ...more },
     });
     await glb(join(tankPkg('tank', {}), 't.glb'), carBones, undefined, ['track_l', 'track_r']);
+    const strutWheel = { name: 'fl', wheel: 'wheel_fl', upright: 'upright_fl', carrier: 'body', steerSign: 1, radius: 0.5, centre: [0.9, 0.5, 1.6] }, strut = { type: 'strut', bump: 0.15, droop: 0.12, retract: 0.45, steering: { wheel: 'body' } };
+    const jet = { nozzle: 'wheel_fl', bucket: 'upright_fl', outlet: 'body', yawDeg: 25, bucketDeg: 70 };
+    const boatPkg = (n: string, more: object) => pkg(root, 'vehicles', n, {
+      manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_boat', files: { lods: [{ level: 0, file: 'b.glb' }] }, provenance: { sources: ['test'] },
+      vehicle: { ...noWheels, seats: pilot, boat: { waterline: 0, jets: [jet] }, ...more },
+    });
+    await glb(join(boatPkg('boat', {}), 'b.glb'), carBones);
+    await glb(join(boatPkg('amphibian', { wheels: [strutWheel], suspension: strut, boat: { waterline: 1.1, jets: [jet], dry: [{ half: 0.9, profile: [[0, 0], [1, 0], [1, 1]] }] } }), 'b.glb'), carBones);
     const loosePart = { bone: 'door_fl', massKg: 48, box: { centre: [0, 0, 0], size: [0.1, 1, 1], yawDeg: 0 } };
     const pose = { position: [0, -0.2, 0], quaternion: [0, 0, 0, 1] };
     const burntPkg = (id: string, wreck: object) => ({
@@ -206,6 +214,8 @@ async function main() {
 
     await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
     await glb(join(tankPkg('bad_tank', { tracks: [side('l')], gun: undefined, breakable: [{ bone: 'dish', massKg: 0 }] }), 't.glb'), carBones);
+    await glb(join(boatPkg('bad_boat', { wheels: [{ ...strutWheel, carrier: undefined }], suspension: { ...strut, retract: 0.1 }, boat: { waterline: -1, jets: [{ ...jet, nozzle: 'jet_gone', yawDeg: 0 }], dry: [{ half: 0, profile: [] }] } }), 'b.glb'), carBones);
+    await glb(join(boatPkg('no_jets', { boat: { waterline: 0, jets: [] } }), 'b.glb'), carBones);
     await glb(join(heliPkg('no_pilot', rotor, { slides: [{ bone: 'door_fl', axis: [0, 0, -2], min: 1, max: 2 }, { bone: 'door_gone', axis: [0, 0, 1], min: 0, max: 1 }], collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
@@ -325,6 +335,13 @@ async function main() {
       ['tank without a gun', /vehicle\.bad_tank: vehicle\.gun needs/],
       ['flat tyre', /vehicle\.wreck: wheel '.*' needs tyre, flat, flatRadius and rimRadius together/],
       ['breakable part', /vehicle\.bad_tank: breakable part 'dish' needs massKg and a box/],
+      ['boat waterline', /vehicle\.bad_boat: boat\.waterline must be 0 or more/],
+      ['boat without jets', /vehicle\.no_jets: boat\.jets is empty/],
+      ['jet angles', /vehicle\.bad_boat: jet 'jet_gone' needs yawDeg and bucketDeg above 0/],
+      ['jet bone', /vehicle\.bad_boat LOD0: boat\.jets names missing node 'jet_gone'/],
+      ['boat dry room', /vehicle\.bad_boat: boat\.dry needs half above 0/],
+      ['strut suspension', /vehicle\.bad_boat: a strut suspension needs bump, droop and retract/],
+      ['strut wheel', /vehicle\.bad_boat: wheel 'fl' needs a carrier and steerSign/],
       ['rotor blade missing', /vehicle\.bad_heli LOD0: rotors names missing node 'blade_9'/],
       ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
       ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],

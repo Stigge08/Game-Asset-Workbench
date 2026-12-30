@@ -555,7 +555,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `rotors[]` | `bone` spins about `axis` (bone-local) at up to `rpm`; `radius` in metres. `blades` are the bones of the still blades and `blur` the bone of the blurred disc. The main rotor also has `tilt` (bone to lean the disc, at most `tiltDeg`), `droopDeg` (blade tips down at rest) and `coneDeg` (tips up under load) |
 | `joints[]` | Extra kinds: `turret` and `gun` (nose gun: turn, then pitch, + is down), `sensor`, `gear` (landing leg, + lets the body sink) and `caster` (free tail wheel) |
 | `wheels[]` | `wheel`, its leg `arm` and, on the tail, `caster` |
-| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
+| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. `pitchDeg`, if present, turns the box about +X through its centre (− raises the front), as on a ramp that is shut. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
 | `gear` | `bump` and `droop`: metres of wheel travel up and down from rest, the same range as the `gear` joints |
 | `seats[]` | Also `eye` (the crew member's eye point), `controls` (true on the one seat that flies; list order means nothing) and `pose`: the checked sitting pose in degrees, + leaning forward, with a node for each hand and foot. `fingers` and `thumb` are directions in root axes; a foot node is the heel |
 
