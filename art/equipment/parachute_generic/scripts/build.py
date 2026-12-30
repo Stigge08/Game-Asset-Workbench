@@ -323,7 +323,11 @@ for o in body:
 
 
 def cloth_of(body):
-    kd = [(o, v.index, o.matrix_world @ v.co) for o in body for v in o.data.vertices if o.name.split(".")[0] in ("body", "clothing", "gear")]
+    def stiff(o, v):                                                        # armour bolted to the shoulder: the straps follow the cloth under it, not the plate
+        return any(g.weight > 0.45 and "deltoid" in o.vertex_groups[g.group].name for g in v.groups)
+
+    kd = [(o, v.index, o.matrix_world @ v.co) for o in body for v in o.data.vertices if o.name.split(".")[0] in ("body", "clothing", "gear") and not stiff(o, v)]
+    print("cloth of", WHO, "points", len(kd), "left out as stiff", sum(len(o.data.vertices) for o in body if o.name.split(".")[0] in ("body", "clothing", "gear")) - len(kd))
     tree = KDTree(len(kd))
     for i, q in enumerate(kd):
         tree.insert(q[2], i)
@@ -429,12 +433,16 @@ if os.environ.get("PACK"):                                                    # 
             if n != "open":
                 o.shape_key_add(name=n).data.foreach_set("co", np.array([W(p)[:] for p in c.v]).ravel())
         wings.append(o)
-    save("canopy", wings)
-    save("ground", heaps())
+    only = [n for n in os.environ.get("ONLY", "").split(",") if n]            # ONLY=<character,...>: fit these again and keep the rest as it was made
+    if not only:
+        save("canopy", wings)
+        save("ground", heaps())
     rows = lambda M: [list(r) for r in M]                                     # noqa: E731
     guns = {n: gun_mesh(n) for n in spec["chest"]["guns"]}
     info = {"riserHalfGap": round(half, 3), "wearers": {}}
-    for WHO in spec["fits"]:
+    if only:
+        info["wearers"] = json.loads((raw / "places.json").read_text())["wearers"]
+    for WHO in only or spec["fits"]:
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         arm, body = load(WHO)

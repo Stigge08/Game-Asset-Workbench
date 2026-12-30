@@ -28,3 +28,5 @@ for n, r in report.items():
     print("EXPORT", n, r)
 turn = {k: {"block": b, "hinge": [round(x, 3), 0, round(-y, 3)], "opensDegrees": d, "besideSideWallDegrees": e} for k, (b, (x, y), d, e) in F.LEAVES.items()}
 (out / "leaves.json").write_text(json.dumps({"note": "glTF axes, metres; hinge in the block's space, turned about +Y, counterclockwise from above", "leaves": turn}, indent=1) + "\n", encoding="utf-8", newline="\n")
+burst = F.window_break()
+(out / "window_break.json").write_text(json.dumps({k: v for k, v in burst.items() if k != "pieces"}, indent=1)[:-2] + ',\n "pieces": [\n  ' + ",\n  ".join(json.dumps(p) for p in burst["pieces"]) + "\n ]\n}\n", encoding="utf-8", newline="\n")

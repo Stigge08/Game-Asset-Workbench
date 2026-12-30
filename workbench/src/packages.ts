@@ -2,7 +2,7 @@
 
 export interface Marker { name: string; time: number }
 export interface ClipInfo {
-  name: string; /** The key in `files` of the clip file it is in (asset contract §5). */ file?: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  name: string; /** The key in `files` of the clip file it is in (asset contract §5). */ file?: string; loop?: boolean; referenceSpeed?: number; /** Swimming: height of the water's surface over the root, m. */ surface?: number; /** The way of his root over the clip: [s, forward, left, up m, turn deg]. */ rootPath?: { keys: number[][] }; /** The edge he climbs: over the surface and ahead of his root, m. */ edge?: { height: number; ahead: number }; /** What the game turns him about under water. */ pivot?: number[]; markers?: Marker[];
   /** Additive clip: play as the difference from `referenceFrame` (asset contract §6). */
   additive?: boolean; referenceFrame?: number;
   /** Turn in place: rotate the entity by this many degrees (+ = left, about +Y) when the clip ends. */

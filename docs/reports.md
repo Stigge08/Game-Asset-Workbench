@@ -1,5 +1,125 @@
 # Reports to the game
 
+## 2026-12-30 · Windows that break · in `main`
+
+The owner ordered it in chat on 30 December 2026, for the window vault and the grappling hook, and approved it the same day.
+
+**What it is:** a broken version of the village's window, and a burst of glass and wood when it breaks. The same two parts serve every way a window can break: a soldier on the hook, the window vault, shots and grenades.
+
+**Package:** `building.village` 1.1.0. Three new blocks (`window_open`, `glass_bit`, `wood_bit`) and `window_break.json`. The 47 older blocks, the table and the surfaces are the same as in 1.0.0.
+
+**What the game has to do** (asset contract 0.42, section 11)
+
+1. At the clip's marker `window_break`, or when the window is hit, draw `window_open` in place of `window`.
+2. At the same moment start the burst: copy `piecePlace()` from `workbench/src/window-break.ts`. It gives every piece's place from the time alone.
+3. Send only which window, when, and from which side.
+4. Open the window's solid part.
+
+**Weight**
+
+| | Near | Far |
+|---|---|---|
+| `window_open` | 354 triangles (`window`: 368) | 58 (66) |
+| The burst, for about 6 s | 176 triangles, 64 pieces | leave it out |
+
+No new textures, and no new materials in the package. For the burst the game needs a clear glass material of its own. The two kinds of piece are two draw calls for all windows together. Kept low by one triangle for each piece of glass and by reusing the houses' wood. About 36 KB more to download. The frame rate was not measured on the MacBook or with 32 soldiers.
+
+**Known:** pieces do not collide: they pass through the soldier and through furniture. Outside, they land at one height, also on a slope.
+
+**Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. The older 47 blocks were compared with 1.0.0: identical. Looked at in Chrome on Windows, in the three house styles and with `grapple_window`. Not tried in the game.
+
+## 2026-12-30 · Swimming and diving · in `main`
+
+Eleven clips for every character on the shared skeleton, order 5. Animations only: no model, texture or bone changed, and no older clip.
+
+| Clip | Length | Speed or way | From, into |
+|---|---|---|---|
+| `swim_idle` | loop 4.8 s | still | |
+| `swim_slow` | loop 2.0 s | 0.6 m/s | |
+| `swim_fast` | loop 1.6 s | 1.2 m/s | |
+| `dive_idle` | loop 4.8 s | still | |
+| `dive_swim` | loop 2.4 s | 0.8 m/s | |
+| `swim_enter` | 1.3 s | 0.55 m ahead | wading, into `swim_slow` |
+| `swim_exit` | 1.9 s | 0.6 m ahead | `swim_slow`, into walking |
+| `dive_down` | 1.9 s | 1.5 m ahead, 1.3 m down | `swim_slow`, into `dive_swim` |
+| `dive_up` | 2.0 s | 0.8 m ahead, 1.2 m up | `dive_swim`, into `swim_idle` |
+| `swim_climb` | 3.5 s | up on an edge 0.5 m over the water | `swim_idle`, into standing |
+| `swim_shot` | 3.2 s, holds its last frame | still | any clip at the surface |
+
+Package: `animations.male_operator` 1.19.0. All eleven are in the second clip file, which grows from 0.85 to 1.15 MB (limit 2 MB). The first download does not grow.
+
+**What the game has to do** (asset contract 0.41, section 16)
+
+1. Start swimming where the water is 1.35 m deep. From then on keep his root 1.35 m under the surface (`surface` in the manifest).
+2. Put gun and tools away before `swim_enter`: both hands are empty in all clips.
+3. Move him along `rootPath` in the clips that have it, as with the rope.
+4. Backwards and to the sides: turn the man the way he swims and leave the camera where it is. There are no clips of their own for it.
+5. Under water, turn the whole man up and down about `pivot`, 1 m over his root.
+6. For `swim_climb`, place him 0.45 m from the wall (`edge`) and facing it.
+
+**Not in it:** splashes, rings, bubbles and wet cloth. The contract says when each hand and the kick go into the water.
+
+**Pictures:** docs/swimming/01_idle.jpg to 06_shot.jpg.
+
+**Checked:** no joint beyond its limit in any of the eleven clips; the clips that play into each other without a fade meet at 0.0 mm. With all four guns and the launcher on the back, nothing gets into head or arms; the longest rifle goes 4 cm into the left leg in the crawl (8 cm in `run`). The 154 older clips are the same as in `main`. Validation 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Measured and seen on `rugged_operator` only. Not tried in the game.
+
+## 2026-12-30 · Grappling hook · in `main`
+
+Not in the orders: the owner ordered it in chat on 30 December 2026 and approved it the same day. In `main` since then.
+
+**What it is:** every soldier carries a small launcher on the right thigh, under the pistol. He shoots a folding hook through a window or on to a roof, clips on to the rope and climbs with his feet on the wall. He can stop and use the pistol, run left and right and swing, and go in by any window he reaches, boots first and breaking a whole one with them, or over the edge of the roof.
+
+**Packages:** `equipment.grapple_generic` 0.1.0 (new), `animations.male_operator` 1.18.0 (16 new clips, all in the second file; the older clips are unchanged), and the belt clip from `equipment.rappel_rope_generic` 0.1.1 (not changed). The characters need no new version.
+
+| Clips | Length |
+|---|---|
+| `draw_grapple`, `stow_grapple` (upper body) | 1 s |
+| `grapple_start`: launcher away, clips on, first foot on the wall | 1.4 s |
+| `grapple_climb`, loop, 0.95 m/s | 0.8 s |
+| `grapple_hang`, loop | 4 s |
+| `grapple_side_l`, `grapple_side_r`, loops, 1.5 m/s | 0.87 s |
+| `grapple_aim_r`, `_up`, `_l`, `_down`, loops | 4 s |
+| `grapple_pistol_draw`, `_stow`, `_reload` | 1 s, 1 s, 2.2 s |
+| `grapple_window`, for an open and a whole window | 2.1 s |
+| `grapple_roof` | 2.83 s |
+
+**What the game has to do** (asset contract 0.40, section 15; working example `/grapple.html?what=try`)
+
+1. Load the second clip file before a soldier may use the hook.
+2. Decide where the hook holds. The rope is 12 m. The hook may go through a whole pane.
+3. Draw the rope from its two straight pieces: from the edge to his lower hand, to the clamp at his belt, then hanging down.
+4. Move his root: `climbSpeed` up, `sideSpeed` to the sides, and swing him under the edge like a weight on a string.
+5. Going in: bring him in 0.35 s to where the clip starts (`sillAbove` and `windowLeft`, or `edgeAbove` and `edgeAhead`), then follow `rootPath`. At `window_break` change the window to its broken shape.
+6. Aim by mixing the four aim loops. The left hand and the clamp hold him.
+
+**Weight**
+
+| Triangles | Near | Middle | Far |
+|---|---|---|---|
+| Launcher | 2,244 | 324 | 134 |
+| Hook | 520 | 88 | 62 |
+| Each piece of rope | 16 | 10 | 6 |
+
+One material and one set of 512 textures (three pictures, at most about 1 MB of texture memory), five meshes in use at most: launcher, hook, two kinds of rope piece drawn as instances, and the rappelling clamp. Kept low by sharing one texture set, drawing the rope as instances and reusing the clamp. About 270 KB to download. The frame rate was not measured on the MacBook or with 32 soldiers.
+
+**Known:** lying down, the launcher goes up to 2 cm into a stowed rocket launcher. There is no holder on the thigh. In the middle of the step through a window some joints go past the limits of the rig for a few frames, and in the kick his hands are up to 13 cm from the frame. On `rebel_support` the ammunition bag goes up to 5 cm into the window sill for three frames.
+
+**Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass; the 138 older clips are identical to before. The step through the window was measured in every frame against the real window: at most 1 cm into it, body or stowed guns, on `rugged_operator`. `npm run blend-check` marks 13 of the new joins, all for speed or for feet changing place, as with walking and running. Reviewed eight times from pictures. Not tried in the game.
+
+## 2026-12-30 · Parachute harness and rope clip on all class outfits · in `main`
+
+First of the small faults in the orders. The pack and harness now fit the seven new outfits (`iron_support`, `iron_engineer`, `iron_recon`, `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), and were fitted again on the five older ones. The rope had the same gap, so its belt clip is measured on all twelve too.
+
+Packages: `equipment.parachute_generic` 0.4.0, `equipment.rappel_rope_generic` 0.1.1. No node, clip, marker or texture changed, and nothing in how the game uses them: look the soldier up in `wearers`, as before.
+
+**What the game has to do:** take both packages. Load only the harness files of the outfits in the match. Keep hiding what is in `harness.hidesSockets`; the list is unchanged and still right.
+
+**Weight:** triangles, materials and textures as before (pack with harness 2,694 / 506 / 200). Each harness is about 208 KB. Everything one outfit needs is 1.4 MB; the budget now counts that, limit 2 MB, instead of the whole package (3.7 MB with twelve harnesses).
+
+**Pictures:** docs/parachute/06_stand_iron.jpg, 06_stand_rebel.jpg, 06_jump_iron.jpg, 06_jump_rebel.jpg.
+
+**Checked:** new command `npm run equipment:check` measures how far straps and pack get into what he carries, in free fall, hanging, braking and landing: at most 8 mm in what stays visible (the lower breach pack on `rugged_operator`). Validation 60 packages, 0 errors (one known warning, radio voices); type check and tests pass. Seen in the workbench on all ten classes standing and on the seven new ones in the jump. Not tried in the game.
+
 ## 2026-12-30 · Taking the items from the left thigh · in `main`
 
 The breach pack, the proximity bomb and the repair tool are now taken from the left thigh into the hands and put back, standing and crouched. All ten classes and the two older rebels list the clips; no model or texture changed. In `main` since 30 December 2026, on the owner's yes.
@@ -148,7 +268,7 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 - The hanging left hand comes within the front breach pack's outline by up to 14 mm in `idle`.
 - `rebel_recon`: that mark in `grenade_throw`.
 - `rugged_operator` and `rebel_recon` have no leather holder on the thigh; the things hang on the clothes.
-- The parachute harness is not fitted to these seven yet.
+- The parachute harness: fitted, see the report above.
 - With the carbine held ready, the stock sinks up to 32 mm into the thick jackets of Rebel Medic, Support and Engineer (21 mm on the approved `rugged_operator`).
 - Smoke cans touch the swinging arm by up to 22 mm while walking. The flashlight touches the head by 15 mm on `rebel_assault` in some poses.
 - The cloth strips on `iron_recon` look a little spiky on the upper arm when driving. The Engineers' tool bag hangs below the hip when sitting.

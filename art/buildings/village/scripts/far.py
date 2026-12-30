@@ -34,12 +34,15 @@ def reveal(M, loop, back, surf):
         (a, b), (c, d) = loop[i], loop[(i + 1) % n]; quad(M, [(a, -T2, b), (c, -T2, d), (c, back, d), (a, back, b)], surf, .1)
 
 
-def window(M):
+def window(M, broken=False):
     w, z0, z1 = K.WINDOW; h, t = w / 2, .065; loop = [(-h, z0), (h, z0), (h, z1), (-h, z1)]; M.run = lambda p: .85 * max(0, (p.z - 1.9) / .85)                              # noqa: E731
     face(M, -T2, loop, OUTER, 2, 3); face(M, T2, loop, INNER, 1, 1); reveal(M, loop, T2, OUTER)
     for a, b, c, d, al in ((-h, -h + t, z0, z1, 2), (h - t, h, z0, z1, 2), (-.045, .045, z0, z1, 2), (-h, h, z0, z0 + t, 0), (-h, h, z1 - t, z1, 0)):
+        if broken and (a == -.045 or (al == 0 and c == z0)):
+            continue
         beam(M, (a, -.022, c), (b, .02, d), WOOD, al, (0,))
-    beam(M, (-h, -.006, z0 + .80), (h, .02, z0 + .83), WOOD, 0, (0,)); quad(M, [(-h, .01, z0), (h, .01, z0), (h, .01, z1), (-h, .01, z1)], GLASS)
+    if not broken:
+        beam(M, (-h, -.006, z0 + .80), (h, .02, z0 + .83), WOOD, 0, (0,)); quad(M, [(-h, .01, z0), (h, .01, z0), (h, .01, z1), (-h, .01, z1)], GLASS)
     beam(M, (-h - .19, -T2 - .022, z1 - .005), (h + .23, -T2, z1 + .215), WOOD, 0, (0, 4, 5)); beam(M, (-h - .09, -T2 - .055, z0 - .085), (h + .08, .0, z0 + .004), SLAB, 0, (0, 4, 5))
     for s, deg in ((-1, 5), (1, 11)):
         m = Matrix.Translation((s * (h + .035), -T2 - .012, z0 + .03)) @ Matrix.Rotation(math.radians(-s * deg), 4, "Z"); lo, hi = (0, .57) if s > 0 else (-.57, 0)
@@ -259,7 +262,7 @@ def gate(M):
 
 def add_all(add):
     H = F.HANG
-    add("wall", 1, wall); add("window", 3, window); add("corner", 5, corner); add("quoin", 7, F.quoin, (), True); add("trim", 8, trim); add("door", 9, door, K.DOOR[0], K.DOOR[2]); add("door_wide", 10, door, K.WIDE[0], K.WIDE[2])
+    add("wall", 1, wall); add("window", 3, window); add("window_open", 3, window, True); add("glass_bit", 40, F.glass_bit); add("wood_bit", 41, F.wood_bit); add("corner", 5, corner); add("quoin", 7, F.quoin, (), True); add("trim", 8, trim); add("door", 9, door, K.DOOR[0], K.DOOR[2]); add("door_wide", 10, door, K.WIDE[0], K.WIDE[2])
     add("door_leaf", 11, leaf, K.DOOR[0] + 2 * H, K.DOOR[2]); add("door_wide_leaf_l", 12, leaf, K.WIDE[0] / 2 + H - .001, K.WIDE[2], True); add("door_wide_leaf_r", 13, lambda M: F.mirrored(M, leaf, K.WIDE[0] / 2 + H - .001, K.WIDE[2], True, True))
     add("floor", 14, floor); add("floor_stairs", 15, floor_stairs); add("stairs", 16, stairs); add("rail", 17, railing, 1.33, 1, 1.0); add("band", 18, band); add("joint", 19, joint); add("base", 20, base); add("base_corner", 21, F.base_corner, True); add("doorstep", 22, steps_old)
     add("roof", 23, roof); add("eaves", 24, eaves); add("eaves_l", 25, verge, -1, True); add("eaves_r", 26, verge, 1, True); add("verge_l", 27, verge, -1); add("verge_r", 28, verge, 1)

@@ -15,9 +15,17 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.17.0",
-    "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_"],
+    "version": "1.19.0",
+    "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_", "grapple_", "draw_grapple", "stow_grapple", "swim_", "dive_"],
     "changelog": [
+      {
+        "version": "1.19.0",
+        "notes": "Swimming and diving, in the second file: swim_idle, swim_slow, swim_fast, swim_enter, swim_exit, swim_climb, swim_shot, dive_idle, dive_swim, dive_down and dive_up, with the clip fields surface, pivot, edge and rootPath. No other clip is changed."
+      },
+      {
+        "version": "1.18.0",
+        "notes": "The grappling hook: up a wall on its rope, running along the wall, aiming the pistol from it, in through a window (open or whole) or over the roof, and the small launcher from the thigh and back: grapple_*, draw_grapple, stow_grapple. All in the later file. No other clip is changed."
+      },
       {
         "version": "1.17.0",
         "notes": "Taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back: draw_breach, draw_bomb, draw_repair, stow_breach, stow_bomb, stow_repair and the same six as draw_crouch_* and stow_crouch_* are new, with the clip field held. ready_repair holds the tool 7.5 cm further out, clear of the pouches on a vest. All other clips are unchanged."

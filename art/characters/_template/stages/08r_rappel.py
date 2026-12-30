@@ -115,6 +115,7 @@ def sliding(t):
 # ------------------------------------------------------------------ the rope in the hand
 GRIP_AT = (0.041, 0.010)                             # m from the gun's grip point to the middle of the rope: towards the fingertips, out of the palm
 THUMB_IN = 0.95
+THUMB = dict(off=(13.0, 10.0), a=(0, 41), b=(-10, 41), c=(-70, 21))       # mm from the rope's skin to its second joint and its tip; deg each joint may turn
 WRAP = {}
 
 
@@ -176,9 +177,9 @@ def wrap(rig, s):
         got[n] = done
     got["pinky"] = [round(0.5 * (a + b)) for a, b in zip(got["ring"], (66, 52, 40))]        # it is short and lies past the bend of the palm: close it as its neighbour
     q0 = thumb_in(rig, s)
-    r = rope + 10.0
-    got["thumb"] = min(((a, b, c) for a in range(0, 41, 4) for b in range(-10, 41, 5) for c in range(-70, 21, 5)),
-                       key=lambda t: (lambda q: abs(abs(q[2]) - r - 3) + abs(abs(q[3]) - r) * 1.5 + 3 * sum(max(0.0, r - near(q[i], q[i + 1])) for i in (1, 2)) + 0.04 * sum(abs(x) for x in t))(chain("thumb", t)))
+    r, r2 = rope + THUMB["off"][1], rope + THUMB["off"][0]
+    got["thumb"] = min(((a, b, c) for a in range(*THUMB["a"], 4) for b in range(*THUMB["b"], 5) for c in range(*THUMB["c"], 5)),
+                       key=lambda t: (lambda q: abs(abs(q[2]) - r2) + abs(abs(q[3]) - r) * 1.5 + 3 * sum(max(0.0, r - near(q[i], q[i + 1])) for i in (1, 2)) + 0.04 * sum(abs(x) for x in t))(chain("thumb", t)))
     WRAP[s] = got
     C.log("rope grip", s, got)
     return got

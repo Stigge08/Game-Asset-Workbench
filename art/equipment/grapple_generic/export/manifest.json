@@ -1,0 +1,212 @@
+{
+ "manifestVersion": 1,
+ "id": "equipment.grapple_generic",
+ "type": "equipment",
+ "kind": "grapple",
+ "version": "0.1.0",
+ "files": {
+  "model": "grapple_generic.glb",
+  "textures": {
+   "colour": "textures/grapple_generic_colour.ktx2",
+   "normal": "textures/grapple_generic_normal.ktx2",
+   "orm": "textures/grapple_generic_orm.ktx2"
+  }
+ },
+ "material": {
+  "name": "M_grapple",
+  "wrap": "repeat",
+  "doubleSided": false,
+  "vertexColour": "darkness: multiply the colour with it"
+ },
+ "parts": {
+  "launcher": [
+   {
+    "level": 0,
+    "node": "launcher_lod0",
+    "triangles": 2244,
+    "screenHeightMin": 0.35
+   },
+   {
+    "level": 1,
+    "node": "launcher_lod1",
+    "triangles": 324,
+    "screenHeightMin": 0.14
+   },
+   {
+    "level": 2,
+    "node": "launcher_lod2",
+    "triangles": 134,
+    "screenHeightMin": 0.05
+   }
+  ],
+  "hook": [
+   {
+    "level": 0,
+    "node": "hook_lod0",
+    "triangles": 520,
+    "screenHeightMin": 0.35
+   },
+   {
+    "level": 1,
+    "node": "hook_lod1",
+    "triangles": 88,
+    "screenHeightMin": 0.14
+   },
+   {
+    "level": 2,
+    "node": "hook_lod2",
+    "triangles": 62,
+    "screenHeightMin": 0.05
+   }
+  ],
+  "rope": [
+   {
+    "level": 0,
+    "node": "rope_lod0",
+    "triangles": 16,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "rope_lod1",
+    "triangles": 10,
+    "screenHeightMin": 0.08
+   },
+   {
+    "level": 2,
+    "node": "rope_lod2",
+    "triangles": 6
+   }
+  ],
+  "short": [
+   {
+    "level": 0,
+    "node": "short_lod0",
+    "triangles": 16,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "short_lod1",
+    "triangles": 10,
+    "screenHeightMin": 0.08
+   },
+   {
+    "level": 2,
+    "node": "short_lod2",
+    "triangles": 6
+   }
+  ]
+ },
+ "rope": {
+  "radius": 0.0055,
+  "length": 12,
+  "piece": 0.5,
+  "short": 0.03125
+ },
+ "hookLoaded": [0, 0.062, 0.089],
+ "ropeOut": [0, 0.029, 0.212],
+ "wearers": {
+  "character.iron_engineer": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1578, 0.3089, 0.0639],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.iron_medic": {
+   "versions": "^0.2.6",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1607, 0.3093, 0.0642],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.iron_recon": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1598, 0.3091, 0.0641],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.iron_support": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1603, 0.3092, 0.0642],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_assault": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1602, 0.3092, 0.0641],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_engineer": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1599, 0.3092, 0.0641],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_jacket": {
+   "versions": "^0.2.5",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1647, 0.3098, 0.0646],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_medic": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1602, 0.3092, 0.0641],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_recon": {
+   "versions": "^0.2.6",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1611, 0.3093, 0.0642],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_support": {
+   "versions": "^0.1.0",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1602, 0.3092, 0.0641],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rebel_vest": {
+   "versions": "^0.2.5",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1604, 0.3092, 0.0642],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  },
+  "character.rugged_operator": {
+   "versions": "^0.9.6",
+   "launcher": {
+    "bone": "thigh_r",
+    "position": [-0.1606, 0.3093, 0.0642],
+    "quaternion": [-0.69139, 0.08159, -0.0185, 0.71762]
+   }
+  }
+ },
+ "provenance": {
+  "sources": ["Modelled in this repo by script; no scans or photos", "Use after US Army FM 90-10-1 (1993), 5-12 and 5-13, and FM 3-06.11 (2002), 3-11 (public domain)"],
+  "license": "Project-owned",
+  "authoredWith": "Blender 5.3.1"
+ }
+}

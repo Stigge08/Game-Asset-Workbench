@@ -7,11 +7,12 @@
  },
  "id": "building.village",
  "type": "building",
- "version": "1.0.0",
+ "version": "1.1.0",
  "files": {
   "model": "village_blocks.glb",
   "table": "table.json",
   "leaves": "leaves.json",
+  "windowBreak": "window_break.json",
   "textures": {
    "stone_albedo": "textures/stone_albedo.ktx2",
    "stone_normal": "textures/stone_normal.ktx2",
@@ -305,6 +306,15 @@
     "max": [1.622, 2.988, 0.256]
    }
   },
+  "glass_bit": {
+   "triangles": [1, 1],
+   "far": "glass_bit_far",
+   "near": "glass_bit_whole",
+   "bounds": {
+    "min": [-0.052, -0.04, 0],
+    "max": [0.05, 0.056, 0]
+   }
+  },
   "inner_door": {
    "triangles": [134, 56],
    "far": "inner_door_far",
@@ -519,6 +529,24 @@
    "bounds": {
     "min": [-1.35, 0, -0.17],
     "max": [1.35, 2.75, 0.317]
+   }
+  },
+  "window_open": {
+   "triangles": [354, 58],
+   "far": "window_open_far",
+   "near": "window_open_whole",
+   "bounds": {
+    "min": [-1.35, 0, -0.17],
+    "max": [1.35, 2.75, 0.317]
+   }
+  },
+  "wood_bit": {
+   "triangles": [8, 8],
+   "far": "wood_bit_far",
+   "near": "wood_bit_whole",
+   "bounds": {
+    "min": [-0.022, -0.12, -0.017],
+    "max": [0.022, 0.125, 0.015]
    }
   }
  },

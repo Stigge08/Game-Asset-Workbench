@@ -5,7 +5,7 @@
  *   npm test
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -149,7 +149,9 @@ async function main() {
       writeFileSync(join(dir, 'table.json'), JSON.stringify({ blocks: { wall: [{ node, at: [0, 0, 0], turn: 0 }] }, steps: { choices: [2], switchAt: [] }, extras: {} })); writeFileSync(join(dir, 'leaves.json'), '{"leaves":{}}');
       return dir;
     };
-    await kitGlb(kit('good', 'wall', {}), ['wall_whole', 'wall_far']);
+    /** A burst that names `node`. */
+    const burst = (dir: string, node: string, n = 1) => { const f = join(dir, 'manifest.json'), m = JSON.parse(readFileSync(f, 'utf8')); m.files.windowBreak = 'b.json'; writeFileSync(f, JSON.stringify(m)); writeFileSync(join(dir, 'b.json'), JSON.stringify({ whole: 'wall', broken: 'wall', pieces: Array.from({ length: n }, () => ({ node, at: [0, 0, 0], size: [1, 1, 1], speed: [0, 0, -1], axis: [1, 0, 0] })) })); return dir; };
+    await kitGlb(burst(kit('good', 'wall', {}), 'wall'), ['wall_whole', 'wall_far']);
     // Parachute: a canopy with shapes in three levels, a harness bound to the wearer's bones, and the textures.
     const chute = async (name: string, over: object, bad = false) => {
       const place = { position: [0, 0, 0], quaternion: [0, 0, 0, 1] }, files = { canopy: 'c.glb', ground: 'g.glb', textures: { normal: 'n.ktx2', orm: 'o.ktx2' }, colours: { olive: 'a.ktx2' } };
@@ -172,18 +174,19 @@ async function main() {
     };
     await chute('good', {});
     // Rope: eight parts in their levels, one of them with a shape, and a place on the belt.
-    const rope = async (name: string, bad = false) => {
-      const PARTS = { rope: 3, short: 3, top: 2, end: 2, coil: 3, hook: 2, sling: 2, clip: 2 };
-      const dir = pkg(root, 'equipment', name, { manifestVersion: 1, id: `equipment.${name}`, type: 'equipment', kind: 'rope', version: '0.1.0', files: { model: 'r.glb', textures: { colour: 'a.ktx2', normal: 'n.ktx2', orm: 'o.ktx2' } }, provenance: { sources: ['test'] },
+    // The grappling hook is checked the same way, with parts, a shape and a place of its own.
+    const rope = async (name: string, bad = false, grapple = false) => {
+      const PARTS: Record<string, number> = grapple ? { launcher: 3, hook: 3, rope: 3, short: 3 } : { rope: 3, short: 3, top: 2, end: 2, coil: 3, hook: 2, sling: 2, clip: 2 };
+      const dir = pkg(root, 'equipment', name, { manifestVersion: 1, id: `equipment.${name}`, type: 'equipment', kind: grapple ? 'grapple' : 'rope', version: '0.1.0', files: { model: 'r.glb', textures: { colour: 'a.ktx2', normal: 'n.ktx2', orm: 'o.ktx2' } }, provenance: { sources: ['test'] },
         parts: Object.fromEntries(Object.entries(PARTS).map(([p, n]) => [p, Array.from({ length: n }, (_, level) => ({ level, node: `${p}_lod${level}`, triangles: bad && p === 'hook' ? 9 : 1 }))])),
-        rope: { radius: 0.02, length: 20, piece: 0.5, short: 0.06, ...(bad ? {} : { start: -0.2 }) }, sling: { length: 0.1, loose: 0.1, hookFoot: -0.1, clipBow: [0, 0, 0] },
-        wearers: { 'character.good': { versions: '^0.1.0', clip: { bone: 'pelvis', position: [0, 0, 0], quaternion: [0, 0, 0, bad ? 2 : 1] } } } });
+        rope: { radius: 0.02, length: 20, piece: 0.5, short: 0.06, ...(bad || grapple ? {} : { start: -0.2 }) }, ...(grapple ? { hookLoaded: [0, 0, 0], ropeOut: bad ? [0] : [0, 0, 0] } : { sling: { length: 0.1, loose: 0.1, hookFoot: -0.1, clipBow: [0, 0, 0] } }),
+        wearers: { 'character.good': { versions: '^0.1.0', [grapple ? 'launcher' : 'clip']: { bone: 'pelvis', position: [0, 0, 0], quaternion: [0, 0, 0, bad ? 2 : 1] } } } });
       const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(t === 'SCALAR' ? new Uint16Array([0, 1, 2]) : new Float32Array(3 * n)).setBuffer(b);
-      for (const [p, n] of Object.entries(PARTS)) for (let i = 0; i < n; i++) if (!(bad && p === 'coil' && i === 2)) scene.addChild(d.createNode(`${p}_lod${i}`).setMesh(d.createMesh().addPrimitive(d.createPrimitive().setIndices(acc('SCALAR', 1)).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC4', 4))).setExtras({ targetNames: bad ? [] : ['loose'] })));
+      for (const [p, n] of Object.entries(PARTS)) for (let i = 0; i < n; i++) if (!(bad && p === 'coil' && i === 2)) scene.addChild(d.createNode(`${p}_lod${i}`).setMesh(d.createMesh().addPrimitive(d.createPrimitive().setIndices(acc('SCALAR', 1)).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC4', 4))).setExtras({ targetNames: bad ? [] : [grapple ? 'open' : 'loose'] })));
       await new NodeIO().write(join(dir, 'r.glb'), d);
       for (const x of bad ? ['a', 'n'] : ['a', 'n', 'o']) ktx2(join(dir, `${x}.ktx2`), 512, 512, 10);
     };
-    await rope('good_rope');
+    await rope('good_rope'); await rope('good_grapple', false, true);
     const plantGlb = async (dir: string, names: string[], ok = true) => {
       const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(new Float32Array(3 * n)).setBuffer(b), mat = d.createMaterial('p_leaves').setAlphaMode(ok ? 'MASK' : 'BLEND');
       for (const n of names) { const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('NORMAL', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC3', 3)); if (ok) p.setAttribute('_WIND', acc('VEC4', 4)); scene.addChild(d.createNode(n).setTranslation([ok ? 0 : 1, 0, 0]).setMesh(d.createMesh().addPrimitive(p))); }
@@ -256,11 +259,11 @@ async function main() {
     const br = pkg(root, 'rocks', 'bad', { manifestVersion: 1, id: 'rock.bad', type: 'rock', version: '0.1.0', files: { model: 'r.glb' },
       variants: [{ id: 'a', kind: 'stone', collision: [{ shape: 'mesh' }], lods: [{ level: 0, node: 'b_a_lod0', triangles: 7 }] }, { id: 'b', kind: 'pebble' }] });
     await rockGlb(br, ['b_a_lod0'], 1, false);
-    await kitGlb(kit('bad', 'tower', { surfaces: [{ name: 'b', layer: 1 }], blocks: { wall: { near: 'wall_whole', triangles: [7] } } }), ['wall_whole', 'spare_far'], 13, 1);
+    await kitGlb(burst(kit('bad', 'tower', { surfaces: [{ name: 'b', layer: 1 }], blocks: { wall: { near: 'wall_whole', triangles: [7] } } }), 'shard'), ['wall_whole', 'spare_far'], 13, 1);
     await chute('bad', { wearers: {
       'character.good': { versions: '^0.2.0', file: 'h.glb', triangles: { worn: [7, 1, 1], empty: [1, 1, 1] }, canopy: { bone: 'spine_03', position: [0, 0, 0], quaternion: [0, 0, 0, 2] }, chest: { bone: 'pelvis', places: { 'weapon.nope': { position: [0, 0, 0], quaternion: [0, 0, 0, 1] } } } },
       'character.nobody': { file: 'gone.glb', canopy: { bone: 'pelvis', position: [0, 0, 0], quaternion: [0, 0, 0, 1] } } } }, true);
-    await rope('bad_rope', true);
+    await rope('bad_rope', true); await rope('bad_grapple', true, true);
     const bp = pkg(root, 'plants', 'bad', { manifestVersion: 1, id: 'plant.bad', type: 'plant', version: '0.1.0', files: { model: 'p.glb' },
       variants: [{ id: 'a', kind: 'bush', lods: lodsOf('qa', 2, 9) }, { id: 'b', kind: 'cactus' }] });
     await plantGlb(bp, ['qa_lod0'], false);
@@ -359,6 +362,7 @@ async function main() {
       ['building triangle count', /building\.bad wall near: manifest says 7 triangles/],
       ['building stray node', /building\.bad: node 'spare_far' is not listed/],
       ['building table', /building\.bad: table: 'wall' names 'tower'/],
+      ['building window break', /building\.bad: window break: names 'shard'/],
       ['building surface files', /building\.bad: surface 'b' has no albedo/],
       ['building layer order', /building\.bad: surface 'b' is not layer 0/],
       ['rope part', /equipment\.bad_rope coil_lod2: node is missing/],
@@ -367,6 +371,9 @@ async function main() {
       ['slack sling', /equipment\.bad_rope sling_lod0: shape 'loose' is missing/],
       ['rope texture', /equipment\.bad_rope: missing texture 'orm'/],
       ['belt clip', /equipment\.bad_rope: wearer 'character\.good': clip needs a bone/],
+      ['hook shape', /equipment\.bad_grapple hook_lod0: shape 'open' is missing/],
+      ['hook place in the launcher', /equipment\.bad_grapple: ropeOut needs three numbers/],
+      ['launcher on the thigh', /equipment\.bad_grapple: wearer 'character\.good': launcher needs a bone/],
       ['parachute shape', /equipment\.bad canopy_lod0: shape 'half' is missing/],
       ['fallen canopy shape', /equipment\.bad ground_lod0: shape 'half' is missing/],
       ['fallen canopy level', /equipment\.bad ground_lod2: node is missing/],

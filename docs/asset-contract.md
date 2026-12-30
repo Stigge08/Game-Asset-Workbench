@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.39 (draft) · Manifest version: 1**
+**Contract version: 0.42 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -40,6 +40,9 @@
 0.37: shooting with the pistol when downed (section 6, "Pistol when downed"): nine clips `*_downed_light`; the shot is an additive clip that is not a hit reaction. An addition: nothing that existed changed.
 0.38: the clips of an animation package ship in two files (section 5, "Two clip files"): `files.animations`, needed before play, and `files.animationsLater`, loaded in the background. Each clip names its file in `file`. The budget for the first download counts the first file only. **A reader that loads only `files.animations` no longer finds the vehicle, parachute and rappel clips.** No clip changed.
 0.39: taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back (section 3, "What is carried on the body"): twelve clips `draw_*` and `stow_*` for the tools, and the clip field `held`. `carries` names the item that is taken first at the front. `ready_repair` holds the tool 7.5 cm further out, clear of the pouches on a vest. The rest is an addition.
+0.40: the grappling hook (section 15): type `equipment` with `kind` `grapple`, sixteen clips `grapple_*`, `draw_grapple` and `stow_grapple`, clip fields `wallAhead`, `climbSpeed`, `sideSpeed`, `aimDirection`, `sillAbove`, `windowLeft`, `edgeAbove` and `edgeAhead`. An addition: nothing that existed changed.
+0.41: swimming and diving (section 16): eleven clips `swim_*` and `dive_*` in the second clip file, clip fields `surface`, `pivot` and `edge`, and `rootPath` as in section 14. An addition: nothing that existed changed.
+0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -609,7 +612,14 @@ A building kit (type `building`, first package `building.village`) is one GLB wi
 - **`files.table`:** `blocks.<game name>[]` with `node`, `at`, `turn`, and optionally `when`, `looks` and `scaleY`. The file explains them itself.
 - **`files.leaves`:** hinge and largest angles of the door leaves.
 - **Budget:** 500 triangles per near block, 90 per far block, 2 materials, textures 1024 px, model 1 MB, package 12 MB. The textures are shared by every house on a map.
-- **Not in the package:** solid parts and broken shapes. The game makes both itself.
+- **A window that breaks** (`files.windowBreak`, `window_break.json`): used for everything that goes through a window, such as `grapple_window`, a shot or a grenade.
+  - **The window:** draw the block `broken` (`window_open`) in place of `whole` (`window`), same place and turn, near and far. Glass, bars, middle post and the frame's lower rail are gone. The sides and top of the frame stay, 1.07 m apart, because hands grip them. What is stuck in it reaches at most 7 cm down from the top, and 3 cm in along the upper sides. Draw its glass with the burst's clear glass, not with the dark glass of whole windows. The sill is clear.
+  - **The burst:** `pieces[]`, each with the block to draw as `node`, `at`, `turn` (radians about z), `size` (scale), `speed` (m/s), `axis` and `spin` (radians a second), in the window block's space. A piece's place follows from the time alone: `at + speed · t` under `gravity`, until it lies flat on the floor. Send only which window broke, when and from which side.
+  - **From which side:** the list is for a blow from outside. From the room, turn the z of `speed` round and let the pieces land on the ground outside.
+  - **When:** at the clip's marker `window_break`, or when it is hit. The pieces are only seen: nothing collides with them. Take them away after about 6 s.
+  - **Drawing:** two instanced meshes for all windows, `glass_bit` with a clear, two-sided glass and `wood_bit` with the houses' solid material. Budget: 300 triangles for one burst. Beyond `farFromMetres` leave it out.
+  - Reference: [window-break.ts](../workbench/src/window-break.ts); look at it in `/houses.html?view=window` (slider "Windows break") and `/grapple.html?what=glass`.
+- **Not in the package:** solid parts and the broken shapes of walls. The game makes both itself.
 
 ## 12. Fixed guns (type `emplacement`)
 
@@ -641,8 +651,8 @@ A canopy with its lines, a pack with harness fitted to each character, and the p
 - **Gun across the chest:** `wearers.<character>.chest.places.<weapon>` is the place of the weapon's origin in the bone `chest.bone`. While the pack is worn, hide what is stowed in `harness.hidesSockets`: the pack and its straps take those places (both guns on the back, the smoke cans, the middle grenade and the lamp on the shoulder; a character may lack some of them). A launcher is hidden until he has landed.
 - **Material:** `files.colours` has one picture for each side, `files.textures` the shared normal map (OpenGL, +Y up) and `orm` (G roughness, B metal; R is not used). Repeat the textures, draw both sides of the faces, and multiply the colour with the vertex colours: they hold the darkness in corners and folds. The GLB files carry no textures.
 - **Levels:** `screenHeightMin` of the canopy counts the canopy with the man under it (8 m), that of the harness counts the man (1.85 m). The player's own canopy always stays at level 0: he looks straight up into it.
-- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`) and export again.
-- **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024, package 3 MB.
+- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`), export again and run `npm run equipment:check`: it says how far straps and pack get into what he carries.
+- **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024. Everything one outfit needs, 2 MB: all shared files and its own harness (each about 0.2 MB). Load a harness only when its outfit is in the match.
 
 ## 14. Rope from the helicopter (type `equipment`, `kind` `rope`)
 
@@ -668,3 +678,50 @@ A rope, its fastening in the helicopter, the weighted end, a coil to kick out of
 - **Sway:** the rope below the brake hand, and a free rope, are the game's to swing. The pieces follow any curve.
 - **New outfit:** `npm run rope:export` measures the front of the belt on every character. Run it again when an outfit changes.
 - **Budget:** rope pieces 24 / 12 / 6 triangles, top 1,300 / 250, end 900 / 100, coil 6,500 / 1,500 / 250, hook 500 / 100, sling 600 / 120, clip 600 / 150, one material, textures 512, package 1 MB.
+
+## 15. Grappling hook (type `equipment`, `kind` `grapple`)
+
+A small launcher every soldier carries, the folding hook it shoots, and its thin rope of 12 m. One GLB, one material, one set of textures. He climbs up a wall on it, runs along the wall, shoots his pistol from it, and goes in by a window or over the roof. Working example: `/grapple.html` in the workbench (`workbench/src/grapple.ts`); `?what=try` is steered by hand.
+
+- **Parts:** `parts.<part>` lists the levels as in section 14.
+  - `launcher`: origin and axes as a pistol's, so it takes the same place in the hand (`socket_hand_r`) and the same aim clip, `aim_light`. When it is not in his hand it sits on his right thigh under the pistol: `wearers.<character>.launcher` is its place in the bone named there. Every soldier has it, whatever else he carries.
+  - `hook`: origin in the ring at its tail, +Z the way it flies. Shape key `open`: 0 folded, 1 sprung open. Before the shot its origin is at `hookLoaded` in the launcher; the rope comes out at `ropeOut`.
+  - `rope` and `short`: straight pieces, drawn as instances as in section 14.
+  - The clamp that holds him is the rappelling rope's belt clip, sling and hook (section 14), on this rope at the height the sling allows, between his lower hand and his belt: lay the rope to his lower hand, from there to the clamp, and let it hang straight down below. It follows him up and holds when he stops, so both hands may let go.
+- **Where it can hold:** the game decides. A window: the hook goes in over the sill, about 0.35 m from the middle, and catches on the inside of the wall. A roof: it catches in the tiles about 1.5 m up from the edge. The rope then bends over the edge and hangs `ropeAhead` from his root, the wall's face `wallAhead` from it.
+- **Clips** (`animations.male_operator`). `ropeGrip` and `rootPath` as in section 14.
+  - `draw_grapple`, `stow_grapple`, once, 1 s, upper body over any legs: launcher from the thigh to `aim_light`, and back. Markers `attach_hand`, `attach_stow`. Aim with `aim_light`, bent up at the spine; carry it in `ready_light`.
+  - `grapple_start`, once, 1.4 s, from `ready_light` in front of the wall: launcher away, clamp on, first foot on the wall. Markers `launcher_stow`, `clamp_on`, `feet_off`. Into the first pose of `grapple_climb`.
+  - `grapple_climb`, loop of 0.8 s: hand over hand, feet on the wall. The game lifts his root `climbSpeed` m/s. Play it backwards to go down.
+  - `grapple_hang`, loop of 4 s: hangs still. Fade 0.2 s from any moment of the climb.
+  - `grapple_side_l`, `grapple_side_r`, loops of 0.87 s: runs along the wall, `sideSpeed` m/s to his left (- to his right). Set the playing speed from his real speed.
+  - `grapple_aim_r`, `_up`, `_l`, `_down`, loops of 4 s in step: hangs by the clamp and one hand and points the pistol `aimDirection` degrees (to his left, up). Mix them for the directions between. `grapple_pistol_draw` and `grapple_pistol_stow`, once, 1 s, between `grapple_hang` and `grapple_aim_r`; `grapple_pistol_reload`, once, 2.2 s, from and to `grapple_aim_r`. Markers as for the other pistol clips.
+  - `grapple_window`, once, 2.1 s: up on both hands, a grip on the sides of the frame, both boots into the middle of the window, in behind them, down into `crouch_idle` inside. Made for the village's window with its pane out: 1.05 m wide and 1.13 m high inside the frame. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `window_break`, `feet_down`. If the window is whole, change it to `window_open` at `window_break`, when his boot meets the pane, and start the burst (section 11). If it is open already, that marker means nothing.
+  - `grapple_roof`, once: over the roof's edge into `crouch_idle` on the slope (34° is what it is made for). Start it when his root is `edgeAbove` under the edge; the edge is `edgeAhead` from his root. Markers `hand_on_edge`, `foot_on_roof`, `feet_down`.
+  - Hit while he hangs: fade 0.1 s to `rappel_shot`.
+- **Swing:** he hangs under the edge the rope bends over, and swings about that point like a weight on a string. Tilt his root with the rope, about the line through the wall, so that his hands stay on it. Gravity pulls him back under the edge; running pushes him along the wall, which stops by itself at about 20°. The working example does it in five lines. Any window he can reach this way he can go in by, also when the hook holds on the roof or in another window: bring him in 0.35 s to the start of the window clip, upright, and play it.
+- **New outfit:** `npm run grapple:export` measures the thigh of every character. Run it again when an outfit changes.
+- **Budget:** launcher 2,400 / 350 / 150 triangles, hook 560 / 100 / 70, rope pieces 16 / 10 / 6, one material, textures 512, package 0.5 MB.
+
+## 16. In the water
+
+Swimming and diving for every character on the shared skeleton. Animations only, all in the second clip file. In every clip both hands are empty: put the gun and tools away before `swim_enter`.
+
+- **Depth:** `surface` is the height of the water's surface over the root in metres, `1.35` in all clips at the surface. He starts to swim where the water is 1.35 m deep, so the root needs no jump: until then it follows the bottom, from then on it stays 1.35 m under the surface. Waves may lift and lower it.
+- **Loops:** `referenceSpeed` is the speed the stroke is made for; play faster or slower with the real speed, from 0.7 to 1.3 times.
+  - `swim_idle`, 4.8 s: treads water, head and shoulders up, looks round.
+  - `swim_slow`, 2.0 s, 0.6 m/s: breaststroke, head above the water.
+  - `swim_fast`, 1.6 s, 1.2 m/s: front crawl. He breathes to his right once in every turn of the arms.
+  - `dive_idle`, 4.8 s: hangs level under water. `dive_swim`, 2.4 s, 0.8 m/s: one long pull, one kick, a glide.
+  - There are no clips for backwards and sideways. Turn the man the way he swims and leave the camera where it is; within 0.4 s for a full turn round.
+- **From one loop to another:** fade 0.35 s, at any time in the stroke. From `swim_slow` or `swim_idle` start `swim_fast` at 0. From `swim_fast` start `swim_slow` at 1.1 s, where the arms go forward.
+- **Up and down under water:** turn the whole man about `pivot` (`[0, 1, 0]` from the root, his middle), nose down or up, up to 80 degrees. The root itself is 1 m under his middle, also when he is near the bottom: test the ground against his body, not against the root.
+- **Clips that move him:** `rootPath.keys` is the way of his root as in section 14: `[seconds, forward, left, up, turn]`. The game moves him along it.
+  - `swim_enter`, 1.3 s, 0.55 m ahead: from wading into the first pose of `swim_slow`. Marker `feet_off`.
+  - `swim_exit`, 1.9 s, 0.6 m ahead: from the first pose of `swim_slow` on to his feet. Markers `foot_l_down`, `foot_r_down`. The bottom must be 1.35 m under the surface there. It ends in a step; fade to walking or standing in 0.25 s.
+  - `dive_down`, 1.9 s, 1.5 m ahead and 1.3 m down: from `swim_slow` head first into `dive_swim`. Markers `head_under`, `feet_under`. Needs 2.3 m of water. From `swim_idle` or `swim_fast` fade 0.25 s.
+  - `dive_up`, 2.0 s, 0.8 m ahead and 1.2 m up: from `dive_swim` through the surface, a breath, into `swim_idle`. Its `surface` is 2.55, counted from where the root starts: start it when his root is 2.55 m under the surface. Marker `head_out`.
+  - `swim_climb`, 3.5 s: from `swim_idle` up over an edge on to his feet. `edge.height` is how high the edge is over the surface (0.5 m), `edge.ahead` how far ahead of his root its wall is (0.45 m). Put him there, with his face to the wall, then start. For another height (0.3 to 0.7 m) add the difference to the way up between 0 and `hands_down`. Markers `hands_down`, `knee_r_down`, `foot_r_down`, `foot_l_down`. Needs a level place 0.9 m deep behind the edge.
+- **`swim_shot`**, 3.2 s, holds its last frame: hit at the surface; he goes limp and floats face down. Fade 0.1 s from any clip at the surface. No blood. Under water use the ragdoll with the water's lift, or let `dive_idle` stop.
+- **Guns on the back:** they stay clear of arms, legs and head as well as in running or better (`npm run stow:check -- <clips>`).
+- **Not ours:** splashes, rings, bubbles and wet cloth are effects. Good moments for a splash: the hand goes in at 0.0 s (right) and 0.8 s (left) of `swim_fast`, the kick at 1.5 s of `swim_slow`.
