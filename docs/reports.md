@@ -1,5 +1,51 @@
 # Reports to the game
 
+## 2026-12-29 · Parachute, package 0.3.0 with clips · in `main`
+
+Job 5 in the orders. In `main` since 30 December 2026, on the owner's yes, together with the clips: `equipment.parachute_generic` 0.3.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
+
+![On the characters, in the browser](parachute/ingame.jpg)
+
+**What is in it**
+
+- **Canopy** with lines, risers and handles in one mesh. Same measures as in the game today. Shapes: open, just out of the pack, half open, turning left and right, braking.
+- **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
+- **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
+- **Canopy on the ground:** when he lets go it falls behind him in 2.4 s and stays there, crumpled, about 6 × 5 m and 0.7 m high ([pictures](parachute/clips/ground.jpg)). Not in the orders; the owner wanted it and approved it on 30 December.
+- **Colours:** olive and sand, one for each side.
+- **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, built on 1.10.0; the 95 clips before it keep their names, lengths and markers): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
+
+**What the game has to do** (working example: `/parachute.html`, `workbench/src/parachute.ts`)
+
+1. Load the canopy once, and the pack only for the characters in the match. Make one material for each side.
+2. Bind the pack to the character's bones by name. Swap `harness` for `harness_empty` when the canopy comes out.
+3. Hang the canopy at the place in `wearers`, but take its direction from the player's heading. Lean and swing stay the game's.
+4. While the pack is worn, hide what is in `harness.hidesSockets`: both guns on the back, and the smoke cans, the middle grenade and the shoulder lamp (contract 0.30). Measured: these get into the pack or its straps. The packs on the thigh stay clear by at least 11 mm.
+5. Play the clips as in section 13 of the contract: blend hanging with a turn by how much he steers, start braking about 0.9 s before the ground, and start the landing at the first foot contact. Each clip says which canopy shapes go with it (`canopy` in the animation manifest), so the hands stay on the handles.
+6. Follow the markers: `pilot_out` (canopy appears), `canopy_full`, `canopy_release` (canopy goes), `harness_off` (pack goes).
+7. At `canopy_release` swap the canopy for `files.ground`, on the ground under him, and run its fall from `ground.fall`. After 2.4 s it lies still. How long it stays is yours; it stops nobody.
+
+**Weight**
+
+| | Near | Middle | Far |
+|---|---|---|---|
+| Canopy with lines | 3,988 | 1,700 | 324 |
+| The same on the ground | 1,793 | 592 | 108 |
+| Pack with harness, packed / emptied | 2,694 / 2,360 | 506 / 458 | 200 / 204 |
+
+- One material, two meshes and two draw calls for each man. Textures: 1024, about 3 MB of graphics memory for one side and 1 MB more for both. Package 2.3 MB for all five characters. A canopy on the ground is one draw call and needs no new textures.
+- 32 men in the air, 25 to 220 m away: 600,000 triangles with shadows, soldiers and guns included.
+- To keep it light: faces against the body are left out, stitches and seams are painted, small buckles and flaps go in the middle level, and far away the lines are flat strips. [Levels at the size where they change](parachute/levels.jpg).
+
+**Checks:** type check, validator tests (with new ones for the parachute, its clips and the canopy on the ground), build. `npm run validate`: 52 packages, 0 errors, 1 known warning (length of the radio voices). Reference reviewer: shape, textures and levels passed. The clips passed in the third round; the review files list the small points left. The rifle's barrel stays out of the thighs in every frame of the opening, hanging, braking and landing, measured with the carbine on `rugged_operator`.
+
+**Missing or not tested**
+
+- In a half turn the pulling hand is up to about 6.5 cm from the handle. At full turn and straight ahead it is on it.
+- The canopy on the ground is flat underneath: on rough ground tilt it with the slope.
+- Not tried in the game. The frame rate was not measured on a MacBook Air M1.
+- The seven new class outfits need a harness fitted when they are ready.
+
 ## 2026-12-30 · Throwing a grenade lying down · `feat/prone-throw`
 
 Job 4.1 in the orders. In `main` since 30 December 2026.
@@ -93,6 +139,7 @@ Job 2 in the orders. In `main` since 30 December 2026.
 Texture memory is worked out from the picture sizes at one byte per pixel, not measured in the game. The items have no far level. One of each on 32 soldiers is 136 000 triangles, and 4 draw calls each, so draw them as instances and leave them out beyond about 30 m, where they are a few pixels.
 
 **Checks run:** type check, validator tests and build pass; `npm run validate`: 51 packages, 0 errors and the known warning about the length of the radio voices. `npm run places -- --check`: 25 poses standing, walking, running, crouched, lying and aiming on all five, nothing in the gun in the hand or in the ground. The 24 changed character and gun files compared with `main`: only the new nodes differ. Two reviews, no high or medium finding left (`art/weapons/medpack/reviews`). The workbench was tried in Chrome on `iron_medic`, before the last small changes to places and models. Not tried in the game.
+
 ## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
 
 In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.

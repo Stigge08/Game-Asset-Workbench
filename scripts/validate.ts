@@ -43,6 +43,8 @@ const BUDGET = {
   building: { nearTris: 500, farTris: 90, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
   /** Fixed gun, whole or destroyed, near to far. One material each. */
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
+  /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
+  equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 3 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
@@ -68,7 +70,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   mount: ['grip', 'beam'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement|equipment)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -96,6 +98,8 @@ interface Clip {
   nodeTracks?: Record<string, Record<string, [number, number][]>>;
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
   placed?: { position: number[]; quaternion: number[] };
+  /** Parachute clips: the canopy's shapes over the clip. */
+  canopy?: Record<string, number[][]>;
 }
 /** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
 const FLAT_TYRES = [5_000, 1_200, 1_000];
@@ -127,10 +131,12 @@ interface WreckRecord {
   loose?: { bone: string; massKg: number; box: { centre: number[]; size: number[]; yawDeg?: number } }[];
   effects?: { name: string; at: number[] }[];
 }
+interface Place { position: number[]; quaternion: number[] }
+interface Wearer { versions?: string; file: string; triangles: { worn: number[]; empty: number[] }; canopy: Place & { bone: string }; chest?: { bone: string; places: Record<string, Place> } }
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building' | 'emplacement';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building' | 'emplacement' | 'equipment';
   /** Fixed gun (docs/asset-contract.md section 12). */
   kind?: string;
   joints?: Record<string, { axis: number[]; continuous?: boolean; minDeg?: number; maxDeg?: number }>;
@@ -145,7 +151,12 @@ interface Manifest {
   builtFrom?: string;
   slot?: string;
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
+  /** Parachute (docs/asset-contract.md section 13). */
+  canopy?: { shapes?: string[]; lods?: { level: number; node: string; triangles: number }[] };
+  /** Parachute: the canopy lying on the ground, and which shape it has at which time of its fall. */
+  ground?: { lods?: { level: number; node: string; triangles: number }[]; fall?: { time: number; shape: string | null }[] };
+  wearers?: Record<string, Wearer>;
   /** Building kit (docs/asset-contract.md section 11). */
   blocks?: Record<string, { near?: string; far?: string; triangles?: number[]; bounds?: { min: number[]; max: number[] } }>;
   surfaces?: { name: string; layer: number }[];
@@ -274,7 +285,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building', 'emplacement'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building', 'emplacement', 'equipment'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement|equipment`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -300,6 +311,12 @@ function checkNodeTracks(clip: Clip, at: string, duration: number | undefined) {
   const put = clip.placed;
   if (put && (put.position?.length !== 3 || put.quaternion?.length !== 4 || Math.abs(Math.hypot(...put.quaternion) - 1) > 1e-3)) report('error', at, 'placed needs a position and a unit quaternion', see);
   if (put && !clip.markers?.some((m) => m.name === 'charge_stick')) report('error', at, 'placed without a charge_stick marker', see);
+  for (const [shape, keys] of Object.entries(clip.canopy ?? {})) {        // asset-contract §13: the canopy's shapes over the clip
+    const w = `canopy.${shape}`, sec = 'asset-contract §13: clips.';
+    if (!['packed', 'half', 'turn_l', 'turn_r', 'flare', 'bow_l', 'bow_r'].includes(shape)) report('error', at, `${w} is not a shape of the canopy`, sec);
+    else if (!keys.length || keys.some((k, i) => k.length !== 2 || !k.every(Number.isFinite) || k[0] < 0 || k[1] < 0 || k[1] > 1 || (i > 0 && k[0] <= keys[i - 1][0]))) report('error', at, `${w} must be [seconds, 0 to 1] pairs in rising time order`, sec);
+    else if (duration !== undefined && keys[keys.length - 1][0] > duration + 1e-3) report('error', at, `${w} runs past the clip end`, sec);
+  }
   const h = clip.handItem;
   if (!h) return;
   if (!clip.nodeTracks?.[h.node]) report('error', at, `handItem.node '${h.node}' has no nodeTracks`, see);
@@ -746,6 +763,9 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       if (!j || (!j.continuous && !((j.minDeg ?? 0) < (j.maxDeg ?? 0)))) report('error', where, `joints.${n} has no range`, 'Give minDeg and maxDeg, or continuous.');
     }
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
+  } else if (m.type === 'equipment') {
+    await checkEquipment(m, where, dir);
+    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.equipment.packageBytes / 1024), ' KB');
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
@@ -786,6 +806,80 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   }
   if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
   return out;
+}
+
+/** Parachute: every level of the canopy with every shape, one harness for each wearer, and the shared textures. */
+async function checkEquipment(m: Manifest, where: string, dir: string) {
+  const see = 'asset-contract §13; run npm run equipment:export.', B = BUDGET.equipment;
+  const place = (p: Place | undefined, what: string) => {
+    if (p?.position?.length !== 3 || p?.quaternion?.length !== 4 || Math.abs(Math.hypot(...p.quaternion) - 1) > 1e-3) report('error', where, `${what} needs a position and a unit quaternion`, see);
+  };
+  const read = async (file: string | undefined) => {
+    if (!file || !existsSync(join(dir, file))) { report('error', where, `missing file '${file}'`, see); return null; }
+    return (await io.read(join(dir, file))).getRoot();
+  };
+  const tris = (n: import('@gltf-transform/core').Node) => n.getMesh()?.listPrimitives().reduce((s, p) => s + (p.getIndices()?.getCount() ?? 0) / 3, 0) ?? 0;
+  const mesh = (root: import('@gltf-transform/core').Root, name: string, listed: number | undefined, limit: number) => {
+    const n = root.listNodes().find((x) => x.getName() === name), at = `${where} ${name}`;
+    if (!n?.getMesh()) { report('error', at, 'node is missing or has no mesh', see); return null; }
+    if (tris(n) !== listed) report('error', at, `manifest says ${listed} triangles, the file has ${tris(n)}`, see);
+    if (n.getMesh()!.listPrimitives().some((p) => !p.getAttribute('COLOR_0') || !p.getAttribute('TEXCOORD_0'))) report('error', at, 'has no vertex colours or no texture coordinates', see);
+    budget(at, 'triangles', tris(n), limit);
+    budget(at, 'materials', n.getMesh()!.listPrimitives().length, 1);
+    return n;
+  };
+  const textures = { ...m.files.textures, ...Object.fromEntries(Object.entries(m.files.colours ?? {}).map(([k, v]) => [`colour ${k}`, v])) };
+  if (!m.files.textures?.normal || !m.files.textures?.orm || !Object.keys(m.files.colours ?? {}).length) report('error', where, 'needs files.textures.normal, files.textures.orm and files.colours', see);
+  for (const [k, f] of Object.entries(textures)) {
+    if (!existsSync(join(dir, f))) { report('error', where, `missing texture '${k}'`, see); continue; }
+    const head = readFileSync(join(dir, f));
+    budget(`${where} ${k}`, 'texture size', Math.max(head.readUInt32LE(20), head.readUInt32LE(24)), B.tex, "px");
+    if (head.readUInt32LE(40) < 2) report("error", where, `texture ${k} has no mip levels`, see);
+  }
+  const wing = await read(m.files.canopy), shapes = (m.canopy?.shapes ?? []).filter((x) => x !== 'open');
+  if (m.canopy?.lods?.length !== B.canopyTris.length) report('error', where, `canopy.lods needs ${B.canopyTris.length} levels`, see);
+  for (const l of wing ? m.canopy?.lods ?? [] : []) {
+    const n = mesh(wing!, l.node, l.triangles, B.canopyTris[l.level] ?? 0), has = (n?.getMesh()?.getExtras().targetNames as string[] | undefined) ?? [];
+    for (const x of n ? shapes : []) if (!has.includes(x)) report('error', `${where} ${l.node}`, `shape '${x}' is missing`, see);
+  }
+  if (m.ground) {
+    const heap = await read(m.files.ground), fall = m.ground.fall ?? [];
+    if (m.ground.lods?.length !== B.groundTris.length) report('error', where, `ground.lods needs ${B.groundTris.length} levels`, see);
+    if (!fall.length || fall.some((k, i) => i > 0 && !(k.time > fall[i - 1].time)) || fall.at(-1)!.shape !== null) report('error', where, 'ground.fall needs rising times and must end with shape null (lying)', see);
+    for (const l of heap ? m.ground.lods ?? [] : []) {
+      const n = mesh(heap!, l.node, l.triangles, B.groundTris[l.level] ?? 0), has = (n?.getMesh()?.getExtras().targetNames as string[] | undefined) ?? [];
+      for (const k of n ? fall : []) if (k.shape && !has.includes(k.shape)) report('error', `${where} ${l.node}`, `shape '${k.shape}' is missing`, see);
+    }
+  }
+  if (!Object.keys(m.wearers ?? {}).length) report('error', where, 'wearers is empty', see);
+  for (const [who, w] of Object.entries(m.wearers ?? {})) {
+    place(w.canopy, `wearer '${who}': canopy`);
+    for (const [gun, p] of Object.entries(w.chest?.places ?? {})) place(p, `wearer '${who}': ${gun}`);
+    const root = await read(w.file);
+    if (!root) continue;
+    for (const [key, name] of [['worn', 'harness'], ['empty', 'harness_empty']] as const) for (const [i, limit] of B.harnessTris.entries()) {
+      if (mesh(root, `${name}_lod${i}`, w.triangles?.[key]?.[i], limit)?.getSkin() === null) report('error', `${where} ${w.file} ${name}_lod${i}`, 'is not bound to a skeleton', see);
+    }
+    const nodes = new Set(root.listNodes().map((n) => n.getName()));
+    for (const b of [w.canopy?.bone, w.chest?.bone]) if (b && !nodes.has(b)) report('error', `${where} ${w.file}`, `bone '${b}' is missing`, see);
+  }
+}
+
+/** A parachute fits the characters it was made for: they exist in a tested version, have the bones in the same place, and the guns exist. */
+async function checkWearers(m: Manifest, dir: string, all: { path: string; m: Manifest }[]) {
+  for (const [who, w] of Object.entries(m.wearers ?? {})) {
+    const at = `${m.id} wearer '${who}'`, c = all.find((x) => x.m.id === who && x.m.type === 'character');
+    if (!c) { report('error', at, 'names an unknown character', 'Fix the id or add that package.'); continue; }
+    if (satisfies(w.versions ?? '', c.m.version) !== true) report('error', at, `the character is ${c.m.version}, outside the tested range '${w.versions}'`, 'Fit the harness again (asset-contract §13).');
+    for (const g of Object.keys(w.chest?.places ?? {})) if (!all.some((x) => x.m.id === g)) report('error', at, `has a place for unknown weapon '${g}'`, 'Fix the id.');
+    const theirs = c.m.files.lods?.[0]?.file, mine = join(dir, w.file ?? '');
+    if (!theirs || !existsSync(join(dirname(c.path), theirs)) || !w.file || !existsSync(mine)) continue;
+    const bones = new Map((await io.read(join(dirname(c.path), theirs))).getRoot().listNodes().map((n) => [n.getName(), n.getWorldMatrix()]));
+    for (const j of (await io.read(mine)).getRoot().listSkins().flatMap((s) => s.listJoints())) {
+      const b = bones.get(j.getName()), own = j.getWorldMatrix();
+      if (!b || b.some((v, i) => Math.abs(v - own[i]) > 1e-3)) report('error', at, `bone '${j.getName()}' is not where the character has it`, 'Fit the harness again (asset-contract §13).');
+    }
+  }
 }
 
 /** Paint schemes: one default (the maps inside the LODs); every other scheme brings files for materials all LODs have. */
@@ -926,6 +1020,7 @@ async function main() {
   for (const { path, m } of manifests) {
     if (m.wreck && !manifests.some((x) => x.m.id === m.wreck!.of && x.m.type === 'vehicle' && !x.m.wreck)) report('error', relative(root, path), `wreck.of names unknown vehicle '${m.wreck.of}'`, 'Name the intact vehicle package.');
   }
+  for (const { path, m } of manifests) if (m.type === 'equipment' && wellFormed.has(path)) await checkWearers(m, dirname(path), manifests);
   const byId = (id: string) => manifests.find((x) => x.m.id === id && wellFormed.has(x.path))?.m;
   for (const { path, m } of manifests) {
     if (!wellFormed.has(path)) continue;
