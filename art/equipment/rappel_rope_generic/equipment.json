@@ -2,7 +2,7 @@
   "id": "equipment.rappel_rope_generic",
   "version": "0.1.0",
   "comment": "Rope for sliding down from a helicopter, with hook and sling for the man. Metres. Points are (fwd, up, left).",
-  "rope": { "radius": 0.020, "length": 20.0, "piece": 0.5, "overlap": 0.006, "short": 0.0625 },
+  "rope": { "radius": 0.020, "length": 20.0, "piece": 0.5, "overlap": 0.006, "short": 0.03125 },
   "top": { "comment": "Snap link in the helicopter's eye and the rope's spliced eye. The origin is the eye's wire (socket_rope_*).", "eyeWire": 0.010, "wire": 0.006, "link": [0.092, 0.052], "loop": [0.062, 0.030], "serving": 0.10 },
   "end": { "length": 0.30, "radius": 0.046 },
   "coil": { "radius": 0.29, "layers": [4, 3, 3], "straps": 3 },

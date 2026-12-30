@@ -18,7 +18,7 @@ How to use it is in docs/asset-contract.md, section 14. See it with four soldier
 
 | Triangles | Level 0 | 1 | 2 |
 |---|---|---|---|
-| Piece of rope (0.5 m, or 6 cm in the bends) | 24 | 12 | 6 |
+| Piece of rope (0.5 m, or 3 cm in the bends) | 24 | 12 | 6 |
 | Snap link and eye | 1,184 | 208 | |
 | Weighted end | 740 | 68 | |
 | Coil | 6,002 | 1,212 | 192 |

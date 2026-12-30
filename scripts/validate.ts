@@ -108,6 +108,8 @@ interface Clip {
   ropeGrip?: Record<string, number[]>;
   /** Clip on a rope: how far ahead of his root the rope comes down (m). */
   ropeAhead?: number;
+  /** ... how far to his left (m), and how far the sling is led to that side (share of straight ahead). */
+  ropeLeft?: number; ropePull?: number;
 }
 /** Extra triangles per LOD for flat tyres, which wait at zero size beside the round ones. */
 const FLAT_TYRES = [5_000, 1_200, 1_000];
@@ -378,6 +380,7 @@ function checkClips(m: Manifest, where: string, anims: Map<string, number> | nul
       else if (end !== undefined && Math.abs(k[k.length - 1][0] - end) > 0.02) report('error', at, 'rootPath.keys must end when the clip ends', 'asset-contract §14: clips.');
       if (clip.loop) report('error', at, 'rootPath on a looping clip', 'asset-contract §14: clips.');
     }
+    for (const k of ['ropeAhead', 'ropeLeft', 'ropePull'] as const) if (clip[k] !== undefined && !Number.isFinite(clip[k])) report('error', at, `${k} is not a number`, 'asset-contract §14: clips.');
     if (clip.ropeGrip && ['l', 'r'].some((s) => clip.ropeGrip![s]?.length !== 3 || !clip.ropeGrip![s].every(Number.isFinite))) report('error', at, 'ropeGrip needs a place for l and r', 'asset-contract §14: clips.');
     if (clip.travel !== undefined) {
       const t = clip.travel;

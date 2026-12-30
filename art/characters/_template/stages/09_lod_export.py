@@ -575,7 +575,7 @@ def class_clips():
             c["turnDeg"] = meta["turnDeg"]
         if meta.get("holdLastFrame"):
             c["holdLastFrame"] = True
-        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle", "workPoint", "nodeTracks", "handItem", "placed", "canopy", "rootPath", "ropeAhead", "ropeGrip"):   # contract section 8
+        for k in ("referenceSpeed", "moveDirection", "travel", "traversal", "stairs", "startPose", "blendIn", "vehicle", "workPoint", "nodeTracks", "handItem", "placed", "canopy", "rootPath", "ropeAhead", "ropeLeft", "ropePull", "ropeGrip"):   # contract section 8
             if k in meta:
                 c[k] = meta[k]
         if meta.get("pairedWith"):                 # a motion clip played with a weapon in hand

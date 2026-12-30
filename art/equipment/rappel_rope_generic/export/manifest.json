@@ -149,7 +149,7 @@
   "radius": 0.02,
   "length": 20,
   "piece": 0.5,
-  "short": 0.0625,
+  "short": 0.03125,
   "start": -0.259
  },
  "sling": {

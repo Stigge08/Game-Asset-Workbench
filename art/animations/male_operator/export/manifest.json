@@ -3292,6 +3292,108 @@
           "time": 1.2
         }
       ]
+    },
+    {
+      "name": "rappel_stop",
+      "loop": false,
+      "ropeAhead": 0.29,
+      "ropeGrip": {
+        "l": [
+          -0.0125,
+          0.0011,
+          0.0403
+        ],
+        "r": [
+          0.0125,
+          0.0011,
+          0.0403
+        ]
+      },
+      "markers": [
+        {
+          "name": "stopped",
+          "time": 0.267
+        },
+        {
+          "name": "locked",
+          "time": 1.033
+        }
+      ]
+    },
+    {
+      "name": "rappel_hang",
+      "loop": true,
+      "ropeAhead": 0.33,
+      "ropeGrip": {
+        "l": [
+          -0.0125,
+          0.0011,
+          0.0403
+        ],
+        "r": [
+          0.0125,
+          0.0011,
+          0.0403
+        ]
+      }
+    },
+    {
+      "name": "rappel_aim",
+      "loop": true,
+      "ropeAhead": 0.34,
+      "ropeLeft": 0.22,
+      "ropePull": 0.45
+    },
+    {
+      "name": "rappel_let_go",
+      "loop": false,
+      "ropeAhead": 0.33,
+      "ropeGrip": {
+        "l": [
+          -0.0125,
+          0.0011,
+          0.0403
+        ],
+        "r": [
+          0.0125,
+          0.0011,
+          0.0403
+        ]
+      },
+      "markers": [
+        {
+          "name": "hook_off",
+          "time": 0.533
+        },
+        {
+          "name": "hands_off",
+          "time": 0.633
+        }
+      ]
+    },
+    {
+      "name": "rappel_shot",
+      "loop": false,
+      "holdLastFrame": true,
+      "ropeAhead": 0.29,
+      "ropeGrip": {
+        "l": [
+          -0.0125,
+          0.0011,
+          0.0403
+        ],
+        "r": [
+          0.0125,
+          0.0011,
+          0.0403
+        ]
+      },
+      "markers": [
+        {
+          "name": "hands_off",
+          "time": 0.167
+        }
+      ]
     }
   ],
   "provenance": {

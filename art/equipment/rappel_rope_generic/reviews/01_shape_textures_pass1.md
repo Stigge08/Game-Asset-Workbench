@@ -34,4 +34,4 @@ There are no rope or rappel reference sheets (name search of `Image Reference Li
 
 ## After the review
 
-Findings 1 to 9 and 11 were fixed. Finding 10 is left as it is: the reviewer accepts it at that distance.
+Findings 2, 5, 7, 8 and 11 were fixed, 1, 3, 4, 6 and 9 partly: pass 2 lists what is left, all low. Finding 10 is left as it is: the reviewer accepts it at that distance.
