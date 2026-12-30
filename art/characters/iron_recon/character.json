@@ -62,8 +62,12 @@
     "head": "bare"
   },
   "package": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "changelog": [
+      {
+        "version": "0.1.1",
+        "notes": "Pairings only: clips for taking the bomb from the left thigh and putting it back. carries names the lower bomb first, which is taken first. The model is unchanged."
+      },
       {
         "version": "0.1.0",
         "notes": "first build: the Iron Division's recon class, approved as a drawing (2026-12-29): bare head, netting over the shoulders, binoculars"

@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.36 (draft) · Manifest version: 1**
+**Contract version: 0.37 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -37,6 +37,7 @@
 0.34: seven class outfits (section 3, "Removable gear"): which soldiers share their skin images, and a soldier without a helmet has no `helmet`, `headset` or `hair_helmet` node; each class carries its own things on the left thigh: `carries` in the manifest, and the places `socket_charge_l`, `socket_charge_r` and `socket_repair` (section 3, "What is carried on the body"). An addition: nothing that existed changed.
 0.35: `grenade_throw` shows the grenade being taken off the vest: `grenade_spawn` comes earlier (0.333 s) and marks the moment it leaves its place (section 3, Markers). Names and the times of the pin and the release are unchanged. (0.34 is kept for the rebel outfits.)
 0.36: sliding down a rope from the transport helicopter (section 14): type `equipment` with `kind` `rope`, eight clips `rappel_*`, clip fields `rootPath`, `ropeAhead`, `ropeLeft`, `ropePull` and `ropeGrip`. An addition: nothing that existed changed.
+0.37: taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back (section 3, "What is carried on the body"): twelve clips `draw_*` and `stow_*` for the tools, and the clip field `held`. `carries` names the item that is taken first at the front. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -196,7 +197,20 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 | `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
 
 - **Who carries what:** the manifest's `carries` names the things of the class and their places, for example `{"weapon.breach_pack": ["socket_charge_l", "socket_charge_r"]}`. Medics carry two medpacks, Supports two ammo packs, Assaults two breach packs, Recons two proximity bombs and Engineers one repair tool. Do not hang them on another class. The pack places are on every character, but only the classes that carry packs use them. A character without `carries` belongs to no class.
-- **Smaller on the leg:** the nodes `socket_charge_*` and `socket_repair` have a scale (breach pack 0.50, proximity bomb 0.48, repair tool 0.70). The item still hangs on them with no offset. In the hand it has its full size: ease position, turn and size together when it is taken. No clip takes these three from the leg yet.
+- **Smaller on the leg:** the nodes `socket_charge_*` and `socket_repair` have a scale (breach pack 0.50, proximity bomb 0.48, repair tool 0.70). The item still hangs on them with no offset. In the hand it has its full size.
+- **Taking them and putting them back:** clips for the upper body, 1.7 s each. The left hand takes the item from the thigh and the right hand gets it in front of the belly.
+
+  | Item | Standing, walking | Over the legs of `crouch_idle` | From, to |
+  |---|---|---|---|
+  | Breach pack | `draw_breach`, `stow_breach` | `draw_crouch_breach`, `stow_crouch_breach` | empty hands, first pose of `ready_charge` |
+  | Proximity bomb | `draw_bomb`, `stow_bomb` | `draw_crouch_bomb`, `stow_crouch_bomb` | the same |
+  | Repair tool | `draw_repair`, `stow_repair` | `draw_crouch_repair`, `stow_crouch_repair` | empty hands, first pose of `ready_repair` |
+
+  - `draw_*` has the markers `attach_hand_l` (0.50 s) and `attach_hand` (1.20 s), `stow_*` has `attach_hand_l` (0.50 s) and `attach_stow` (1.20 s). At `attach_hand` the item is on `socket_hand_r` as in the ready clip, at `attach_stow` it is back on its place.
+  - Between the two markers the item is in the left hand. The clip field `held` says how: `position` (metres) and `quaternion` (x, y, z, w) of its root in `socket_hand_l` at full size. With the size `k` of that moment: `item.world = socket_hand_l.world × translate(k × position) × rotate(quaternion) × scale(k)`.
+  - `k` goes from the scale of the place to 1 between the markers (`stow_*`: from 1 to that scale), smoothly (`3u² − 2u³`). In the first 0.1 s ease position and turn from the place into the hand (`stow_*`: in the last 0.1 s, from the hand to the place).
+  - Take the first item in `carries` that is left, and fill the places from the back of the list. The hand reaches for the first place; an item on the second one is eased into the hand in the same 0.1 s.
+  - Where a charge is stuck in place, the `stick_charge_*` clips follow `ready_charge` as before.
 - These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
 - **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
 - **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.

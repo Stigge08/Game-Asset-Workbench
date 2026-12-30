@@ -92,8 +92,12 @@
     "class": "medic"
   },
   "package": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "changelog": [
+      {
+        "version": "0.1.1",
+        "notes": "Pairings only: the new clips that take the breach pack, the proximity bomb and the repair tool from the thigh. The model is unchanged."
+      },
       {
         "version": "0.1.0",
         "notes": "first build: the rebels' medic class, approved as a drawing (2026-12-29)"

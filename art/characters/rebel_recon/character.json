@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.2.6",
+    "version": "0.2.7",
     "changelog": [
+      {
+        "version": "0.2.7",
+        "notes": "Pairings only: clips for taking the bomb from the left thigh and putting it back. carries names the lower bomb first, which is taken first. The model is unchanged."
+      },
       {
         "version": "0.2.6",
         "notes": "The jacket and the hood are dark navy, as on all rebel classes. The smock no longer comes through the hood at the shoulders when an arm is lifted. Two proximity bombs on the left thigh."

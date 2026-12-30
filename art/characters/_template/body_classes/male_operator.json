@@ -15,8 +15,12 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.14.0",
+    "version": "1.15.0",
     "changelog": [
+      {
+        "version": "1.15.0",
+        "notes": "Taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back: draw_breach, draw_bomb, draw_repair, stow_breach, stow_bomb, stow_repair and the same six as draw_crouch_* and stow_crouch_* are new, with the clip field held. All other clips are unchanged."
+      },
       {
         "version": "1.14.0",
         "notes": "Down a rope from the transport helicopter: rappel_hook, rappel_slide, rappel_land, rappel_stop, rappel_hang, rappel_aim, rappel_let_go and rappel_shot are new. They fit equipment.rappel_rope_generic. All other clips are unchanged."

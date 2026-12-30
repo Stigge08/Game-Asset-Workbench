@@ -23,8 +23,12 @@
     }
   },
   "package": {
-    "version": "0.2.5",
+    "version": "0.2.6",
     "changelog": [
+      {
+        "version": "0.2.6",
+        "notes": "Pairings only: the new clips that take the breach pack, the proximity bomb and the repair tool from the thigh. The model is unchanged."
+      },
       {
         "version": "0.2.5",
         "notes": "Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged."

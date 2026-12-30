@@ -85,6 +85,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08o_pack_throw` | throwing a pack with the left hand while the right one keeps the gun: standing, crouched, lying down; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
 | `08p_grenade_take` | `grenade_throw` again (defined in 08b), with the right hand taking the grenade off the vest; `COMPARE=1` only says how far it is from the saved clip, `LOOK=<views>`, `FR=<frames>` |
 | `08r_rappel` | down a rope from the transport helicopter: hooking on and jumping off, sliding, landing with the gun drawn, stopping, hanging, aiming, letting go, being shot; its pictures need `source/rope.blend` and `source/raw/places.json` of `equipment.rappel_rope_generic`; `PROBE=1` shows the keys only, `CLOSE=<bone>:<from>:<width>` a close picture of a hand |
+| `08u_leg_take` | the breach pack, the proximity bomb and the repair tool taken from the left thigh and put back, standing and crouched; places read from the published packages of both sides; `ONLY=<clips>` (does not save), `LOOK=<views>`, `FR=<frames>` |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -143,6 +144,9 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.20.0** (2026-12-30): new stage `08u_leg_take`: twelve clips `draw_*` and `stow_*` for the breach pack, the proximity bomb and the repair tool on the left thigh.
+  The stage tries many ways to hold each item and keeps the one the arm reaches best at the thigh, on the way and at the change of hands. `09_lod_export` writes the clip field `held`.
+  `animations.male_operator` 1.15.0.
 - **1.19.0** (2026-12-30): new stage `08r_rappel`: eight clips `rappel_*`, posed after the US Army's rappelling manual (TC 21-24).
   The hands are solved on the rope: the guide hand on the line from the hook to where the rope comes from. It reports how far each fist is from the rope.
   `animations.male_operator` 1.14.0.

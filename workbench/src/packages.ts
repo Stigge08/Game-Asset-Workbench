@@ -26,6 +26,8 @@ export interface ClipInfo {
   /** Weapon clip: how the weapon's own parts move, [seconds, value] eased between (contract §6, moving parts of a weapon). */
   nodeTracks?: Record<string, NodeTrack>;
   /** Weapon clip: a part that a hand holds between two times, with its place in that hand's socket. */
+  /** Taking an item from the leg or putting it back: how it lies in socket_hand_l at its full size (contract section 3, Tools). */
+  held?: { position: number[]; quaternion: number[] };
   handItem?: { node: string; socket: string; from: number; to: number; position: number[]; quaternion: number[] };
 }
 export interface NodeTrack { along?: [number, number][]; up?: [number, number][]; turnDeg?: [number, number][]; visible?: [number, number][] }
