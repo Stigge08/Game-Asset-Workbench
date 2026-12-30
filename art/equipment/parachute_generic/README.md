@@ -36,7 +36,7 @@ How to use it is in docs/asset-contract.md, section 13. See it on the characters
 | Pack with harness, packed | 2,694 | 506 | 200 |
 | The same, emptied | 2,360 | 458 | 204 |
 
-**A new or changed outfit:** put the character in `fits` in `equipment.json` and make the package again. The validator stops when a character's bones or version no longer match.
+**A new or changed outfit:** put the character in `fits` in `equipment.json` and make the package again. `ONLY=<character>` with `PACK=1` fits just that one and keeps the rest. Then `npm run equipment:check`: how far straps and pack get into what he carries. Straps follow the cloth, never stiff armour on the shoulder (`cloth_of` in `build.py`). The validator stops when a character's bones or version no longer match.
 
 ## Provenance
 
