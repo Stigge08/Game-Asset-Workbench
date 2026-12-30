@@ -6,43 +6,19 @@
  * Reads source/raw/*.glb, source/raw/places.json and textures_master/; writes export/.
  * Every harness gets the bones of its own character, exactly as that character's package has them, so a game can bind it by name.
  */
-import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { type Document, type Node, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { prune, quantize, reorder, weld } from '@gltf-transform/functions';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import type { Node } from '@gltf-transform/core';
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import sharp from 'sharp';
+import { emptyExport, finish as write, io, manifestText, round, texture, triangles } from './equipment-lib';
 
 const dir = resolve(process.argv[2] ?? ''), repo = resolve(dir, '../../..'), json = (...p: string[]) => JSON.parse(readFileSync(join(dir, ...p), 'utf8'));
 const spec = json('equipment.json'), places = json('source', 'raw', 'places.json'), out = join(dir, 'export'), name = spec.id.split('.')[1] as string;
-await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-rmSync(out, { recursive: true, force: true });
-mkdirSync(join(out, 'textures'), { recursive: true });
+emptyExport(out);
 
-const round = (a: number[], n = 4) => a.map((v) => +v.toFixed(n) + 0);
 /** From Blender's axes (up +Z, front -Y) to glTF's. */
 const TURN = new Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
-const triangles = (node: Node) => node.getMesh()!.listPrimitives().reduce((s, p) => s + p.getIndices()!.getCount() / 3, 0);
-
-async function finish(doc: Document, file: string) {
-  for (const m of doc.getRoot().listMaterials()) m.setName('M_parachute').setDoubleSided(true).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(1).setRoughnessFactor(1);
-  for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
-    const a = p.getAttribute('COLOR_0');
-    if (!a) throw new Error(`${file}: ${mesh.getName()} has no vertex colours`);
-    const el: number[] = [], data = new Uint8Array(a.getCount() * 4);
-    for (let i = 0; i < a.getCount(); i++) { a.getElement(i, el); for (let k = 0; k < 3; k++) data[4 * i + k] = Math.round(255 * Math.min(1, Math.max(0, el[k]))); data[4 * i + 3] = 255; }
-    a.setType('VEC4').setArray(data).setNormalized(true);
-  }
-  // Positions stay float: a node without a scale is simpler to hang on a bone and to draw many times.
-  await doc.transform(weld(), prune({ keepAttributes: true, keepLeaves: true }), reorder({ encoder: MeshoptEncoder, target: 'performance' }), quantize({ pattern: /^(NORMAL|WEIGHTS_0)$/, patternTargets: /^NORMAL$/, quantizeNormal: 10, quantizeWeight: 8 }));
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  await io.write(join(out, file), doc);
-  console.log(`${file}: ${(statSync(join(out, file)).size / 1024).toFixed(0)} KB`);
-}
+const finish = (doc: Parameters<typeof write>[0], file: string) => write(doc, out, file, 'M_parachute', true);
 
 // ---- the canopy
 const LEVELS = spec.levels.map((_: unknown, level: number) => level) as number[];
@@ -121,16 +97,11 @@ for (const [who, at] of Object.entries(places.wearers) as [string, { riser: numb
 // ---- one set of textures for everything
 const textures: Record<string, string> = {};
 for (const [key, png, kind, size] of [['colour_olive', 'colour_olive', 'color', 1024], ['colour_sand', 'colour_sand', 'color', 1024], ['normal', 'normal', 'normal', 1024], ['orm', 'orm', 'mask', 512]] as const) {
-  const small = join(dir, 'source', 'raw', `${png}_${size}.png`), made = join(dir, 'source', 'raw', `${png}.ktx2`);
-  await sharp(join(dir, 'textures_master', `${png}.png`)).resize(size, size).png().toFile(small);
-  const run = spawnSync(process.execPath, ['--import', 'tsx', join(repo, 'scripts/ktx-job.ts'), small, made, kind], { cwd: repo, encoding: 'utf8' });
-  if (run.status !== 0) throw new Error(run.stderr);
-  copyFileSync(made, join(out, (textures[key] = `textures/${name}_${png}.ktx2`)));
-  console.log(`${textures[key]}: ${(statSync(join(out, textures[key])).size / 1024).toFixed(0)} KB`);
+  textures[key] = await texture(dir, repo, name, png, kind, size);
 }
 const { olive, sand } = { olive: textures.colour_olive, sand: textures.colour_sand };
 const limits = spec.screenHeightMin.harness as number[];
-writeFileSync(join(out, 'manifest.json'), JSON.stringify({
+writeFileSync(join(out, 'manifest.json'), manifestText({
   manifestVersion: 1, id: spec.id, type: 'equipment', kind: 'parachute', version: spec.version,
   files: { canopy: `${name}_canopy.glb`, ground: `${name}_ground.glb`, textures: { normal: textures.normal, orm: textures.orm }, colours: { olive, sand } },
   material: { name: 'M_parachute', wrap: 'repeat', doubleSided: true, vertexColour: 'darkness: multiply the colour with it' },
@@ -139,5 +110,5 @@ writeFileSync(join(out, 'manifest.json'), JSON.stringify({
   harness: { nodes: { worn: 'harness_lod*', empty: 'harness_empty_lod*' }, lods: LEVELS.map((level) => ({ level, ...(limits[level] ? { screenHeightMin: limits[level] } : {}) })), hidesSockets: ['socket_back', 'socket_back_heavy', 'socket_smoke_l', 'socket_smoke_r', 'socket_grenade_c', 'socket_flashlight'] },
   wearers,
   provenance: { sources: ['Modelled and painted in this repo by script; no scans or photos'], license: 'Project-owned', authoredWith: 'Blender 5.3.1' },
-}, null, 1).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_, a: string) => `[${a.replace(/\s*\n\s*/g, ' ')}]`) + '\n');
+}));
 console.log('manifest.json written');

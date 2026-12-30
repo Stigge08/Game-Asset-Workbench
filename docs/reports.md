@@ -1,5 +1,57 @@
 # Reports to the game
 
+## 2026-12-30 · Rappelling from the transport helicopter · in `main`
+
+Job 2 in the orders. In `main` since 30 December 2026, on the owner's yes. The owner approved the rope and all eight clips the same day: [down](rappel/down.jpg), [hanging and shooting](rappel/shoot.jpg), [letting go and being shot](rappel/letgo_shot.jpg).
+
+**What is in it**
+
+- **`equipment.rappel_rope_generic` 0.1.0:** rope (dark, 4 cm, 20 m) with fastening and weighted end, a coil to kick out, a hook with a short sling, and a small clip on the belt. All five characters are measured; no new harness.
+- **The rope is repeating pieces**, not bones: that is the lightest. All ropes together take one draw call for each kind of piece and level, they can hang in any curve, and shortening from the top is drawing fewer pieces.
+- **The bar is strong enough** (68 mm tube on two solid arms) and the hook fits its eyes. Nothing on the helicopter changed.
+- **Eight clips** in `animations.male_operator` 1.14.0. Every other clip is unchanged.
+
+| Clip | Length | Markers |
+|---|---|---|
+| `rappel_hook` | 1.8 s | `hand_on_bar` 0.40, `hook_on` 0.50, `feet_off` 1.37 |
+| `rappel_slide` | loop, 2 s | |
+| `rappel_land` | 2.17 s | `foot_l_down` 0.47, `foot_r_down` 0.53, `hands_off` 0.80, `gun_in_hand` 1.20 |
+| `rappel_stop` | 1.7 s | `stopped` 0.27, `locked` 1.03 |
+| `rappel_hang` | loop, 4 s | |
+| `rappel_aim` | loop, 4 s | hips and legs only, under any weapon clip |
+| `rappel_let_go` | 1.7 s, into `skydive_idle` | `hook_off` 0.53, `hands_off` 0.63 |
+| `rappel_shot` | 0.9 s, into the ragdoll | `hands_off` 0.17 |
+
+**What the game has to do** (asset contract 0.36, section 14; working example `/rappel.html`, `workbench/src/rappel.ts`)
+
+1. Move the man along `rootPath` in `rappel_hook` and `rappel_let_go`. The same `rappel_hook` serves both doors.
+2. Draw the rope from the eye through the left hand and the hook, round his right hip to the right hand, and down. The place in each hand is `ropeGrip`.
+3. While he hangs, play `rappel_aim` as the legs under the draw, aim, fire, reload and stow clips you have, for the long guns and the pistol. Turn him about the rope, not about himself. Recoil is yours, as on the ground.
+4. Not the rocket launcher on the rope: its tube would hit it.
+
+**Different from the orders:** the hook goes on the rope at his belt while his left hand holds the bar, one hand is up and one down behind him, and the legs are forward and apart. The owner asked for a real rappel; the poses follow the US Army's manual TC 21-24.
+
+**Weight**
+
+| Triangles | Level 0 | 1 | 2 |
+|---|---|---|---|
+| Piece of rope (0.5 m, or 3 cm in the bends) | 24 | 12 | 6 |
+| Fastening / weighted end | 1,184 / 740 | 208 / 68 | |
+| Coil | 6,002 | 1,212 | 192 |
+| Hook, sling and belt clip | 1,488 | 284 | not drawn |
+
+One material. Textures 512 (colour, normal) and 256 (occlusion, roughness, metal), about 0.8 MB of texture memory; package 0.45 MB. The clip file grew by about 0.2 MB. What kept it down: the plait is in the normal map, the rope is instanced, and shooting from the rope reuses the approved clips.
+
+**Known**
+
+- In the last moment of `rappel_shot` the right upper arm is about 26° past its usual limit. The ragdoll may take over from `hands_off` on.
+- When aiming on the rope the lowest spine joint turns about 32° past its usual limit.
+- On the test page four men with the helicopter ran at about 56 to 60 frames a second on the desktop computer. Not measured on a MacBook Air, and not tried in the game.
+- Aiming with the pistol was measured to be clear of the rope but not seen in the browser.
+- The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed. It needs a fix in the character.
+
+**Checked:** validation 53 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All joins between the clips are within the limits, except that the hard stop and the hit start faster than the check likes (1.9 m/s against 1.5), on purpose. Seen in the browser from the exported files, with the carbine and the launcher on the back.
+
 ## 2026-12-30 · Taking a grenade off the vest · in `main`
 
 Job 4.1 in the orders ("Taking a grenade off the vest"). In `main` since 30 December 2026, on the owner's yes. The owner approved the clip the same day.
