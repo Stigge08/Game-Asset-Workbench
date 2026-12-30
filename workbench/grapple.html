@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Grappling hook</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b1e21;color:#e8eaec;font:13px/1.45 system-ui,sans-serif}
+  #bar{position:fixed;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#14171acc;padding:8px 12px;border-radius:6px;width:fit-content}
+  #info{position:fixed;left:12px;bottom:12px;background:#14171acc;padding:8px 12px;border-radius:6px;white-space:pre-wrap}
+  select,label{font:inherit}
+  #pad{position:fixed;left:14px;right:14px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  #pad[hidden],label[hidden]{display:none}
+  #pad div{display:grid;gap:8px;pointer-events:auto}
+  #arrows{grid-template-columns:repeat(3,50px);grid-template-areas:". u ." "l d r"}
+  #acts{grid-template-columns:repeat(2,84px)}
+  #pad button{height:56px;padding:0;border:1px solid #ffffff3a;border-radius:10px;background:#14171ab8;color:#e8eaec;font:600 15px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  #pad button:active{background:#4a5a68} #pad button:disabled{opacity:.35}
+  #hint{position:fixed;left:0;right:0;bottom:160px;text-align:center;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none}
+  body.try #info{bottom:auto;top:96px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="bar"><label>View <select id="view"></select></label><label>Way in <select id="what"></select></label><label><input type="checkbox" id="stop"> Stops to shoot</label><label>Who <select id="who"></select></label><label>Speed <input type="range" id="speed" min="0" max="1.5" step="0.05"></label><label>Level <select id="level"><option>auto</option><option>0</option><option>1</option><option>2</option></select></label></div>
+<div id="info">Loading…</div>
+<div id="hint"></div>
+<div id="pad" hidden><div id="arrows"><button data-k="up" style="grid-area:u" aria-label="Up">▲</button><button data-k="left" style="grid-area:l" aria-label="Left">◀</button><button data-k="down" style="grid-area:d" aria-label="Down">▼</button><button data-k="right" style="grid-area:r" aria-label="Right">▶</button></div>
+<div id="acts"><button data-k="pistol" id="pistol">Pistol</button><button data-k="fire" id="fire">Shoot</button><button data-k="go" id="go">Go in</button><button data-k="again" id="again">Again</button></div></div>
+<script type="module" src="./src/grapple.ts"></script>
+</body>
+</html>

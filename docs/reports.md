@@ -1,5 +1,48 @@
 # Reports to the game
 
+## 2026-12-30 · Grappling hook · in `main`
+
+Not in the orders: the owner ordered it in chat on 30 December 2026 and approved it the same day. In `main` since then.
+
+**What it is:** every soldier carries a small launcher on the right thigh, under the pistol. He shoots a folding hook through a window or on to a roof, clips on to the rope and climbs with his feet on the wall. He can stop and use the pistol, run left and right and swing, and go in by any window he reaches, boots first and breaking a whole one with them, or over the edge of the roof.
+
+**Packages:** `equipment.grapple_generic` 0.1.0 (new), `animations.male_operator` 1.18.0 (16 new clips, all in the second file; the older clips are unchanged), and the belt clip from `equipment.rappel_rope_generic` 0.1.1 (not changed). The characters need no new version.
+
+| Clips | Length |
+|---|---|
+| `draw_grapple`, `stow_grapple` (upper body) | 1 s |
+| `grapple_start`: launcher away, clips on, first foot on the wall | 1.4 s |
+| `grapple_climb`, loop, 0.95 m/s | 0.8 s |
+| `grapple_hang`, loop | 4 s |
+| `grapple_side_l`, `grapple_side_r`, loops, 1.5 m/s | 0.87 s |
+| `grapple_aim_r`, `_up`, `_l`, `_down`, loops | 4 s |
+| `grapple_pistol_draw`, `_stow`, `_reload` | 1 s, 1 s, 2.2 s |
+| `grapple_window`, for an open and a whole window | 2.1 s |
+| `grapple_roof` | 2.83 s |
+
+**What the game has to do** (asset contract 0.40, section 15; working example `/grapple.html?what=try`)
+
+1. Load the second clip file before a soldier may use the hook.
+2. Decide where the hook holds. The rope is 12 m. The hook may go through a whole pane.
+3. Draw the rope from its two straight pieces: from the edge to his lower hand, to the clamp at his belt, then hanging down.
+4. Move his root: `climbSpeed` up, `sideSpeed` to the sides, and swing him under the edge like a weight on a string.
+5. Going in: bring him in 0.35 s to where the clip starts (`sillAbove` and `windowLeft`, or `edgeAbove` and `edgeAhead`), then follow `rootPath`. At `window_break` change the window to its broken shape.
+6. Aim by mixing the four aim loops. The left hand and the clamp hold him.
+
+**Weight**
+
+| Triangles | Near | Middle | Far |
+|---|---|---|---|
+| Launcher | 2,244 | 324 | 134 |
+| Hook | 520 | 88 | 62 |
+| Each piece of rope | 16 | 10 | 6 |
+
+One material and one set of 512 textures (three pictures, at most about 1 MB of texture memory), five meshes in use at most: launcher, hook, two kinds of rope piece drawn as instances, and the rappelling clamp. Kept low by sharing one texture set, drawing the rope as instances and reusing the clamp. About 270 KB to download. The frame rate was not measured on the MacBook or with 32 soldiers.
+
+**Known:** lying down, the launcher goes up to 2 cm into a stowed rocket launcher. There is no holder on the thigh. In the middle of the step through a window some joints go past the limits of the rig for a few frames, and in the kick his hands are up to 13 cm from the frame. On `rebel_support` the ammunition bag goes up to 5 cm into the window sill for three frames.
+
+**Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass; the 138 older clips are identical to before. The step through the window was measured in every frame against the real window: at most 1 cm into it, body or stowed guns, on `rugged_operator`. `npm run blend-check` marks 13 of the new joins, all for speed or for feet changing place, as with walking and running. Reviewed eight times from pictures. Not tried in the game.
+
 ## 2026-12-30 · Parachute harness and rope clip on all class outfits · in `main`
 
 First of the small faults in the orders. The pack and harness now fit the seven new outfits (`iron_support`, `iron_engineer`, `iron_recon`, `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), and were fitted again on the five older ones. The rope had the same gap, so its belt clip is measured on all twelve too.
