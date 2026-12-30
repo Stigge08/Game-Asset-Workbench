@@ -23,8 +23,12 @@
     }
   },
   "package": {
-    "version": "0.2.5",
+    "version": "0.2.6",
     "changelog": [
+      {
+        "version": "0.2.6",
+        "notes": "Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged."
+      },
       {
         "version": "0.2.5",
         "notes": "Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged."

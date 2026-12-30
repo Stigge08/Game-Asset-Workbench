@@ -2,12 +2,13 @@
   "manifestVersion": 1,
   "id": "animations.male_operator",
   "type": "animations",
-  "version": "1.14.0",
+  "version": "1.17.0",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.19.0",
-  "builtFrom": "character.rugged_operator@0.9.5",
+  "template": "humanoid_base@1.22.0",
+  "builtFrom": "character.rugged_operator@0.9.7",
   "files": {
-    "animations": "male_operator_anims.glb"
+    "animations": "male_operator_anims.glb",
+    "animationsLater": "male_operator_anims_later.glb"
   },
   "skeleton": {
     "root": "root",
@@ -16,10 +17,12 @@
   "clips": [
     {
       "name": "idle",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "walk",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 1.4062,
       "markers": [
@@ -35,6 +38,7 @@
     },
     {
       "name": "run",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 3.4773,
       "markers": [
@@ -50,14 +54,17 @@
     },
     {
       "name": "ready_medium",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "aim_medium",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "draw_medium",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -68,6 +75,7 @@
     },
     {
       "name": "stow_medium",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -78,6 +86,7 @@
     },
     {
       "name": "reload_medium",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -92,10 +101,12 @@
     },
     {
       "name": "aim_light",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "draw_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -106,6 +117,7 @@
     },
     {
       "name": "stow_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -116,6 +128,7 @@
     },
     {
       "name": "reload_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -130,10 +143,12 @@
     },
     {
       "name": "aim_heavy",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "draw_heavy",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -152,6 +167,7 @@
     },
     {
       "name": "stow_heavy",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -170,6 +186,7 @@
     },
     {
       "name": "turn_l_90",
+      "file": "animations",
       "loop": false,
       "turnDeg": 90.0,
       "markers": [
@@ -185,6 +202,7 @@
     },
     {
       "name": "turn_r_90",
+      "file": "animations",
       "loop": false,
       "turnDeg": -90.0,
       "markers": [
@@ -200,6 +218,7 @@
     },
     {
       "name": "jump_start",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -210,10 +229,12 @@
     },
     {
       "name": "fall",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "land",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -228,6 +249,7 @@
     },
     {
       "name": "downed",
+      "file": "animations",
       "loop": false,
       "holdLastFrame": true,
       "markers": [
@@ -239,30 +261,35 @@
     },
     {
       "name": "hit_head",
+      "file": "animations",
       "loop": false,
       "additive": true,
       "referenceFrame": 0
     },
     {
       "name": "hit_torso",
+      "file": "animations",
       "loop": false,
       "additive": true,
       "referenceFrame": 0
     },
     {
       "name": "hit_arm_l",
+      "file": "animations",
       "loop": false,
       "additive": true,
       "referenceFrame": 0
     },
     {
       "name": "hit_arm_r",
+      "file": "animations",
       "loop": false,
       "additive": true,
       "referenceFrame": 0
     },
     {
       "name": "vault_low",
+      "file": "animations",
       "loop": false,
       "referenceSpeed": 1.4,
       "travel": {
@@ -306,6 +333,7 @@
     },
     {
       "name": "vault_low_run",
+      "file": "animations",
       "loop": false,
       "referenceSpeed": 3.5,
       "travel": {
@@ -340,6 +368,7 @@
     },
     {
       "name": "vault_medium",
+      "file": "animations",
       "loop": false,
       "referenceSpeed": 3.5,
       "travel": {
@@ -379,6 +408,7 @@
     },
     {
       "name": "stairs_up",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.467,
       "stairs": {
@@ -400,6 +430,7 @@
     },
     {
       "name": "stairs_down",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.509,
       "stairs": {
@@ -421,18 +452,22 @@
     },
     {
       "name": "crouch_idle",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "stand_to_crouch",
+      "file": "animations",
       "loop": false
     },
     {
       "name": "crouch_to_stand",
+      "file": "animations",
       "loop": false
     },
     {
       "name": "crouch_walk",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.838,
       "markers": [
@@ -448,6 +483,7 @@
     },
     {
       "name": "downed_recover",
+      "file": "animations",
       "loop": false,
       "startPose": "supine",
       "blendIn": 0.4,
@@ -460,10 +496,12 @@
     },
     {
       "name": "downed_wave",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "sprint",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 5.1995,
       "moveDirection": "forward",
@@ -480,6 +518,7 @@
     },
     {
       "name": "walk_back",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.9706,
       "moveDirection": "backward",
@@ -496,6 +535,7 @@
     },
     {
       "name": "run_back",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 2.5005,
       "moveDirection": "backward",
@@ -512,6 +552,7 @@
     },
     {
       "name": "walk_strafe_l",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.9333,
       "moveDirection": "left",
@@ -528,6 +569,7 @@
     },
     {
       "name": "walk_strafe_r",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.9333,
       "moveDirection": "right",
@@ -544,6 +586,7 @@
     },
     {
       "name": "run_strafe_l",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 2.4,
       "moveDirection": "left",
@@ -560,6 +603,7 @@
     },
     {
       "name": "run_strafe_r",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 2.4,
       "moveDirection": "right",
@@ -576,10 +620,12 @@
     },
     {
       "name": "ready_light",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "vehicle_enter_driver",
+      "file": "animationsLater",
       "loop": false,
       "turnDeg": 90.0,
       "holdLastFrame": true,
@@ -1052,6 +1098,7 @@
     },
     {
       "name": "vehicle_drive",
+      "file": "animationsLater",
       "loop": true,
       "vehicle": {
         "class": "light_4x4",
@@ -1064,6 +1111,7 @@
     },
     {
       "name": "vehicle_exit_driver",
+      "file": "animationsLater",
       "loop": false,
       "turnDeg": 90.0,
       "travel": {
@@ -1453,6 +1501,7 @@
     },
     {
       "name": "revive_other_enter",
+      "file": "animations",
       "loop": false,
       "workPoint": {
         "forward": 0.7,
@@ -1471,6 +1520,7 @@
     },
     {
       "name": "revive_other_loop",
+      "file": "animations",
       "loop": true,
       "workPoint": {
         "forward": 0.7,
@@ -1479,6 +1529,7 @@
     },
     {
       "name": "revive_other_exit",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1489,14 +1540,17 @@
     },
     {
       "name": "prone_idle",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "aim_prone_medium",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "prone_crawl",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.5,
       "markers": [
@@ -1512,6 +1566,7 @@
     },
     {
       "name": "crouch_to_prone",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1526,6 +1581,7 @@
     },
     {
       "name": "prone_to_crouch",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1540,6 +1596,7 @@
     },
     {
       "name": "reload_prone_medium",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1554,6 +1611,7 @@
     },
     {
       "name": "downed_get_up",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1576,6 +1634,7 @@
     },
     {
       "name": "fire_heavy",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "rocket": {
@@ -1596,6 +1655,7 @@
     },
     {
       "name": "reload_heavy",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "breech": {
@@ -1699,6 +1759,7 @@
     },
     {
       "name": "fire_pump",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "pump": {
@@ -1759,10 +1820,12 @@
     },
     {
       "name": "reload_shell_start",
+      "file": "animations",
       "loop": false
     },
     {
       "name": "reload_shell_load",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "round": {
@@ -1848,6 +1911,7 @@
     },
     {
       "name": "reload_shell_end",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "pump": {
@@ -1904,14 +1968,17 @@
     },
     {
       "name": "prone_idle_heavy",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "aim_prone_heavy",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "prone_crawl_heavy",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.5,
       "markers": [
@@ -1927,6 +1994,7 @@
     },
     {
       "name": "crouch_to_prone_heavy",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1941,6 +2009,7 @@
     },
     {
       "name": "prone_to_crouch_heavy",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -1955,6 +2024,7 @@
     },
     {
       "name": "fire_prone_heavy",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "rocket": {
@@ -1975,6 +2045,7 @@
     },
     {
       "name": "reload_prone_heavy",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "breech": {
@@ -2078,6 +2149,7 @@
     },
     {
       "name": "fire_prone_pump",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "pump": {
@@ -2138,10 +2210,12 @@
     },
     {
       "name": "reload_prone_shell_start",
+      "file": "animations",
       "loop": false
     },
     {
       "name": "reload_prone_shell_load",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "round": {
@@ -2227,6 +2301,7 @@
     },
     {
       "name": "reload_prone_shell_end",
+      "file": "animations",
       "loop": false,
       "nodeTracks": {
         "pump": {
@@ -2283,14 +2358,17 @@
     },
     {
       "name": "prone_idle_light",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "aim_prone_light",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "prone_crawl_light",
+      "file": "animations",
       "loop": true,
       "referenceSpeed": 0.5,
       "markers": [
@@ -2306,6 +2384,7 @@
     },
     {
       "name": "crouch_to_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2320,6 +2399,7 @@
     },
     {
       "name": "prone_to_crouch_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2334,6 +2414,7 @@
     },
     {
       "name": "reload_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2348,6 +2429,7 @@
     },
     {
       "name": "fire_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2358,6 +2440,7 @@
     },
     {
       "name": "draw_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2368,6 +2451,7 @@
     },
     {
       "name": "stow_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2378,22 +2462,27 @@
     },
     {
       "name": "ready_repair",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "aim_repair",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "use_repair",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "ready_detonator",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "press_detonator",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2404,14 +2493,17 @@
     },
     {
       "name": "ready_charge",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "aim_charge",
+      "file": "animations",
       "loop": true
     },
     {
       "name": "stick_charge_wall",
+      "file": "animations",
       "loop": false,
       "placed": {
         "position": [
@@ -2435,6 +2527,7 @@
     },
     {
       "name": "stick_charge_ground",
+      "file": "animations",
       "loop": false,
       "placed": {
         "position": [
@@ -2458,6 +2551,7 @@
     },
     {
       "name": "grenade_throw_prone",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2484,6 +2578,7 @@
     },
     {
       "name": "grenade_throw_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2510,14 +2605,17 @@
     },
     {
       "name": "skydive_idle",
+      "file": "animationsLater",
       "loop": true
     },
     {
       "name": "skydive_dive",
+      "file": "animationsLater",
       "loop": true
     },
     {
       "name": "parachute_open",
+      "file": "animationsLater",
       "loop": false,
       "canopy": {
         "packed": [
@@ -2574,10 +2672,12 @@
     },
     {
       "name": "parachute_idle",
+      "file": "animationsLater",
       "loop": true
     },
     {
       "name": "parachute_turn_l",
+      "file": "animationsLater",
       "loop": true,
       "canopy": {
         "turn_l": [
@@ -2590,6 +2690,7 @@
     },
     {
       "name": "parachute_turn_r",
+      "file": "animationsLater",
       "loop": true,
       "canopy": {
         "turn_r": [
@@ -2602,6 +2703,7 @@
     },
     {
       "name": "parachute_flare",
+      "file": "animationsLater",
       "loop": false,
       "holdLastFrame": true,
       "canopy": {
@@ -2699,6 +2801,7 @@
     },
     {
       "name": "parachute_land",
+      "file": "animationsLater",
       "loop": false,
       "markers": [
         {
@@ -2721,6 +2824,7 @@
     },
     {
       "name": "throw_pack_medium",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2735,6 +2839,7 @@
     },
     {
       "name": "throw_pack_crouch_medium",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2749,6 +2854,7 @@
     },
     {
       "name": "throw_pack_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2763,6 +2869,7 @@
     },
     {
       "name": "throw_pack_crouch_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2777,6 +2884,7 @@
     },
     {
       "name": "throw_pack_prone",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2791,6 +2899,7 @@
     },
     {
       "name": "throw_pack_prone_light",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2805,6 +2914,7 @@
     },
     {
       "name": "grenade_throw",
+      "file": "animations",
       "loop": false,
       "markers": [
         {
@@ -2823,6 +2933,7 @@
     },
     {
       "name": "rappel_hook",
+      "file": "animationsLater",
       "loop": false,
       "rootPath": {
         "comment": "of his root from where he stood: [s, forward m, left m, up m, turn deg, + to his left]",
@@ -3243,6 +3354,7 @@
     },
     {
       "name": "rappel_slide",
+      "file": "animationsLater",
       "loop": true,
       "ropeAhead": 0.29,
       "ropeGrip": {
@@ -3260,6 +3372,7 @@
     },
     {
       "name": "rappel_land",
+      "file": "animationsLater",
       "loop": false,
       "ropeAhead": 0.29,
       "ropeGrip": {
@@ -3295,6 +3408,7 @@
     },
     {
       "name": "rappel_stop",
+      "file": "animationsLater",
       "loop": false,
       "ropeAhead": 0.29,
       "ropeGrip": {
@@ -3322,6 +3436,7 @@
     },
     {
       "name": "rappel_hang",
+      "file": "animationsLater",
       "loop": true,
       "ropeAhead": 0.33,
       "ropeGrip": {
@@ -3339,6 +3454,7 @@
     },
     {
       "name": "rappel_aim",
+      "file": "animationsLater",
       "loop": true,
       "ropeAhead": 0.34,
       "ropeLeft": 0.22,
@@ -3346,6 +3462,7 @@
     },
     {
       "name": "rappel_let_go",
+      "file": "animationsLater",
       "loop": false,
       "rootPath": {
         "comment": "of his root from where he hung: [s, forward m, left m, up m, turn deg]; the fall comes on top",
@@ -3427,6 +3544,7 @@
     },
     {
       "name": "rappel_shot",
+      "file": "animationsLater",
       "loop": false,
       "holdLastFrame": true,
       "ropeAhead": 0.29,
@@ -3448,6 +3566,2481 @@
           "time": 0.167
         }
       ]
+    },
+    {
+      "name": "aim_downed_light",
+      "file": "animations",
+      "loop": true
+    },
+    {
+      "name": "aim_downed_light_up",
+      "file": "animations",
+      "loop": true
+    },
+    {
+      "name": "aim_downed_light_down",
+      "file": "animations",
+      "loop": true
+    },
+    {
+      "name": "aim_downed_light_l",
+      "file": "animations",
+      "loop": true
+    },
+    {
+      "name": "aim_downed_light_r",
+      "file": "animations",
+      "loop": true
+    },
+    {
+      "name": "draw_downed_light",
+      "file": "animations",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_hand",
+          "time": 0.66
+        }
+      ]
+    },
+    {
+      "name": "stow_downed_light",
+      "file": "animations",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_stow",
+          "time": 0.84
+        }
+      ]
+    },
+    {
+      "name": "reload_downed_light",
+      "file": "animations",
+      "loop": false,
+      "markers": [
+        {
+          "name": "mag_out",
+          "time": 0.4
+        },
+        {
+          "name": "mag_in",
+          "time": 1.65
+        }
+      ]
+    },
+    {
+      "name": "fire_downed_light",
+      "file": "animations",
+      "loop": false,
+      "additive": true,
+      "referenceFrame": 0,
+      "markers": [
+        {
+          "name": "fire",
+          "time": 0.0
+        }
+      ]
+    },
+    {
+      "name": "grapple_climb",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "climbSpeed": 0.5143
+    },
+    {
+      "name": "grapple_hang",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77
+    },
+    {
+      "name": "grapple_side_l",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "sideSpeed": 1.5
+    },
+    {
+      "name": "grapple_side_r",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "sideSpeed": -1.5
+    },
+    {
+      "name": "grapple_aim_r",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "aimDirection": [
+        -88.0,
+        0.0
+      ]
+    },
+    {
+      "name": "grapple_aim_up",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "aimDirection": [
+        -10.0,
+        55.0
+      ]
+    },
+    {
+      "name": "grapple_aim_l",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "aimDirection": [
+        87.0,
+        0.0
+      ]
+    },
+    {
+      "name": "grapple_aim_down",
+      "file": "animationsLater",
+      "loop": true,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "aimDirection": [
+        -68.0,
+        -66.0
+      ]
+    },
+    {
+      "name": "grapple_start",
+      "file": "animationsLater",
+      "loop": false,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "markers": [
+        {
+          "name": "launcher_stow",
+          "time": 0.4
+        },
+        {
+          "name": "rope_tested",
+          "time": 1.233
+        },
+        {
+          "name": "clamp_on",
+          "time": 1.7
+        },
+        {
+          "name": "feet_off",
+          "time": 2.133
+        }
+      ]
+    },
+    {
+      "name": "grapple_window",
+      "file": "animationsLater",
+      "loop": false,
+      "rootPath": {
+        "comment": "of his root from where he started: [s, forward m, left m, up m, turn deg]",
+        "keys": [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0333,
+            0.0004,
+            -0.0003,
+            0.0017,
+            0.0
+          ],
+          [
+            0.0667,
+            0.0014,
+            -0.001,
+            0.0067,
+            0.0
+          ],
+          [
+            0.1,
+            0.0031,
+            -0.0022,
+            0.0147,
+            0.0
+          ],
+          [
+            0.1333,
+            0.0055,
+            -0.0039,
+            0.0256,
+            0.0
+          ],
+          [
+            0.1667,
+            0.0085,
+            -0.006,
+            0.0392,
+            0.0
+          ],
+          [
+            0.2,
+            0.0122,
+            -0.0085,
+            0.0553,
+            0.0
+          ],
+          [
+            0.2333,
+            0.0164,
+            -0.0115,
+            0.0737,
+            0.0
+          ],
+          [
+            0.2667,
+            0.0211,
+            -0.0148,
+            0.0943,
+            0.0
+          ],
+          [
+            0.3,
+            0.0265,
+            -0.0184,
+            0.1168,
+            0.0
+          ],
+          [
+            0.3333,
+            0.0323,
+            -0.0225,
+            0.141,
+            0.0
+          ],
+          [
+            0.3667,
+            0.0386,
+            -0.0268,
+            0.1668,
+            0.0
+          ],
+          [
+            0.4,
+            0.0454,
+            -0.0314,
+            0.194,
+            0.0
+          ],
+          [
+            0.4333,
+            0.0527,
+            -0.0364,
+            0.2223,
+            0.0
+          ],
+          [
+            0.4667,
+            0.0604,
+            -0.0416,
+            0.2516,
+            0.0
+          ],
+          [
+            0.5,
+            0.0685,
+            -0.047,
+            0.2817,
+            0.0
+          ],
+          [
+            0.5333,
+            0.077,
+            -0.0527,
+            0.3124,
+            0.0
+          ],
+          [
+            0.5667,
+            0.0859,
+            -0.0586,
+            0.3436,
+            0.0
+          ],
+          [
+            0.6,
+            0.0952,
+            -0.0647,
+            0.3749,
+            0.0
+          ],
+          [
+            0.6333,
+            0.1047,
+            -0.0709,
+            0.4062,
+            0.0
+          ],
+          [
+            0.6667,
+            0.1146,
+            -0.0773,
+            0.4375,
+            0.0
+          ],
+          [
+            0.7,
+            0.1247,
+            -0.0839,
+            0.4684,
+            0.0
+          ],
+          [
+            0.7333,
+            0.1351,
+            -0.0905,
+            0.4987,
+            0.0
+          ],
+          [
+            0.7667,
+            0.1457,
+            -0.0973,
+            0.5284,
+            0.0
+          ],
+          [
+            0.8,
+            0.1571,
+            -0.1045,
+            0.5584,
+            0.0
+          ],
+          [
+            0.8333,
+            0.1718,
+            -0.1135,
+            0.5934,
+            0.0
+          ],
+          [
+            0.8667,
+            0.1898,
+            -0.1243,
+            0.6333,
+            0.0
+          ],
+          [
+            0.9,
+            0.2106,
+            -0.1367,
+            0.677,
+            0.0
+          ],
+          [
+            0.9333,
+            0.2342,
+            -0.1504,
+            0.7236,
+            0.0
+          ],
+          [
+            0.9667,
+            0.2602,
+            -0.1654,
+            0.7725,
+            0.0
+          ],
+          [
+            1.0,
+            0.2882,
+            -0.1813,
+            0.8223,
+            0.0
+          ],
+          [
+            1.0333,
+            0.3181,
+            -0.198,
+            0.8723,
+            0.0
+          ],
+          [
+            1.0667,
+            0.3496,
+            -0.2153,
+            0.9219,
+            0.0
+          ],
+          [
+            1.1,
+            0.3823,
+            -0.2329,
+            0.9697,
+            0.0
+          ],
+          [
+            1.1333,
+            0.416,
+            -0.2506,
+            1.0151,
+            0.0
+          ],
+          [
+            1.1667,
+            0.4505,
+            -0.2684,
+            1.0572,
+            0.0
+          ],
+          [
+            1.2,
+            0.4854,
+            -0.2859,
+            1.0949,
+            0.0
+          ],
+          [
+            1.2333,
+            0.5204,
+            -0.3029,
+            1.1275,
+            0.0
+          ],
+          [
+            1.2667,
+            0.5554,
+            -0.3193,
+            1.154,
+            0.0
+          ],
+          [
+            1.3,
+            0.5898,
+            -0.3348,
+            1.1734,
+            0.0
+          ],
+          [
+            1.3333,
+            0.6236,
+            -0.3493,
+            1.185,
+            0.0
+          ],
+          [
+            1.3667,
+            0.6566,
+            -0.3626,
+            1.1879,
+            0.0
+          ],
+          [
+            1.4,
+            0.6912,
+            -0.3762,
+            1.1859,
+            0.0
+          ],
+          [
+            1.4333,
+            0.7282,
+            -0.3905,
+            1.1813,
+            0.0
+          ],
+          [
+            1.4667,
+            0.7669,
+            -0.4051,
+            1.175,
+            0.0
+          ],
+          [
+            1.5,
+            0.8064,
+            -0.4193,
+            1.1677,
+            0.0
+          ],
+          [
+            1.5333,
+            0.8458,
+            -0.4328,
+            1.1599,
+            0.0
+          ],
+          [
+            1.5667,
+            0.8847,
+            -0.445,
+            1.1524,
+            0.0
+          ],
+          [
+            1.6,
+            0.9218,
+            -0.4554,
+            1.1458,
+            0.0
+          ],
+          [
+            1.6333,
+            0.9566,
+            -0.4635,
+            1.1409,
+            0.0
+          ],
+          [
+            1.6667,
+            0.9884,
+            -0.4688,
+            1.1383,
+            0.0
+          ],
+          [
+            1.7,
+            1.0171,
+            -0.4714,
+            1.138,
+            0.0
+          ],
+          [
+            1.7333,
+            1.0459,
+            -0.4737,
+            1.138,
+            0.0
+          ],
+          [
+            1.7667,
+            1.0752,
+            -0.4758,
+            1.138,
+            0.0
+          ],
+          [
+            1.8,
+            1.1048,
+            -0.4779,
+            1.138,
+            0.0
+          ],
+          [
+            1.8333,
+            1.1345,
+            -0.4798,
+            1.138,
+            0.0
+          ],
+          [
+            1.8667,
+            1.1643,
+            -0.4817,
+            1.138,
+            0.0
+          ],
+          [
+            1.9,
+            1.1939,
+            -0.4835,
+            1.138,
+            0.0
+          ],
+          [
+            1.9333,
+            1.2234,
+            -0.4852,
+            1.138,
+            0.0
+          ],
+          [
+            1.9667,
+            1.2525,
+            -0.4867,
+            1.138,
+            0.0
+          ],
+          [
+            2.0,
+            1.2811,
+            -0.4882,
+            1.138,
+            0.0
+          ],
+          [
+            2.0333,
+            1.3091,
+            -0.4896,
+            1.138,
+            0.0
+          ],
+          [
+            2.0667,
+            1.3364,
+            -0.4909,
+            1.138,
+            0.0
+          ],
+          [
+            2.1,
+            1.3628,
+            -0.4921,
+            1.138,
+            0.0
+          ],
+          [
+            2.1333,
+            1.3882,
+            -0.4933,
+            1.138,
+            0.0
+          ],
+          [
+            2.1667,
+            1.4126,
+            -0.4943,
+            1.138,
+            0.0
+          ],
+          [
+            2.2,
+            1.4356,
+            -0.4952,
+            1.138,
+            0.0
+          ],
+          [
+            2.2333,
+            1.4573,
+            -0.4961,
+            1.138,
+            0.0
+          ],
+          [
+            2.2667,
+            1.4775,
+            -0.4969,
+            1.138,
+            0.0
+          ],
+          [
+            2.3,
+            1.496,
+            -0.4975,
+            1.138,
+            0.0
+          ],
+          [
+            2.3333,
+            1.5127,
+            -0.4981,
+            1.138,
+            0.0
+          ],
+          [
+            2.3667,
+            1.5277,
+            -0.4986,
+            1.138,
+            0.0
+          ],
+          [
+            2.4,
+            1.5405,
+            -0.4991,
+            1.138,
+            0.0
+          ],
+          [
+            2.4333,
+            1.5512,
+            -0.4994,
+            1.138,
+            0.0
+          ],
+          [
+            2.4667,
+            1.5596,
+            -0.4997,
+            1.138,
+            0.0
+          ],
+          [
+            2.5,
+            1.5656,
+            -0.4999,
+            1.138,
+            0.0
+          ],
+          [
+            2.5333,
+            1.5691,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.5667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.6,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.6333,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.6667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.7,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.7333,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.7667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.8,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.8333,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            2.8667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ]
+        ]
+      },
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "sillAbove": 2.15,
+      "windowLeft": -0.35,
+      "markers": [
+        {
+          "name": "hand_on_sill",
+          "time": 0.433
+        },
+        {
+          "name": "leg_over",
+          "time": 1.36
+        },
+        {
+          "name": "feet_down",
+          "time": 2.56
+        }
+      ]
+    },
+    {
+      "name": "grapple_window_break",
+      "file": "animationsLater",
+      "loop": false,
+      "rootPath": {
+        "comment": "of his root from where he started: [s, forward m, left m, up m, turn deg]",
+        "keys": [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0333,
+            0.0008,
+            -0.0005,
+            0.0029,
+            0.0
+          ],
+          [
+            0.0667,
+            0.0031,
+            -0.0021,
+            0.0112,
+            0.0
+          ],
+          [
+            0.1,
+            0.0068,
+            -0.0045,
+            0.0244,
+            0.0
+          ],
+          [
+            0.1333,
+            0.0116,
+            -0.0078,
+            0.0419,
+            0.0
+          ],
+          [
+            0.1667,
+            0.0176,
+            -0.0118,
+            0.0635,
+            0.0
+          ],
+          [
+            0.2,
+            0.0245,
+            -0.0164,
+            0.0883,
+            0.0
+          ],
+          [
+            0.2333,
+            0.0322,
+            -0.0215,
+            0.116,
+            0.0
+          ],
+          [
+            0.2667,
+            0.0406,
+            -0.0271,
+            0.1462,
+            0.0
+          ],
+          [
+            0.3,
+            0.0495,
+            -0.033,
+            0.1782,
+            0.0
+          ],
+          [
+            0.3333,
+            0.0588,
+            -0.0392,
+            0.2115,
+            0.0
+          ],
+          [
+            0.3667,
+            0.0683,
+            -0.0455,
+            0.2458,
+            0.0
+          ],
+          [
+            0.4,
+            0.0779,
+            -0.0519,
+            0.2804,
+            0.0
+          ],
+          [
+            0.4333,
+            0.0874,
+            -0.0583,
+            0.3148,
+            0.0
+          ],
+          [
+            0.4667,
+            0.0968,
+            -0.0646,
+            0.3486,
+            0.0
+          ],
+          [
+            0.5,
+            0.1059,
+            -0.0706,
+            0.3812,
+            0.0
+          ],
+          [
+            0.5333,
+            0.1145,
+            -0.0763,
+            0.4121,
+            0.0
+          ],
+          [
+            0.5667,
+            0.1225,
+            -0.0817,
+            0.4409,
+            0.0
+          ],
+          [
+            0.6,
+            0.1297,
+            -0.0865,
+            0.467,
+            0.0
+          ],
+          [
+            0.6333,
+            0.1361,
+            -0.0907,
+            0.4899,
+            0.0
+          ],
+          [
+            0.6667,
+            0.1414,
+            -0.0943,
+            0.5091,
+            0.0
+          ],
+          [
+            0.7,
+            0.1456,
+            -0.0971,
+            0.5241,
+            0.0
+          ],
+          [
+            0.7333,
+            0.1485,
+            -0.099,
+            0.5344,
+            0.0
+          ],
+          [
+            0.7667,
+            0.1499,
+            -0.0999,
+            0.5395,
+            0.0
+          ],
+          [
+            0.8,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            0.8333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            0.8667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            0.9,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            0.9333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            0.9667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.0,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.0333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.0667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.1,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.1333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.1667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.2,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.2333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.2667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.3,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.3333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.3667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.4,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.4333,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.4667,
+            0.15,
+            -0.1,
+            0.54,
+            0.0
+          ],
+          [
+            1.5,
+            0.1511,
+            -0.1007,
+            0.5423,
+            0.0
+          ],
+          [
+            1.5333,
+            0.1576,
+            -0.1045,
+            0.5554,
+            0.0
+          ],
+          [
+            1.5667,
+            0.1694,
+            -0.1115,
+            0.5791,
+            0.0
+          ],
+          [
+            1.6,
+            0.1861,
+            -0.1212,
+            0.6117,
+            0.0
+          ],
+          [
+            1.6333,
+            0.2073,
+            -0.1334,
+            0.6519,
+            0.0
+          ],
+          [
+            1.6667,
+            0.2323,
+            -0.1478,
+            0.6982,
+            0.0
+          ],
+          [
+            1.7,
+            0.2607,
+            -0.1639,
+            0.749,
+            0.0
+          ],
+          [
+            1.7333,
+            0.292,
+            -0.1815,
+            0.8028,
+            0.0
+          ],
+          [
+            1.7667,
+            0.3258,
+            -0.2002,
+            0.8585,
+            0.0
+          ],
+          [
+            1.8,
+            0.3615,
+            -0.2197,
+            0.9141,
+            0.0
+          ],
+          [
+            1.8333,
+            0.3985,
+            -0.2396,
+            0.9684,
+            0.0
+          ],
+          [
+            1.8667,
+            0.4366,
+            -0.2596,
+            1.02,
+            0.0
+          ],
+          [
+            1.9,
+            0.475,
+            -0.2793,
+            1.0673,
+            0.0
+          ],
+          [
+            1.9333,
+            0.5134,
+            -0.2985,
+            1.1087,
+            0.0
+          ],
+          [
+            1.9667,
+            0.5513,
+            -0.3167,
+            1.1431,
+            0.0
+          ],
+          [
+            2.0,
+            0.588,
+            -0.3337,
+            1.1686,
+            0.0
+          ],
+          [
+            2.0333,
+            0.6232,
+            -0.3491,
+            1.184,
+            0.0
+          ],
+          [
+            2.0667,
+            0.6566,
+            -0.3626,
+            1.1879,
+            0.0
+          ],
+          [
+            2.1,
+            0.6912,
+            -0.3762,
+            1.1859,
+            0.0
+          ],
+          [
+            2.1333,
+            0.7282,
+            -0.3905,
+            1.1813,
+            0.0
+          ],
+          [
+            2.1667,
+            0.7669,
+            -0.4051,
+            1.175,
+            0.0
+          ],
+          [
+            2.2,
+            0.8064,
+            -0.4193,
+            1.1677,
+            0.0
+          ],
+          [
+            2.2333,
+            0.8458,
+            -0.4328,
+            1.1599,
+            0.0
+          ],
+          [
+            2.2667,
+            0.8847,
+            -0.445,
+            1.1524,
+            0.0
+          ],
+          [
+            2.3,
+            0.9218,
+            -0.4554,
+            1.1458,
+            0.0
+          ],
+          [
+            2.3333,
+            0.9566,
+            -0.4635,
+            1.1409,
+            0.0
+          ],
+          [
+            2.3667,
+            0.9884,
+            -0.4688,
+            1.1383,
+            0.0
+          ],
+          [
+            2.4,
+            1.0171,
+            -0.4714,
+            1.138,
+            0.0
+          ],
+          [
+            2.4333,
+            1.0459,
+            -0.4737,
+            1.138,
+            0.0
+          ],
+          [
+            2.4667,
+            1.0752,
+            -0.4758,
+            1.138,
+            0.0
+          ],
+          [
+            2.5,
+            1.1048,
+            -0.4779,
+            1.138,
+            0.0
+          ],
+          [
+            2.5333,
+            1.1345,
+            -0.4798,
+            1.138,
+            0.0
+          ],
+          [
+            2.5667,
+            1.1643,
+            -0.4817,
+            1.138,
+            0.0
+          ],
+          [
+            2.6,
+            1.1939,
+            -0.4835,
+            1.138,
+            0.0
+          ],
+          [
+            2.6333,
+            1.2234,
+            -0.4852,
+            1.138,
+            0.0
+          ],
+          [
+            2.6667,
+            1.2525,
+            -0.4867,
+            1.138,
+            0.0
+          ],
+          [
+            2.7,
+            1.2811,
+            -0.4882,
+            1.138,
+            0.0
+          ],
+          [
+            2.7333,
+            1.3091,
+            -0.4896,
+            1.138,
+            0.0
+          ],
+          [
+            2.7667,
+            1.3364,
+            -0.4909,
+            1.138,
+            0.0
+          ],
+          [
+            2.8,
+            1.3628,
+            -0.4921,
+            1.138,
+            0.0
+          ],
+          [
+            2.8333,
+            1.3882,
+            -0.4933,
+            1.138,
+            0.0
+          ],
+          [
+            2.8667,
+            1.4126,
+            -0.4943,
+            1.138,
+            0.0
+          ],
+          [
+            2.9,
+            1.4356,
+            -0.4952,
+            1.138,
+            0.0
+          ],
+          [
+            2.9333,
+            1.4573,
+            -0.4961,
+            1.138,
+            0.0
+          ],
+          [
+            2.9667,
+            1.4775,
+            -0.4969,
+            1.138,
+            0.0
+          ],
+          [
+            3.0,
+            1.496,
+            -0.4975,
+            1.138,
+            0.0
+          ],
+          [
+            3.0333,
+            1.5127,
+            -0.4981,
+            1.138,
+            0.0
+          ],
+          [
+            3.0667,
+            1.5277,
+            -0.4986,
+            1.138,
+            0.0
+          ],
+          [
+            3.1,
+            1.5405,
+            -0.4991,
+            1.138,
+            0.0
+          ],
+          [
+            3.1333,
+            1.5512,
+            -0.4994,
+            1.138,
+            0.0
+          ],
+          [
+            3.1667,
+            1.5596,
+            -0.4997,
+            1.138,
+            0.0
+          ],
+          [
+            3.2,
+            1.5656,
+            -0.4999,
+            1.138,
+            0.0
+          ],
+          [
+            3.2333,
+            1.5691,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.2667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.3,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.3333,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.3667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.4,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.4333,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.4667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.5,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.5333,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ],
+          [
+            3.5667,
+            1.57,
+            -0.5,
+            1.138,
+            0.0
+          ]
+        ]
+      },
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "sillAbove": 2.15,
+      "windowLeft": -0.35,
+      "markers": [
+        {
+          "name": "hand_on_sill",
+          "time": 0.433
+        },
+        {
+          "name": "window_break",
+          "time": 1.1
+        },
+        {
+          "name": "leg_over",
+          "time": 2.06
+        },
+        {
+          "name": "feet_down",
+          "time": 3.26
+        }
+      ]
+    },
+    {
+      "name": "grapple_roof",
+      "file": "animationsLater",
+      "loop": false,
+      "rootPath": {
+        "comment": "of his root from where he started: [s, forward m, left m, up m, turn deg]",
+        "keys": [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0333,
+            0.0005,
+            0.0,
+            0.0026,
+            0.0
+          ],
+          [
+            0.0667,
+            0.0021,
+            0.0,
+            0.0102,
+            0.0
+          ],
+          [
+            0.1,
+            0.0045,
+            0.0,
+            0.0223,
+            0.0
+          ],
+          [
+            0.1333,
+            0.0076,
+            0.0,
+            0.0383,
+            0.0
+          ],
+          [
+            0.1667,
+            0.0114,
+            0.0,
+            0.058,
+            0.0
+          ],
+          [
+            0.2,
+            0.0155,
+            0.0,
+            0.0807,
+            0.0
+          ],
+          [
+            0.2333,
+            0.0199,
+            0.0,
+            0.106,
+            0.0
+          ],
+          [
+            0.2667,
+            0.0245,
+            0.0,
+            0.1336,
+            0.0
+          ],
+          [
+            0.3,
+            0.0291,
+            0.0,
+            0.1627,
+            0.0
+          ],
+          [
+            0.3333,
+            0.0336,
+            0.0,
+            0.193,
+            0.0
+          ],
+          [
+            0.3667,
+            0.0379,
+            0.0,
+            0.2242,
+            0.0
+          ],
+          [
+            0.4,
+            0.0417,
+            0.0,
+            0.2556,
+            0.0
+          ],
+          [
+            0.4333,
+            0.0449,
+            0.0,
+            0.2868,
+            0.0
+          ],
+          [
+            0.4667,
+            0.0475,
+            0.0,
+            0.3174,
+            0.0
+          ],
+          [
+            0.5,
+            0.0492,
+            0.0,
+            0.3468,
+            0.0
+          ],
+          [
+            0.5333,
+            0.05,
+            0.0,
+            0.3746,
+            0.0
+          ],
+          [
+            0.5667,
+            0.0498,
+            0.0,
+            0.4012,
+            0.0
+          ],
+          [
+            0.6,
+            0.0492,
+            0.0,
+            0.4278,
+            0.0
+          ],
+          [
+            0.6333,
+            0.048,
+            0.0,
+            0.4546,
+            0.0
+          ],
+          [
+            0.6667,
+            0.0466,
+            0.0,
+            0.4817,
+            0.0
+          ],
+          [
+            0.7,
+            0.0447,
+            0.0,
+            0.509,
+            0.0
+          ],
+          [
+            0.7333,
+            0.0427,
+            0.0,
+            0.5367,
+            0.0
+          ],
+          [
+            0.7667,
+            0.0404,
+            0.0,
+            0.565,
+            0.0
+          ],
+          [
+            0.8,
+            0.038,
+            0.0,
+            0.5936,
+            0.0
+          ],
+          [
+            0.8333,
+            0.0355,
+            0.0,
+            0.6228,
+            0.0
+          ],
+          [
+            0.8667,
+            0.033,
+            0.0,
+            0.6528,
+            0.0
+          ],
+          [
+            0.9,
+            0.0306,
+            0.0,
+            0.6833,
+            0.0
+          ],
+          [
+            0.9333,
+            0.0282,
+            0.0,
+            0.7146,
+            0.0
+          ],
+          [
+            0.9667,
+            0.0261,
+            0.0,
+            0.7469,
+            0.0
+          ],
+          [
+            1.0,
+            0.0241,
+            0.0,
+            0.7799,
+            0.0
+          ],
+          [
+            1.0333,
+            0.0225,
+            0.0,
+            0.8139,
+            0.0
+          ],
+          [
+            1.0667,
+            0.0212,
+            0.0,
+            0.849,
+            0.0
+          ],
+          [
+            1.1,
+            0.0204,
+            0.0,
+            0.8851,
+            0.0
+          ],
+          [
+            1.1333,
+            0.02,
+            0.0,
+            0.9224,
+            0.0
+          ],
+          [
+            1.1667,
+            0.0207,
+            0.0,
+            0.9619,
+            0.0
+          ],
+          [
+            1.2,
+            0.0234,
+            0.0,
+            1.0052,
+            0.0
+          ],
+          [
+            1.2333,
+            0.0281,
+            0.0,
+            1.0521,
+            0.0
+          ],
+          [
+            1.2667,
+            0.0347,
+            0.0,
+            1.1023,
+            0.0
+          ],
+          [
+            1.3,
+            0.043,
+            0.0,
+            1.1551,
+            0.0
+          ],
+          [
+            1.3333,
+            0.0529,
+            0.0,
+            1.2103,
+            0.0
+          ],
+          [
+            1.3667,
+            0.0644,
+            0.0,
+            1.2675,
+            0.0
+          ],
+          [
+            1.4,
+            0.0772,
+            0.0,
+            1.3261,
+            0.0
+          ],
+          [
+            1.4333,
+            0.0912,
+            0.0,
+            1.3858,
+            0.0
+          ],
+          [
+            1.4667,
+            0.1065,
+            0.0,
+            1.4464,
+            0.0
+          ],
+          [
+            1.5,
+            0.1228,
+            0.0,
+            1.5071,
+            0.0
+          ],
+          [
+            1.5333,
+            0.1399,
+            0.0,
+            1.5677,
+            0.0
+          ],
+          [
+            1.5667,
+            0.1579,
+            0.0,
+            1.6279,
+            0.0
+          ],
+          [
+            1.6,
+            0.1766,
+            0.0,
+            1.687,
+            0.0
+          ],
+          [
+            1.6333,
+            0.1958,
+            0.0,
+            1.7448,
+            0.0
+          ],
+          [
+            1.6667,
+            0.2155,
+            0.0,
+            1.8009,
+            0.0
+          ],
+          [
+            1.7,
+            0.2355,
+            0.0,
+            1.8547,
+            0.0
+          ],
+          [
+            1.7333,
+            0.2557,
+            0.0,
+            1.9059,
+            0.0
+          ],
+          [
+            1.7667,
+            0.276,
+            0.0,
+            1.9543,
+            0.0
+          ],
+          [
+            1.8,
+            0.2963,
+            0.0,
+            1.9991,
+            0.0
+          ],
+          [
+            1.8333,
+            0.3164,
+            0.0,
+            2.0401,
+            0.0
+          ],
+          [
+            1.8667,
+            0.3363,
+            0.0,
+            2.077,
+            0.0
+          ],
+          [
+            1.9,
+            0.356,
+            0.0,
+            2.1094,
+            0.0
+          ],
+          [
+            1.9333,
+            0.3792,
+            0.0,
+            2.141,
+            0.0
+          ],
+          [
+            1.9667,
+            0.4064,
+            0.0,
+            2.173,
+            0.0
+          ],
+          [
+            2.0,
+            0.437,
+            0.0,
+            2.2049,
+            0.0
+          ],
+          [
+            2.0333,
+            0.4703,
+            0.0,
+            2.2367,
+            0.0
+          ],
+          [
+            2.0667,
+            0.5058,
+            0.0,
+            2.268,
+            0.0
+          ],
+          [
+            2.1,
+            0.5426,
+            0.0,
+            2.2985,
+            0.0
+          ],
+          [
+            2.1333,
+            0.5801,
+            0.0,
+            2.3279,
+            0.0
+          ],
+          [
+            2.1667,
+            0.6177,
+            0.0,
+            2.3562,
+            0.0
+          ],
+          [
+            2.2,
+            0.6547,
+            0.0,
+            2.3829,
+            0.0
+          ],
+          [
+            2.2333,
+            0.6904,
+            0.0,
+            2.4077,
+            0.0
+          ],
+          [
+            2.2667,
+            0.7242,
+            0.0,
+            2.4305,
+            0.0
+          ],
+          [
+            2.3,
+            0.7553,
+            0.0,
+            2.4509,
+            0.0
+          ],
+          [
+            2.3333,
+            0.7831,
+            0.0,
+            2.4687,
+            0.0
+          ],
+          [
+            2.3667,
+            0.8071,
+            0.0,
+            2.4837,
+            0.0
+          ],
+          [
+            2.4,
+            0.8263,
+            0.0,
+            2.4955,
+            0.0
+          ],
+          [
+            2.4333,
+            0.8403,
+            0.0,
+            2.5039,
+            0.0
+          ],
+          [
+            2.4667,
+            0.8483,
+            0.0,
+            2.5086,
+            0.0
+          ],
+          [
+            2.5,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.5333,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.5667,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.6,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.6333,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.6667,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.7,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.7333,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.7667,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.8,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ],
+          [
+            2.8333,
+            0.85,
+            0.0,
+            2.5096,
+            0.0
+          ]
+        ]
+      },
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "edgeAbove": 2.15,
+      "edgeAhead": 0.318,
+      "markers": [
+        {
+          "name": "hand_on_edge",
+          "time": 0.433
+        },
+        {
+          "name": "foot_on_roof",
+          "time": 1.767
+        },
+        {
+          "name": "feet_down",
+          "time": 2.467
+        }
+      ]
+    },
+    {
+      "name": "grapple_pistol_draw",
+      "file": "animationsLater",
+      "loop": false,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "markers": [
+        {
+          "name": "attach_hand",
+          "time": 0.4
+        }
+      ]
+    },
+    {
+      "name": "grapple_pistol_stow",
+      "file": "animationsLater",
+      "loop": false,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "markers": [
+        {
+          "name": "attach_stow",
+          "time": 0.6
+        }
+      ]
+    },
+    {
+      "name": "grapple_pistol_reload",
+      "file": "animationsLater",
+      "loop": false,
+      "ropeAhead": 0.31,
+      "ropeGrip": {
+        "l": [
+          -0.0003,
+          0.0013,
+          0.036
+        ],
+        "r": [
+          0.0003,
+          0.0013,
+          0.036
+        ]
+      },
+      "wallAhead": 0.77,
+      "markers": [
+        {
+          "name": "mag_out",
+          "time": 0.467
+        },
+        {
+          "name": "mag_in",
+          "time": 1.6
+        }
+      ]
+    },
+    {
+      "name": "draw_grapple",
+      "file": "animationsLater",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_hand",
+          "time": 0.433
+        }
+      ]
+    },
+    {
+      "name": "stow_grapple",
+      "file": "animationsLater",
+      "loop": false,
+      "markers": [
+        {
+          "name": "attach_stow",
+          "time": 0.6
+        }
+      ]
     }
   ],
   "provenance": {
@@ -3457,5 +6050,5 @@
     "license": "Original work of this project",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "1.14.0: Down a rope from the transport helicopter: rappel_hook, rappel_slide, rappel_land, rappel_stop, rappel_hang, rappel_aim, rappel_let_go and rappel_shot are new. They fit equipment.rappel_rope_generic. All other clips are unchanged. 1.13.0: grenade_throw: the right hand visibly takes the grenade off the vest, tugs it loose and brings it out before the pin. grenade_spawn is now at 0.333 s (was 0.45); grenade_pin (0.76), grenade_release (1.22) and the length (2.1 s) are as before. All other clips are unchanged. 1.12.0: Throwing a pack with the left hand while the right one keeps the gun: throw_pack_medium, throw_pack_light, throw_pack_crouch_medium, throw_pack_crouch_light (upper body), throw_pack_prone and throw_pack_prone_light (whole body) are new. All other clips are unchanged. 1.11.0: The parachute jump: skydive_idle, skydive_dive, parachute_open, parachute_idle, parachute_turn_l, parachute_turn_r, parachute_flare and parachute_land are new. They fit equipment.parachute_generic. All other clips are unchanged. 1.10.0: Throwing a grenade lying down: grenade_throw_prone (long gun in the left hand) and grenade_throw_prone_light (pistol) are new. All other clips are unchanged. 1.9.0: Tools and charges in the hands, for the upper body: ready_repair, aim_repair, use_repair, ready_charge, aim_charge, stick_charge_wall, stick_charge_ground, ready_detonator and press_detonator are new. All other clips are unchanged. 1.8.0: Lying down with the pistol: prone_idle_light, aim_prone_light, prone_crawl_light (0.5 m/s), crouch_to_prone_light, prone_to_crouch_light, reload_prone_light, fire_prone_light, draw_prone_light and stow_prone_light are new. All other clips are unchanged. 1.7.0: aim_heavy: the rocket launcher lies on top of the right shoulder instead of 6 to 7 cm inside it, and its bore is level (it pointed 14 deg up). draw_heavy, stow_heavy, fire_heavy, reload_heavy, crouch_to_prone_heavy and prone_to_crouch_heavy follow, because they start or end in that pose. Names, lengths and markers are unchanged, and so are all other clips. 1.6.0: Launchers in every stance. Rocket launcher: fire_heavy, reload_heavy, prone_idle_heavy, aim_prone_heavy, prone_crawl_heavy (0.5 m/s), crouch_to_prone_heavy, prone_to_crouch_heavy, fire_prone_heavy and reload_prone_heavy are new. Pump-action grenade launcher: fire_pump, reload_shell_start, reload_shell_load (one round, repeat it), reload_shell_end and their prone versions are new. They carry nodeTracks and handItem (asset contract 0.25). All other clips are unchanged. 1.5.0: downed_get_up is new: a fallen soldier who was helped gets up, from downed_wave's pose to idle's. All other clips are unchanged. 1.4.0: Prone with the carbine: prone_idle, aim_prone_medium, prone_crawl (0.5 m/s), crouch_to_prone, prone_to_crouch and reload_prone_medium (the times of reload_medium) are new. All other clips are unchanged. 1.3.0: Revive: revive_other_enter, revive_other_loop and revive_other_exit are new (a helper kneels by a fallen soldier, works on them and stands up). downed_recover and downed_wave lie on the ground: they hovered about 0.2 m above it on the stowed weapons. Their names, lengths and markers are unchanged, and so are all other clips. 1.2.0: Motion pass: every clip re-keyed or re-weighted for heavier, more physical movement and weapon handling. Clip names, lengths and reference speeds are unchanged. draw_heavy and stow_heavy are new: the right hand takes the tube behind the right hip, the left hand joins under it and the right moves to the grip (new marker attach_hand_r, new times for attach_hand_l, attach_hand and attach_stow; needs contract 0.12). One-shots start and end in the pose of the clip they join (asset contract, Clip joins). 1.1.0: Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready). The 37 clips of 1.0.0 are unchanged. 1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
+  "notes": "1.17.0: The grappling hook: up a wall on its rope, running along the wall, aiming the pistol from it, in through a window (open or whole) or over the roof, and the small launcher from the thigh and back: grapple_*, draw_grapple, stow_grapple. All in the later file. No other clip is changed. 1.16.0: The clips ship in two files: files.animations is needed before play; files.animationsLater (vehicle seats, parachute, rappelling) loads in the background after it. Each clip names its file. No clip is changed. 1.15.0: Pistol when downed, one hand, on the left elbow: aim_downed_light with _up, _down, _l and _r (to be mixed), draw_downed_light, stow_downed_light, reload_downed_light and the additive fire_downed_light. All other clips are unchanged. 1.14.0: Down a rope from the transport helicopter: rappel_hook, rappel_slide, rappel_land, rappel_stop, rappel_hang, rappel_aim, rappel_let_go and rappel_shot are new. They fit equipment.rappel_rope_generic. All other clips are unchanged. 1.13.0: grenade_throw: the right hand visibly takes the grenade off the vest, tugs it loose and brings it out before the pin. grenade_spawn is now at 0.333 s (was 0.45); grenade_pin (0.76), grenade_release (1.22) and the length (2.1 s) are as before. All other clips are unchanged. 1.12.0: Throwing a pack with the left hand while the right one keeps the gun: throw_pack_medium, throw_pack_light, throw_pack_crouch_medium, throw_pack_crouch_light (upper body), throw_pack_prone and throw_pack_prone_light (whole body) are new. All other clips are unchanged. 1.11.0: The parachute jump: skydive_idle, skydive_dive, parachute_open, parachute_idle, parachute_turn_l, parachute_turn_r, parachute_flare and parachute_land are new. They fit equipment.parachute_generic. All other clips are unchanged. 1.10.0: Throwing a grenade lying down: grenade_throw_prone (long gun in the left hand) and grenade_throw_prone_light (pistol) are new. All other clips are unchanged. 1.9.0: Tools and charges in the hands, for the upper body: ready_repair, aim_repair, use_repair, ready_charge, aim_charge, stick_charge_wall, stick_charge_ground, ready_detonator and press_detonator are new. All other clips are unchanged. 1.8.0: Lying down with the pistol: prone_idle_light, aim_prone_light, prone_crawl_light (0.5 m/s), crouch_to_prone_light, prone_to_crouch_light, reload_prone_light, fire_prone_light, draw_prone_light and stow_prone_light are new. All other clips are unchanged. 1.7.0: aim_heavy: the rocket launcher lies on top of the right shoulder instead of 6 to 7 cm inside it, and its bore is level (it pointed 14 deg up). draw_heavy, stow_heavy, fire_heavy, reload_heavy, crouch_to_prone_heavy and prone_to_crouch_heavy follow, because they start or end in that pose. Names, lengths and markers are unchanged, and so are all other clips. 1.6.0: Launchers in every stance. Rocket launcher: fire_heavy, reload_heavy, prone_idle_heavy, aim_prone_heavy, prone_crawl_heavy (0.5 m/s), crouch_to_prone_heavy, prone_to_crouch_heavy, fire_prone_heavy and reload_prone_heavy are new. Pump-action grenade launcher: fire_pump, reload_shell_start, reload_shell_load (one round, repeat it), reload_shell_end and their prone versions are new. They carry nodeTracks and handItem (asset contract 0.25). All other clips are unchanged. 1.5.0: downed_get_up is new: a fallen soldier who was helped gets up, from downed_wave's pose to idle's. All other clips are unchanged. 1.4.0: Prone with the carbine: prone_idle, aim_prone_medium, prone_crawl (0.5 m/s), crouch_to_prone, prone_to_crouch and reload_prone_medium (the times of reload_medium) are new. All other clips are unchanged. 1.3.0: Revive: revive_other_enter, revive_other_loop and revive_other_exit are new (a helper kneels by a fallen soldier, works on them and stands up). downed_recover and downed_wave lie on the ground: they hovered about 0.2 m above it on the stowed weapons. Their names, lengths and markers are unchanged, and so are all other clips. 1.2.0: Motion pass: every clip re-keyed or re-weighted for heavier, more physical movement and weapon handling. Clip names, lengths and reference speeds are unchanged. draw_heavy and stow_heavy are new: the right hand takes the tube behind the right hip, the left hand joins under it and the right moves to the grip (new marker attach_hand_r, new times for attach_hand_l, attach_hand and attach_stow; needs contract 0.12). One-shots start and end in the pose of the clip they join (asset contract, Clip joins). 1.1.0: Clip batch 1: sprint (5.2 m/s), walk_back (0.97 m/s), run_back (2.5 m/s), walk_strafe_l/r (0.93 m/s), run_strafe_l/r (2.4 m/s) with moveDirection, and ready_light (pistol low ready). The 37 clips of 1.0.0 are unchanged. 1.0.0: First shared clip set: the 37 clips of character.rugged_operator 0.6.0, unchanged (locomotion, weapons, turns, jump, hits, traversal, stairs, crouch, downed)."
 }

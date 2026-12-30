@@ -1,5 +1,76 @@
 # Reports to the game
 
+## 2026-12-30 · The clips in two files · in `main`
+
+Job 2 in the orders ("Splitting the clips into two files"). `animations.male_operator` 1.16.0, asset contract 0.38. In `main` since 30 December 2026, on the owner's yes.
+
+| | File | Clips | Size | Limit | Room left |
+|---|---|---|---|---|---|
+| Needed before play | `male_operator_anims.glb` | 107 | 1.76 MB | see below | |
+| Fetched in the background | `male_operator_anims_later.glb` | 19 | 0.48 MB | 2 MB (our proposal) | 1.5 MB |
+
+| Heaviest soldier (`rebel_assault`) | Before | Now |
+|---|---|---|
+| Before play | 7.8 MB | **7.2 MB** of 8, 0.8 MB left |
+| With everything | 7.8 MB | 7.7 MB |
+
+A clip is about 20 KB, so there is room for some 35 to 40 more in the first file and about 60 in the second.
+
+**In the second file:** `vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`, `skydive_idle`, `skydive_dive`, `parachute_open`, `parachute_idle`, `parachute_turn_l`, `parachute_turn_r`, `parachute_flare`, `parachute_land`, `rappel_hook`, `rappel_slide`, `rappel_land`, `rappel_stop`, `rappel_hang`, `rappel_aim`, `rappel_let_go`, `rappel_shot`. This is the division in the orders; no clip was moved to the other side. New clips for the hook, swimming and diving go there too.
+
+**No clip has changed.** Every clip was compared with the old file: same bones, times and values, and the same rest pose. Names, markers and lengths are the same.
+
+**What the game has to do** (asset contract, section 5, "Two clip files"; code in the integration guide, section 2)
+
+1. Load `files.animations` before play, as now. Right after, load `files.animationsLater` in the background and add its clips to the same list.
+2. Each clip in the manifest has `file`: `animations` or `animationsLater`. Go by that, not by the name.
+3. Until the second file is there, hold back what needs it: getting into a vehicle, jumping with the parachute, going down the rope.
+4. Take the package and the game's own change in one update. **A game that reads only the first file does not find the 19 clips.** That is why the contract has a new version, although the package's own number only goes up one step.
+5. The characters need no new version; they accept 1.16.0 as they are.
+
+**Weight:** no meshes, materials or textures (0 triangles, 0 MB of texture memory).
+
+**Question to the game:** is 2 MB a good limit for the second file?
+
+**Checked:** validation 60 packages, 0 errors (one known warning, radio voices). It now also checks that every clip is in the file it names and that both files have the same skeleton. Type check, tests and build pass; the join check gives the same 59 older joins over its limits as before. Seen in the workbench: clips from both files on `iron_engineer`, the parachute page and the rappel page. The vehicle page loads, but the driver was not looked at. Loading the second file in the background was not tried: the workbench waits for both. The integration page is only type-checked, since it uses older published packages. Not tried in the game.
+
+## 2026-12-30 · Shooting with the pistol when downed · in `main`
+
+Job 1 in the orders ("Shooting when downed"). In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day.
+
+**What it is:** nine new clips in `animations.male_operator` 1.15.0. A downed soldier who waves for help can draw the pistol, aim, shoot, reload and put it away again, with one hand, leaning on the left elbow. All other clips are unchanged.
+
+| Clip | Length | Markers |
+|---|---|---|
+| `draw_downed_light` | 1.5 s | `attach_hand` 0.66 |
+| `aim_downed_light` | 3 s, loop | |
+| `aim_downed_light_up`, `_down`, `_l`, `_r` | 3 s, loops | 40° up, 12° down, 45° to his left and right |
+| `fire_downed_light` | 0.5 s, additive | `fire` 0.0 |
+| `reload_downed_light` | 2.37 s | `mag_out` 0.40, `mag_in` 1.65 |
+| `stow_downed_light` | 1.5 s | `attach_stow` 0.84 |
+
+**What the game has to do** (asset contract 0.37, section 6, "Pistol when downed")
+
+1. From `downed_wave`: fade 0.2 s to `draw_downed_light`, then straight on to the aim. Back: `stow_downed_light`, then fade 0.2 s to `downed_wave`.
+2. Aim: start the five aim loops together and mix them by weight. 20° up and 22° to the left is `_up` 0.5 and `_l` 0.5. The pistol then points within about 3° of what was asked for. Beyond 45° to a side, turn the soldier.
+3. Shoot: play `fire_downed_light` on top of any mix, once for each shot.
+4. **It is additive but not a hit reaction.** If the game picks a random additive clip when a soldier is hit, let it pick only names that start with `hit_`.
+5. Reload: fade to the straight-ahead aim first (0.15 s).
+6. Whether a downed soldier may shoot, and for how long, is the game's to decide.
+
+**Characters:** all twelve have a new patch version. Only the list of clips that go with the pistol changed, not meshes, textures or nodes. `rugged_operator` 0.9.7, `iron_medic` and `rebel_recon` 0.2.7, `rebel_vest` and `rebel_jacket` 0.2.6, the other seven 0.1.1. They ask for the clips from 1.15.0 on, so take both together.
+
+**Weight:** no new meshes, materials or textures (0 triangles, 0 MB of texture memory). The clip file grew by 0.12 MB, from 2.11 to 2.23 MB. The largest first download, `rebel_assault` with the clips, is now 7.8 MB of the 8 MB allowed. The clips still to come (hook, window, swimming, vehicles) will not fit in what is left.
+
+**Known**
+
+- The guns on the back go into the ground when he lies there, as in `downed_wave`.
+- The new magazine is mostly hidden by the hand in the reload.
+- In the reload the muzzle points up and to his left; the wrist cannot turn it further with one arm on the ground.
+- The right heel slides a little while he draws, at most 3.6 mm a frame.
+
+**Checked:** validation 60 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All new joins and loops pass the join check; the 59 joins over its limits are older clips. In the workbench, from the exported files: draw and reload on `rugged_operator`, putting away on `iron_support` (before its new version, so with an empty hand), reload on `rebel_medic`, and the shot on top of four of the five aims on `iron_engineer`. The other eight characters were not looked at one by one. Mixes were measured in Blender, not seen in the workbench. The workbench's playtest cannot play the downed state. Not tried in the game.
+
 ## 2026-12-30 · Seven class outfits · in `main`
 
 Job 3 in the orders of 30 December. With these, both sides have all five classes. The owner approved the drawings on 29 December and gave leave to build all seven without a stop at each stage. In `main` since 30 December 2026, on the owner's yes.

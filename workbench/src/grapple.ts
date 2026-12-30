@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { animationPackageOf, packages } from './packages';
+import { animationPackageOf, clipUrls, packages } from './packages';
 
 interface Level { level: number; node: string; screenHeightMin?: number }
 interface Frame { bone: string; position: number[]; quaternion: number[] }
@@ -92,7 +92,7 @@ if (TRY) { sun.shadow.camera.top = 13; sun.shadow.camera.updateProjectionMatrix(
 const shards = Array.from({ length: 60 }, (_, i) => { const r = (k: number) => { const x = Math.sin(i * 91.7 + k * 37.3) * 43758.5; return x - Math.floor(x); }, wood = i % 9 === 0, g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wood ? [-0.02, -0.18, 0, 0.02, -0.18, 0, 0, 0.18, 0] : [-0.09 * r(1) - 0.02, -0.07, 0, 0.08 * r(2) + 0.02, -0.03, 0, 0.03, 0.10 * r(3) + 0.03, 0], 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: wood ? 0x5c4a36 : 0xbfd4da, roughness: 0.15, side: THREE.DoubleSide, transparent: !wood, opacity: wood ? 1 : 0.6 })); scene.add(m); return { m, at: V((r(4) - 0.5) * 1.0, 4.1 + r(5) * 1.05, 0), v: V((r(6) - 0.5) * 1.4, r(7) * 1.1, -0.8 - r(8) * 2.2), w: 4 + 9 * r(9), a: r(10) * 6 }; });
 
 // ---- clips
-const anim = animationPackageOf(find('character.rugged_operator').manifest)!, info = new Map((anim.manifest.clips as unknown as Clip[]).map((c) => [c.name, c])), clips = (await load(anim.url(anim.manifest.files.animations!)!)).animations;
+const anim = animationPackageOf(find('character.rugged_operator').manifest)!, info = new Map((anim.manifest.clips as unknown as Clip[]).map((c) => [c.name, c])), clips = (await Promise.all(clipUrls(anim).map(load))).flatMap((g) => g.animations);
 const len = (n: string) => clips.find((c) => c.name === n)!.duration, mark = (c: string, n: string) => info.get(c)!.markers!.find((m) => m.name === n)!.time, ease = (x: number) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
 const LOWER = /^(root|pelvis|thigh|calf|foot|ball|helper_glute|helper_knee|socket_holster|socket_tool)/, SPINE: [string, number][] = [['spine_01', 0.3], ['spine_02', 0.35], ['spine_03', 0.35]];
 const halves = clips.map((c) => ({ name: c.name, low: new THREE.AnimationClip(c.name + '_low', c.duration, c.tracks.filter((t) => LOWER.test(t.name))), up: new THREE.AnimationClip(c.name + '_up', c.duration, c.tracks.filter((t) => !LOWER.test(t.name) && t.name !== 'spine_01.quaternion')) }));

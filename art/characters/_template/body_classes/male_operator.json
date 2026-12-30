@@ -15,8 +15,21 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.14.0",
+    "version": "1.17.0",
+    "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_", "grapple_", "draw_grapple", "stow_grapple"],
     "changelog": [
+      {
+        "version": "1.17.0",
+        "notes": "The grappling hook: up a wall on its rope, running along the wall, aiming the pistol from it, in through a window (open or whole) or over the roof, and the small launcher from the thigh and back: grapple_*, draw_grapple, stow_grapple. All in the later file. No other clip is changed."
+      },
+      {
+        "version": "1.16.0",
+        "notes": "The clips ship in two files: files.animations is needed before play; files.animationsLater (vehicle seats, parachute, rappelling) loads in the background after it. Each clip names its file. No clip is changed."
+      },
+      {
+        "version": "1.15.0",
+        "notes": "Pistol when downed, one hand, on the left elbow: aim_downed_light with _up, _down, _l and _r (to be mixed), draw_downed_light, stow_downed_light, reload_downed_light and the additive fire_downed_light. All other clips are unchanged."
+      },
       {
         "version": "1.14.0",
         "notes": "Down a rope from the transport helicopter: rappel_hook, rappel_slide, rappel_land, rappel_stop, rappel_hang, rappel_aim, rappel_let_go and rappel_shot are new. They fit equipment.rappel_rope_generic. All other clips are unchanged."

@@ -54,12 +54,13 @@ async function main() {
     // Valid animation package + character + weapon (contract 0.9); then broken copies.
     const okA = pkg(root, 'animations', 'good_class', {
       manifestVersion: 1, id: 'animations.good_class', type: 'animations', version: '0.1.0', bodyClass: 'good_class',
-      files: { animations: 'good_class_anims.glb' }, skeleton: { root: 'root' },
-      clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }],
+      files: { animations: 'good_class_anims.glb', animationsLater: 'good_class_later.glb' }, skeleton: { root: 'root' },
+      clips: [{ name: 'swim', file: 'animationsLater', loop: true, markers: [{ name: 'splash', time: 1.5 }] }, { name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }],
                 canopy: { packed: [[0, 1], [0.5, 0]], bow_l: [[0, 0]] }, nodeTracks: { grip: { along: [[0, 0], [0.5, 0.1]], visible: [[0, 1]] } }, handItem: { node: 'grip', socket: 'socket_hand_l', from: 0, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 1] } }],
       provenance: { sources: ['test'] },
     });
     await glb(join(okA, 'good_class_anims.glb'), ['root', 'pelvis', 'head'], { name: 'walk', duration: 1.07 });
+    await glb(join(okA, 'good_class_later.glb'), ['root', 'pelvis', 'head'], { name: 'swim', duration: 2 });
     const ok = pkg(root, 'characters', 'good', {
       manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0', bodyClass: 'good_class',
       animations: { id: 'animations.good_class', versions: '^0.1.0' },
@@ -218,13 +219,14 @@ async function main() {
 
     const badA = pkg(root, 'animations', 'bad_class', {
       manifestVersion: 1, id: 'animations.bad_class', type: 'animations', version: '0.1.0', bodyClass: 'bad_class',
-      files: { animations: 'bad_anims.glb' }, skeleton: { root: 'root' },
-      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }], canopy: { wide: [[0, 1]], half: [[0, 2]], packed: [[0, 1], [9, 0]] }, nodeTracks: { pump: { along: [[0.5, 0], [0.2, 1]], sideways: [[0, 1]], turnDeg: [[0, 0], [5, 1]] }, gone: { up: [[0, 0]] } },
+      files: { animations: 'bad_anims.glb', animationsLater: 'bad_later.glb' }, skeleton: { root: 'root' },
+      clips: [{ name: 'dive', file: 'animations' }, { name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }], canopy: { wide: [[0, 1]], half: [[0, 2]], packed: [[0, 1], [9, 0]] }, nodeTracks: { pump: { along: [[0.5, 0], [0.2, 1]], sideways: [[0, 1]], turnDeg: [[0, 0], [5, 1]] }, gone: { up: [[0, 0]] } },
                 handItem: { node: 'round', socket: 'socket_back', from: 1, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 2] } },
               { name: 'walk_strafe_l', referenceSpeed: 0.9, moveDirection: 'sideways' },
               { name: 'shuffle', moveDirection: 'left' }],
     });
     await glb(join(badA, 'bad_anims.glb'), ['root', 'spine_77'], { name: 'idle', duration: 2 });
+    await glb(join(badA, 'bad_later.glb'), ['root'], { name: 'dive', duration: 2 });
     const bad = pkg(root, 'characters', 'bad', {
       manifestVersion: 1, id: 'character.good', type: 'character', version: '0.1.0', bodyClass: 'other_class',
       animations: { id: 'animations.bad_class', versions: '^0.2.0' },
@@ -304,6 +306,9 @@ async function main() {
       ['animation package version range', /'animations\.bad_class' is 0\.1\.0, outside '\^0\.2\.0'/],
       ['animation package body class', /body class 'other_class' differs from the clips' 'bad_class'/],
       ['animation bone missing in the character', /animation file targets bone 'spine_77' that LOD0 lacks/],
+      ['clip in another file than it names', /clip 'dive' is not in the file it names, 'animations'/],
+      ['clip file holds a clip of the other', /'animationsLater' holds clip 'dive', which the manifest puts in the other file/],
+      ['clip files with different skeletons', /the two clip files have different skeletons/],
       ['character ships its own clips', /character lists its own animations file or clips/],
       ['character without animation package', /character\.noanims: animations is not set/],
       ['vehicle bone missing', /vehicle\.wreck LOD0: wheels\.fl names missing node 'wheel_gone'/],

@@ -23,8 +23,12 @@
     }
   },
   "package": {
-    "version": "0.2.6",
+    "version": "0.2.7",
     "changelog": [
+      {
+        "version": "0.2.7",
+        "notes": "Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged."
+      },
       {
         "version": "0.2.6",
         "notes": "Hair no longer mirrors the sky: its roughness in the shared skin image is higher. Meshes, the other images, nodes and clips are unchanged."

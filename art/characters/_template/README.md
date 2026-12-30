@@ -85,6 +85,8 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08o_pack_throw` | throwing a pack with the left hand while the right one keeps the gun: standing, crouched, lying down; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
 | `08p_grenade_take` | `grenade_throw` again (defined in 08b), with the right hand taking the grenade off the vest; `COMPARE=1` only says how far it is from the saved clip, `LOOK=<views>`, `FR=<frames>` |
 | `08r_rappel` | down a rope from the transport helicopter: hooking on and jumping off, sliding, landing with the gun drawn, stopping, hanging, aiming, letting go, being shot; its pictures need `source/rope.blend` and `source/raw/places.json` of `equipment.rappel_rope_generic`; `PROBE=1` shows the keys only, `CLOSE=<bone>:<from>:<width>` a close picture of a hand |
+| `08s_downed_pistol` | the pistol when downed, on the left elbow: five aims, draw, put away, one shot (additive), reload. The poses are searched for and kept in `renders/08s_solved.json`; `FAST=1` uses them again, `ONLY=<clips>`, `LOOK=<views>` |
+| `08t_grapple` | up a wall on the rope of the grappling hook: hooking up, climbing, hanging, running along the wall, four aims, draw, put away, reload, in through a window (open or whole), over the roof, the launcher from the thigh and back; its pictures need `source/grapple.blend` of `equipment.grapple_generic`; `PROBE=1` shows the keys only, `ONLY=<clips>`, `VIEWS=<views>` |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -143,6 +145,12 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.22.0** (2026-12-30): new stage `08t_grapple`: seventeen clips for the grappling hook (asset contract section 15), entered in `laterClips`. `08r_rappel` takes the thumb of
+  its rope grip from `THUMB`; the rappelling clips are unchanged. `animations.male_operator` 1.17.0.
+- **1.21.0** (2026-12-30): stage 09 writes the class clips to two files, `<class>_anims.glb` and `<class>_anims_later.glb`. `animations.laterClips` in the body class lists
+  the starts of the clip names that go in the second one; a new kind of clip that is not needed before play is added there. `animations.male_operator` 1.16.0. No clip changed.
+- **1.20.0** (2026-12-30): new stage `08s_downed_pistol`: nine clips for shooting with one hand while downed. Its search for the reload keeps hands,
+  forearm and pistol out of the clothed body (`Surface`), which other stages can use. `animations.male_operator` 1.15.0; every character has a new patch version for its pistol pairing.
 - **1.19.0** (2026-12-30): new stage `08r_rappel`: eight clips `rappel_*`, posed after the US Army's rappelling manual (TC 21-24).
   The hands are solved on the rope: the guide hand on the line from the hook to where the rope comes from. It reports how far each fist is from the rope.
   `animations.male_operator` 1.14.0.

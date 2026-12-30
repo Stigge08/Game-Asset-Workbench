@@ -18,6 +18,7 @@ import { NodeIO, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
+import { readClips } from './anims.js';
 
 type Kind = 'cut' | 'fade';
 /** [from, to, kind]: from's last frame -> to's first frame. */
@@ -50,6 +51,8 @@ const JOINS: [string, string, Kind][] = [
   ['aim_repair', 'use_repair', 'cut'], ['use_repair', 'aim_repair', 'cut'], ['ready_charge', 'stick_charge_wall', 'fade'], ['ready_charge', 'stick_charge_ground', 'fade'], ['ready_detonator', 'press_detonator', 'cut'], ['press_detonator', 'ready_detonator', 'cut'],
   ['aim_prone_light', 'fire_prone_light', 'cut'], ['fire_prone_light', 'aim_prone_light', 'cut'], ['prone_idle_light', 'reload_prone_light', 'fade'], ['reload_prone_light', 'prone_idle_light', 'cut'],
   ['draw_prone_light', 'prone_idle_light', 'cut'], ['prone_idle_light', 'stow_prone_light', 'fade'], ['stow_prone_light', 'draw_prone_light', 'cut'],
+  ['downed_wave', 'draw_downed_light', 'fade'], ['draw_downed_light', 'aim_downed_light', 'cut'], ['aim_downed_light', 'reload_downed_light', 'fade'], ['reload_downed_light', 'aim_downed_light', 'cut'],
+  ['aim_downed_light', 'stow_downed_light', 'fade'], ['stow_downed_light', 'downed_wave', 'fade'],
   ['idle', 'vehicle_enter_driver', 'fade'], ['vehicle_enter_driver', 'vehicle_drive', 'cut'], ['vehicle_drive', 'vehicle_exit_driver', 'fade'], ['vehicle_exit_driver', 'idle', 'cut'],
   ['skydive_idle', 'parachute_open', 'fade'], ['parachute_open', 'parachute_idle', 'cut'], ['parachute_idle', 'parachute_flare', 'fade'], ['parachute_flare', 'parachute_land', 'cut'], ['parachute_land', 'idle', 'cut'],
   ['idle', 'rappel_hook', 'fade'], ['rappel_hook', 'rappel_slide', 'cut'], ['rappel_slide', 'rappel_land', 'fade'], ['rappel_land', 'ready_medium', 'cut'],
@@ -86,7 +89,7 @@ const meta = new Map(manifest.clips.map((c) => [c.name, c]));
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-const doc = await io.read(join(dir, manifest.files.animations));
+const doc = await readClips((f) => io.read(f), manifestPath);
 
 type Pose = Map<string, THREE.Matrix4>;
 const nodes = doc.getRoot().listNodes();

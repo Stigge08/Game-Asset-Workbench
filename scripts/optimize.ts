@@ -25,11 +25,13 @@
  *   --anim-quantize      drop, per clip, channels that hold the node's rest value throughout,
  *                        and store rotation keys as normalized int16
  *                        (KHR_mesh_quantization; three.js GLTFLoader reads them)
+ *   --clips-of <manifest.json>:<file key>  keep only the clips the manifest puts in that file
+ *                        (each clip's `file`, asset-contract §5); every one of them must be there
  *   --hide <n,n>         these nodes start at size 0.0001: parts the game shows later, such as a flat tyre
  *   --raw                stop before KTX2, quantize and meshopt: a plain GLB that Blender can
  *                        import, for review renders of the exact runtime geometry
  */
-import { statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, quantize, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
@@ -38,7 +40,7 @@ import { ktx2 } from 'ktx2-encoder/gltf-transform';
 import sharp from 'sharp';
 
 const args = process.argv.slice(2);
-const VALUE_FLAGS = ['--tex', '--ao-tex', '--normal-tex', '--set-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt', '--color-quality', '--orm-quality', '--hide'];
+const VALUE_FLAGS = ['--tex', '--ao-tex', '--normal-tex', '--set-tex', '--simplify', '--simplify-error', '--normal-rdo', '--anim-tol', '--meshopt', '--color-quality', '--orm-quality', '--hide', '--clips-of'];
 const [input, output] = args.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.includes(args[i - 1] ?? ''));
 if (!input || !output) {
   console.error('usage: npm run optimize -- <in.glb> <out.glb> [--tex 2048] [--no-ktx2]');
@@ -176,6 +178,15 @@ const imageDecoder = async (buffer: Uint8Array) => {
   return { data: new Uint8Array(data), width: info.width, height: info.height };
 };
 
+/** --clips-of: drop every clip that the manifest puts in another file. */
+function keepClips(doc: import('@gltf-transform/core').Document, spec: string) {
+  const cut = spec.lastIndexOf(':'), key = spec.slice(cut + 1);
+  const listed = (JSON.parse(readFileSync(spec.slice(0, cut), 'utf8')) as { clips: { name: string; file: string }[] }).clips;
+  const want = new Set(listed.filter((c) => c.file === key).map((c) => c.name));
+  for (const a of doc.getRoot().listAnimations()) if (!want.delete(a.getName())) for (const x of [...a.listChannels(), ...a.listSamplers(), a]) x.dispose();   // a sampler left behind keeps its keys in the file
+  if (want.size) throw new Error(`--clips-of: ${key} lacks ${[...want].join(', ')}`);
+}
+
 async function main() {
   await MeshoptDecoder.ready;
   await MeshoptEncoder.ready;
@@ -185,6 +196,7 @@ async function main() {
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
   const doc = await io.read(input);
+  if (args.includes('--clips-of')) keepClips(doc, args[args.indexOf('--clips-of') + 1]);
   if (dropNormals) for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null);
   await doc.transform(
     dedup(),
