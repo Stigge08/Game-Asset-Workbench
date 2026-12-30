@@ -1,6 +1,6 @@
 # equipment.rappel_rope_generic
 
-Rope for sliding down from a helicopter, with its fastening, weighted end, a coil to kick out of the door, and a hook with a short sling for the man. Our own design, used by both sides. **Stage: in work.** The rope and the first three clips wait for the owner's approval; the clips for stopping, hanging, shooting, letting go and being hit come after that.
+Rope for sliding down from a helicopter, with its fastening, weighted end, a coil to kick out of the door, and a hook with a short sling for the man. Our own design, used by both sides. **Stage: finished, in `main`.** The owner approved the rope and all eight clips (`animations.male_operator` 1.14.0, stage `08r_rappel`) on 30 December 2026.
 
 - **Rope:** dark, 4 cm thick, 20 m. It is drawn as repeating pieces, not with bones: all four ropes at once are one draw call for each kind of piece, they can hang in any curve, and shortening from the top is only drawing fewer pieces.
 - **Helicopter:** nothing changed. The bar over the side door is a 68 mm steel tube on two solid arms and its eyes have a 56 mm opening: strong enough for four men, and the 12 mm snap link fits.
