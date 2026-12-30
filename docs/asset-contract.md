@@ -31,6 +31,7 @@
 0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places.
 0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`).
 0.30: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
+0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
 0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
@@ -53,7 +54,7 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
 
 ## 2. Identity and versions
 
-- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`.
+- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`, `equipment` and those in the later sections and the environment and sound contracts.
 - **Version:** semver.
 
   | Change | Bump |
@@ -577,3 +578,25 @@ A gun bolted to a floor that a player can take over, or a sentry gun (`kind` `se
 - **`joints`:** the range of `turn` and `tilt` in degrees, up positive. Nothing touches inside that range.
 - **Destroyed:** `files.wreck` lists the same levels of the destroyed gun, with the same nodes and origin. Swap the meshes and keep yaw and pitch, or let the barrel sink. A destroyed sentry is tipped over: turn its root instead and leave `turn` and `tilt` at 0. Smoke and fire are the game's.
 - **Budget:** 9,000 / 3,000 / 2,200 triangles for each state, one material, textures 2048 / 1024 / 512, package 10 MB with both states. The far level is limited by the texture seams; a map holds few of these guns.
+
+## 13. Parachute (type `equipment`)
+
+A canopy with its lines, a pack with harness fitted to each character, and the place for the gun during the jump. One material and one set of textures for all of it. Working example: `/parachute.html` in the workbench (`workbench/src/parachute.ts`).
+
+- **Canopy:** `files.canopy` holds one mesh for each level, named in `canopy.lods`. Origin between the shoulders, where the risers are fixed. +Z is forward, +X left, metres. Lines, risers and handles are in the same mesh.
+- **Shapes:** the mesh as it is is `open`. The other shapes are shape keys: `packed` (just out of the pack), `half`, `turn_l`, `turn_r` (one handle pulled), `flare` (both pulled, to brake before landing). `bow_l` and `bow_r` move only the handles, out round the shoulders: halfway down the hands do not go straight. Set `bow_l` to 4p(1 - p) with p the sum of `turn_l` and `flare`, `bow_r` the same for the right. Opening: `packed` from 1 to 0 while `half` goes up to 1, then `half` down to 0. The key values of `packed` and `half` together stay at or below 1. Every level has the same shapes.
+- **Pack and harness:** `wearers.<character>.file` has two states, `harness_lod*` (packed) and `harness_empty_lod*` (from the moment the canopy comes out), in three levels. Each is skinned to a copy of the bones it needs, with the character's own names and places. Bind it to the character's bones of the same name, with the bone inverses from this file, and drop the copy.
+- **Hanging the canopy:** put it at `wearers.<character>.canopy` in the bone named there. Take only the place from the bone and the direction from the player's heading, so the canopy does not sway with the man's breathing. Lean and swing are the game's.
+- **Clips** (`animations.male_operator`, whole body, in place; the tilt of the body is in the clip, the game gives heading and place):
+  - `skydive_idle` (flat on the air) and `skydive_dive` (head first), loops of 4 s in step: blend them by how steeply he dives. The body's middle is about 1 m over the origin.
+  - `parachute_open`, once, 3 s, from `skydive_idle`. Markers: `pilot_out` (the canopy appears as `packed`, the pack becomes `harness_empty`), `lines_taut` (the jolt), `canopy_full`, `grab_handles`. It ends in `parachute_idle`'s first pose. From `canopy_full` the game may fade to steering.
+  - `parachute_idle`, `parachute_turn_l`, `parachute_turn_r`, loops of 4 s in step. Steering at strength p: weight 1 - p on idle and p on the turn, with `turn_l` = p and `bow_l` = 4p(1 - p) on the canopy. The hands then stay on the handles. In all three the point the canopy hangs from is 1.62 m over the origin and does not move; swing the whole man with his canopy about it.
+  - `parachute_flare`, 0.9 s, holds its last frame: start it about 1 s before touch-down.
+  - `parachute_land`, once, 2 s, from the flare's last pose to `idle`'s first. Markers: `foot_l_down` (time 0), `foot_r_down`, `canopy_release` (let the canopy go: see "On the ground"), `harness_off` (take the pack away, show the stowed gear again; the gun may go to the hands).
+  - Clip field `canopy`: `{ <shape>: [[seconds, value], ...] }`, the canopy's shapes over the clip, straight lines between the pairs. While `parachute_land` runs, `flare` stays 1.
+- **On the ground:** `files.ground` is the canopy after he let it go, one mesh for each level in `ground.lods` (nodes `ground_lod*`), same material and colours. At `canopy_release` hide the canopy in the air and show this one: origin on the ground under the risers, +Z his heading, tilted with the slope. It carries its own fall: `ground.fall` lists `{ time, shape }` in seconds from the release; go in straight lines from one shape key to the next, and at the last entry (`shape: null`) all are 0 and it lies still, about 6 × 5 m behind him and 0.7 m high. Then it needs no more updates. How long it stays is the game's; it has no collision.
+- **Gun across the chest:** `wearers.<character>.chest.places.<weapon>` is the place of the weapon's origin in the bone `chest.bone`. While the pack is worn, hide what is stowed in `harness.hidesSockets`: the pack and its straps take those places (both guns on the back, the smoke cans, the middle grenade and the lamp on the shoulder; a character may lack some of them). A launcher is hidden until he has landed.
+- **Material:** `files.colours` has one picture for each side, `files.textures` the shared normal map (OpenGL, +Y up) and `orm` (G roughness, B metal; R is not used). Repeat the textures, draw both sides of the faces, and multiply the colour with the vertex colours: they hold the darkness in corners and folds. The GLB files carry no textures.
+- **Levels:** `screenHeightMin` of the canopy counts the canopy with the man under it (8 m), that of the harness counts the man (1.85 m). The player's own canopy always stays at level 0: he looks straight up into it.
+- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`) and export again.
+- **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024, package 3 MB.

@@ -1,0 +1,39 @@
+{
+  "id": "equipment.parachute_generic",
+  "version": "0.3.0",
+  "comment": "Square parachute with pack and harness. Metres and degrees. Points are (fwd, up, left); the canopy's origin lies between the shoulders, where the risers are fixed, the pack's on the ground as the characters'.",
+  "canopy": {
+    "cells": 9, "span": 8.4, "chord": 3.3, "lines": 5.0, "nose": 1.25, "trimDeg": 6, "thick": 0.155, "intake": [0.055, 0.30], "bulge": [0.055, 0.045], "taper": 0.10,
+    "rows": [0.05, 0.31, 0.58, 0.84], "join": 1.9, "stabiliser": 0.42, "brakeDrop": 0.90,
+    "riser": { "length": 0.58, "at": [0.0, 0.0, 0.17], "top": 0.23, "gap": 0.13, "hold": 0.17, "pull": [0.20, 0.97, 0.13], "bow": [0.24, 0.12, 0.20] },
+    "slider": { "up": 0.74, "size": [0.44, 0.56] },
+    "pilot": { "bridle": 2.3, "radius": 0.36 }
+  },
+  "levels": [
+    { "across": 4, "along": 10, "ribs": true, "lines": 3, "small": true },
+    { "across": 2, "along": 6, "ribs": true, "lines": 3, "small": false },
+    { "across": 1, "along": 3, "ribs": false, "lines": 0, "small": false }
+  ],
+  "screenHeightMin": { "comment": "Share of the picture height from which each level is used: the canopy with the man under it (8 m), and the man for his pack.", "canopy": [0.35, 0.10], "harness": [0.25, 0.08] },
+  "states": {
+    "open": {}, "packed": { "fill": 0.0 }, "half": { "fill": 0.42 }, "turn_l": { "brake": [1, 0] }, "turn_r": { "brake": [0, 1] }, "flare": { "brake": [1, 1] },
+    "bow_l": { "bow": [1, 0] }, "bow_r": { "bow": [0, 1] }
+  },
+  "ground": { "comment": "The canopy after he let it go. foot: height of the risers when he does, m.", "grid": [72, 26], "frames": 110, "foot": 1.5, "mass": 0.02, "air": 0.45, "squeeze": 0.8, "bend": 0.03, "wind": 60, "gusts": 300, "gather": 35, "calm": 42, "turn": 40, "aside": 1.0, "seed": 9, "back": 1.9,
+    "moments": [1, 15, 30, 46], "rest": 2.4,
+    "levels": [
+      { "across": 3, "along": 13, "lines": [0.2, 0.5, 0.95], "bends": 7, "wide": 0.007, "mouth": true, "small": true },
+      { "across": 2, "along": 6, "lines": [0.4, 0.95], "bends": 3, "wide": 0.010, "mouth": true, "small": false },
+      { "across": 1, "along": 3, "lines": [], "bends": 0, "wide": 0, "mouth": false, "small": false }
+    ],
+    "screenHeightMin": [0.30, 0.08] },
+  "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004,
+    "levels": [
+      { "every": 2, "thick": true, "rings": 1, "patch": 4, "small": true },
+      { "every": 5, "thick": false, "rings": 2, "patch": 2, "small": false },
+      { "every": 14, "thick": false, "rings": 4, "patch": 1, "small": false }
+    ] },
+  "harness": { "web": 0.044, "thick": 0.004, "gap": 0.007 },
+  "chest": { "comment": "The gun across the chest while the pack is worn: angle of the barrel from straight down towards his left, the point its middle lies on, and how far it may press into cloth.", "angle": 42, "at": [1.24, 0.0], "press": 0.008, "guns": ["rifle_generic", "smg_generic", "lmg_generic", "marksman_generic", "grenadier_generic"] },
+  "fits": ["rugged_operator", "iron_medic", "rebel_jacket", "rebel_recon", "rebel_vest"]
+}

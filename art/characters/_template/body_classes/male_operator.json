@@ -15,8 +15,12 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.10.0",
+    "version": "1.11.0",
     "changelog": [
+      {
+        "version": "1.11.0",
+        "notes": "The parachute jump: skydive_idle, skydive_dive, parachute_open, parachute_idle, parachute_turn_l, parachute_turn_r, parachute_flare and parachute_land are new. They fit equipment.parachute_generic. All other clips are unchanged."
+      },
       {
         "version": "1.10.0",
         "notes": "Throwing a grenade lying down: grenade_throw_prone (long gun in the left hand) and grenade_throw_prone_light (pistol) are new. All other clips are unchanged."
