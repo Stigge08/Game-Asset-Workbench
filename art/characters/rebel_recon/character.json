@@ -11,7 +11,7 @@
     "knee_pads": [],
     "armband": "r",
     "colors": {
-      "jacket": [0.325, 0.390, 0.455],
+      "jacket": [0.195, 0.225, 0.275],
       "trousers": [0.245, 0.21, 0.18],
       "under": [0.40, 0.395, 0.365],
       "gear": [0.195, 0.175, 0.145],
@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.2.5",
+    "version": "0.2.6",
     "changelog": [
+      {
+        "version": "0.2.6",
+        "notes": "The jacket and the hood are dark navy, as on all rebel classes. The smock no longer comes through the hood at the shoulders when an arm is lifted. Two proximity bombs on the left thigh."
+      },
       {
         "version": "0.2.5",
         "notes": "Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged."

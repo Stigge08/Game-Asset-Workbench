@@ -468,11 +468,12 @@ def torso_tree(kit, extra=(), tag="low"):
     return kit.multi_bvh(objs, keep=lambda c: abs(c.x) < 0.205 + max(0.0, c.z - kit.pz - 1.38) * 0.35)
 
 
-def collar(kit, colour):
-    """A soft collar, open at the front and folded down over the shoulders."""
+def collar(kit, colour, low=1.0):
+    """A soft collar, open at the front and folded down over the shoulders. low: its height, as a share of the full one."""
     z = kit.pz
     R = [(1.545 + z, -.034, .140, .110, .104), (1.582 + z, -.041, .129, .118, .110), (1.616 + z, -.046, .126, .122, .114), (1.627 + z, -.046, .132, .128, .120),
          (1.618 + z, -.045, .141, .137, .129), (1.584 + z, -.041, .152, .147, .137), (1.550 + z, -.038, .162, .156, .143)]
+    R = [(1.545 + z + (r[0] - 1.545 - z) * low, *r[1:]) for r in R]
     for tag, n, sub in (("low", 32, 1), ("high", 128, 8)):
         bm = bmesh.new()
         rows = []
@@ -500,10 +501,10 @@ def collar(kit, colour):
         kit.add("rag_collar", tag, o, colour, thick=0.005)
 
 
-def coat_pockets(kit, tree, items, colour, depth=0.012, flap=0.32):
+def coat_pockets(kit, tree, items, colour, depth=0.012, flap=0.32, grid=(6, 14)):
     """Patch pockets with a flap on the outer garment."""
     for name, at, w, h in items:
-        for tag, g in (("low", 6), ("high", 14)):    # coarser, the garment came through its lower edge
+        for tag, g in zip(("low", "high"), grid):    # coarser, the garment came through its lower edge
             o = kit.G.surface_pocket(f"rag_{name}_{tag}", tree[tag], Vector(at), UP, w, h, depth, g, flap_h=h * flap, flatness=0.3)
             if tag == "high":
                 kit.G.subdivide(o, 1)
@@ -534,6 +535,12 @@ def vest(kit, colour):
             bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=Vector((sx * 0.186, 0, 1.50 + z)), plane_no=Vector((sx, 0, 0.22)), clear_outer=True)
         bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=Vector((0, 0, zt)), plane_no=UP, clear_outer=True)
         bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=Vector((0, 0, zb)), plane_no=UP, clear_inner=True)
+        if C.OUTFIT.get("class"):                    # no scarf hides the throat: a clean edge between the ends of the collar
+            front = [f for f in bm.faces if f.calc_center_median().y < -0.03]
+            bmesh.ops.bisect_plane(bm, geom=list({x for f in front for x in (*f.verts, *f.edges)}) + front, plane_co=Vector((0, 0, 0)), plane_no=Vector((1, 0, 0)))
+            for sx in (1, -1):                       # a shallow V that runs in under the collar
+                half = [f for f in bm.faces if f.calc_center_median().y < -0.03 and f.calc_center_median().x * sx > 0 and all(abs(v.co.x) < 0.17 for v in f.verts)]
+                bmesh.ops.bisect_plane(bm, geom=list({x for f in half for x in (*f.verts, *f.edges)}) + half, plane_co=Vector((0, 0, 1.499 + z)), plane_no=Vector((-0.62 * sx, 0, 1)), clear_outer=True)
         bm.normal_update()
         nn = {v: v.normal.copy() for v in bm.verts}
         for v in bm.verts:
@@ -562,7 +569,7 @@ def vest(kit, colour):
             o = ribbon(kit, arm, (sx * 0.190, -0.022, 1.455 + z), (sx, 0, 0.22), 0.022, tag, 0.007, 0.009, segs=(32, 96), smooth=2, rows=2, reach=0.17, follow=True)
             kit.add(f"rag_armhole_{side}", tag, o, colour)
     # the shirt under the vest is never seen
-    prune(bpy.data.objects["shirt_low"], lambda p: abs(p.x) < 0.150 and 1.115 + z < p.z < 1.500 + z)
+    prune(bpy.data.objects["shirt_low"], lambda p: abs(p.x) < 0.150 and 1.115 + z < p.z < (1.499 + 0.62 * abs(p.x) if C.OUTFIT.get("class") else 1.500) + z)
 
 
 def prune(obj, hidden):
@@ -606,9 +613,17 @@ def stand_collar(kit, colour):
         drape(kit, o, 1.555, 0.05, 0.034, 0.014)
         for v in o.data.vertices:                    # lower at the throat
             v.co.z -= 0.030 * st(-0.06, -0.17, v.co.y) * st(1.56 + z, 1.64 + z, v.co.z)
+        if C.OUTFIT.get("class"):                    # no scarf over it: its two ends slope down and open outwards instead of standing up like posts
+            for v in o.data.vertices:
+                w = st(0.115, 0.040, abs(v.co.x)) * st(-0.08, -0.13, v.co.y) * st(1.535 + z, 1.625 + z, v.co.z)
+                v.co += Vector((math.copysign(0.012, v.co.x) * w, -0.012 * w, -0.040 * w))
         if tag == "high":
             crease(o, ruffle(8.0, (12, 12, 22), 0.0025))
-        lie_on(o, kit.multi_bvh([bpy.data.objects[f"rag_vest_{tag}"]]), 1.565 + z, 0.012)
+        free = [v.co.copy() for v in o.data.vertices]
+        lie_on(o, kit.multi_bvh([bpy.data.objects[f"rag_vest_{tag}" if f"rag_vest_{tag}" in bpy.data.objects else f"shirt_{tag}"]]), 1.565 + z, 0.012)
+        if C.OUTFIT.get("class"):                    # its bare ends grow straight out of the vest: laid on it, they curled up into a hook
+            for v, p in zip(o.data.vertices, free):
+                v.co = v.co.lerp(p, st(0.125, 0.080, abs(p.x)) * st(-0.05, -0.09, p.y))
         kit.add("rag_collar", tag, o, colour, thick=0.014)
 
 
@@ -819,7 +834,7 @@ def helmet(kit, colour, goggles):
             kit.add("helmet_goggle_bridge", tag, kit.tube("part", P, 0.005, k), "gear")
 
 
-def strap_on(kit, tree, path, width, sub, thick=0.0013):
+def strap_on(kit, tree, path, width, sub, thick=0.0013, floor=0.09):
     """Flat strap on a surface round the head. path: (angle in degrees, height, least distance from the axis)."""
     c0 = Vector((0, -0.058, 0))
     mids, outs = [], []
@@ -829,7 +844,7 @@ def strap_on(kit, tree, path, width, sub, thick=0.0013):
         d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
         c = c0 + Vector((0, 0, zz))
         hit, *_ = tree.ray_cast(c + d * 0.3, -d, 0.3)
-        mids.append(max((hit - c).dot(d) if hit is not None else 0.0, least, 0.09))
+        mids.append(max((hit - c).dot(d) if hit is not None else 0.0, least, floor))
         outs.append((c, d))
     for _ in range(sub):
         mids = [max(v, (mids[max(0, j - 1)] + mids[min(n, j + 1)]) / 2) for j, v in enumerate(mids)]
@@ -932,17 +947,17 @@ def limb_wraps(kit, name, colour, bone0, bone1, src, t0, t1, turns, n=14):
                         v.co = axis + out * (most / out.length)
 
 
-def armband(kit, side, colour):
+def armband(kit, side, colour, at=0.60):
     if side == "both":
-        armband(kit, "l", colour)
-        armband(kit, "r", colour)
+        armband(kit, "l", colour, at)
+        armband(kit, "r", colour, at)
         return
     sx = 1 if side == "l" else -1
     a, b = kit.L.h[f"upperarm_{side}"], kit.L.h[f"lowerarm_{side}"]
     tree = kit.multi_bvh([bpy.data.objects["shirt_low"]], keep=lambda c: c.x * sx > 0.19)
     d = (b - a).normalized()
     for tag in ("low", "high"):
-        o = ribbon(kit, tree, a.lerp(b, 0.60), d, 0.062, tag, 0.002, 0.005, segs=(18, 72), smooth=2, rows=3 if tag == "low" else 15, reach=0.16)
+        o = ribbon(kit, tree, a.lerp(b, at), d, 0.062, tag, 0.002, 0.005, segs=(18, 72), smooth=2, rows=3 if tag == "low" else 15, reach=0.16)
         if tag == "high":
             crease(o, ruffle(31, (26, 26, 60), 0.0022))
         kit.add(f"rag_armband_{side}", tag, o, colour)
@@ -1046,16 +1061,20 @@ def build(ctx):
     if O["head"] == "hood":
         hood(kit, "jacket")
     if col == "jacket":
-        placket(kit, "shirt_low", (1.095, 1.16, 1.24, 1.33, 1.42, 1.50), "jacket")
-        hem(kit, "rag_hem", 1.062 + z, 0.885 + z, 0.040, "jacket", gap=(0.004, 0.045))
-        collar(kit, "jacket")
+        placket(kit, "shirt_low", (1.40, 1.45, 1.50) if C.OUTFIT.get("class") == "support" else (1.095, 1.16, 1.24, 1.33, 1.42, 1.50), "jacket")     # his is under the leather
+        medic = C.OUTFIT.get("class") == "medic"     # a longer coat and a lower collar
+        hem(kit, "rag_hem", 1.062 + z, (0.805 if medic else 0.885) + z, 0.040, "jacket", gap=(0.004, 0.030 if medic else 0.045))
+        if C.OUTFIT.get("class") != "support":       # his thick one comes with his own kit
+            collar(kit, "jacket", 0.67 if C.OUTFIT.get("class") else 1.0)
         for o in shirts.values():                    # the shirt's own collar came through the scarf at the nape
-            prune(o, lambda p: p.z > 1.592 + z and abs(p.x) < 0.15)
-        coat_pockets(kit, shirts, (("chest_l", (.108, -.6, 1.335 + z), .095, .105), ("chest_r", (-.108, -.6, 1.335 + z), .095, .105)), "jacket")
+            prune(o, lambda p: p.z > (1.562 if O.get("class") else 1.592) + z and abs(p.x) < 0.15)
+        if not O.get("class"):
+            coat_pockets(kit, shirts, (("chest_l", (.108, -.6, 1.335 + z), .095, .105), ("chest_r", (-.108, -.6, 1.335 + z), .095, .105)), "jacket")
         limb_wraps(kit, "wrist", "wrap", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.54, 0.93, 4)
         limb_wraps(kit, "shin", "gear", "calf", "foot", ("pants_low", "boots_low"), 0.60, 0.775, 3)
-        chest_rig(kit)
-        belt_pouches(kit, (("pouch_side", 78, 1.030, .100, .105, .040, "canvas"), ("pouch_back", 120, 1.032, .120, .095, .026, "gear")))
+        if not O.get("class"):
+            chest_rig(kit)
+            belt_pouches(kit, (("pouch_side", 78, 1.030, .100, .105, .040, "canvas"), ("pouch_back", 120, 1.032, .120, .095, .026, "gear")))
     elif col == "smock":
         hem(kit, "rag_hem", 1.062 + z, 0.715 + z, 0.070, "jacket", ragged=0.030, gap=(0.004, 0.060))
         limb_wraps(kit, "wrist", "wrap", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.56, 0.93, 4)
@@ -1070,8 +1089,14 @@ def build(ctx):
         grenade_cups(kit, "rag_vest")
         limb_wraps(kit, "wrist", "gear", "lowerarm", "hand", ("body_baked", "shirt_low"), 0.62, 0.93, 3)
         limb_wraps(kit, "shin", "wrap", "calf", "foot", ("pants_low", "boots_low"), 0.60, 0.775, 3)
-        belt_pouches(kit, (("pouch_0", -22, 1.040, .080, .125, .038, "canvas"), ("pouch_1", 22, 1.040, .080, .125, .038, "gear"),
-                           ("pouch_2", 54, 1.040, .080, .125, .038, "canvas"), ("pouch_side", 88, 1.035, .100, .115, .036, "gear")))
+        if not O.get("class"):
+            belt_pouches(kit, (("pouch_0", -22, 1.040, .080, .125, .038, "canvas"), ("pouch_1", 22, 1.040, .080, .125, .038, "gear"),
+                               ("pouch_2", 54, 1.040, .080, .125, .038, "canvas"), ("pouch_side", 88, 1.035, .100, .115, .036, "gear")))
+    if O.get("class"):                               # one of the classes: its own head and kit, no scarf
+        import rebel_class
+        rebel_class.build(kit, O["class"])
+        armband(kit, O["armband"], "accent", 0.74)
+        return
     scarf(kit, "accent")                             # worn inside the collar or the hood
     if O["head"] != "hood":
         helmet(kit, "helmet", O.get("goggles", False))

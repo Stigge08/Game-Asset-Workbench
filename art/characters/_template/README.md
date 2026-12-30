@@ -119,7 +119,7 @@ is absent. Everything else in the stages is the template and applies to every ch
 | `look.skin_tint_srgb`, `look.hair_tint_srgb` | 01 | base tints |
 | `look.skin_target_srgb`, `look.brow_srgb` | 05 | mean skin colour and brow colour of the final maps |
 | `look.hairline` | 03, 05 | hair shell edge: `heights` (azimuth°, z m) from front to nape around the ear at `ear_y` |
-| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`) and `colors` (sRGB). `style: "iron"` is the operator's own uniform with one class's kit from `iron_gear.py`: `class` (`medic`), `pouches` (which of the belt's pouches to keep), `knee_pads` and `colors` |
+| `outfit` | 02 to 09 | optional. Without it the character wears the operator's gear. `style: "rebel"` builds the outfits of `rebel_gear.py`: `body` (`jacket`, `smock`, `vest`), `head` (`helmet`, `hood`), `goggles`, `sleeves`, `pockets`, `knee_pads`, `armband` (`l`, `r`, `both`), `colors` (sRGB) and `class` (`assault`, `medic`, `support`, `engineer`): one of the rebel classes, with its helmet and kit from `rebel_class.py` in place of the scarf and the old helmet. `pockets` takes a kind (`thigh`) or one side (`thigh_r`). `style: "iron"` is the operator's own uniform with one class's kit from `iron_gear.py` and `iron_class.py`: `class` (`medic`, `support`, `engineer`, `recon`), `head` (`bare`: no helmet, the hair shows), `pouches` (which of the belt's pouches to keep), `knee_pads` and `colors` |
 | `palette` | 05 | camouflage, wear, mud, stubble and hair colours (sRGB) |
 
 A body class (`body_classes/<id>.json`) holds what sets the skeleton: height, mass, MakeHuman macros
@@ -149,6 +149,16 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 - **1.18.0** (2026-12-30): new stage `08p_grenade_take`: `grenade_throw` made again, the right hand visibly takes the grenade off the vest. It replaces
   the clip of 08b in the package. It reports the hand on the grenade, the longest step of each hand in a frame and the change from the pin on.
   `animations.male_operator` 1.13.0. Characters need no new version: their pairings are the same and they accept 1.13.0.
+- **1.17.0** (2026-12-30): rebel classes (`outfit.style` `rebel` with `outfit.class`, new module `rebel_class`), first `assault`: a slim steel
+  helmet, scrap plates that follow the arm through `helper_deltoid`, breach charges, and holders that stay on the clothes when a pack or a
+  smoke can is taken. Bare face, no scarf. Then `medic`, `support` and `engineer`, and for the iron style `support`, `engineer` and `recon` (new module `iron_class`;
+  `outfit.head` `bare` ships a soldier without helmet nodes). New module `class_wear`: worn cloth, stitched leather and repairs on the rebel
+  classes. New skin keys `face.skin.flecks` and `face.skin.soft_hairline`. The rebel classes share `rebel_assault`'s skin images. `05` paints scrap steel, rust and the lettering on the cigarettes. Baked shadow
+  has a floor on the class outfits, so that an armpit is not black with the arm raised. `07` lets strips on a net hang (`net_leaves*`). `09` drops the hair a
+  helmet covers completely. Characters without `outfit.class` build as before.
+  Hair is matt in the skin images (roughness 0.97), so that it no longer mirrors the sky. All five Iron soldiers have the new image.
+  `places.json` can name the `item` a class carries (`npm run places` writes `carries` into the manifest), with places for charges and the repair tool.
+  `07` lets the inner layer of a hood follow the outer one; `09` tucks in the smock and drops the scarf where the hood covers them, so that they do not come through when an arm is lifted.
 - **1.16.0** (2026-12-30): new stage `08o_pack_throw`: six clips `throw_pack_*`. It reports how far the hand is from the pack when it takes it
   and how close the swing comes to the leg. The packs get pairings, held by `socket_hand_l`. `animations.male_operator` 1.12.0.
 - **1.15.0** (2026-12-29): new stage `08n_parachute`: eight clips for the parachute jump, with the canopy's shapes over the clip in the manifest

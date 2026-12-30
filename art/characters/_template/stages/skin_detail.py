@@ -29,6 +29,7 @@ DEFAULT_SKIN = {
     "forehead_lines": [[38, 40, 0.9], [51, 36, 1.0], [62, 26, 0.5]],       # height, half length, strength
     "frown": [[5.6, 8, 27, 1.0], [-6.2, 9, 24, 0.8]],                        # x, z from, z to, strength
     "marks": [], "smudges": [], "dirt": 0.35, "redness": 1.0, "age": 1.0,
+    "flecks": 1.0, "soft_hairline": False,             # strength of the small dark splashes; a cropped head whose hair thins out at its edge
 }
 
 
@@ -384,11 +385,12 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
     for sm in K["smudges"]:
         q = np.hypot((x - sm["at"][0]) / sm["r"], (z - sm["at"][1]) / (sm["r"] * sm.get("aspect", 1.0)))
         zone = np.maximum(zone, ss(1.25, 0.3, q + (n_mid - 0.5) * 1.5) * sm.get("amount", 1.0) * ss(0.0, 0.3, -N[:, 1] + 0.2))
-    grain = 0.34 + 0.40 * ss(0.15, 0.85, fb(160, 445, 3)) + 0.45 * ss(0.45, 0.62, fb(620, 443, 2)) * ss(0.35, 0.6, fb(90, 446, 2))
+    grain = 0.34 + 0.40 * ss(0.15, 0.85, fb(160, 445, 3)) + 0.45 * ss(0.45, 0.62, fb(620, 443, 2)) * ss(0.35, 0.6, fb(90, 446, 2)) * K["flecks"]
+    grain = grain if K["flecks"] >= 1 else 0.30 + 0.34 * ss(0.10, 0.90, fb(70, 445, 3)) + 0.5 * (grain - 0.34) * K["flecks"]
     dirt = np.clip(zone * grain * K["dirt"] * 1.5, 0, 0.8)
     fleck = np.maximum(ss(0.70, 0.80, fb(520, 447, 2)), ss(0.76, 0.80, fb(170, 449, 3)) * 0.8) * ss(0.45, 0.62, fb(30, 451, 2))
     fleck *= np.clip(0.32 / np.sqrt(np.maximum(S.area[sel][hd], 1e-6)), 0.15, 1)     # coarse texels would make blots
-    dirt = np.maximum(dirt, fleck * min(1.0, K["dirt"] * 2.2) * 0.80)
+    dirt = np.maximum(dirt, fleck * min(1.0, K["dirt"] * 2.2) * 0.80 * K["flecks"])
     dirt *= 1 - 0.7 * lip
     c = blend(c, lin(pal["soot"]) if "soot" in pal else lin((0.20, 0.145, 0.115)), dirt)
     ro = ro + (0.86 - ro) * dirt
@@ -452,6 +454,10 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
     # 10. scalp under the hair, and single hairs that break the hairline up
     ov = over[hd] * 1000.0 + (bn - 0.5) * 9.0
     sc = ss(-1.0, 7.0, ov) * (1 - ears * ss(9.0, 4.0, ov))
+    if K["soft_hairline"]:
+        sc = ss(-5.0, 21.0, ov + (fb(330, 493, 2) - 0.5) * 13.0) * (1 - ears * ss(9.0, 4.0, ov))
+        r = r * (1 - sc)                                             # the lines of the face have no place on the scalp
+        c = blend(c, np.broadcast_to(c0, c.shape), ss(0.5, 1.0, sc) * 0.8)
     c = blend(c, lin(pal["hair"]) * (0.75 + 0.5 * n_small)[:, None], sc * 0.93)
     ro = ro + (0.8 - ro) * sc
 
@@ -469,7 +475,9 @@ def paint_head(S, sel, body, ao, col, rough, relief, over, spec, pal, target, se
         r = r + sc * 0.00035 * tuft
         ro = ro + (0.95 - ro) * sc
     edge = ss(-7.0, 1.0, ov) * ss(12.0, 4.0, ov) * (1 - ears) * ss(-75, -60, z)
-    lay(*S.hairs(grid(edge), 150, 6.5, scalp_dir, rng, width=1.0, spread=0.35), lin(pal["hair"]), 0.9, 0.00006)
+    if K["soft_hairline"]:                                          # thinner and thinner towards the skin
+        edge = ss(-11.0, 14.0, ov) * ss(22.0, 10.0, ov) * (1 - ears) * ss(-75, -60, z) * 0.6
+    lay(*S.hairs(grid(edge), 150, 6.5, scalp_dir, rng, width=1.0, spread=0.35), lin(pal["hair"]), 0.55 if K["soft_hairline"] else 0.9, 0.00006)
 
     col[hd] = np.clip(c, 0.004, 1)
     rough[hd] = np.clip(ro, 0.3, 0.95)
@@ -596,7 +604,7 @@ def paint_strips(out_rgb, out_a, out_r, rough, ao, hair_lin, n, brow_lin=None):
     out_rgb[sl] = np.where((al > 0.02)[..., None], warm * shade[..., None], base * 0.8)
     out_a[sl] = np.clip(al * 1.35, 0, 1)
     out_r[sl] = ht * 0.00035
-    rough[sl] = 0.84
+    rough[sl] = 0.97
     root = ss(0.0, 0.45, (np.arange(rh) + 0.5) / rh)[:, None]
     ao[sl] = 0.74 + 0.26 * root
     return sl

@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "character.rebel_recon",
   "type": "character",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "bodyClass": "male_operator",
-  "template": "humanoid_base@1.9.0",
+  "template": "humanoid_base@1.18.0",
   "animations": {
     "id": "animations.male_operator",
-    "versions": "^1.12.0"
+    "versions": "^1.13.0"
   },
   "files": {
     "lods": [
@@ -42,7 +42,9 @@
     "socket_grenade_c",
     "socket_smoke_l",
     "socket_smoke_r",
-    "socket_flashlight"
+    "socket_flashlight",
+    "socket_charge_l",
+    "socket_charge_r"
   ],
   "meshNodes": [
     "body",
@@ -368,7 +370,13 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.2.5: Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged. 0.2.4: Pairings list the clips for throwing a grenade lying down (animations 1.10.0). Meshes, textures and nodes are unchanged. 0.2.3: Places socket_pack_l/r, socket_grenade_c, socket_smoke_l/r and socket_flashlight added. Meshes, textures, clips and the other nodes are unchanged. 0.2.2: Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged. 0.2.1: Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged. 0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.1: stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged. 0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
+  "notes": "0.2.6: The jacket and the hood are dark navy, as on all rebel classes. The smock no longer comes through the hood at the shoulders when an arm is lifted. Two proximity bombs on the left thigh. 0.2.5: Pairings list the packs and the clips for throwing one with the left hand (animations 1.12.0). Meshes, textures and nodes are unchanged. 0.2.4: Pairings list the clips for throwing a grenade lying down (animations 1.10.0). Meshes, textures and nodes are unchanged. 0.2.3: Places socket_pack_l/r, socket_grenade_c, socket_smoke_l/r and socket_flashlight added. Meshes, textures, clips and the other nodes are unchanged. 0.2.2: Pairings: weapon.repair_tool, weapon.detonator, weapon.breach_pack and weapon.proximity_bomb with their clips. Meshes and textures are unchanged. 0.2.1: Pairings: weapon.pistol_generic with its prone clips. Meshes and textures are unchanged. 0.2.0: Pairings: weapon.launcher_generic 0.2 with its reload, shooting and prone clips, and weapon.grenadier_generic is new. Meshes and textures are unchanged. 0.1.1: stowFit: the long guns lie against the back and the pistol sits inside its holster; meshes, textures and clips unchanged. 0.1.0: first build: the rebel force, chosen by the owner from outline sketches (2026-12-24)",
+  "carries": {
+    "weapon.proximity_bomb": [
+      "socket_charge_l",
+      "socket_charge_r"
+    ]
+  },
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [

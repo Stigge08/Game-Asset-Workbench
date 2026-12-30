@@ -58,6 +58,8 @@ export interface Manifest {
   files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string };
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
+  /** Character: what his class carries on his body, by item id, and on which sockets (asset contract section 3). */
+  carries?: Record<string, string[]>;
   nodes?: string[];
   clips?: ClipInfo[];
   hitRegions?: Record<string, string[]>;

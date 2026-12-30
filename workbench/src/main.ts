@@ -335,8 +335,8 @@ const STOW: Record<string, string[]> = {
   heavy: ['socket_back_heavy'], medium: ['socket_back'], light: ['socket_holster_r'],
   grenade: ['socket_grenade_r', 'socket_grenade_c', 'socket_grenade_l'], tool: ['socket_tool'], pack: [], mount: ['socket_flashlight'],
 };
-/** Items with places of their own, by the manifest's `use`; both packs share theirs, one of each here. The first one is taken in the hand. */
-const STOW_USE: Record<string, string[]> = { smoke: ['socket_smoke_r', 'socket_smoke_l'], medpack: ['socket_pack_l'], ammo: ['socket_pack_r'], light: ['socket_flashlight'] };
+/** Items with places of their own, by the manifest's `use`; the first one is taken in the hand. Packs, charges and the repair tool hang only on the class that carries them (`carries` in its manifest). */
+const STOW_USE: Record<string, string[]> = { smoke: ['socket_smoke_r', 'socket_smoke_l'], light: ['socket_flashlight'] };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
 interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part>; home?: { pos: THREE.Vector3; quat: THREE.Quaternion } }
@@ -383,7 +383,7 @@ async function attachWeapon() {
       const local = hand.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert();
       local.decompose(hand.position, hand.quaternion, hand.scale);
     }
-    const stowed = (w.manifest.use ? STOW_USE[w.manifest.use] ?? [] : STOW[w.manifest.slot ?? 'medium'] ?? [])   // the engineers' tools have no place on the belt yet
+    const stowed = (current.pkg.manifest.carries?.[w.manifest.id] ?? (w.manifest.use ? STOW_USE[w.manifest.use] ?? [] : STOW[w.manifest.slot ?? 'medium'] ?? []))
       .flatMap((socket) => {
       const root: THREE.Object3D | null = make(socket);
       return root ? [{ socket, root }] : [];
@@ -458,7 +458,7 @@ function updateLoadout() {
       // Of several of a kind, the one in the hand leaves its own place empty; the light sits on the gun when that has a place for it.
       const takenOut = c.pkg.manifest.slot === 'mount' ? held || carried.some((g) => g.pkg.manifest.id === inHand && !!g.hand.getObjectByName('flashlight')) : c.pkg.manifest.slot === 'grenade'
         ? s === c.stowed[0] && (held || (second && t >= spawnAt) || !!(paired?.spawned && paired.slot === 'grenade'))
-        : held || (second && t >= spawnAt);
+        : (held || (second && t >= spawnAt)) && (s === c.stowed[0] || !current?.pkg.manifest.carries?.[c.pkg.manifest.id]);
       s.root.visible = ui.stow.checked && !takenOut && (!isMedium(c.pkg.manifest) || c.pkg.manifest.id === ui.medium.value);
     }
     if (c.mag) updateMagazine(c, held, src.info, t);

@@ -72,7 +72,7 @@ def world_verts(o):
 
 def char_meshes():
     return [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and ":" not in o.name
-            and o.name not in ("hair",)]
+            and (o.name != "hair" or C.OUTFIT.get("head") == "bare")]
 
 
 def check(weapon_objs, targets):
