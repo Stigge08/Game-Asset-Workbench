@@ -1,6 +1,6 @@
 # Animation packages
 
-One package per body class (asset contract 0.9): `<class>/export/` holds `<class>_anims.glb` (the
+One package per body class (asset contract 0.9): `<class>/export/` holds `<class>_anims.glb` and `<class>_anims_later.glb` (the
 class skeleton plus every clip, no meshes) and `manifest.json` (clip fields: loops, reference speeds,
 markers, traversal data). Every character of the class names its package in its manifest and plays
 these clips.

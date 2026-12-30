@@ -1,5 +1,39 @@
 # Reports to the game
 
+## 2026-12-30 · The clips in two files · on `feat/split-clips`
+
+Job 2 in the orders ("Splitting the clips into two files"). `animations.male_operator` 1.16.0, asset contract 0.38. Exported and checked; waits for the owner's yes to go into `main`.
+
+| | File | Clips | Size | Limit | Room left |
+|---|---|---|---|---|---|
+| Needed before play | `male_operator_anims.glb` | 107 | 1.76 MB | see below | |
+| Fetched in the background | `male_operator_anims_later.glb` | 19 | 0.48 MB | 2 MB (our proposal) | 1.5 MB |
+
+| Heaviest soldier (`rebel_assault`) | Before | Now |
+|---|---|---|
+| Before play | 7.8 MB | **7.2 MB** of 8, 0.8 MB left |
+| With everything | 7.8 MB | 7.7 MB |
+
+A clip is about 20 KB, so there is room for some 35 to 40 more in the first file and about 60 in the second.
+
+**In the second file:** `vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`, `skydive_idle`, `skydive_dive`, `parachute_open`, `parachute_idle`, `parachute_turn_l`, `parachute_turn_r`, `parachute_flare`, `parachute_land`, `rappel_hook`, `rappel_slide`, `rappel_land`, `rappel_stop`, `rappel_hang`, `rappel_aim`, `rappel_let_go`, `rappel_shot`. This is the division in the orders; no clip was moved to the other side. New clips for the hook, swimming and diving go there too.
+
+**No clip has changed.** Every clip was compared with the old file: same bones, times and values, and the same rest pose. Names, markers and lengths are the same.
+
+**What the game has to do** (asset contract, section 5, "Two clip files"; code in the integration guide, section 2)
+
+1. Load `files.animations` before play, as now. Right after, load `files.animationsLater` in the background and add its clips to the same list.
+2. Each clip in the manifest has `file`: `animations` or `animationsLater`. Go by that, not by the name.
+3. Until the second file is there, hold back what needs it: getting into a vehicle, jumping with the parachute, going down the rope.
+4. Take the package and the game's own change in one update. **A game that reads only the first file does not find the 19 clips.** That is why the contract has a new version, although the package's own number only goes up one step.
+5. The characters need no new version; they accept 1.16.0 as they are.
+
+**Weight:** no meshes, materials or textures (0 triangles, 0 MB of texture memory).
+
+**Question to the game:** is 2 MB a good limit for the second file?
+
+**Checked:** validation 60 packages, 0 errors (one known warning, radio voices). It now also checks that every clip is in the file it names and that both files have the same skeleton. Type check, tests and build pass; the join check gives the same 59 older joins over its limits as before. Seen in the workbench: clips from both files on `iron_engineer`, the parachute page and the rappel page. The vehicle page loads, but the driver was not looked at. Loading the second file in the background was not tried: the workbench waits for both. The integration page is only type-checked, since it uses older published packages. Not tried in the game.
+
 ## 2026-12-30 · Shooting with the pistol when downed · in `main`
 
 Job 1 in the orders ("Shooting when downed"). In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day.

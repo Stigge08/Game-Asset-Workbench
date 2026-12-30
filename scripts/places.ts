@@ -20,6 +20,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
+import { readClips } from './anims.js';
 
 interface Place { on?: string; dir?: number; height?: number; aside?: number; sink?: number; left?: number; forward?: number; tilt?: number; at?: number[]; item?: string }
 interface Item { id: string; size: [number, number, number]; centre: [number, number, number]; round?: boolean; tipped?: boolean; turn?: THREE.Matrix4 }
@@ -113,7 +114,7 @@ async function rig(name: string): Promise<Rig> {
   const doc = await read(lod0(name)), list = doc.getRoot().listNodes();
   return { doc, nodes: new Map(list.map((n) => [n.getName(), n])), rest: new Map(list.map((n) => [n, [n.getTranslation(), n.getRotation()] as [number[], number[]]])) };
 }
-const clips = () => read(join(ART, 'animations/male_operator/export/male_operator_anims.glb'));
+const clips = () => readClips(read, join(ART, 'animations/male_operator/export/manifest.json'));
 
 /** Where a character's places are: node transforms under their bones, found on its clothes as it stands in `idle`. */
 async function solve(name: string, spec: Record<string, Place>, r: Rig, anim: Document) {

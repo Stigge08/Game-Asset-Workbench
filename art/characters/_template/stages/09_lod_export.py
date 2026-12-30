@@ -59,6 +59,8 @@ ANIM_ID = f"animations.{CLASS}"
 ANIM_VERSION = C.BODY["animations"]["version"]
 ANIM_EXPORT = C.REPO / "art" / "animations" / CLASS / "export"
 ANIM_FILE = f"{CLASS}_anims.glb"
+ANIM_LATER_FILE = f"{CLASS}_anims_later.glb"             # contract 5, "Two clip files": loaded in the background
+ANIM_FILES = {"animations": ANIM_FILE, "animationsLater": ANIM_LATER_FILE}
 TEX = 2048
 LOD1_TRIS = 12_000
 LOD1_TEX = 512          # LOD1 shows below 1/4 screen height (~270 px at 1080p): 512 is ~1 texel per pixel
@@ -611,6 +613,13 @@ def strip_linings(nodes):
         bm.free()
 
 
+def optimize_clips():
+    """Both clip files from the raw export; the manifest (written first) says which clip is in which."""
+    for key, f in ANIM_FILES.items():
+        node_run("scripts/optimize.ts", RAW / f"{NAME}_anims.glb", ANIM_EXPORT / f, "--anim-quantize", "--keep-keys",
+                 "--clips-of", f"{ANIM_EXPORT / 'manifest.json'}:{key}")
+
+
 def optimize_all(report):
     exp = C.EXPORT
     exp.mkdir(parents=True, exist_ok=True)
@@ -634,13 +643,12 @@ def optimize_all(report):
              "--simplify", ratio, "--simplify-error", err)
     (exp / f"{NAME}_anims.glb").unlink(missing_ok=True)       # before contract 0.9 the clips shipped here
     if IS_REFERENCE:
-        ANIM_EXPORT.mkdir(parents=True, exist_ok=True)
-        node_run(opt, RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
+        optimize_clips()
     report["lod_triangles"] = {"lod0": tris_of(r0.stdout)[1], "lod1": lod1}
     report["lod1_simplify"] = {"ratio": round(ratio, 3), "error": round(err, 4)}
     report["files_kb"] = {p.name: round(p.stat().st_size / 1024) for p in sorted(exp.glob("*.glb"))}
     if IS_REFERENCE:
-        report["files_kb"][ANIM_FILE] = round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024)
+        report["files_kb"].update({f: round((ANIM_EXPORT / f).stat().st_size / 1024) for f in ANIM_FILES.values()})
 
 
 # ------------------------------------------------------------------ 6. manifest
@@ -691,6 +699,9 @@ def class_clips():
         if d["markers"]:
             c["markers"] = [{"name": mk["name"], "time": round(mk["time"], 3)} for mk in d["markers"]]
         clips.append(c)
+    later = tuple(C.BODY["animations"]["laterClips"])        # by the start of the name
+    for i, c in enumerate(clips):
+        clips[i] = {"name": c["name"], "file": "animationsLater" if c["name"].startswith(later) else "animations", **c}
     return clips, weapon["pairings"]
 
 
@@ -760,7 +771,7 @@ def animations_manifest(bones, clips):
         "bodyClass": CLASS,
         "template": C.TEMPLATE_REF,
         "builtFrom": f"character.{NAME}@{VERSION}",
-        "files": {"animations": ANIM_FILE},
+        "files": ANIM_FILES,
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "clips": clips,
         "provenance": {
@@ -812,8 +823,8 @@ def clips_only():
     clips, pairings = class_clips()
     repair(now, m, pairings)
     animations_manifest([b.name for b in rig.data.bones], clips)
-    node_run("scripts/optimize.ts", RAW / f"{NAME}_anims.glb", ANIM_EXPORT / ANIM_FILE, "--anim-quantize", "--keep-keys")
-    C.log("clips only:", len(clips), "clips,", round((ANIM_EXPORT / ANIM_FILE).stat().st_size / 1024), "KB")
+    optimize_clips()
+    C.log("clips only:", len(clips), "clips,", {f: round((ANIM_EXPORT / f).stat().st_size / 1024) for f in ANIM_FILES.values()}, "KB")
 
 
 # ------------------------------------------------------------------ 7. review renders

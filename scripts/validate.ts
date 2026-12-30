@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { Document, ImageUtils, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { ANIM_FILES } from './anims.js';
 
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
@@ -54,6 +55,8 @@ const BUDGET = {
   radio: { oggBytes: 3 * 1024 * 1024, seconds: 300 },   // the radio voices have their own (docs/sound-contract.md)
   /** Average clip-file bytes per clip (asset contract §7). */
   clipBytes: 200 * 1024,
+  /** The clip file that loads in the background after the first (asset contract §5 and §7). */
+  laterBytes: 2 * 1024 * 1024,
 };
 // Standard loadout sockets (asset contract 0.2).
 const CHARACTER_SOCKETS = [
@@ -93,7 +96,7 @@ export function satisfies(range: string, version: string): boolean | null {
 // ---- manifest types --------------------------------------------------------------------
 interface Marker { name: string; time: number }
 interface Clip {
-  name: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
+  name: string; /** Animation package: the key in `files` of the file it is in. */ file?: string; loop?: boolean; referenceSpeed?: number; markers?: Marker[];
   additive?: boolean; referenceFrame?: number; turnDeg?: number; holdLastFrame?: boolean; moveDirection?: string;
   travel?: { forward?: number; left?: number; up?: number }; traversal?: { fixture?: string; [k: string]: unknown };
   vehicle?: { class?: string; seat?: string; door?: string; doorTrack?: [number, number][] };
@@ -161,7 +164,7 @@ interface Manifest {
   builtFrom?: string;
   slot?: string;
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; animationsLater?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
   /** Parachute (docs/asset-contract.md section 13). */
   /** Rope: its parts with their levels, and its measures (m). */
   parts?: Record<string, { level: number; node: string; triangles: number }[]>; rope?: Record<string, number>; sling?: { length?: number; loose?: number; hookFoot?: number; clipBow?: number[] };
@@ -667,7 +670,7 @@ function dirBytes(dir: string): number {
 }
 
 /** What the cross-package checks need from each package. */
-interface Checked { lod0?: GlbStats; anims?: GlbStats; bytes: number }
+interface Checked { lod0?: GlbStats; anims?: GlbStats; /** Files that must be there before play. */ bytes: number }
 
 async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   const dir = dirname(path);
@@ -733,13 +736,15 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
     if (m.files.ragdoll) checkRagdoll(where, join(dir, m.files.ragdoll), a ?? null);
   } else if (m.type === 'animations') {
     const s = await load(where, dir, m.files.animations, 'animations');
+    const later = m.files.animationsLater ? await load(where, dir, m.files.animationsLater, 'animationsLater') : null;
+    if (s) checkClipFiles(m, where, dir, s, later, out);
     if (s) {
       out.anims = s;
       if (s.tris > 0) report('warn', where, `animation file contains ${s.tris} triangles`, 'Export the skeleton only (asset-contract §5).');
       if (!s.nodes.has(m.skeleton?.root ?? 'root')) report('error', where, `skeleton root '${m.skeleton?.root ?? 'root'}' not found`, 'Export the class skeleton with the clips.');
       const n = m.clips?.length ?? 0;
       if (!n) report('error', where, 'no clips listed', 'List every clip of the animation file.');
-      else budget(where, 'average clip size', Math.round(statSync(join(dir, m.files.animations!)).size / n / 1024), Math.round(BUDGET.clipBytes / 1024), ' KB');
+      else budget(where, 'average clip size', Math.round(ANIM_FILES.reduce((b, k) => b + (m.files[k] && existsSync(join(dir, m.files[k]!)) ? statSync(join(dir, m.files[k]!)).size : 0), 0) / n / 1024), Math.round(BUDGET.clipBytes / 1024), ' KB');
     }
     if (!m.bodyClass) report('error', where, 'bodyClass is not set', 'Name the body class the clips were built for.');
     checkClips(m, where, s ? s.animations : null);
@@ -830,6 +835,20 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   }
   if (!m.provenance?.sources?.length) report('warn', where, 'provenance.sources is empty', 'Record where the asset came from (asset-contract §6).');
   return out;
+}
+
+/** Two clip files (asset contract §5): each clip is in the file its `file` names and in no other, both have the same bones, and only the first counts as needed before play. */
+function checkClipFiles(m: Manifest, where: string, dir: string, first: GlbStats, later: GlbStats | null, out: Checked) {
+  const has: Record<string, GlbStats | null> = { animations: first, animationsLater: later }, see = 'asset-contract §5, Two clip files; run stage 09.';
+  const listed = new Map((m.clips ?? []).map((c) => [c.name, c.file ?? 'animations']));
+  for (const [name, key] of listed) if (!has[key]?.animations.has(name)) report('error', where, `clip '${name}' is not in the file it names, '${key}'`, see);
+  for (const k of ANIM_FILES) for (const n of has[k]?.animations.keys() ?? []) if (listed.get(n) !== k) report('error', where, `'${k}' holds clip '${n}', which the manifest ${listed.has(n) ? 'puts in the other file' : 'does not list'}`, see);
+  if (!later) return;
+  if (first.nodes.size !== later.nodes.size || [...later.nodes].some((n) => !first.nodes.has(n))) report('error', where, 'the two clip files have different skeletons', see);
+  for (const [n, t] of later.animations) first.animations.set(n, t);   // from here on, all clips together
+  const size = statSync(join(dir, m.files.animationsLater!)).size;
+  out.bytes -= size;
+  budget(where, 'later clip file', Math.round(size / 1024), Math.round(BUDGET.laterBytes / 1024), ' KB');
 }
 
 /** Rappelling rope: every part in every level, the sling's slack shape, the shared textures, and a place on the belt for each wearer. */
@@ -1095,7 +1114,7 @@ async function main() {
           for (const n of anims.nodes) if (isBone(n) && !lod0.nodes.has(n)) report('error', at, `animation file targets bone '${n}' that LOD0 lacks`, 'Characters of a body class share its skeleton; rebuild from the template.');
         }
         const total = (checked.get(m.id)?.bytes ?? 0) + (checked.get(a.id)?.bytes ?? 0);
-        budget(m.id, 'first download (character + animation package)', Math.round(total / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
+        budget(m.id, 'first download (character + first clip file)', Math.round(total / 1024), Math.round(BUDGET.character.packageBytes / 1024), ' KB');
       }
     }
     for (const [i, p] of (m.pairings ?? []).entries()) {
