@@ -1,6 +1,6 @@
 # equipment.grapple_generic
 
-Grappling hook for every soldier: a small air launcher used with one hand, a folding hook with three prongs, and 12 m of thin rope on a reel under the barrel. Our own design, used by both sides. The clips are in `animations.male_operator` (stage `08t_grapple`). **Stage: first pass, not yet approved.**
+Grappling hook for every soldier: a small air launcher used with one hand, a folding hook with three prongs, and 12 m of thin rope on a reel under the barrel. Our own design, used by both sides. The clips are in `animations.male_operator` (stage `08t_grapple`). **Stage: approved 30 December 2026.**
 
 - **On the body:** outside of the right thigh, under the pistol, muzzle down. `npm run grapple:export` measures the thigh of every character. In 14 poses with both long guns stowed it stays clear on all of them, except lying down, where it goes up to 2 cm into a stowed rocket launcher.
 - **Climbing:** a rope clamp at his belt follows him up and holds when he stops, so both hands may let go. It is the clip, sling and hook of `equipment.rappel_rope_generic`.

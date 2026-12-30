@@ -3,7 +3,7 @@
  "id": "equipment.rappel_rope_generic",
  "type": "equipment",
  "kind": "rope",
- "version": "0.1.0",
+ "version": "0.1.1",
  "files": {
   "model": "rappel_rope_generic.glb",
   "textures": {

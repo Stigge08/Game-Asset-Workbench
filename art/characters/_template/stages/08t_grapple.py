@@ -3,6 +3,7 @@
     npm run char -- <character> --stage 08t
     NO_RENDER=1  skip the pictures;  ONLY=grapple_climb  build only these (does not save);  PROBE=1  poses and pictures only
     VIEWS=left,back  FR=0,10  SIZE=480
+    CLEAR=1  how deep his body and the stowed guns go into the real window, frame by frame; OUTFIT=<07_skin.blend>  with that outfit instead
 
 How it is done for real: US Army FM 90-10-1 (1993), 5-12 and 5-13, and FM 3-06.11 (2002), 3-11: the hook goes into a corner of the window or over the
 roof, he pulls on the rope until it bites, climbs with the long gun slung, and goes in over the sill with one leg first, sideways and low.
@@ -35,7 +36,7 @@ MC = importlib.import_module("motion_curves")
 N8 = importlib.import_module("08n_parachute")
 RP = importlib.import_module("08r_rappel")
 
-PASS = "08t-2"
+PASS = "08t-4"
 FPS, SIDES, V, T3, X, Y, Z = 30, M.SIDES, Vector, Matrix.Translation, M.X, M.Y, M.Z
 KIT = C.REPO / "art" / "equipment" / "grapple_generic"
 SPEC = json.loads((KIT / "equipment.json").read_text())
@@ -44,7 +45,7 @@ RP.GRIP_AT = (0.036, -0.002)
 RP.THUMB_IN, RP.THUMB = 1.4, dict(off=(20.0, 17.0), a=(-40, 31), b=(-60, 16), c=(-75, 11))      # and the thumb over the fingers, which reach all the way round
 WALL, ROPE = 0.77, 0.31                                          # m ahead of his root: the wall's face, the rope
 WALL0, NEAR = 0.72, WALL - 0.72                                  # the ways in and up are written for a wall this near: he comes NEAR metres closer in the last pull
-CYCLE, RISE = 1.4, 0.72                                          # s and m for one climbing cycle (each hand and each foot once)
+CYCLE, RISE = 0.8, 0.76                                          # s and m for one climbing cycle (each hand and each foot once)
 HIP = 0.135                                                      # m his hips are behind where they stand: legs nearly straight against the wall
 rot = RP.rot
 
@@ -62,6 +63,42 @@ def foot_on_wall(s, spec):
     x, y, z, pitch, out, face, roll = spec if len(spec) == 7 else on_wall(s, spec)
     ball = V((F.ball.x, F.ball.y, 0.0))
     return T3(V((x, y, z))) @ (rot(Z, face) @ rot(X, pitch) @ rot(Y, roll) @ rot(Z, sx * out)).to_matrix().to_4x4() @ T3(-ball) @ F.M0
+
+
+SOLES = {}                                                       # per side: points under the boot in the resting body, as (bone, its frame, points)
+FACE_TOP = 9.0                                                   # m over his root's start: up to here there is wall in front of him
+
+
+def soles(rig):
+    B = rig.data.bones
+    for s, _ in SIDES:
+        o = bpy.data.objects[f"boot_sole_{s}"]
+        ps = [o.matrix_world @ v.co for v in o.data.vertices]
+        turn = B[f"ball_{s}"].matrix_local.translation.y
+        SOLES[s] = [(f"{n}_{s}", [B[f"{n}_{s}"].matrix_local.inverted() @ p for p in ps if (p.y < turn) == (n == "ball")][::3]) for n in ("foot", "ball")]
+
+
+def under_hand(rig, s, sill):
+    """How far (m) the lowest of hand and fingers is under the top of the sill or of the frame's rail behind it."""
+    bpy.context.view_layer.update()
+    deep = 0.0
+    for n in ("hand", *(f"{k}_0{i}" for k in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2, 3))):
+        pb = rig.pose.bones[f"{n}_{s}"]
+        for p in (pb.head, pb.head.lerp(pb.tail, 0.5), pb.tail):
+            in_ = -WALL - p.y
+            if -OUT - 0.02 < in_ < 0.32:
+                over = sill + (0.055 if 0.08 < in_ < 0.22 else 0.0) + (0.002 if n == "hand" else 0.004) - p.z
+                deep = max(deep, over if over < 0.25 else 0.0)
+    return deep
+
+
+def into_wall(rig, s, top):
+    """How deep (m) the sole is in the wall's face, for a boot outside it."""
+    P = rig.pose.bones
+    if P[f"foot_{s}"].matrix.translation.y < -WALL:
+        return 0.0
+    ps = [P[n].matrix @ p for n, pts in SOLES[s] for p in pts]
+    return max([0.0] + [(-WALL - p.y) * ease((top - p.z) / 0.06) for p in ps])
 
 
 def on_wall(s, spec):
@@ -115,6 +152,13 @@ def climb_body(rig, b):
     if b["gun"] > 0.5:
         b["on_r"] = 0.0
     miss = RP.body(rig, b, M.idle_feet(), None, Matrix.Identity(4))
+    for again in range(4 if b.get("sill") else 0):               # an open hand lies on the sill and on the frame's lower rail, not in them
+        deep = {s: under_hand(rig, s, b["sill"]) * ease((1.4 - b[f"grip_{s}"]) / 0.6) for s, _ in SIDES}
+        if max(deep.values()) < 0.003:
+            break
+        for s, d in deep.items():
+            b[f"pt_{s}"] = (*b[f"pt_{s}"][:2], b[f"pt_{s}"][2] + d)
+        miss = RP.body(rig, b, M.idle_feet(), None, Matrix.Identity(4))
     for s, sx in SIDES:
         spec = b[f"foot_{s}"]
         spec = tuple(spec) if len(spec) == 7 else on_wall(s, spec)
@@ -137,6 +181,16 @@ def climb_body(rig, b):
         P[f"ball_{s}"].rotation_quaternion = (1, 0, 0, 0)
         if bend > 0.5:
             R.rotate(rig, f"ball_{s}", -X, bend)
+        for again in range(3):                                   # the sole lies on the wall, not in it
+            bpy.context.view_layer.update()
+            deep = into_wall(rig, s, b.get("top", FACE_TOP))
+            if deep < 0.002:
+                break
+            spec = (spec[0], spec[1] + deep, *spec[2:])
+            m = foot_on_wall(s, spec)
+            P[f"ctrl_foot_ik_{s}"].matrix = m
+            bpy.context.view_layer.update()
+            ank = m @ A.FEET[s].M0.inverted() @ A.FEET[s].ankle
         miss["foot_" + s] = (P[f"foot_{s}"].matrix.translation - ank).length * 1000
     set_gun(rig, b)
     if "_miss" in b:
@@ -276,7 +330,7 @@ class Way(M.Clip):
         return {k: v[0] if k in self.single else v for k, v in b.items()}
 
     def pose(self, rig, f, lift=0.0):
-        return climb_body(rig, self.at(f / FPS))
+        return climb_body(rig, dict(self.at(f / FPS), top=SILL + 0.02 if "window" in self.name else SILL - 0.10 if "roof" in self.name else FACE_TOP, sill=SILL if "window" in self.name else 0.0))
 
 
 def flat(b):
@@ -310,19 +364,17 @@ def on_top(s, x, y, z, turn=0.0):
 
 
 def hooking_up():
-    """The launcher goes back on his thigh, he pulls hard on the rope twice, snaps the clamp at his belt on to it and steps on to the wall."""
+    """The launcher goes back on his thigh, he snaps the clamp at his belt on to it and steps on to the wall."""
     end = flat(climbing(0.0))
     st = dict(HANG, **FLOOR, Q=(3.0, 0.0, -6.0), hip=(0.0, 0.03, -0.045), flex=6.0, neck=0.0, head_x=0.0, clav_l=4.0, clav_r=2.0, foot_l=(0.13, -0.24, 0.0, 0.0, 8.0, 0.0, 0.0), foot_r=(-0.14, 0.02, 0.0, 0.0, 14.0, 0.0, 0.0))
     begin = dict(st, **RP.side("l", pt=(0.10, -0.30, 1.22), **ROPE_HAND), gun=1.0, on_r=0.0, gun_at=(-0.12, -0.36, 1.12), gun_way=(0.0, -30.0), pole_r=(-0.7, 0.4, -0.6))
     away = dict(begin, **RP.side("l", pt=(0.0, -ROPE, 1.42), **ROPE_HAND), lau=1.0, pole_r=(-0.5, 0.8, 0.1), head_x=14.0, head_z=-22.0, neck=8.0, twist=-14.0, lean=-10.0, flex=15.0, clav_r=-6.0)
     both = dict(st, **RP.side("l", pt=(0.0, -ROPE, 1.50), **ROPE_HAND), **RP.side("r", pt=(0.0, -ROPE, 1.68), **ROPE_HAND), head_x=-24.0, neck=-6.0, clav_l=12.0, clav_r=16.0)
-    pull = dict(both, Q=(-17.0, 0.0, -3.0), hip=(0.0, 0.17, -0.20), flex=17.0, pt_l=(0.0, -ROPE + 0.03, 1.32), pt_r=(0.0, -ROPE + 0.03, 1.50), head_x=-20.0, clav_l=4.0, clav_r=6.0, foot_r=(-0.14, 0.02, 0.0, 26.0, 14.0, 0.0, 0.0))
-    ease_ = dict(both, Q=(-6.0, 0.0, -3.0), hip=(0.0, 0.08, -0.08), pt_l=(0.0, -ROPE, 1.44), pt_r=(0.0, -ROPE, 1.62), foot_r=(-0.14, 0.02, 0.0, 12.0, 14.0, 0.0, 0.0))
     clamp = dict(both, Q=(2.0, 0.0, 0.0), hip=(0.0, 0.03, -0.05), flex=17.0, neck=20.0, head_x=24.0, **RP.side("r", pt=(-0.02, -ROPE + 0.05, 1.06), ax=(0.2, -0.3, 1.0), elb=(0.85, 0.4, -0.3), grip=1.9, on=1.0, hips=0.0, guide=0.0), pt_l=(0.0, -ROPE, 1.30), clav_r=2.0, clav_l=2.0)
     reach = dict(end, kn_r=FLOOR["kn_r"], Q=(-6.0, 0.0, 4.0), hip=(-0.02, 0.03, -0.02), foot_l=(0.16, -0.65, 0.30, -58.0, 8.0, 0.0, 0.0), foot_r=(-0.14, 0.02, 0.0, 6.0, 14.0, 0.0, 0.0), kn_l=(0.10, -0.30, 0.45), pt_r=(0.0, -ROPE, 1.54), pt_l=(0.0, -ROPE, 1.86), grip_l=2.2)
     up = dict(end, Q=(-20.0, 1.0, 4.0), hip=(0.02, -0.01, -0.03), foot_r=(-0.18, -0.42, 0.45, -45.0, 10.0, 0.0, 0.0))
-    return Way("grapple_start", [(0.0, begin), (0.40, away), (0.72, both), (0.92, pull), (1.08, ease_), (1.24, pull), (1.42, both), (1.64, clamp), (1.76, clamp), (2.05, reach), (2.30, up), (2.50, end)],
-               markers=[("launcher_stow", 0.40), ("rope_tested", 1.2333), ("clamp_on", 1.7), ("feet_off", 2.1333)], head=("ready_light", 0.0, 0.26))
+    return Way("grapple_start", [(0.0, begin), (0.36, away), (0.64, clamp), (0.74, clamp), (1.00, reach), (1.21, up), (1.40, end)],
+               markers=[("launcher_stow", 0.3667), ("clamp_on", 0.7), ("feet_off", 1.0667)], head=("ready_light", 0.0, 0.26))
 
 
 SILL = 1.97                                                      # m over his root when he starts the last pull: top of the window sill, or of the roof's edge
@@ -330,38 +382,30 @@ OUT = 0.061                                                      # the sill stan
 CENTRE = -0.35                                                   # the window's middle, to his right of the rope
 
 
-def through_window(broken):
-    """Up over the sill the way the manual has it: one leg over, sideways across the ledge and low, then in. broken: his elbow takes the pane out first."""
-    s0, S, F = lowered(flat(climbing(0.0)), LOW), SILL, SILL - 1.012
-    hands = lambda: {**on_top("l", 0.06, -0.73, S), **on_top("r", -0.42, -0.73, S)}      # noqa: E731
-    grab = dict(s0, **on_top("r", -0.30, -0.70, S, 0), hip=(-0.06, -0.09, 0.20), Q=(-16.0, 0.0, -4.0), head_x=-24.0, clav_r=26.0, clav_l=14.0, foot_l=(0.12, -WALL0, 0.64, -72.0, 8.0, 0.0, 0.0), foot_r=(-0.24, -WALL0, 0.92, -70.0, 10.0, 0.0, 0.0))
-    high = dict(grab, **hands(), hip=(-0.16, -0.20, 0.52), Q=(6.0, 0.0, -2.0), flex=16.0, neck=-6.0, head_x=-10.0, clav_l=18.0, clav_r=18.0, foot_l=(0.06, -WALL0, 1.02, -58.0, 8.0, 0.0, 0.0), foot_r=(-0.34, -WALL0, 1.00, -60.0, 10.0, 0.0, 0.0))
-    press = dict(high, hip=(-0.24, -0.36, 0.90), Q=(26.0, 6.0, 8.0), flex=20.0, neck=-10.0, head_x=-14.0, clav_l=2.0, clav_r=2.0, foot_l=(0.02, -WALL0, 1.22, -48.0, 8.0, 0.0, 0.0), foot_r=(-0.66, -0.60, 1.76, -47.0, 10.0, -2.0, -21.0), kn_r=(-0.76, -0.56, -0.33))
-    over = dict(press, hip=(-0.36, -0.60, 1.06), Q=(30.0, 8.0, 44.0), flex=24.0, foot_l=(0.0, -0.64, 1.40, -43.0, 8.0, 10.0, 0.0), kn_l=(-0.11, -0.58, 0.81), foot_r=(-0.70, -1.09, 2.04, -90.0, 8.0, 41.0, 0.0), kn_r=(-0.29, -0.92, -0.24), **on_top("l", 0.06, -0.76, S), **on_top("r", -0.34, -0.96, S, 30))
-    sit = dict(over, hip=(-0.47, -0.88, 1.09), Q=(24.0, 0.0, 78.0), flex=30.0, twist=-6.0, neck=4.0, head_x=-6.0, head_z=-30.0, foot_l=(-0.22, -0.50, 1.36, 20.0, 6.0, 80.0, 0.0), foot_r=(-0.42, -1.30, F + 0.16, 10.0, 6.0, 66.0, 0.0), kn_l=(0.5, 0.05, 0.15), kn_r=(0.45, -0.25, 0.1),
-               **on_top("l", -0.02, -0.80, S), **on_top("r", -0.20, -0.98, S, 60))
-    swing = dict(sit, hip=(-0.52, -1.12, 0.79), Q=(30.0, -8.0, 56.0), flex=32.0, twist=0.0, foot_l=(-0.30, -0.82, 2.08, -24.0, 6.0, 61.0, 9.0), foot_r=(-0.52, -1.36, F, 0.0, 10.0, 34.0, 0.0), kn_l=(-0.06, -0.25, -0.95), kn_r=(0.1, -0.5, 0.1), **on_top("l", 0.04, -0.92, S, -20), **RP.side("r", pt=(-0.62, -1.50, F + 0.98), ax=(0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
-    bring = dict(swing, hip=(-0.52, -1.26, 0.70), Q=(27.0, -4.0, 32.0), flex=32.0, foot_l=(-0.31, -1.60, 1.42, -28.0, 7.0, 30.0, 4.0), kn_l=(0.70, -0.60, 0.0), foot_r=(-0.56, -1.36, F, 30.0, 12.0, 18.0, 0.0), **RP.side("l", pt=(-0.20, -1.45, F + 1.02), ax=(-0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
-    clear = dict(swing, hip=(-0.53, -1.19, 0.76), Q=(26.0, -10.0, 44.0), foot_l=(0.10, -1.24, 1.72, -80.0, 6.0, 42.0, 9.0), kn_l=(-0.32, -0.86, 0.40))      # round his own hip, inside the frame
-    down = dict(swing, hip=(-0.52, -1.44, 0.48), Q=(26.0, 0.0, 14.0), flex=26.0, head_z=0.0, head_x=-10.0, foot_l=(-0.36, -1.72, F, 2.0, 8.0, 8.0, 0.0), foot_r=(-0.60, -1.36, F, 48.0, 14.0, 6.0, 0.0), **FLOOR, **RP.side("l", pt=(-0.28, -1.84, F + 0.86), ax=(-0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
-    down.update(pt_r=(-0.66, -1.80, F + 0.86))
-    end = dict(down, hip=(-0.52, -1.52, 0.50), Q=(14.0, 0.0, 0.0))
-    t0, first = 0.16, [(0.0, s0), (0.42, grab), (0.78, high)]
-    marks, name = [("hand_on_sill", 0.4333)], "grapple_window"
-    if broken:
-        name = "grapple_window_break"
-        guard = dict(high, **{**on_top("l", 0.06, -0.72, S), "elb_l": (0.7, 0.9, -0.5)})
-        # the arm folded, the elbow back and up, then through the pane with the whole shoulder; the face is turned away
-        wind = dict(guard, Q=(-4.0, 0.0, -26.0), hip=(-0.14, -0.14, 0.50), twist=-26.0, flex=10.0, head_z=46.0, head_x=8.0, neck=6.0, **RP.side("r", pt=(-0.30, -0.38, S - 0.10), ax=(0.7, -0.4, 0.5), elb=(0.7, 1.0, 0.0), grip=2.4, on=1.0, hips=0.0, guide=0.0))
-        hit = dict(guard, Q=(10.0, 0.0, 20.0), hip=(-0.18, -0.34, 0.64), twist=34.0, flex=12.0, head_z=52.0, head_x=14.0, neck=8.0, **RP.side("r", pt=(-0.02, -0.58, S + 0.20), ax=(0.9, 0.2, 0.3), elb=(0.3, -1.0, 0.0), grip=2.4, on=1.0, hips=0.0, guide=0.0))
-        rake = dict(guard, Q=(6.0, 0.0, 6.0), hip=(-0.18, -0.26, 0.60), twist=6.0, flex=14.0, head_z=26.0, head_x=10.0, neck=4.0, **RP.side("r", pt=(-0.62, -0.86, S + 0.14), ax=(0.5, 0.2, 0.8), elb=(0.9, 0.4, 0.0), grip=1.6, on=1.0, hips=0.0, guide=0.0))
-        first += [(0.98, wind), (1.12, hit), (1.30, rake), (1.48, high)]
-        t0 = 1.48 - 0.62
-        marks += [("window_break", 1.1)]
-    keys = first + [(t0 + t, b) for t, b in ((0.92, press), (1.20, over), (1.52, sit), (1.88, swing), (2.06, clear), (2.22, bring), (2.40, down), (2.72, end))]
-    way = [(0.0, 0.0, 0.0, -LOW), (0.78, -0.10, -0.10, 0.36), *([(1.48, -0.10, -0.10, 0.36)] if broken else []), (t0 + 1.20, -0.36, -0.60, F + 0.05), (t0 + 1.52, -0.47, -0.95, F), (t0 + 2.40, -0.50, -1.52, F), (t0 + 2.72, -0.50, -1.52, F)]
+def through_window():
+    """Up on both hands in the middle of the window, then in boots first with the knees drawn up, leaning back on the left hand, and down into a crouch.
+    The way through the opening is that of vault_window_run (stage 08v): the launcher stands nearly upright behind him. A whole pane goes when the leading boot meets it."""
+    s0, S, F, c = lowered(flat(climbing(0.0)), LOW), SILL, SILL - 1.012, CENTRE
+    free = dict(elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0)
+    left = on_top("l", c + 0.33, -0.77, S + 0.05)
+    at = lambda y, up: (c, y, S + up - 0.93)                     # noqa: E731  his hips: y, and height over the sill
+    grab = dict(s0, **on_top("r", -0.46, -0.70, S, 0), hip=(-0.14, -0.09, 0.20), Q=(-16.0, 0.0, -4.0), head_x=-24.0, clav_r=26.0, clav_l=14.0, foot_l=(0.00, -WALL0 + 0.03, 0.64, -78.0, 8.0, 0.0, 0.0), foot_r=(-0.34, -WALL0 + 0.03, 0.92, -78.0, 10.0, 0.0, 0.0))
+    high = dict(grab, **on_top("l", c + 0.33, -0.74, S + 0.03), **on_top("r", c - 0.30, -0.72, S + 0.03), hip=at(-0.18, -0.50), Q=(8.0, 0.0, 0.0), flex=16.0, neck=-6.0, head_x=-10.0, clav_l=18.0, clav_r=18.0, foot_l=(c + 0.16, -WALL0 + 0.03, 0.98, -76.0, 8.0, 0.0, 0.0), foot_r=(c - 0.16, -WALL0 + 0.03, 1.12, -76.0, 10.0, 0.0, 0.0))
+    press = dict(high, **left, hip=at(-0.13, 0.01), Q=(30.0, 2.0, -4.0), flex=20.0, neck=-6.0, head_x=-8.0, clav_l=2.0, clav_r=2.0, foot_l=(c + 0.14, -WALL0 + 0.12, 1.36, -60.0, 8.0, 0.0, 0.0), foot_r=(c - 0.14, -0.38, 1.60, -14.0, 6.0, 0.0, 0.0))
+    # both hands on the sides of the frame, knees up in front of him outside, then both soles into the glass: chest and helmet are still outside
+    side = lambda sx, z: RP.side("l" if sx > 0 else "r", pt=(c + sx * 0.47, -0.75, S + z), ax=(-sx * 0.15, 0.1, 1.0), elb=(0.8, 0.5, -0.5), grip=1.5, on=1.0, hips=0.0, guide=0.0)      # noqa: E731
+    cock = dict(press, hip=at(-0.10, 0.27), Q=(8.0, 0.0, 0.0), flex=26.0, neck=0.0, head_x=0.0, foot_l=(c + 0.11, -0.38, S - 0.06, -12.0, 4.0, 0.0, 0.0), foot_r=(c - 0.11, -0.42, S + 0.00, -16.0, 4.0, 0.0, 0.0), **side(1, 0.50), **side(-1, 0.50))
+    kick = dict(cock, hip=at(-0.22, 0.32), Q=(-16.0, 0.0, 0.0), flex=30.0, neck=8.0, head_x=8.0, foot_l=(c + 0.11, -0.86, S + 0.30, -58.0, 4.0, 0.0, 0.0), foot_r=(c - 0.11, -0.88, S + 0.40, -62.0, 4.0, 0.0, 0.0), **side(1, 0.58), **side(-1, 0.58))
+    seat = dict(kick, **left, hip=at(-0.64, 0.31), Q=(-19.0, 14.0, -26.0), flex=45.0, neck=9.0, head_x=12.0, head_z=10.0, foot_l=(c + 0.10, -1.16, S + 0.21, -14.0, 4.0, 0.0, 0.0), foot_r=(c - 0.10, -1.32, S + 0.18, -14.0, 4.0, 0.0, 0.0), **RP.side("r", pt=(c - 0.16, -1.00, S + 0.44), ax=(0.2, -0.6, 0.7), **free))
+    slide = dict(seat, hip=at(-0.98, 0.32), Q=(-6.0, 13.0, -26.0), flex=30.0, foot_l=(c + 0.12, -1.46, S + 0.12, 0.0, 4.0, 0.0, 0.0), foot_r=(c - 0.10, -1.58, S - 0.04, 0.0, 4.0, 0.0, 0.0), pt_r=(c - 0.20, -1.26, S + 0.36))
+    off = dict(slide, hip=at(-1.33, 0.19), Q=(20.0, 6.0, -16.0), flex=24.0, neck=0.0, head_x=-6.0, foot_l=(c + 0.13, -1.84, S - 0.40, -4.0, 6.0, 0.0, 0.0), foot_r=(c - 0.11, -1.78, S - 0.60, 6.0, 8.0, 0.0, 0.0), pt_r=(c - 0.30, -1.74, S + 0.06), **RP.side("l", pt=(c + 0.36, -1.40, S + 0.10), ax=(-0.2, -0.5, 0.8), **free))
+    land = dict(off, **FLOOR, hip=at(-1.60, -0.30), Q=(32.0, 2.0, -6.0), flex=20.0, head_x=-6.0, head_z=4.0, foot_l=(c + 0.14, -2.06, F, 0.0, 8.0, 0.0, 0.0), foot_r=(c - 0.12, -1.74, F, 8.0, 12.0, 0.0, 0.0), pt_l=(c + 0.26, -2.10, S - 0.46), pt_r=(c - 0.34, -2.02, S - 0.34))
+    deep = dict(land, hip=at(-1.80, -0.60), Q=(38.0, 0.0, 0.0), flex=26.0, head_x=-24.0, head_z=0.0, foot_r=(c - 0.12, -1.74, F, 48.0, 14.0, 0.0, 0.0), **on_top("l", c + 0.26, -2.34, F, 10), pt_r=(c - 0.30, -2.18, F + 0.58))
+    end = dict(deep, hip=at(-1.86, -0.48), Q=(16.0, 0.0, 0.0), head_x=-10.0, **RP.side("l", pt=(c + 0.22, -2.20, F + 0.86), ax=(-0.2, -0.3, 0.9), **free), pt_r=(c - 0.16, -2.16, F + 0.86))
+    keys = [(0.0, s0), (0.36, grab), (0.62, high), (0.82, press), (0.98, cock), (1.12, kick), (1.27, seat), (1.37, slide), (1.48, off), (1.62, land), (1.77, deep), (2.10, end)]
+    way = [(0.0, 0.0, 0.0, -LOW), (0.62, -0.25, -0.10, 0.36), (1.27, c, -0.65, F + 0.30), (1.62, c, -1.64, F), (2.10, c, -1.86, F)]
     way = way[:1] + [(t, x, y - NEAR, z) for t, x, y, z in way[1:]]
-    return Way(name, nearer(keys), way, marks + [("leg_over", round(t0 + 1.2, 4)), ("feet_down", round(t0 + 2.4, 4))], tail=("crouch_idle", t0 + 2.12, t0 + 2.67), sillAbove=round(SILL + LOW, 4), windowLeft=CENTRE)
+    return Way("grapple_window", nearer(keys), way, [("hand_on_sill", 0.3667), ("window_break", 1.1), ("feet_down", 1.6333)], tail=("crouch_idle", 1.77, 2.07), sillAbove=round(SILL + LOW, 4), windowLeft=CENTRE)
 
 
 EDGE = 0.268                                                     # m ahead of his root: the front of the eaves
@@ -438,7 +482,7 @@ def define_clips(rig):
     clips = [Loop("grapple_climb", CYCLE, climbing, climbSpeed=round(RISE / CYCLE, 4)), Loop("grapple_hang", 4.0, hanging(HANG))]
     clips += [Loop(f"grapple_side_{s}", SIDE_T, sideways(d), sideSpeed=round(d * SIDE_M / SIDE_T, 4)) for s, d in (("l", 1), ("r", -1))]
     clips += [Loop(f"grapple_aim_{k}", 4.0, hanging(b), aimDirection=list(POINTS[k])) for k, b in AIMS.items()]
-    clips += [hooking_up(), through_window(False), through_window(True), over_roof(), *with_pistol(), *with_launcher()]
+    clips += [hooking_up(), through_window(), over_roof(), *with_pistol(), *with_launcher()]
     for c in clips:
         if c.meta:
             c.meta["ropeGrip"] = hold
@@ -452,6 +496,94 @@ def thigh_place(rig):
     m = Matrix((up.cross(fwd), -fwd, up)).transposed().to_4x4()
     m.translation = V((-0.245, 0.00, 0.72))
     return rig.data.bones["thigh_r"].matrix_local.inverted() @ m
+
+
+def real_window():
+    """The village's window as it is once the pane is out, where he goes in."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(C.REPO / "art" / "buildings" / "village" / "export" / "village_blocks.glb"))
+    new = [o for o in bpy.data.objects if o not in before]
+    win = next(o for o in new if o.name.startswith("window_whole"))
+    me = win.data
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (lambda p: abs(p.x) < 0.52 and 1.075 < p.z < 2.175 and abs(p.y) < 0.14)(f.calc_center_median())], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    win.parent = None
+    win.matrix_world = T3((CENTRE, -WALL - 0.15, SILL - 1.012)) @ rot(Z, 180.0).to_matrix().to_4x4()
+    for o in new:
+        if o is not win:
+            bpy.data.objects.remove(o)
+    return win
+
+
+def clearance(rig, clip, frames, show, objs):
+    """How deep (mm) and how many points of his body and of the stowed guns are inside the window's wall, frame, sill or shutters."""
+    import numpy as np
+    # from the middle of the window, into the wall, over the sill: the clear opening inside the frame, the sill stone, the shutters folded back
+    solid = {"frame side": ((0.53, 0.0, -9), (9, 0.30, 9)), "sill": ((-1, -OUT, -0.10), (1, 0.30, 0.0)), "frame bottom": ((-1, 0.09, 0.0), (1, 0.21, 0.055)), "frame top": ((-1, 0.0, 1.17), (1, 0.30, 9)), "wall": ((-9, 0.0, -9), (9, 0.30, -0.10)), "shutter": ((0.62, -0.17, -0.02), (1.35, 0.0, 1.26))}
+    guns = {n: [o for o in g.children_recursive if o.type == "MESH" and not o.hide_render] for n, g in (("rifle", show.rifle), ("rocket", show.tube), ("pistol", show.pistol))}
+    guns["hook gun"] = [show.o["launcher"]]
+    if not clip.name.startswith("grapple_window"):
+        solid = {"wall": ((-9, 0.0, -9), (9, 0.30, 9))}
+    out, low = {}, {}
+    for f in range(0, clip.N + 1, int(os.environ.get("STEP", "2"))):
+        at = clip.root(f / FPS) if isinstance(clip, Way) else V((0, 0, 0))
+        RP.put(rig, {n: T3(at) @ m for n, m in frames[f].items()})
+        clip.now = f / FPS
+        show.set(clip, clip.at(f / FPS))
+        dg = bpy.context.evaluated_depsgraph_get()
+        for who, group in (("body", objs), *guns.items()):
+            for o in group:
+                e = o.evaluated_get(dg)
+                me = e.to_mesh()
+                co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+                me.vertices.foreach_get("co", co)
+                e.to_mesh_clear()
+                m = np.array(o.matrix_world)
+                co = co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+                q = np.stack([co[:, 0] - CENTRE, -co[:, 1] - WALL, co[:, 2] - SILL], 1)
+                if o.name.startswith("gloves"):
+                    low[f] = [round(float(min([9, *g[g[:, 1] < 0.4][:, 2]])) * 1000) for g in (q[q[:, 0] > 0], q[q[:, 0] < 0])]
+                q = q[(q[:, 1] > -0.2) & (q[:, 1] < 0.31)]
+                for part, (lo, hi) in solid.items():
+                    p = np.abs(q) * [1, 0, 0] + q * [0, 1, 1] if part in ("frame side", "shutter") else q      # both sides at once
+                    d = np.minimum(p - lo, np.array(hi) - p)
+                    ok = d.min(1) > 0.003
+                    if ok.any():
+                        i = int(np.where(ok, d.min(1), -1).argmax())
+                        k = out.setdefault((f, who), [0, 0.0, None])
+                        k[0] += int(ok.sum())
+                        if d[i].min() * 1000 > k[1]:
+                            k[1], k[2] = float(d[i].min()) * 1000, (part, *(round(float(v), 2) for v in q[i]), o.name)
+    for (f, who), (n, d, at) in sorted(out.items()):
+        print("CLEAR", clip.name, f, who, n, "points,", round(d), "mm at (left of the middle, into the wall, over the sill)", at)
+    if clip.name.startswith("grapple_window"):
+        print("CLEAR lowest of the hands over the sill (mm), left and right, per frame", low)
+    print("CLEAR", clip.name, "worst", {w: round(max(v[1] for (f, g), v in out.items() if g == w)) for w in {k[1] for k in out}})
+
+
+def other_outfit(rig, path):
+    """The near mesh of another character on this rig."""
+    with bpy.data.libraries.load(path, link=False) as (src, dst):
+        dst.collections = [c for c in src.collections if c in ("game_low", "gear_low")]
+    objs = []
+    for c in dst.collections:
+        for o in c.objects:
+            if o.type == "MESH":
+                bpy.context.scene.collection.objects.link(o)
+                o.parent = rig
+                for md in o.modifiers:
+                    if md.type == "ARMATURE":
+                        md.object = rig
+                if not o.hide_render:
+                    objs.append(o)
+    for o in M.mesh_objects():
+        if o not in objs:
+            o.hide_render = True
+    return objs
 
 
 class Show:
@@ -476,6 +608,7 @@ class Show:
         self.inside = self.cube("inside", (CENTRE, -WALL - 1.6, SILL - 1.062), (3.0, 2.6, .10), (.35, .30, .24))
         self.roof = self.cube("roof", (0, -EDGE - NEAR - .9, SILL + .9 * SLOPE - .03), (3.0, 2.17, .05), (.26, .27, .30))
         self.roof.rotation_euler[0] = -math.atan(SLOPE)
+        self.window = real_window()
 
     def cube(self, name, at, size, colour):
         bpy.ops.mesh.primitive_cube_add(size=1, location=at)
@@ -504,7 +637,8 @@ class Show:
     def set(self, clip, b):
         P = self.rig.pose.bones
         win, roof = clip.name.startswith("grapple_window"), clip.name == "grapple_roof"
-        self.sill.hide_render = self.inside.hide_render = not win
+        self.inside.hide_render = self.window.hide_render = not win
+        self.sill.hide_render, self.wall.hide_render = True, win
         self.roof.hide_render = not roof
         self.wall.location.z, self.wall.scale.z = (SILL - .06 - 2.5, 5.0) if win or roof else (1.2, 5.0)
         t = getattr(clip, "now", 0.0)
@@ -553,7 +687,7 @@ def standing(rig, frame):
 
 
 def main():
-    src = next(n for n in ("08s_downed_pistol", "08r_rappel") if (C.SOURCE / f"{n}.blend").exists())
+    src = next(n for n in ("08u_leg_take", "08s_downed_pistol", "08r_rappel") if (C.SOURCE / f"{n}.blend").exists())
     C.load_stage(src)
     rig = bpy.data.objects["rig"]
     WA.setup(rig)
@@ -566,6 +700,7 @@ def main():
     only = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else None
     A.place_poles(rig, A.FEET)
     RP.BELT = RP.belt_place(rig)
+    soles(rig)
     global PLACE
     PLACE = thigh_place(rig)
     report, show = {"stage": "08t_grapple", "pass": PASS, "fps": FPS, "clips": {}}, None
@@ -596,6 +731,11 @@ def main():
                             up = max(0.0, min(low, 0.0) - standing(rig, frames[f]))      # between the two poses the legs may come out longer than both
                             if up and clip.name != "grapple_roof":
                                 frames[f] = {n: m if n == "root" else T3((0, 0, up)) @ m for n, m in frames[f].items()}
+        if clip.name == "grapple_window":                        # landed: the soles on the floor, not in it
+            for f in range(round(dict(clip.markers)["feet_down"] * FPS), clip.N + 1):
+                up = -min(0.0, min((frames[f][n] @ p).z for s, _ in SIDES for n, pts in SOLES[s] for p in pts) + 0.004)
+                if up:
+                    frames[f] = {n: m if n == "root" else T3((0, 0, up)) @ m for n, m in frames[f].items()}
         made[clip.name] = frames
         old = bpy.data.actions.get(clip.name)
         if old:
@@ -622,6 +762,13 @@ def main():
     if os.environ.get("PROBE"):
         bpy.context.scene.eevee.taa_render_samples = 6
     show = Show(rig)
+    if os.environ.get("CLEAR"):
+        who = other_outfit(rig, os.environ["OUTFIT"]) if os.environ.get("OUTFIT") else objs
+        for clip in todo:
+            if clip.name.startswith("grapple_") and clip.name != "grapple_roof":
+                clearance(rig, clip, made[clip.name], show, who)
+        if os.environ["CLEAR"] == "only":
+            return
     for clip in todo:
         fr = [int(v) for v in os.environ["FR"].split(",")] if os.environ.get("FR") else [round(clip.N * i / 6) for i in range(6)] if clip.name.startswith(("grapple_climb", "grapple_side")) else [0] if clip.loop else sorted({round(t * FPS) for t in clip.ts})
         views = os.environ.get("VIEWS", "left,back").split(",")

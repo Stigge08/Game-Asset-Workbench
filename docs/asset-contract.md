@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.39 (draft) · Manifest version: 1**
+**Contract version: 0.40 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -39,7 +39,8 @@
 0.36: sliding down a rope from the transport helicopter (section 14): type `equipment` with `kind` `rope`, eight clips `rappel_*`, clip fields `rootPath`, `ropeAhead`, `ropeLeft`, `ropePull` and `ropeGrip`. An addition: nothing that existed changed.
 0.37: shooting with the pistol when downed (section 6, "Pistol when downed"): nine clips `*_downed_light`; the shot is an additive clip that is not a hit reaction. An addition: nothing that existed changed.
 0.38: the clips of an animation package ship in two files (section 5, "Two clip files"): `files.animations`, needed before play, and `files.animationsLater`, loaded in the background. Each clip names its file in `file`. The budget for the first download counts the first file only. **A reader that loads only `files.animations` no longer finds the vehicle, parachute and rappel clips.** No clip changed.
-0.39: the grappling hook (section 15): type `equipment` with `kind` `grapple`, seventeen clips `grapple_*`, `draw_grapple` and `stow_grapple`, clip fields `wallAhead`, `climbSpeed`, `sideSpeed`, `aimDirection`, `sillAbove`, `windowLeft`, `edgeAbove` and `edgeAhead`. An addition: nothing that existed changed.
+0.39: taking the breach pack, the proximity bomb and the repair tool from the left thigh and putting them back (section 3, "What is carried on the body"): twelve clips `draw_*` and `stow_*` for the tools, and the clip field `held`. `carries` names the item that is taken first at the front. `ready_repair` holds the tool 7.5 cm further out, clear of the pouches on a vest. The rest is an addition.
+0.40: the grappling hook (section 15): type `equipment` with `kind` `grapple`, sixteen clips `grapple_*`, `draw_grapple` and `stow_grapple`, clip fields `wallAhead`, `climbSpeed`, `sideSpeed`, `aimDirection`, `sillAbove`, `windowLeft`, `edgeAbove` and `edgeAhead`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -199,7 +200,20 @@ Each thing has a place of its own, so everyone sees how much a soldier has left.
 | `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
 
 - **Who carries what:** the manifest's `carries` names the things of the class and their places, for example `{"weapon.breach_pack": ["socket_charge_l", "socket_charge_r"]}`. Medics carry two medpacks, Supports two ammo packs, Assaults two breach packs, Recons two proximity bombs and Engineers one repair tool. Do not hang them on another class. The pack places are on every character, but only the classes that carry packs use them. A character without `carries` belongs to no class.
-- **Smaller on the leg:** the nodes `socket_charge_*` and `socket_repair` have a scale (breach pack 0.50, proximity bomb 0.48, repair tool 0.70). The item still hangs on them with no offset. In the hand it has its full size: ease position, turn and size together when it is taken. No clip takes these three from the leg yet.
+- **Smaller on the leg:** the nodes `socket_charge_*` and `socket_repair` have a scale (breach pack 0.50, proximity bomb 0.48, repair tool 0.70). The item still hangs on them with no offset. In the hand it has its full size.
+- **Taking them and putting them back:** clips for the upper body, 1.7 s each. The left hand takes the item from the thigh and the right hand gets it in front of the belly.
+
+  | Item | Standing, walking | Over the legs of `crouch_idle` | From, to |
+  |---|---|---|---|
+  | Breach pack | `draw_breach`, `stow_breach` | `draw_crouch_breach`, `stow_crouch_breach` | empty hands, first pose of `ready_charge` |
+  | Proximity bomb | `draw_bomb`, `stow_bomb` | `draw_crouch_bomb`, `stow_crouch_bomb` | the same |
+  | Repair tool | `draw_repair`, `stow_repair` | `draw_crouch_repair`, `stow_crouch_repair` | empty hands, first pose of `ready_repair` |
+
+  - `draw_*` has the markers `attach_hand_l` (0.50 s) and `attach_hand` (1.20 s), `stow_*` has `attach_hand_l` (0.50 s) and `attach_stow` (1.20 s). At `attach_hand` the item is on `socket_hand_r` as in the ready clip, at `attach_stow` it is back on its place.
+  - Between the two markers the item is in the left hand. The clip field `held` says how: `position` (metres) and `quaternion` (x, y, z, w) of its root in `socket_hand_l` at full size. With the size `k` of that moment: `item.world = socket_hand_l.world × translate(k × position) × rotate(quaternion) × scale(k)`.
+  - `k` goes from the scale of the place to 1 between the markers (`stow_*`: from 1 to that scale), smoothly (`3u² − 2u³`). In the first 0.1 s ease position and turn from the place into the hand (`stow_*`: in the last 0.1 s, from the hand to the place).
+  - Take the first item in `carries` that is left, and fill the places from the back of the list. The hand reaches for the first place; an item on the second one is eased into the hand in the same 0.1 s.
+  - Where a charge is stuck in place, the `stick_charge_*` clips follow `ready_charge` as before.
 - These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
 - **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
 - **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.
@@ -668,13 +682,12 @@ A small launcher every soldier carries, the folding hook it shoots, and its thin
 - **Where it can hold:** the game decides. A window: the hook goes in over the sill, about 0.35 m from the middle, and catches on the inside of the wall. A roof: it catches in the tiles about 1.5 m up from the edge. The rope then bends over the edge and hangs `ropeAhead` from his root, the wall's face `wallAhead` from it.
 - **Clips** (`animations.male_operator`). `ropeGrip` and `rootPath` as in section 14.
   - `draw_grapple`, `stow_grapple`, once, 1 s, upper body over any legs: launcher from the thigh to `aim_light`, and back. Markers `attach_hand`, `attach_stow`. Aim with `aim_light`, bent up at the spine; carry it in `ready_light`.
-  - `grapple_start`, once, 2.5 s, from `ready_light` in front of the wall: launcher away, two hard pulls on the rope, clamp on, first foot on the wall. Markers `launcher_stow`, `rope_tested`, `clamp_on`, `feet_off`. Into the first pose of `grapple_climb`.
-  - `grapple_climb`, loop of 1.4 s: hand over hand, feet on the wall. The game lifts his root `climbSpeed` m/s. Play it backwards to go down.
+  - `grapple_start`, once, 1.4 s, from `ready_light` in front of the wall: launcher away, clamp on, first foot on the wall. Markers `launcher_stow`, `clamp_on`, `feet_off`. Into the first pose of `grapple_climb`.
+  - `grapple_climb`, loop of 0.8 s: hand over hand, feet on the wall. The game lifts his root `climbSpeed` m/s. Play it backwards to go down.
   - `grapple_hang`, loop of 4 s: hangs still. Fade 0.2 s from any moment of the climb.
   - `grapple_side_l`, `grapple_side_r`, loops of 0.87 s: runs along the wall, `sideSpeed` m/s to his left (- to his right). Set the playing speed from his real speed.
   - `grapple_aim_r`, `_up`, `_l`, `_down`, loops of 4 s in step: hangs by the clamp and one hand and points the pistol `aimDirection` degrees (to his left, up). Mix them for the directions between. `grapple_pistol_draw` and `grapple_pistol_stow`, once, 1 s, between `grapple_hang` and `grapple_aim_r`; `grapple_pistol_reload`, once, 2.2 s, from and to `grapple_aim_r`. Markers as for the other pistol clips.
-  - `grapple_window`, once: over the sill one leg first, sideways and low, into `crouch_idle` inside. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `leg_over`, `feet_down`.
-  - `grapple_window_break`, once: the same for a whole window. At `window_break` change the window to its broken shape: glass and bars are gone from the opening.
+  - `grapple_window`, once, 2.1 s: up on both hands, a grip on the sides of the frame, both boots into the middle of the window, in behind them, down into `crouch_idle` inside. Made for the village's window with its pane out: 1.05 m wide and 1.13 m high inside the frame. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `window_break`, `feet_down`. If the window is whole, change it to its broken shape at `window_break`, when his boot meets the pane: glass and bars are gone from the opening. If it is open already, that marker means nothing.
   - `grapple_roof`, once: over the roof's edge into `crouch_idle` on the slope (34° is what it is made for). Start it when his root is `edgeAbove` under the edge; the edge is `edgeAhead` from his root. Markers `hand_on_edge`, `foot_on_roof`, `feet_down`.
   - Hit while he hangs: fade 0.1 s to `rappel_shot`.
 - **Swing:** he hangs under the edge the rope bends over, and swings about that point like a weight on a string. Tilt his root with the rope, about the line through the wall, so that his hands stay on it. Gravity pulls him back under the edge; running pushes him along the wall, which stops by itself at about 20°. The working example does it in five lines. Any window he can reach this way he can go in by, also when the hook holds on the roof or in another window: bring him in 0.35 s to the start of the window clip, upright, and play it.

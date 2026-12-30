@@ -1,5 +1,78 @@
 # Reports to the game
 
+## 2026-12-30 · Grappling hook · in `main`
+
+Not in the orders: the owner ordered it in chat on 30 December 2026 and approved it the same day. In `main` since then.
+
+**What it is:** every soldier carries a small launcher on the right thigh, under the pistol. He shoots a folding hook through a window or on to a roof, clips on to the rope and climbs with his feet on the wall. He can stop and use the pistol, run left and right and swing, and go in by any window he reaches, boots first and breaking a whole one with them, or over the edge of the roof.
+
+**Packages:** `equipment.grapple_generic` 0.1.0 (new), `animations.male_operator` 1.18.0 (16 new clips, all in the second file; the older clips are unchanged), `equipment.rappel_rope_generic` 0.1.1 (its belt clip now has a place on all twelve outfits). The characters need no new version.
+
+| Clips | Length |
+|---|---|
+| `draw_grapple`, `stow_grapple` (upper body) | 1 s |
+| `grapple_start`: launcher away, clips on, first foot on the wall | 1.4 s |
+| `grapple_climb`, loop, 0.95 m/s | 0.8 s |
+| `grapple_hang`, loop | 4 s |
+| `grapple_side_l`, `grapple_side_r`, loops, 1.5 m/s | 0.87 s |
+| `grapple_aim_r`, `_up`, `_l`, `_down`, loops | 4 s |
+| `grapple_pistol_draw`, `_stow`, `_reload` | 1 s, 1 s, 2.2 s |
+| `grapple_window`, for an open and a whole window | 2.1 s |
+| `grapple_roof` | 2.83 s |
+
+**What the game has to do** (asset contract 0.40, section 15; working example `/grapple.html?what=try`)
+
+1. Load the second clip file before a soldier may use the hook.
+2. Decide where the hook holds. The rope is 12 m. The hook may go through a whole pane.
+3. Draw the rope from its two straight pieces: from the edge to his lower hand, to the clamp at his belt, then hanging down.
+4. Move his root: `climbSpeed` up, `sideSpeed` to the sides, and swing him under the edge like a weight on a string.
+5. Going in: bring him in 0.35 s to where the clip starts (`sillAbove` and `windowLeft`, or `edgeAbove` and `edgeAhead`), then follow `rootPath`. At `window_break` change the window to its broken shape.
+6. Aim by mixing the four aim loops. The left hand and the clamp hold him.
+
+**Weight**
+
+| Triangles | Near | Middle | Far |
+|---|---|---|---|
+| Launcher | 2,244 | 324 | 134 |
+| Hook | 520 | 88 | 62 |
+| Each piece of rope | 16 | 10 | 6 |
+
+One material and one set of 512 textures (three pictures, at most about 1 MB of texture memory), five meshes in use at most: launcher, hook, two kinds of rope piece drawn as instances, and the rappelling clamp. Kept low by sharing one texture set, drawing the rope as instances and reusing the clamp. About 270 KB to download. The frame rate was not measured on the MacBook or with 32 soldiers.
+
+**Known:** lying down, the launcher goes up to 2 cm into a stowed rocket launcher. There is no holder on the thigh. In the middle of the step through a window some joints go past the limits of the rig for a few frames.
+
+**Checked:** @@CHECK@@
+
+## 2026-12-30 · Taking the items from the left thigh · in `main`
+
+The breach pack, the proximity bomb and the repair tool are now taken from the left thigh into the hands and put back, standing and crouched. All ten classes and the two older rebels list the clips; no model or texture changed. In `main` since 30 December 2026, on the owner's yes.
+
+| Item | Standing, walking | Crouched (legs of `crouch_idle`) | Ends in, starts from |
+|---|---|---|---|
+| Breach pack (Assault) | `draw_breach`, `stow_breach` | `draw_crouch_breach`, `stow_crouch_breach` | `ready_charge` |
+| Proximity bomb (Recon) | `draw_bomb`, `stow_bomb` | `draw_crouch_bomb`, `stow_crouch_bomb` | `ready_charge` |
+| Repair tool (Engineer) | `draw_repair`, `stow_repair` | `draw_crouch_repair`, `stow_crouch_repair` | `ready_repair` |
+
+Packages: `animations.male_operator` 1.17.0 (138 clips; of the 126 older ones only `ready_repair` changed; the new ones are in the first file, needed before play), and a new last version number on all twelve characters.
+
+**What the game has to do** (asset contract 0.39, section 3, "What is carried on the body")
+
+1. Put the gun away first, then play `draw_*` on the upper body. It is 1.7 s long.
+2. At `attach_hand_l` (0.50 s) move the item from its place to `socket_hand_l` by the clip field `held`, and let it grow to full size until `attach_hand` (1.20 s). There it goes to `socket_hand_r` as in `ready_charge` and `ready_repair`.
+3. `stow_*` is the same way back: `attach_hand_l` (0.50 s), `attach_stow` (1.20 s), shrinking.
+4. Take the first item in `carries` that is left. For both Recons the lower bomb now comes first in that list.
+
+**Known**
+
+- The hand reaches for the first place. The second item of a pair is eased into the hand in 0.1 s.
+- `ready_repair` holds the repair tool 7.5 cm further out than before: the left forearm went through a vest pouch on `rebel_engineer`.
+- There are no clips for taking these lying down, and none for the detonator.
+- The bomb: at the change of hands both hands are at chest height, a little high.
+
+**Weight:** no meshes, materials or textures. The first clip file grows from 1.76 to 2.02 MB.
+
+**Checked:** validation 60 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Join check: into and out of the ready poses no jump; from and to idle they need the usual fade. Seen in the workbench on both Assaults, Recons and Engineers. Not tried in the game.
+
 ## 2026-12-30 · The clips in two files · in `main`
 
 Job 2 in the orders ("Splitting the clips into two files"). `animations.male_operator` 1.16.0, asset contract 0.38. In `main` since 30 December 2026, on the owner's yes.
@@ -114,7 +187,7 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 
 **Known**
 
-- No clip takes a breach pack, a proximity bomb or the repair tool from the leg yet: ease it to the hand.
+- Clips for taking the breach pack, the proximity bomb and the repair tool from the leg: see the report above.
 - The hanging left hand comes within the front breach pack's outline by up to 14 mm in `idle`.
 - `rebel_recon`: that mark in `grenade_throw`.
 - `rugged_operator` and `rebel_recon` have no leather holder on the thigh; the things hang on the clothes.

@@ -148,6 +148,7 @@ def repair_clips(rig, tool):
     low = fr((-0.125, -0.355, 1.190), (0.20, -1.0, -0.55), (0.10, 0, 1))
     up = fr((-0.085, -0.500, 1.270), (0.08, -1.0, -0.20), (0.05, 0, 1))
     grab, _ = fit(rig, "repair", [(CARRY, low), (WORK, up)], lambda a, b: under_tube(0.026, 0.100, a, b), [(a, b) for a in range(90, 271, 20) for b in (-40, -20, 0, 20, 40)])
+    low = T3(V((0.0, -0.075, 0.015))) @ low                               # further out than the hold was fitted at: the forearm clears the pouches on a vest
     ready = ToolClip("ready_repair", tool, [WA.Key(0, CARRY, low, "grip", grab), WA.Key(4, CARRY, low, "grip", grab)], loop=True)
     aim = ToolClip("aim_repair", tool, [WA.Key(0, WORK, up, "grip", grab), WA.Key(4, WORK, up, "grip", grab)], loop=True)
     # two runs along the seam, to his left and back, small weaving on the way; between them the tool is lifted off and set down again

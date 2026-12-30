@@ -290,6 +290,36 @@ function setLod(level: number) {
   rebuildHelpers();
 }
 
+/** Upper-body clips made for the crouch are shown over the first pose of crouch_idle's legs, with the upper body's rotation kept (contract §6). */
+const CROUCHED = /_crouch_|^stick_charge_ground$/, LEGS = /^(root|pelvis|thigh|calf|foot|ball|helper_glute|helper_knee|socket_holster|socket_tool)/;
+const crouchShown = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+function overCrouch(clip: THREE.AnimationClip): THREE.AnimationClip {
+  const legs = CROUCHED.test(clip.name) ? current?.clips.find((c) => c.name === 'crouch_idle') : undefined;
+  if (!legs) return clip;
+  let made = crouchShown.get(clip);
+  if (made) return made;
+  const turn = (c: THREE.AnimationClip, bone: string, t: number) => {
+    const track = c.tracks.find((k) => k.name === `${bone}.quaternion`) as (THREE.KeyframeTrack & { createInterpolant(result?: Float32Array): THREE.Interpolant }) | undefined;
+    const rest = track ? undefined : findNode(bone)?.quaternion;
+    return track ? new THREE.Quaternion().fromArray(track.createInterpolant(new Float32Array(4)).evaluate(t) as ArrayLike<number>) : rest?.clone() ?? new THREE.Quaternion();
+  };
+  const times: number[] = [], spine: number[] = [], back = turn(legs, 'pelvis', 0).invert(), n = Math.ceil(clip.duration * 30);
+  for (let k = 0; k <= n; k++) {
+    const t = Math.min(clip.duration, k / 30);
+    times.push(t);
+    spine.push(...back.clone().multiply(turn(clip, 'pelvis', t)).multiply(turn(clip, 'spine_01', t)).toArray());
+  }
+  const lower = legs.tracks.filter((k) => LEGS.test(k.name)).map((k) => {
+    const still = k.clone(), size = k.getValueSize();
+    still.times = k.times.slice(0, 1);
+    still.values = k.values.slice(0, size);
+    return still;
+  });
+  made = new THREE.AnimationClip(clip.name, clip.duration, [...clip.tracks.filter((k) => !LEGS.test(k.name) && k.name !== 'spine_01.quaternion'), ...lower, new THREE.QuaternionKeyframeTrack('spine_01.quaternion', times, spine)]);
+  crouchShown.set(clip, made);
+  return made;
+}
+
 function setClip(name: string) {
   // Stop everything, including actions a scenario crossfaded out: a faded-out action is left
   // disabled at weight 0, and play() alone would not bring it back (the clip would not move).
@@ -304,8 +334,9 @@ function setClip(name: string) {
     ui.clipInfo.textContent = current.clips.length ? '' : 'No clips exported yet.';
     return;
   }
+  const shown = overCrouch(clip);
   action = current.lods.map((l) => {
-    const a = l.mixer.clipAction(clip);
+    const a = l.mixer.clipAction(shown);
     a.reset();
     a.setEffectiveTimeScale(1).setEffectiveWeight(1);
     a.setLoop(clipInfo?.loop === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
@@ -339,7 +370,7 @@ const STOW: Record<string, string[]> = {
 const STOW_USE: Record<string, string[]> = { smoke: ['socket_smoke_r', 'socket_smoke_l'], light: ['socket_flashlight'] };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
-interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part>; home?: { pos: THREE.Vector3; quat: THREE.Quaternion } }
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part>; home?: { pos: THREE.Vector3; quat: THREE.Quaternion }; taken?: boolean }
 /** A moving part of the weapon in hand and its place at rest. */
 interface Part { node: THREE.Object3D; home: THREE.Object3D; pos: THREE.Vector3; quat: THREE.Quaternion }
 interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
@@ -410,7 +441,9 @@ function carryMarkers(info: ClipInfo | undefined): { hand: 'r' | 'l'; time: numb
 
 /** Which item the clip has in hand at time t, by its markers (contract §3). undefined: no pairing. */
 function pairedInHand(info: ClipInfo | undefined, t: number): { id: string | null; slot?: string; spawned: boolean; carry: number } | undefined {
-  const p = current?.pkg.manifest.pairings?.find((x) => x.clips?.includes(info?.name ?? ''));
+  // A clip that fits several items (ready_charge) plays with the one this class carries.
+  const fits = current?.pkg.manifest.pairings?.filter((x) => x.clips?.includes(info?.name ?? ''));
+  const p = fits?.find((x) => current?.pkg.manifest.carries?.[x.with]) ?? fits?.[0];
   if (!p) return undefined;
   const attach = markerTime(info, 'attach_hand'), stow = markerTime(info, 'attach_stow');
   const grip = markerTime(info, 'attach_grip');
@@ -453,7 +486,7 @@ function updateLoadout() {
     c.hand.visible = held;
     if (c.pkg.manifest.slot === 'pack') slideInHand(c, second ? (t - spawnAt) / PACK_EASE : 1);
     fitStowed(c, src.info, t);                 // first: a hand carry starts from the stowed copy
-    updateCarry(c, held && !second ? paired?.carry ?? -1 : -1, src.info, t);
+    if (!updateTaken(c, held && !second && (paired?.carry ?? -1) >= 0 ? src.info : undefined, t)) updateCarry(c, held && !second ? paired?.carry ?? -1 : -1, src.info, t);
     for (const s of c.stowed) {
       // Of several of a kind, the one in the hand leaves its own place empty; the light sits on the gun when that has a place for it.
       const takenOut = c.pkg.manifest.slot === 'mount' ? held || carried.some((g) => g.pkg.manifest.id === inHand && !!g.hand.getObjectByName('flashlight')) : c.pkg.manifest.slot === 'grenade'
@@ -481,6 +514,40 @@ function slideInHand(c: Carried, k: number) {
   const e = THREE.MathUtils.smoothstep(k, 0, 1);
   c.hand.position.lerpVectors(pos, c.home.pos, e);
   c.hand.quaternion.slerpQuaternions(quat, c.home.quat, e);
+}
+
+/** An item on its way between the leg and the hands (contract §3, Tools): in the left hand by the clip's `held`, growing from its size on the leg. */
+function updateTaken(c: Carried, info: ClipInfo | undefined, t: number): boolean {
+  const right = findNode('socket_hand_r'), left = findNode('socket_hand_l'), place = c.stowed[0]?.root;
+  c.home ??= { pos: c.hand.position.clone(), quat: c.hand.quaternion.clone() };
+  if (!info?.held || !right || !left || !place?.parent) {
+    if (c.taken && right) {
+      right.add(c.hand);
+      c.hand.position.copy(c.home.pos);
+      c.hand.quaternion.copy(c.home.quat);
+      c.hand.scale.setScalar(1);
+    }
+    c.taken = false;
+    return false;
+  }
+  const from = markerTime(info, 'attach_hand_l')!, put = markerTime(info, 'attach_stow'), to = put ?? markerTime(info, 'attach_hand')!;
+  const small = place.parent.scale.x, u = THREE.MathUtils.smoothstep(t, from, to), size = small + (1 - small) * (put === undefined ? u : 1 - u);
+  const pos = new THREE.Vector3().fromArray(info.held.position).multiplyScalar(size), quat = new THREE.Quaternion().fromArray(info.held.quaternion);
+  const e = THREE.MathUtils.smoothstep(put === undefined ? t - from : put - t, 0, PACK_EASE);      // from and to its own place
+  if (e < 1) {
+    left.updateWorldMatrix(true, false);
+    place.updateWorldMatrix(true, false);
+    const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion();
+    left.matrixWorld.clone().invert().multiply(place.matrixWorld).decompose(p0, q0, new THREE.Vector3());
+    pos.lerpVectors(p0, pos, e);
+    quat.slerpQuaternions(q0, quat, e);
+  }
+  left.add(c.hand);
+  c.hand.position.copy(pos);
+  c.hand.quaternion.copy(quat);
+  c.hand.scale.setScalar(size);
+  c.taken = true;
+  return true;
 }
 
 /** stowFit (contract §3): the character's own fit of a stowed gun, eased out over the part of a draw clip

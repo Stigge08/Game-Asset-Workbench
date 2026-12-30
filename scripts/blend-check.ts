@@ -58,7 +58,7 @@ const JOINS: [string, string, Kind][] = [
   ['idle', 'rappel_hook', 'fade'], ['rappel_hook', 'rappel_slide', 'cut'], ['rappel_slide', 'rappel_land', 'fade'], ['rappel_land', 'ready_medium', 'cut'],
   ['rappel_slide', 'rappel_stop', 'fade'], ['rappel_stop', 'rappel_hang', 'cut'], ['rappel_hang', 'rappel_let_go', 'fade'], ['rappel_let_go', 'skydive_idle', 'cut'], ['rappel_slide', 'rappel_shot', 'fade'],
   ['ready_light', 'grapple_start', 'fade'], ['grapple_start', 'grapple_climb', 'cut'], ['grapple_climb', 'grapple_hang', 'fade'], ['grapple_hang', 'grapple_side_l', 'fade'], ['grapple_hang', 'grapple_side_r', 'fade'],
-  ['grapple_climb', 'grapple_window', 'fade'], ['grapple_window', 'crouch_idle', 'cut'], ['grapple_climb', 'grapple_window_break', 'fade'], ['grapple_window_break', 'crouch_idle', 'cut'], ['grapple_climb', 'grapple_roof', 'fade'], ['grapple_roof', 'crouch_idle', 'cut'],
+  ['grapple_climb', 'grapple_window', 'fade'], ['grapple_window', 'crouch_idle', 'cut'], ['grapple_climb', 'grapple_roof', 'fade'], ['grapple_roof', 'crouch_idle', 'cut'],
   ['grapple_hang', 'grapple_pistol_draw', 'cut'], ['grapple_pistol_draw', 'grapple_aim_r', 'cut'], ['grapple_aim_r', 'grapple_pistol_reload', 'cut'], ['grapple_pistol_reload', 'grapple_aim_r', 'cut'], ['grapple_aim_r', 'grapple_pistol_stow', 'cut'], ['grapple_pistol_stow', 'grapple_hang', 'cut'],
   ['draw_grapple', 'aim_light', 'cut'], ['aim_light', 'stow_grapple', 'fade'],
   ['stow_medium', 'idle', 'fade'], ['stow_light', 'idle', 'fade'], ['stow_heavy', 'idle', 'fade'], ['grenade_throw', 'idle', 'fade'],
@@ -66,12 +66,14 @@ const JOINS: [string, string, Kind][] = [
   ['ready_medium', 'throw_pack_medium', 'fade'], ['throw_pack_medium', 'ready_medium', 'cut'], ['ready_light', 'throw_pack_light', 'fade'], ['throw_pack_light', 'ready_light', 'cut'],
   ['ready_medium', 'throw_pack_crouch_medium', 'fade'], ['throw_pack_crouch_medium', 'ready_medium', 'cut'], ['ready_light', 'throw_pack_crouch_light', 'fade'], ['throw_pack_crouch_light', 'ready_light', 'cut'],
   ['prone_idle', 'throw_pack_prone', 'fade'], ['throw_pack_prone', 'prone_idle', 'cut'], ['prone_idle_light', 'throw_pack_prone_light', 'fade'], ['throw_pack_prone_light', 'prone_idle_light', 'cut'],
+  ['idle', 'draw_breach', 'fade'], ['draw_breach', 'ready_charge', 'cut'], ['ready_charge', 'stow_breach', 'fade'], ['stow_breach', 'idle', 'fade'], ['idle', 'draw_bomb', 'fade'], ['draw_bomb', 'ready_charge', 'cut'], ['ready_charge', 'stow_bomb', 'fade'], ['stow_bomb', 'idle', 'fade'], ['idle', 'draw_repair', 'fade'], ['draw_repair', 'ready_repair', 'cut'], ['ready_repair', 'stow_repair', 'fade'], ['stow_repair', 'idle', 'fade'],
+  ['crouch_idle', 'draw_crouch_breach', 'fade'], ['draw_crouch_breach', 'ready_charge', 'cut'], ['ready_charge', 'stow_crouch_breach', 'fade'], ['stow_crouch_breach', 'crouch_idle', 'fade'], ['crouch_idle', 'draw_crouch_bomb', 'fade'], ['draw_crouch_bomb', 'ready_charge', 'cut'], ['ready_charge', 'stow_crouch_bomb', 'fade'], ['stow_crouch_bomb', 'crouch_idle', 'fade'], ['crouch_idle', 'draw_crouch_repair', 'fade'], ['draw_crouch_repair', 'ready_repair', 'cut'], ['ready_repair', 'stow_crouch_repair', 'fade'], ['stow_crouch_repair', 'crouch_idle', 'fade'],
 ];
 /** The vaults carry the carbine in the right hand, and locomotion has free arms, so arm bones are left out there. */
 const ARMS_FREE = /vault/;
 const ARM = /^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky|socket|upperarm_twist|lowerarm_twist)/;
 /** Loadout clips play on the upper body (asset-contract §4): their legs never join idle's. */
-const UPPER_ONLY = /^(?!.*prone)(stow_|grenade_|throw_pack_)/;
+const UPPER_ONLY = /^(?!.*prone)(stow_|grenade_|throw_pack_|draw_(crouch_)?(breach|bomb|repair))/;
 const LOWER = /^(pelvis|thigh|calf|foot|ball|root)/;
 const LIMIT: Record<Kind | 'loop', { mm: number; deg: number; speed: number }> = {
   cut: { mm: 15, deg: 3, speed: 0.6 }, fade: { mm: 60, deg: 12, speed: 1.5 }, loop: { mm: 2, deg: 0.5, speed: 0.6 },

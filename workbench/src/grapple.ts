@@ -133,7 +133,7 @@ const ROPE_X = 1.15;
 /** What he does on the rope when somebody steers him: his root swings about the edge the rope goes over. */
 interface Live { tilt: number; at: THREE.Vector3; mix: Mix; name: string; now: number; pistol: boolean; line: number; clamp: boolean; kick: number }
 function plan() {
-  const what = $<HTMLSelectElement>('what').value, roof = what === 'roof' || what === 'try', top = roof ? 'grapple_roof' : what === 'glass' ? 'grapple_window_break' : 'grapple_window', T = info.get(top)!, x = what === 'try' ? ROPE_X : roof ? 3 : -(-T.windowLeft! || 0.35);
+  const what = $<HTMLSelectElement>('what').value, roof = what === 'roof' || what === 'try', top = roof ? 'grapple_roof' : 'grapple_window', T = info.get(top)!, x = what === 'try' ? ROPE_X : roof ? 3 : -(-T.windowLeft! || 0.35);
   // where the rope goes over: the front of the sill or of the eaves; and where the hook has caught
   const edge = roof ? V(x, TOP - 0.233, 0.602) : V(x, 3 + 1.012, 0.211), hook = roof ? V(x, edge.y + 1.5 * 0.676 + 0.03, 0.602 - 1.5) : V(x, 3 + 1.03, -0.13), rise = edge.y - (roof ? T.edgeAbove! : T.sillAbove!), cycles = Math.max(1, Math.round(rise / (SPEED * len(CLIMB)))), stop = $<HTMLInputElement>('stop').checked ? 1 + Math.floor((cycles - 1) / 2) : 0;
   const walk = 1.6 / 1.0, t: Record<string, number> = { draw: 0.5 }; void walk;
@@ -198,7 +198,7 @@ function set(m: Man, p: ReturnType<typeof plan>, s: number, level: number, live?
     const basis = new THREE.Matrix4().makeBasis(X, up, V().crossVectors(X, up)), foot = h.clone().addScaledVector(up, S.hookFoot), e = b.clone().sub(foot), D = Math.max(0.03, e.length()), Y = e.clone().multiplyScalar(-1 / D), Z = ahead.clone().addScaledVector(Y, -ahead.dot(Y)).normalize();
     m.link.hook.position.copy(h); m.link.hook.quaternion.setFromRotationMatrix(basis); m.link.sling.position.copy(foot); m.link.sling.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(Y, Z), Y, Z)); m.link.sling.scale.set(1, D / S.length, 1); m.link.sling.morphTargetInfluences![0] = D < S.length ? Math.min(1, 2 * D / Math.PI * Math.sqrt(S.length / D - 1) / S.loose) : 0; void side; }
   // ---- the pane
-  if (!live) shatter(holes[0], p.what === 'glass' ? s - t.top - mark('grapple_window_break', 'window_break') : p.what === 'window' ? 1e3 : -1, p.what === 'glass');
+  if (!live) shatter(holes[0], p.what === 'glass' ? s - t.top - mark('grapple_window', 'window_break') : p.what === 'window' ? 1e3 : -1, p.what === 'glass');
   void f; return { name, now, at };
 }
 /** The pane `broken` seconds after he broke it (below 0: whole). */
@@ -238,7 +238,7 @@ function tryIt(p: ReturnType<typeof plan>) {
   const root = () => V(p.x + L * Math.sin(tilt), p.edge.y - L * Math.cos(tilt), 0);
   /** The window within reach, or the roof. */
   const reach = (): { hole: Hole | null; at: THREE.Vector3 } | null => { const a = root(); for (const h of holes) { const to = V(h.x + IN.windowLeft!, h.floor + 1.012 - IN.sillAbove!, 0); if (Math.abs(to.x - a.x) < 0.5 && Math.abs(to.y - a.y) < 0.55) return { hole: h, at: to }; } return L < ROOF + 0.35 && Math.abs(tilt) < 0.2 ? { hole: null, at: V(p.x, p.edge.y - ROOF, 0) } : null; };
-  const go = () => { if (mode !== 'rope') return; if (gun !== 'away') { wait = 'go'; if (gun === 'out') { gun = 'stow'; g = 0; } return; } const r = reach(); if (!r) { asked = 0.7; return; } asked = 0; hole = r.hole; goal.copy(r.at); from = { at: root(), tilt }; mode = 'ease'; now = 0; clip = !hole ? 'grapple_roof' : hole.gone ? 'grapple_window' : 'grapple_window_break'; };
+  const go = () => { if (mode !== 'rope') return; if (gun !== 'away') { wait = 'go'; if (gun === 'out') { gun = 'stow'; g = 0; } return; } const r = reach(); if (!r) { asked = 0.7; return; } asked = 0; hole = r.hole; goal.copy(r.at); from = { at: root(), tilt }; mode = 'ease'; now = 0; clip = !hole ? 'grapple_roof' : 'grapple_window'; };
   const pistol = () => { if (mode !== 'rope') return; if (gun === 'away') { gun = 'draw'; g = 0; aim = 'r'; aims = { r: 1, up: 0, l: 0, down: 0 }; } else if (gun === 'out') { gun = 'stow'; g = 0; } };
   const press = (k: string) => { if (k === 'go') go(); else if (k === 'pistol') pistol(); else if (k === 'fire') { if (gun === 'out') kick = 1; } else if (k === 'again') { if (mode === 'shoot') s = T.climb; ready(); } else held.add(k); };
   const KEYS: Record<string, string> = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', e: 'go', Enter: 'go', f: 'pistol', ' ': 'fire', r: 'again' }, key = (e: KeyboardEvent) => KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -276,7 +276,7 @@ function tryIt(p: ReturnType<typeof plan>) {
     } else {
       now += d; const n = len(clip), K = info.get(clip)!.rootPath!.keys, u = Math.min(now, n); let i = 1; while (i < K.length - 1 && K[i][0] < u) i++; const k = Math.min(1, Math.max(0, (u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))), a = K[i - 1].map((v, j) => v + (K[i][j] - v) * k);
       live.at.set(goal.x - a[2], goal.y + a[3], -a[1]); live.tilt = 0; live.line = 1 - ease((now - 0.45) / 0.35); live.clamp = now < 0.6; live.mix = now < n ? [[clip, now, 1]] : [['crouch_idle', now - n, 1]]; live.name = clip; live.now = u;
-      if (hole && !hole.gone && now >= mark('grapple_window_break', 'window_break')) { hole.gone = true; broke = 0; } if (now > n) mode = 'done';
+      if (hole && !hole.gone && now >= mark('grapple_window', 'window_break')) { hole.gone = true; broke = 0; } if (now > n) mode = 'done';
     }
     return { live, s: T.climb };
   };

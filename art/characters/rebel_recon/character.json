@@ -21,8 +21,12 @@
     }
   },
   "package": {
-    "version": "0.2.7",
+    "version": "0.2.8",
     "changelog": [
+      {
+        "version": "0.2.8",
+        "notes": "Pairings only: clips for taking the bomb from the left thigh and putting it back. carries names the lower bomb first, which is taken first. The model is unchanged."
+      },
       {
         "version": "0.2.7",
         "notes": "Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged."
