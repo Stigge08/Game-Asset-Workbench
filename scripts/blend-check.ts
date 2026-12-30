@@ -23,6 +23,8 @@ import { readClips } from './anims.js';
 type Kind = 'cut' | 'fade';
 /** [from, to, kind]: from's last frame -> to's first frame. */
 const JOINS: [string, string, Kind][] = [
+  ['swim_enter', 'swim_slow', 'cut'], ['swim_slow', 'swim_exit', 'cut'], ['swim_slow', 'dive_down', 'cut'], ['dive_down', 'dive_swim', 'cut'], ['dive_swim', 'dive_up', 'cut'], ['dive_up', 'swim_idle', 'cut'],
+  ['swim_idle', 'swim_climb', 'cut'], ['swim_idle', 'swim_shot', 'cut'],
   ['turn_l_90', 'idle', 'cut'], ['turn_r_90', 'idle', 'cut'], ['idle', 'turn_l_90', 'fade'], ['idle', 'turn_r_90', 'fade'],
   ['idle', 'jump_start', 'fade'], ['jump_start', 'fall', 'cut'], ['land', 'idle', 'cut'],
   ['idle', 'stand_to_crouch', 'fade'], ['stand_to_crouch', 'crouch_idle', 'cut'],

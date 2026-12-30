@@ -8,7 +8,7 @@ The owner ordered it in chat on 30 December 2026, for the window vault and the g
 
 **Package:** `building.village` 1.1.0. Three new blocks (`window_open`, `glass_bit`, `wood_bit`) and `window_break.json`. The 47 older blocks, the table and the surfaces are the same as in 1.0.0.
 
-**What the game has to do** (asset contract 0.41, section 11)
+**What the game has to do** (asset contract 0.42, section 11)
 
 1. At the clip's marker `window_break`, or when the window is hit, draw `window_open` in place of `window`.
 2. At the same moment start the burst: copy `piecePlace()` from `workbench/src/window-break.ts`. It gives every piece's place from the time alone.
@@ -27,6 +27,41 @@ No new textures, and no new materials in the package. For the burst the game nee
 **Known:** pieces do not collide: they pass through the soldier and through furniture. Outside, they land at one height, also on a slope.
 
 **Checked:** `npm run validate` 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. The older 47 blocks were compared with 1.0.0: identical. Looked at in Chrome on Windows, in the three house styles and with `grapple_window`. Not tried in the game.
+
+## 2026-12-30 · Swimming and diving · in `main`
+
+Eleven clips for every character on the shared skeleton, order 5. Animations only: no model, texture or bone changed, and no older clip.
+
+| Clip | Length | Speed or way | From, into |
+|---|---|---|---|
+| `swim_idle` | loop 4.8 s | still | |
+| `swim_slow` | loop 2.0 s | 0.6 m/s | |
+| `swim_fast` | loop 1.6 s | 1.2 m/s | |
+| `dive_idle` | loop 4.8 s | still | |
+| `dive_swim` | loop 2.4 s | 0.8 m/s | |
+| `swim_enter` | 1.3 s | 0.55 m ahead | wading, into `swim_slow` |
+| `swim_exit` | 1.9 s | 0.6 m ahead | `swim_slow`, into walking |
+| `dive_down` | 1.9 s | 1.5 m ahead, 1.3 m down | `swim_slow`, into `dive_swim` |
+| `dive_up` | 2.0 s | 0.8 m ahead, 1.2 m up | `dive_swim`, into `swim_idle` |
+| `swim_climb` | 3.5 s | up on an edge 0.5 m over the water | `swim_idle`, into standing |
+| `swim_shot` | 3.2 s, holds its last frame | still | any clip at the surface |
+
+Package: `animations.male_operator` 1.19.0. All eleven are in the second clip file, which grows from 0.85 to 1.15 MB (limit 2 MB). The first download does not grow.
+
+**What the game has to do** (asset contract 0.41, section 16)
+
+1. Start swimming where the water is 1.35 m deep. From then on keep his root 1.35 m under the surface (`surface` in the manifest).
+2. Put gun and tools away before `swim_enter`: both hands are empty in all clips.
+3. Move him along `rootPath` in the clips that have it, as with the rope.
+4. Backwards and to the sides: turn the man the way he swims and leave the camera where it is. There are no clips of their own for it.
+5. Under water, turn the whole man up and down about `pivot`, 1 m over his root.
+6. For `swim_climb`, place him 0.45 m from the wall (`edge`) and facing it.
+
+**Not in it:** splashes, rings, bubbles and wet cloth. The contract says when each hand and the kick go into the water.
+
+**Pictures:** docs/swimming/01_idle.jpg to 06_shot.jpg.
+
+**Checked:** no joint beyond its limit in any of the eleven clips; the clips that play into each other without a fade meet at 0.0 mm. With all four guns and the launcher on the back, nothing gets into head or arms; the longest rifle goes 4 cm into the left leg in the crawl (8 cm in `run`). The 154 older clips are the same as in `main`. Validation 61 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Measured and seen on `rugged_operator` only. Not tried in the game.
 
 ## 2026-12-30 · Grappling hook · in `main`
 
