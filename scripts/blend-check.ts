@@ -32,6 +32,8 @@ const JOINS: [string, string, Kind][] = [
   ['vault_low', 'walk', 'cut'], ['walk', 'vault_low', 'fade'],
   ['vault_low_run', 'run', 'cut'], ['run', 'vault_low_run', 'fade'],
   ['vault_medium', 'run', 'cut'], ['run', 'vault_medium', 'fade'],
+  ['vault_window', 'walk', 'cut'], ['walk', 'vault_window', 'fade'], ['vault_window_run', 'run', 'cut'], ['run', 'vault_window_run', 'fade'],
+  ['ready_medium', 'break_window', 'fade'], ['break_window', 'ready_medium', 'cut'], ['break_window', 'vault_window', 'fade'],
   ['downed_recover', 'downed_wave', 'cut'], ['downed_wave', 'downed_get_up', 'fade'], ['downed_get_up', 'idle', 'cut'],
   ['idle', 'revive_other_enter', 'fade'], ['revive_other_enter', 'revive_other_loop', 'cut'], ['revive_other_loop', 'revive_other_exit', 'fade'], ['revive_other_exit', 'idle', 'cut'],
   ['crouch_to_prone', 'prone_idle', 'cut'], ['prone_idle', 'prone_to_crouch', 'fade'], ['reload_prone_medium', 'prone_idle', 'cut'], ['prone_idle', 'reload_prone_medium', 'fade'], ['prone_idle', 'aim_prone_medium', 'fade'],
