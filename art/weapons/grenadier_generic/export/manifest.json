@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "weapon.grenadier_generic",
   "type": "weapon",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "slot": "medium",
   "template": "weapon_base@1.3.0",
   "files": {
@@ -12,6 +12,7 @@
   "nodes": [
     "bolt",
     "eject",
+    "flashlight",
     "lifter",
     "load_port",
     "muzzle",
@@ -52,172 +53,172 @@
   "nodeFrames": {
     "grip": {
       "origin_fwd_up_left_m": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "muzzle": {
       "origin_fwd_up_left_m": [
         0.47,
         0.141,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "support_hand": {
       "origin_fwd_up_left_m": [
         0.24,
         0.066,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "stock_butt": {
       "origin_fwd_up_left_m": [
         -0.296,
         0.074,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "sight": {
       "origin_fwd_up_left_m": [
         0.06,
         0.18,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "pump": {
       "origin_fwd_up_left_m": [
         0.255,
         0.091,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "bolt": {
       "origin_fwd_up_left_m": [
         0.13,
         0.141,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "lifter": {
       "origin_fwd_up_left_m": [
         0.063,
         0.052,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "load_port": {
       "origin_fwd_up_left_m": [
         0.103,
         0.046,
-        0.0
+        0
       ],
       "forward": [
         0.97,
         0.243,
-        0.0
+        0
       ],
       "up": [
         -0.243,
         0.97,
-        0.0
+        0
       ]
     },
     "round": {
       "origin_fwd_up_left_m": [
         0.101,
         0.091,
-        0.0
+        0
       ],
       "forward": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ]
     },
     "eject": {
@@ -235,6 +236,23 @@
         0.078,
         0.947,
         0.312
+      ]
+    },
+    "flashlight": {
+      "origin_fwd_up_left_m": [
+        0.466,
+        0.114,
+        0
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
       ]
     }
   },

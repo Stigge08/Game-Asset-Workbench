@@ -1,6 +1,6 @@
 {
   "id": "weapon.rifle_generic",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "slot": "medium",
   "materials": {
     "metal": { "colour": [0.062, 0.062, 0.062], "rough": 0.46, "metal": 0.6, "patina": [0.120, 0.084, 0.058], "patina_amount": 0.85,

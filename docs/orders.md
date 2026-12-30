@@ -1,6 +1,6 @@
 # Orders from the game
 
-Written by the Game03Coordinator session, 2026-12-29. Replaces the list from 26 December.
+Written by the Game03Coordinator session, 2026-12-30. Replaces the list from 29 December.
 
 **How this works.** This file on `main` is always the current list, and it is the only way orders come: there are no messages between the sessions. Pull `main` before you start and
 again before each job. Work only when the owner says so in your session: assets are made at night, not during the day.
@@ -9,67 +9,71 @@ Read `AGENTS.md`, this file and the handover note for the kind of asset. Work fr
 **Answer in `docs/reports.md`** on your own branch: what is done, the commit, checks run and their results, what is missing, and questions to the game. The coordinator reads it on GitHub.
 Merge into `main` only on the owner's yes. Where a job says **show the owner**, put the pictures in the report and go on with the next job that does not depend on the answer.
 
-**Taken by the game since the last list:** tank wreck, Iron Medic, anti-tank gun, sentry gun, base radio voices. The launchers with their 17 clips are in the game too. The rocket launcher's new hold
-(`animations.male_operator` 1.7.0) is being put in now; there is no need of a `ready_pump`.
-Next the game takes the pistol lying down (1.8.0) and the far levels of the sentry and anti-tank guns (0.1.1). Thank you.
+**Taken by the game since the last list:** the rocket launcher's hold, the pistol lying down, the far levels of the sentry and anti-tank guns, the tools and charges, and the car with its roof gun and flat tyres.
+The transport helicopter (0.2.0) is in the game too. Next the game takes what is carried on the body with the flashlight, and the grenade throw lying down (1.10.0). Thank you.
+
+## Always: keep it light
+
+The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its busiest picture may have 1.7 million triangles in all, land, houses and shadows included.
+
+- The budgets in the asset contract are ceilings, not targets. Go as low as you can without the owner seeing a difference in the game: spend triangles on the outline and on what is seen up close, and put bolts,
+  seams, vents and the like in the normal map.
+- The second and third levels matter most, since most things are seen from some way off. The change between two levels must not be noticed.
+- Few materials and few meshes: every one costs a draw call for each thing on the screen.
+- Leave out what is never seen, such as undersides and closed insides.
+- Write in each report: triangles for every level, materials, meshes and texture memory, and what you did to keep them down.
 
 ## Now
 
-### 1. The tools in the hands, with their clips
+### 1. Parachute: done
 
-Finish `feat/class-tools` (f7536e0, review findings open): repair tool, breach pack, detonator, proximity bomb. Real-world size, small enough for one hand, the breach pack about 9 cm thick.
-Then their clips, since the game holds them today as he carries things: hold and aim standing and crouched (moving, the legs come from the clips we have), sticking a charge on a wall or on the
-ground, pressing the detonator, and mending with the repair tool (loop). The owner asked for a better hold for the breach pack and the proximity bomb in particular.
+In `main` (6085b30). The game takes it after what is carried on the body. Thank you. Go on with job 2.
 
-### 2. What is carried on the body, and a flashlight
+### 2. Rappelling from the transport helicopter
 
-Everyone shall see how much a soldier has left, so each thing has a place of its own on the body and is taken away when it is used.
+The owner wants this next (30 December). If you are in the middle of another job, finish it first. The game has it since 30 December with a plain rope and poses made in code; yours replace them.
 
-| Thing | Models | Places on the body |
-|---|---|---|
-| Medpack and ammo pack | In the hand and lying on the ground, told apart at a glance by shape and colour. White cross on green, no red cross | Two, reached with the **left** hand while the right one keeps the weapon: `socket_pack_l`, `socket_pack_r` |
-| Hand grenade | We have it | Three on the vest, reached with the **right** hand: `socket_grenade_l`, `socket_grenade_r` as now, and `socket_grenade_c` |
-| Smoke grenade | New, told from the hand grenade at a glance | Two: `socket_smoke_l`, `socket_smoke_r` |
-| Flashlight | New: one body that fits under a gun's barrel and on the front of the right shoulder. A node `beam` where the light leaves. Today there is only a light | `socket_flashlight` on the shoulder, and a place on every gun |
+**How it shall look (the owner's words):** he hooks on to the bar over the side door and makes a quick, tactical, professional rappel all the way down without stopping. He stops only if the rope does not touch the ground, and then he can use his gun while he hangs there.
 
-Put the places on all characters we have (`rugged_operator`, `iron_medic`, the three rebels) and keep their other nodes, clips and `stowFit` as they are. Nothing on the back.
-They must not cut into the gun when aiming, or into the ground lying down. If a place does not work, choose a better one, keep the name and say so.
+**Models**
 
-### 3. Transport helicopter
+- **Bar:** the game finds that the model already has a bar with rope eyes over each side door. Check that it looks strong enough and that the hook fits it; build a new one only if not. Nothing else about the helicopter changes: nodes, doors and measures stay.
+- **Rope:** dark, about 4 cm thick, 20 m long, with a weighted end. It must sway, and shorten from the top, so make it a repeating piece or give it bones, whichever is lightest, and say which. Four hang at once. Also one coiled or folded piece that is kicked out of the door.
+- **Hook with a short sling:** in the hand while he hooks on, then between his harness and the rope. No new harness on the body: it must work on all five characters and the class outfits to come.
 
-`feat/transport-heli`: the owner approved the shape and the textures on 29 December, and the package 0.2.0 is on the branch. Left: the wreck, whose plain shape has passed its review. When it is done, ask the owner
-for the merge into `main`; the game takes the helicopter from there, with its new measures.
+**Clips** for the shared skeleton. The place of the body along the rope is the game's; the clips stay in place there. Heights and speed are not settled, so loops must join at any length.
 
-### 4. Car with a machine gun on the roof
+1. `rappel_hook`: from standing at `stand_rope_*`, he reaches up, hooks on to the bar and rope, turns and swings out. Quick, about 1.5 s. For left and right door, mirrored if that works. Marker where the hook is on, and where the feet leave the floor.
+2. `rappel_slide`: loop, fast down. Both hands on the rope, legs together and slightly bent, body steady, eyes on the ground.
+3. `rappel_land`: brakes over the last metres, lands on bent knees, lets go of the rope and takes up his gun, straight into a run or a crouch. Marker where the hands let go, and where the gun is back in the hand.
+4. `rappel_stop`: brakes hard at the end of the rope and locks it. `rappel_hang`: loop, hanging still with a slight turn and sway.
+5. `rappel_aim`: hanging, the rope locked at the harness, the gun up and in use. For the long guns and for the pistol, aiming up, down and to the sides, with recoil and reload. Use the upper bodies we have where they fit, so that only the hanging legs and hips are new.
+6. `rappel_let_go`: unhooks from the hang and drops, into the falling clip of the parachute.
+7. `rappel_shot`: hit while on the rope, he loses his grip and falls, into the ragdoll.
 
-Finish `feat/car-crew` (89d6661), then add a machine gun with its mount on the roof, fired by one of the riders: gun and mount as parts of their own that turn and tilt, a node where the bullets leave, and room for
-the one who stands or sits at it. Plain shape of gun and mount first, **show the owner**, then textures, detail levels and wreck.
+The launcher and the gun on the back must not cut into the rope or the arms. Begin with 1 to 3, **show the owner** them as a film or in the viewer from the side and from the door, then go on with the rest.
 
-### 5. The other class outfits
+### 3. The other class outfits
 
-The second round of drawings (`feat/class-looks`, 075e009) is approved: build them, with the places from job 2 built in. In this order: Rebel Assault, Rebel Medic, Iron Support, Rebel Support, Iron Engineer,
+The second round of drawings (`feat/class-looks`, 075e009) is approved: build them, with the places for what is carried built in, and a holder that stays on the clothes when a thing is taken (the owner's choice of 29 December). In this order: Rebel Assault, Rebel Medic, Iron Support, Rebel Support, Iron Engineer,
 Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel Recon `rebel_recon`.
 
-- One at a time. **Show the owner** each before beginning the next; while you wait, go on with jobs 6 and 7.
+- One at a time. **Show the owner** each before beginning the next; while you wait, go on with job 4.
 - No wrench on the Engineers. Nothing on the back, no red cross, a scarf only on the rebel Recon. The drawings are the last word on the rest.
 - As `iron_medic`: same skeleton, sockets, clips, `helmet` node and `stowFit`, two materials, no more triangles than today, skin images shared byte for byte. Write the texture memory in the report.
 - With them: the hair on `rugged_operator` shines too much in the sun, and the dark patch on `rebel_vest`'s right shoulder must not come back.
 
-### 6. Clips
+### 4. Clips
 
 In this order, for the shared skeleton:
 
 1. **Throwing a pack with the left hand:** it takes one from the body and throws it a short way, while the right hand keeps the gun. Upper body only, standing, crouched and lying down.
-2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Also lying down.
+2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Standing and crouched (lying down is done, 1.10.0).
 3. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
 4. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
+   Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
 5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
 6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
-
-### 7. Parachute
-
-Made in code today. Canopy with lines, folded pack with harness worn on the body, and clips: falling, opening, steering left and right, landing. The canopy is seen from below by the one who hangs in it, and from far
-off by everyone, up to 32 at once in the first wave, so it needs light far levels.
 
 ## Later, in no fixed order
 
@@ -79,7 +83,7 @@ off by everyone, up to 32 at once in the first wave, so it needs light far level
 
 ## Not yet
 
-- Fuel drop and rappel clips: not tried in the game yet.
+- Fuel drop: not tried in the game yet.
 - Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, swimming and diving, motocross bikes, a transport boat with a machine gun,
   an attack boat, horses. No work on these until the game has tried them and they are ordered here.
 - The transport plane is fine as it is. Cut pieces of house blocks.

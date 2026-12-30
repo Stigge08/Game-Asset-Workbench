@@ -49,7 +49,7 @@ export interface Manifest {
   /** Weapon: measures, for example the rounds a tube holds. */
   referenceDimensions?: { tubeRounds?: number };
   /** Weapon loadout slot (asset contract §3); a weapon without one is medium. */
-  slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool';
+  slot?: 'heavy' | 'medium' | 'light' | 'grenade' | 'tool' | 'pack' | 'mount';
   /** What a tool is for: repair, detonator or charge (asset contract section 3, Tools). */
   use?: string;
   /** Character: how each long gun lies in its stow socket (asset contract §3); `over`: with that gun under the launcher. */

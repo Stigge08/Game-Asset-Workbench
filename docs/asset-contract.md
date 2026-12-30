@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.29 (draft) · Manifest version: 1**
+**Contract version: 0.33 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -28,7 +28,12 @@
 0.25: the launchers in every stance: shooting, reload and prone clips for the heavy slot, and shooting and round-by-round loading clips for a pump-action grenade launcher in the medium slot; clip fields `nodeTracks` and `handItem` (section 6) move a weapon's own parts; marker `attach_grip`; optional weapon nodes `breech`, `rocket`, `backblast`, `pump`, `lifter`, `load_port` and `round`. All of it is an addition: nothing that existed changed.
 0.26: prone clips for the pistol, with drawing, stowing and one shot. An addition: nothing that existed changed.
 0.27: engineers' tools and charges in the hands (section 3, "Tools"): pairing field `handNode`, clip field `placed`, markers `charge_stick` and `detonate`, weapon node `hand`. An addition: nothing that existed changed.
-0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`). (0.28 belongs to the transport helicopter on its own branch.)
+0.28: transport helicopters (section 10): `vehicleClass` `transport_helicopter`, two large rotors, `vehicle.slides[]` for sliding doors, `levelDeg` on a ramp's joint and standing places.
+0.29: trucks (section 10): wheels with rubber that can sink or come off: `tyre`, `flat`, `flatRadius` and `rimRadius`; clear panes for vehicles whose people are to be seen; a machine gun on the patrol truck's turret with the tank gun's names (`mg_yaw`, `mg_pitch`, `socket_mg_muzzle`, `hand_mg_l`, `hand_mg_r`).
+0.30: places for packs, grenades, smoke and a flashlight (section 3, "What is carried on the body"), slots `pack` and `mount`, gun node `flashlight`. An addition: nothing that existed changed.
+0.31: parachute (section 13): type `equipment`, a canopy with its opening and steering as shape keys, and a pack with harness for each character. An addition: nothing that existed changed.
+0.32: throwing a grenade lying down (section 6, "Prone"): `grenade_throw_prone` and `grenade_throw_prone_light`, two items in the hands at once. An addition: nothing that existed changed. (0.31 is kept for the parachute.)
+0.33: throwing a pack with the left hand (section 3, "What is carried on the body"): six clips `throw_pack_*`, markers `pack_take` and `pack_release`, and pairings for the packs with `handSocket` `socket_hand_l`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -50,7 +55,7 @@ Read [character-realism-reference.md](character-realism-reference.md) before aut
 
 ## 2. Identity and versions
 
-- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`.
+- **Asset ID:** `<type>.<name>`, in lower snake case. Examples: `character.rugged_operator`, `weapon.rifle_generic`, `animations.male_operator`. Types: `character`, `weapon`, `vehicle`, `animations`, `equipment` and those in the later sections and the environment and sound contracts.
 - **Version:** semver.
 
   | Change | Bump |
@@ -103,6 +108,7 @@ Sockets are non-deforming bones. They are exported as nodes and found by exact n
 | `socket_grenade_l`, `socket_grenade_r` | `spine_03` | grenade centre, clipped to the cummerbund sides (the carrier is rigid on `spine_03`); fuze up, oriented for the same-side hand to take it |
 | `socket_tool` | `pelvis` | optional tool, stowed on the belt at the left rear |
 | `socket_head` | `head` | helmet / headgear |
+| `socket_pack_*`, `socket_grenade_c`, `socket_smoke_*`, `socket_flashlight` | per character | see "What is carried on the body" |
 
 **Hand socket frame.** The origin is the centre of the grip handle, 2 cm off the palm, between the heel of the hand and the knuckles. A pistol grip rakes forward at the top by **18°** (`GRIP_ANGLE_DEG` in `06_rig.py`), so the socket's +Y (weapon up) and +Z (bore) are the hand's pinky→index and finger axes turned by that angle about the palm normal. A weapon whose `grip` node is its origin with identity rotation, and whose handle is raked 18°, attaches with no offset. A weapon with a different grip angle records the difference as its pairing offset.
 
@@ -173,6 +179,33 @@ Four items fill the slot `tool`. The manifest's `use` says what each is for: `re
 - **`charge_stick`** marks when the charge is in its place. At the marker take it out of the hand and ease it from there to its place in 0.14 s. The bomb lands on its front edge, so it still has 24° to go; the pack is there already. The clip field `placed` says where that is from the character's origin: `position` (metres) and `quaternion` (x, y, z, w) of the charge's root in glTF axes. The pack sticks on with its handle to the character's right and a little up. For the wall, stand the character so that its face is `placed.position[2]` in front; for a place nearer, farther or higher the game moves the hands (IK) or eases the charge there at the marker. `placed` of the ground clip counts for the legs of `crouch_idle`.
 - **`detonate`** marks the press. The game decides what blows up, and when.
 
+### What is carried on the body
+
+Each thing has a place of its own, so everyone sees how much a soldier has left. Put the item's root on the place with no offset, and take it away when it is used.
+
+| Place | Item | Where |
+|---|---|---|
+| `socket_pack_l`, `socket_pack_r` | `weapon.medpack` or `weapon.ammo_pack`; both fit both | Outside of the left thigh, `_l` above `_r`, for the left hand. On `iron_medic`: `_l` on the rear of the medical bag at his left hip, `_r` on the thigh below the bag |
+| `socket_grenade_l`, `socket_grenade_r`, `socket_grenade_c` | `weapon.grenade_generic` | Sides of the vest; `_c` is behind `_r`, for the right hand |
+| `socket_smoke_l`, `socket_smoke_r` | `weapon.smoke_grenade` | Left flank behind the grenade, `_l` in front of `_r` |
+| `socket_flashlight` | `weapon.flashlight` | On top of the right shoulder, at its front |
+
+- These are plain nodes under a bone, not joints of the skin: `skeleton.boneCount` does not count them and no clip moves them. Each character has its own, so read them from its GLB.
+- **Packs and smoke** point their +Z out from the body and +Y up. The packs' origin is the middle of the back; the smoke grenade's is the middle of the can, as the hand holds it.
+- **In the hand:** a pack goes in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. The smoke grenade is held and thrown as the hand grenade, by its origin, with `grenade_throw`.
+- **Throwing a pack:** the left hand takes it and tosses it underarm while the right hand keeps the gun.
+  | Clip | In the right hand | Plays on | Length, `pack_take`, `pack_release` |
+  |---|---|---|---|
+  | `throw_pack_medium`, `throw_pack_light` | carbine or grenade launcher; pistol | upper body over standing or walking legs, from and to `ready_medium` / `ready_light` | 1.8 s, 0.50, 1.067 |
+  | `throw_pack_crouch_medium`, `throw_pack_crouch_light` | the same | upper body over the crouch | 1.8 s, 0.50, 1.067 |
+  | `throw_pack_prone`, `throw_pack_prone_light` | the same | whole body, from and to the first pose of `prone_idle` / `prone_idle_light` | 2.0 s, 0.667, 1.233 |
+
+  From `pack_take` the pack goes from its place to the left hand; ease it over 0.1 s, since one clip serves both places and the hand goes between them, nearer `_l`. On `iron_medic` the upper place is on the bag, farther from the hand. At `pack_release` the pack is let go, forward and a little up. If the clip is broken off before that, no pack is thrown. There is none for the rocket launcher, which needs both hands.
+- **On the ground** a pack lies on its back: turn its +Z up. The origin is then on the ground.
+- **The flashlight** hangs under a gun by the gun's node `flashlight`, with no offset. All seven guns have it. On the shoulder it stands upside down on its clamp. The light leaves at its node `beam`, along +Z. Show it on the gun in the hand or on the shoulder, not on both. A holstered pistol does not carry it: the holster has no room.
+- **Which way the light points:** on the shoulder `beam` turns with the chest: at most 6° up when he stands, and up to 26° to his right when he aims a long gun. Take the place from the node and, if the light shall go where he looks, the direction from the aim.
+- An asset's `places.json` says where they are; `npm run places` writes them into the exported files and `npm run places -- --check` measures how far each item gets into guns, limbs, ground and the others.
+
 ### Weapon nodes
 
 | Node | Meaning |
@@ -188,8 +221,10 @@ Four items fill the slot `tool`. The manifest's `use` says what each is for: `re
 | `pump`, `lifter`, `round`, `load_port` | Pump-action grenade launcher: the sliding grip (`bolt` moves with it), the plate under the port, one round, and the port it goes in by. `round` rests inside the receiver behind `lifter`. |
 | `optic` | Sight or scope, a part of its own with its mounts. Hide it together with the lens nodes to show the gun without it. |
 | `bipod` | Folded legs. Turn the node about its left axis (+X) by `referenceDimensions.bipodStandDeg` to stand them. |
-| `hand` | Charges: the middle of the handle, where the right hand holds it (see "Tools"). |
+| `hand` | Charges: the middle of the handle, where the right hand holds it (see "Tools"). Packs: where the left hand holds it. |
 | `lamp`, `button` | Charges and detonator: the light in the side's colour, and the button under the thumb. |
+| `flashlight` | Where `weapon.flashlight` hangs under the barrel, with no offset. |
+| `beam` | Flashlight: where the light leaves, along +Z. |
 | `eject` | Ejection port. +Z is the direction a spent case leaves in. |
 | `lens_front`, `lens_rear` | Scope lenses; each lens is a mesh of its own under the node, with the glass material. Both share one texture: the front coating in its left half, the eyepiece picture with a reticle in its right half (u 0.5–1). An open sight has only `lens_front`, a see-through pane (alpha blended). To show a live scope picture, give the `lens_rear` mesh a material of its own and map u from 0.5–1 to 0–1. |
 
@@ -201,6 +236,8 @@ Four items fill the slot `tool`. The manifest's `use` says what each is for: `re
 | `medium` (default) | `grip`, `support_hand`, `muzzle`, `magazine` (or `load_port`), `stock_butt` |
 | `light` | `grip`, `muzzle`, `magazine` |
 | `grenade`, `tool` | `grip` |
+| `pack` | `grip` (middle of its back), `hand` |
+| `mount` | `grip` (face of the clamp), `beam` |
 
 A weapon manifest also lists its extra `nodes`, and may carry `envelope` (bounds in weapon space, the slot's size record), `referenceDimensions` (grip angle, bore height, length of pull, travel of moving parts) and `nodeFrames` (each node's origin, `forward` and `up` in weapon space as (forward, up, left), for integrators without a glTF loader).
 
@@ -334,6 +371,7 @@ Its animation package, shared by every character of the body class:
   - **Rocket launcher:** `prone_idle_heavy`, `aim_prone_heavy`, `prone_crawl_heavy`, `crouch_to_prone_heavy`, `prone_to_crouch_heavy`, `fire_prone_heavy` and `reload_prone_heavy` work as the carbine's do, with `aim_heavy`'s upper body in the crouch. For the reload the launcher is laid on its side on the ground before the chest. The blast leaves close over the legs; the game decides whether it matters.
   - **Grenade launcher:** the carbine's prone clips, with `fire_prone_pump` (from `aim_prone_medium`) and `reload_prone_shell_start`, `_load` and `_end` (from `prone_idle`) for its own.
   - **Pistol:** `prone_idle_light`, `aim_prone_light`, `prone_crawl_light`, `crouch_to_prone_light`, `prone_to_crouch_light` and `reload_prone_light` work as the carbine's do, with `ready_light`'s upper body in the crouch and `reload_light`'s times. `fire_prone_light` is one shot from and to `aim_prone_light`'s first pose. `draw_prone_light` starts in `prone_idle_light`'s first pose with empty hands and ends in it with the pistol (`attach_hand` at the holster); `stow_prone_light` is the way back (`attach_stow`). Drawing covers the pistol only: a longer weapon in the hands goes to its stow socket before, by the game.
+  - **Throwing a grenade:** `grenade_throw_prone` (carbine or grenade launcher in hand) and `grenade_throw_prone_light` (pistol), 2.8 s, start and end in the first pose of `prone_idle` and `prone_idle_light`. The weapon goes to `socket_hand_l` at `attach_hand_l` and back to `socket_hand_r` with the usual grip alignment at `attach_grip`. Between them the grenade is in `socket_hand_r`, from `grenade_spawn` to `grenade_release`, as in `grenade_throw`; hide the one at `socket_grenade_r` from `grenade_spawn`. The smoke grenade uses the same clips; the hand goes to the same place on the right. If the clip is broken off before `grenade_release`, no grenade is thrown.
   - Markers: `hand_l_down` (the left hand meets the ground), `prone_down` (the chest is down), `foot_l_down`, `elbow_r_down`, `elbow_l_down`.
 - **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`, `entryDistance`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8. The game moves the entity along the pitch line through the middles of the treads (height = rise × (distance / going + 0.5) from the foot of the flight, going up) at `referenceSpeed`. To line the feet up with the treads, start the loop with the entity `entryDistance` before the first riser (up) or the first nosing (down); the left foot lands on the first tread at time 0. From a walk, hand over at phase 0.8 of both cycles (right foot planted, left foot high in its swing): start the stair loop at 0.8 × its duration, with the entity `entryDistance` + 0.2 × `stepsPerCycle` × `going` before the first riser or nosing, and the walk at 0.8 of its own cycle. Leave the flight the same way, at phase 0.8 after the right foot lands on the top landing or the floor, and resume the walk at the same phase. Blend the root height between the floor and the pitch line over the crossfade, so the planted foot stays put. Off the standard, the game may add foot IK.
 - **Vehicle clips** (`vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`) carry `vehicle`: `class` (the vehicle class they fit, for example `light_4x4`), `seat`, `start` and `end` (where the character's root stands: a vehicle `node` or a point `fwdUpLeft` in metres from the vehicle's origin, with `headingDeg`, + to the vehicle's left), `door` (the vehicle's door bone) and `doorTrack`. They play in the vehicle's frame, so keep the character parented to the vehicle from the first frame of the enter clip to the last frame of the exit clip.
@@ -484,6 +522,15 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 
 **Helicopter nodes.** `seat_<name>`, `entry_*`, `handle_*`, `step_*`, `socket_muzzle`, `socket_rocket_<l|r><1|2>` (move with their pod), `socket_smoke_*`, `socket_flare_<l|r>` (fires outwards), `socket_sight` (in front of the sensor's lenses, turns with it), `eye_<name>`, `hand_stick_<name>`, `hand_left_<name>`, `foot_<name>_<l|r>` and `light_*`. `workbench/src/vehicle/fly.ts` is a reference player.
 
+**Transport helicopters.** `vehicleClass` is `transport_helicopter`. As above, with these differences:
+
+- **Rotors:** two large ones, front and rear, in `rotors[]`, both with `tilt`. They turn opposite ways (`axis` +Y and −Y). Turn both by the same angle at the same time and lean them alike, since their circles overlap.
+- **`slides[]`:** parts that slide. `axis` is bone-local, `min` and `max` are metres from rest. The side doors are shut at 0.
+- **Ramp:** the joint of kind `ramp` is shut at 0 and on the ground at `minDeg`. `levelDeg` holds it level with the floor.
+- **Materials:** `M_<name>_ext` and `M_<name>_int` in place of `_body`, since players stand inside, with the two glasses and `_blur`: five in all.
+- **Far levels:** LOD2 and LOD3 keep walls, floor and ceiling of the hold, so nobody looks through the open doors into nothing.
+- **Nodes:** `stand_<n>` (feet of someone standing in the hold), `stand_rope_<l|r><1|2>` (at a side door's sill), `socket_rope_<l|r><1|2>` (where the rope hangs from), `light_side_red_<l|r>`, `light_side_green_<l|r>`, `light_ramp_red`, `light_ramp_green`, `socket_ramp_edge`, `socket_muzzle_<l|r>`.
+
 **Tanks.** `vehicleClass` is `tank`. The origin is on the ground halfway between the first and last road wheel. There is no `wheels` list; instead:
 
 | Field | Meaning |
@@ -540,3 +587,25 @@ A gun bolted to a floor that a player can take over, or a sentry gun (`kind` `se
 - **`joints`:** the range of `turn` and `tilt` in degrees, up positive. Nothing touches inside that range.
 - **Destroyed:** `files.wreck` lists the same levels of the destroyed gun, with the same nodes and origin. Swap the meshes and keep yaw and pitch, or let the barrel sink. A destroyed sentry is tipped over: turn its root instead and leave `turn` and `tilt` at 0. Smoke and fire are the game's.
 - **Budget:** 9,000 / 3,000 / 2,200 triangles for each state, one material, textures 2048 / 1024 / 512, package 10 MB with both states. The far level is limited by the texture seams; a map holds few of these guns.
+
+## 13. Parachute (type `equipment`)
+
+A canopy with its lines, a pack with harness fitted to each character, and the place for the gun during the jump. One material and one set of textures for all of it. Working example: `/parachute.html` in the workbench (`workbench/src/parachute.ts`).
+
+- **Canopy:** `files.canopy` holds one mesh for each level, named in `canopy.lods`. Origin between the shoulders, where the risers are fixed. +Z is forward, +X left, metres. Lines, risers and handles are in the same mesh.
+- **Shapes:** the mesh as it is is `open`. The other shapes are shape keys: `packed` (just out of the pack), `half`, `turn_l`, `turn_r` (one handle pulled), `flare` (both pulled, to brake before landing). `bow_l` and `bow_r` move only the handles, out round the shoulders: halfway down the hands do not go straight. Set `bow_l` to 4p(1 - p) with p the sum of `turn_l` and `flare`, `bow_r` the same for the right. Opening: `packed` from 1 to 0 while `half` goes up to 1, then `half` down to 0. The key values of `packed` and `half` together stay at or below 1. Every level has the same shapes.
+- **Pack and harness:** `wearers.<character>.file` has two states, `harness_lod*` (packed) and `harness_empty_lod*` (from the moment the canopy comes out), in three levels. Each is skinned to a copy of the bones it needs, with the character's own names and places. Bind it to the character's bones of the same name, with the bone inverses from this file, and drop the copy.
+- **Hanging the canopy:** put it at `wearers.<character>.canopy` in the bone named there. Take only the place from the bone and the direction from the player's heading, so the canopy does not sway with the man's breathing. Lean and swing are the game's.
+- **Clips** (`animations.male_operator`, whole body, in place; the tilt of the body is in the clip, the game gives heading and place):
+  - `skydive_idle` (flat on the air) and `skydive_dive` (head first), loops of 4 s in step: blend them by how steeply he dives. The body's middle is about 1 m over the origin.
+  - `parachute_open`, once, 3 s, from `skydive_idle`. Markers: `pilot_out` (the canopy appears as `packed`, the pack becomes `harness_empty`), `lines_taut` (the jolt), `canopy_full`, `grab_handles`. It ends in `parachute_idle`'s first pose. From `canopy_full` the game may fade to steering.
+  - `parachute_idle`, `parachute_turn_l`, `parachute_turn_r`, loops of 4 s in step. Steering at strength p: weight 1 - p on idle and p on the turn, with `turn_l` = p and `bow_l` = 4p(1 - p) on the canopy. The hands then stay on the handles. In all three the point the canopy hangs from is 1.62 m over the origin and does not move; swing the whole man with his canopy about it.
+  - `parachute_flare`, 0.9 s, holds its last frame: start it about 1 s before touch-down.
+  - `parachute_land`, once, 2 s, from the flare's last pose to `idle`'s first. Markers: `foot_l_down` (time 0), `foot_r_down`, `canopy_release` (let the canopy go: see "On the ground"), `harness_off` (take the pack away, show the stowed gear again; the gun may go to the hands).
+  - Clip field `canopy`: `{ <shape>: [[seconds, value], ...] }`, the canopy's shapes over the clip, straight lines between the pairs. While `parachute_land` runs, `flare` stays 1.
+- **On the ground:** `files.ground` is the canopy after he let it go, one mesh for each level in `ground.lods` (nodes `ground_lod*`), same material and colours. At `canopy_release` hide the canopy in the air and show this one: origin on the ground under the risers, +Z his heading, tilted with the slope. It carries its own fall: `ground.fall` lists `{ time, shape }` in seconds from the release; go in straight lines from one shape key to the next, and at the last entry (`shape: null`) all are 0 and it lies still, about 6 × 5 m behind him and 0.7 m high. Then it needs no more updates. How long it stays is the game's; it has no collision.
+- **Gun across the chest:** `wearers.<character>.chest.places.<weapon>` is the place of the weapon's origin in the bone `chest.bone`. While the pack is worn, hide what is stowed in `harness.hidesSockets`: the pack and its straps take those places (both guns on the back, the smoke cans, the middle grenade and the lamp on the shoulder; a character may lack some of them). A launcher is hidden until he has landed.
+- **Material:** `files.colours` has one picture for each side, `files.textures` the shared normal map (OpenGL, +Y up) and `orm` (G roughness, B metal; R is not used). Repeat the textures, draw both sides of the faces, and multiply the colour with the vertex colours: they hold the darkness in corners and folds. The GLB files carry no textures.
+- **Levels:** `screenHeightMin` of the canopy counts the canopy with the man under it (8 m), that of the harness counts the man (1.85 m). The player's own canopy always stays at level 0: he looks straight up into it.
+- **New outfit:** the harness lies on one character's clothes. When these change, add or refit that character (`fits` in `equipment.json`) and export again.
+- **Budget:** canopy 4,000 / 1,700 / 400 triangles, on the ground 1,800 / 600 / 150, pack with harness 3,000 / 700 / 250 in each state, one material, textures 1024, package 3 MB.

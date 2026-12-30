@@ -56,7 +56,7 @@ async function main() {
       manifestVersion: 1, id: 'animations.good_class', type: 'animations', version: '0.1.0', bodyClass: 'good_class',
       files: { animations: 'good_class_anims.glb' }, skeleton: { root: 'root' },
       clips: [{ name: 'walk', loop: true, referenceSpeed: 1.4, markers: [{ name: 'foot_l_down', time: 0.5 }],
-                nodeTracks: { grip: { along: [[0, 0], [0.5, 0.1]], visible: [[0, 1]] } }, handItem: { node: 'grip', socket: 'socket_hand_l', from: 0, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 1] } }],
+                canopy: { packed: [[0, 1], [0.5, 0]], bow_l: [[0, 0]] }, nodeTracks: { grip: { along: [[0, 0], [0.5, 0.1]], visible: [[0, 1]] } }, handItem: { node: 'grip', socket: 'socket_hand_l', from: 0, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 1] } }],
       provenance: { sources: ['test'] },
     });
     await glb(join(okA, 'good_class_anims.glb'), ['root', 'pelvis', 'head'], { name: 'walk', duration: 1.07 });
@@ -65,12 +65,12 @@ async function main() {
       animations: { id: 'animations.good_class', versions: '^0.1.0' },
       files: { lods: [{ level: 0, file: 'good_lod0.glb' }] },
       skeleton: { root: 'root' },
-      sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'],
+      sockets: ['socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head', 'socket_grenade_c', 'socket_smoke_l', 'socket_smoke_r', 'socket_pack_l', 'socket_pack_r', 'socket_flashlight'],
       hitRegions: { head: ['head'] },
       pairings: [{ with: 'weapon.rifle', versions: '^0.1.0', clips: ['walk'] }],
       provenance: { sources: ['test'] },
     });
-    const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head'];
+    const bones = ['root', 'pelvis', 'head', 'socket_hand_r', 'socket_hand_l', 'socket_back', 'socket_back_heavy', 'socket_holster_r', 'socket_grenade_l', 'socket_grenade_r', 'socket_tool', 'socket_head', 'socket_grenade_c', 'socket_smoke_l', 'socket_smoke_r', 'socket_pack_l', 'socket_pack_r', 'socket_flashlight'];
     await glb(join(ok, 'good_lod0.glb'), bones);
     const w = pkg(root, 'weapons', 'rifle', {
       manifestVersion: 1, id: 'weapon.rifle', type: 'weapon', version: '0.1.0', files: { model: 'rifle.glb' },
@@ -97,7 +97,7 @@ async function main() {
       manifestVersion: 1, id: `vehicle.${n}`, type: 'vehicle', version: '0.1.0', vehicleClass: 'attack_helicopter', files: { lods: [{ level: 0, file: 'h.glb' }] }, vehicle: { ...noSuspension, rotors: [r], ...more }, provenance: { sources: ['test'] },
     });
     const heliBones = [...carBones, 'main_rotor', 'blade_1', 'main_rotor_blur'];
-    await glb(join(heliPkg('heli', rotor), 'h.glb'), heliBones);
+    await glb(join(heliPkg('heli', rotor, { seats: pilot, slides: [{ bone: 'door_fl', axis: [0, 0, -1], min: 0, max: 2.4, kind: 'door' }] }), 'h.glb'), heliBones);
     const side = (k: string) => ({ side: 1, roll: `track_${k}`, pitch: 0.16, links: 87, sprocket: 'wheel_fl', teeth: 12, idler: 'wheel_fl', idlerRadius: 0.3, wheels: [{ wheel: 'wheel_fl', arm: 'upright_fl', track: 'body', centre: [1, 0.4, 2], radius: 0.36 }] });
     const { wheels: _w, ...noWheels } = noSuspension;
     const tankPkg = (n: string, more: object) => pkg(root, 'vehicles', n, {
@@ -149,6 +149,27 @@ async function main() {
       return dir;
     };
     await kitGlb(kit('good', 'wall', {}), ['wall_whole', 'wall_far']);
+    // Parachute: a canopy with shapes in three levels, a harness bound to the wearer's bones, and the textures.
+    const chute = async (name: string, over: object, bad = false) => {
+      const place = { position: [0, 0, 0], quaternion: [0, 0, 0, 1] }, files = { canopy: 'c.glb', ground: 'g.glb', textures: { normal: 'n.ktx2', orm: 'o.ktx2' }, colours: { olive: 'a.ktx2' } };
+      const dir = pkg(root, 'equipment', name, { manifestVersion: 1, id: `equipment.${name}`, type: 'equipment', version: '0.1.0', files, provenance: { sources: ['test'] },
+        canopy: { shapes: ['open', 'half'], lods: [0, 1, 2].map((level) => ({ level, node: `canopy_lod${level}`, triangles: 1 })) },
+        ground: { lods: [0, 1, 2].map((level) => ({ level, node: `ground_lod${level}`, triangles: 1 })), fall: [{ time: 0, shape: 'half' }, { time: bad ? 0 : 1, shape: null }] },
+        wearers: { 'character.good': { versions: '^0.1.0', file: 'h.glb', triangles: { worn: [1, 1, 1], empty: [1, 1, 1] }, canopy: { bone: 'pelvis', ...place }, chest: { bone: 'pelvis', places: { 'weapon.rifle': place } } } }, ...over });
+      for (const [file, names] of [['c.glb', ['canopy']], ['g.glb', ['ground']], ['h.glb', ['harness', 'harness_empty']]] as const) {
+        const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(t === 'SCALAR' ? new Uint16Array([0, 1, 2]) : new Float32Array(3 * n)).setBuffer(b);
+        const skin = file === 'h.glb' && !bad ? d.createSkin() : null;
+        if (file === 'h.glb') { const bone = d.createNode('pelvis').setTranslation([0, bad ? 1 : 0, 0]); scene.addChild(bone); (skin ?? d.createSkin()).addJoint(bone); }
+        for (const n of names) for (const i of bad ? [0, 1] : [0, 1, 2]) {
+          const p = d.createPrimitive().setIndices(acc('SCALAR', 1)).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2));
+          if (!bad) p.setAttribute('COLOR_0', acc('VEC4', 4));
+          scene.addChild(d.createNode(`${n}_lod${i}`).setMesh(d.createMesh().addPrimitive(p).setExtras({ targetNames: bad ? [] : ['half'] })).setSkin(skin));
+        }
+        await new NodeIO().write(join(dir, file), d);
+      }
+      for (const x of bad ? ['a', 'n'] : ['a', 'n', 'o']) ktx2(join(dir, `${x}.ktx2`), 1024, 1024, 11);
+    };
+    await chute('good', {});
     const plantGlb = async (dir: string, names: string[], ok = true) => {
       const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(new Float32Array(3 * n)).setBuffer(b), mat = d.createMaterial('p_leaves').setAlphaMode(ok ? 'MASK' : 'BLEND');
       for (const n of names) { const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', 3)).setAttribute('NORMAL', acc('VEC3', 3)).setAttribute('TEXCOORD_0', acc('VEC2', 2)).setAttribute('COLOR_0', acc('VEC3', 3)); if (ok) p.setAttribute('_WIND', acc('VEC4', 4)); scene.addChild(d.createNode(n).setTranslation([ok ? 0 : 1, 0, 0]).setMesh(d.createMesh().addPrimitive(p))); }
@@ -163,12 +184,12 @@ async function main() {
     const good = run();
     if (good.status !== 0) {
       failed++;
-      console.log('✗ valid fixtures should pass\n' + good.stdout);
+      console.log('✗ valid fixtures should pass\n' + good.stdout + good.stderr);
     } else console.log('✓ valid fixtures pass');
 
     await glb(join(heliPkg('bad_heli', { ...rotor, axis: [0, 2, 0], blur: undefined, blades: ['blade_9'] }), 'h.glb'), heliBones);
     await glb(join(tankPkg('bad_tank', { tracks: [side('l')], gun: undefined, breakable: [{ bone: 'dish', massKg: 0 }] }), 't.glb'), carBones);
-    await glb(join(heliPkg('no_pilot', rotor, { collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
+    await glb(join(heliPkg('no_pilot', rotor, { slides: [{ bone: 'door_fl', axis: [0, 0, -2], min: 1, max: 2 }, { bone: 'door_gone', axis: [0, 0, 1], min: 0, max: 1 }], collision: [{ name: 'a', bone: 'body', centre: [0, 1, 0], size: [1, 0, 1] }] }), 'h.glb'), heliBones);
     const wreck = pkg(root, 'vehicles', 'wreck', {
       manifestVersion: 1, id: 'vehicle.wreck', type: 'vehicle', version: '0.1.0', files: { lods: [{ level: 0, file: 'wreck.glb' }], paintSchemes: [{ name: 'sand' }, { name: 'green', baseColor: { M_gone: 'gone.ktx2' } }] }, provenance: { sources: ['test'] },
       vehicle: { ...vehicle, wheels: [{ ...vehicle.wheels[0], wheel: 'wheel_gone', tyre: 'door_fl', flat: 'door_fl', flatRadius: 0.6, centre: [0.9, 0.7, 1.6] }],
@@ -184,7 +205,7 @@ async function main() {
     const badA = pkg(root, 'animations', 'bad_class', {
       manifestVersion: 1, id: 'animations.bad_class', type: 'animations', version: '0.1.0', bodyClass: 'bad_class',
       files: { animations: 'bad_anims.glb' }, skeleton: { root: 'root' },
-      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }], nodeTracks: { pump: { along: [[0.5, 0], [0.2, 1]], sideways: [[0, 1]], turnDeg: [[0, 0], [5, 1]] }, gone: { up: [[0, 0]] } },
+      clips: [{ name: 'run', loop: true }, { name: 'idle', markers: [{ name: 'late', time: 9 }], canopy: { wide: [[0, 1]], half: [[0, 2]], packed: [[0, 1], [9, 0]] }, nodeTracks: { pump: { along: [[0.5, 0], [0.2, 1]], sideways: [[0, 1]], turnDeg: [[0, 0], [5, 1]] }, gone: { up: [[0, 0]] } },
                 handItem: { node: 'round', socket: 'socket_back', from: 1, to: 0.5, position: [0, 0, 0], quaternion: [0, 0, 0, 2] } },
               { name: 'walk_strafe_l', referenceSpeed: 0.9, moveDirection: 'sideways' },
               { name: 'shuffle', moveDirection: 'left' }],
@@ -221,6 +242,9 @@ async function main() {
       variants: [{ id: 'a', kind: 'stone', collision: [{ shape: 'mesh' }], lods: [{ level: 0, node: 'b_a_lod0', triangles: 7 }] }, { id: 'b', kind: 'pebble' }] });
     await rockGlb(br, ['b_a_lod0'], 1, false);
     await kitGlb(kit('bad', 'tower', { surfaces: [{ name: 'b', layer: 1 }], blocks: { wall: { near: 'wall_whole', triangles: [7] } } }), ['wall_whole', 'spare_far'], 13, 1);
+    await chute('bad', { wearers: {
+      'character.good': { versions: '^0.2.0', file: 'h.glb', triangles: { worn: [7, 1, 1], empty: [1, 1, 1] }, canopy: { bone: 'spine_03', position: [0, 0, 0], quaternion: [0, 0, 0, 2] }, chest: { bone: 'pelvis', places: { 'weapon.nope': { position: [0, 0, 0], quaternion: [0, 0, 0, 1] } } } },
+      'character.nobody': { file: 'gone.glb', canopy: { bone: 'pelvis', position: [0, 0, 0], quaternion: [0, 0, 0, 1] } } } }, true);
     const bp = pkg(root, 'plants', 'bad', { manifestVersion: 1, id: 'plant.bad', type: 'plant', version: '0.1.0', files: { model: 'p.glb' },
       variants: [{ id: 'a', kind: 'bush', lods: lodsOf('qa', 2, 9) }, { id: 'b', kind: 'cactus' }] });
     await plantGlb(bp, ['qa_lod0'], false);
@@ -245,6 +269,9 @@ async function main() {
       ['missing clip', /clip not found in animation file/],
       ['locomotion speed', /locomotion clip has no referenceSpeed/],
       ['marker past end', /time 9\.000s is past clip end 2\.000s/],
+      ['canopy track shape', /canopy\.wide is not a shape/],
+      ['canopy track value', /canopy\.half must be \[seconds, 0 to 1\]/],
+      ['canopy track past end', /canopy\.packed runs past the clip end/],
       ['node track order', /nodeTracks\.pump\.along must be \[seconds, value\] pairs/],
       ['node track kind', /nodeTracks\.pump\.sideways is not along/],
       ['node track past end', /nodeTracks\.pump\.turnDeg runs past the clip end/],
@@ -280,6 +307,9 @@ async function main() {
       ['rotor without a blur bone', /rotor 'main_rotor' needs blades and a blur bone/],
       ['rotor axis', /rotor 'main_rotor' needs rpm and radius above 0 and a unit axis/],
       ['seat that flies', /vehicle\.no_pilot: exactly one seat must have controls: true/],
+      ['slide limits', /vehicle\.no_pilot: slide 'door_fl' has limits 1\.\.2/],
+      ['slide axis', /vehicle\.no_pilot: slide 'door_fl' axis is not a unit vector/],
+      ['slide bone', /vehicle\.no_pilot LOD0: slides names missing node 'door_gone'/],
       ['collision box size', /vehicle\.no_pilot: collision box 'a' needs a centre and a size above 0/],
       ['paint scheme default', /vehicle\.wreck: files\.paintSchemes needs exactly one default/],
       ['paint scheme file', /paint scheme 'green': missing file 'gone\.ktx2'/],
@@ -312,6 +342,22 @@ async function main() {
       ['building table', /building\.bad: table: 'wall' names 'tower'/],
       ['building surface files', /building\.bad: surface 'b' has no albedo/],
       ['building layer order', /building\.bad: surface 'b' is not layer 0/],
+      ['parachute shape', /equipment\.bad canopy_lod0: shape 'half' is missing/],
+      ['fallen canopy shape', /equipment\.bad ground_lod0: shape 'half' is missing/],
+      ['fallen canopy level', /equipment\.bad ground_lod2: node is missing/],
+      ['fallen canopy times', /equipment\.bad: ground\.fall needs rising times/],
+      ['parachute level', /equipment\.bad canopy_lod2: node is missing/],
+      ['parachute texture', /equipment\.bad: missing texture 'orm'/],
+      ['parachute vertex colours', /equipment\.bad canopy_lod0: has no vertex colours/],
+      ['harness triangle count', /equipment\.bad harness_lod0: manifest says 7 triangles, the file has 1/],
+      ['harness not bound', /h\.glb harness_lod0: is not bound to a skeleton/],
+      ['canopy bone', /equipment\.bad h\.glb: bone 'spine_03' is missing/],
+      ['canopy place', /wearer 'character\.good': canopy needs a position and a unit quaternion/],
+      ['harness file', /equipment\.bad: missing file 'gone\.glb'/],
+      ['harness of an unknown character', /equipment\.bad wearer 'character\.nobody': names an unknown character/],
+      ['harness of an older character', /wearer 'character\.good': the character is 0\.1\.0, outside/],
+      ['harness bone moved', /wearer 'character\.good': bone 'pelvis' is not where the character has it/],
+      ['gun across the chest', /has a place for unknown weapon 'weapon\.nope'/],
       ['rock surface', /rock\.bad: surface\.ground does not name/],
       ['rock kind', /rock\.bad: variant 'b' has unknown kind 'pebble'/],
       ['rock collision', /rock\.bad: variant 'a' needs convex hulls/],

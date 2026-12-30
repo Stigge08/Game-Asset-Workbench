@@ -1,0 +1,650 @@
+{
+  "manifestVersion": 1,
+  "id": "vehicle.transport_heli_generic",
+  "type": "vehicle",
+  "version": "0.2.0",
+  "vehicleClass": "transport_helicopter",
+  "skeleton": {
+    "root": "root",
+    "boneCount": 72
+  },
+  "nodes": [
+    "entry_gunner_l",
+    "entry_gunner_r",
+    "entry_pilot",
+    "eye_gunner_l",
+    "eye_gunner_r",
+    "eye_pilot",
+    "light_landing",
+    "light_nav_l",
+    "light_nav_r",
+    "light_nav_tail",
+    "light_ramp_green",
+    "light_ramp_red",
+    "light_side_green_l",
+    "light_side_green_r",
+    "light_side_red_l",
+    "light_side_red_r",
+    "seat_gunner_l",
+    "seat_gunner_r",
+    "seat_pilot",
+    "socket_flare_l",
+    "socket_flare_r",
+    "socket_muzzle_l",
+    "socket_muzzle_r",
+    "socket_ramp_edge",
+    "socket_rope_l1",
+    "socket_rope_l2",
+    "socket_rope_r1",
+    "socket_rope_r2",
+    "socket_smoke_engine_l",
+    "socket_smoke_engine_r",
+    "socket_smoke_tail",
+    "stand_1",
+    "stand_2",
+    "stand_3",
+    "stand_4",
+    "stand_5",
+    "stand_6",
+    "stand_7",
+    "stand_rope_l1",
+    "stand_rope_l2",
+    "stand_rope_r1",
+    "stand_rope_r2"
+  ],
+  "vehicle": {
+    "body": "body",
+    "bounds": {
+      "fwd": [
+        -14.9,
+        12.1
+      ],
+      "up": [
+        0.0,
+        6.09
+      ],
+      "left": [
+        -7.0,
+        7.0
+      ]
+    },
+    "wheels": [
+      {
+        "name": "l",
+        "wheel": "wheel_l",
+        "arm": "gear_l",
+        "centre": [
+          1.5,
+          0.42,
+          -3.6
+        ],
+        "radius": 0.42,
+        "width": 0.26
+      },
+      {
+        "name": "r",
+        "wheel": "wheel_r",
+        "arm": "gear_r",
+        "centre": [
+          -1.5,
+          0.42,
+          -3.6
+        ],
+        "radius": 0.42,
+        "width": 0.26
+      },
+      {
+        "name": "nose",
+        "wheel": "wheel_nose",
+        "arm": "gear_nose",
+        "caster": "caster_nose",
+        "centre": [
+          0,
+          0.29,
+          6.55
+        ],
+        "radius": 0.29,
+        "width": 0.17
+      }
+    ],
+    "links": [],
+    "gear": {
+      "bump": 0.16,
+      "droop": 0.14
+    },
+    "rotors": [
+      {
+        "bone": "rotor_front",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "rpm": 240,
+        "radius": 7.0,
+        "blades": [
+          "rotor_front_blade_1",
+          "rotor_front_blade_2",
+          "rotor_front_blade_3",
+          "rotor_front_blade_4"
+        ],
+        "blur": "rotor_front_blur",
+        "tilt": "rotor_front_tilt",
+        "tiltDeg": 6,
+        "droopDeg": 3.0,
+        "coneDeg": 3.5
+      },
+      {
+        "bone": "rotor_rear",
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "rpm": 240,
+        "radius": 7.0,
+        "blades": [
+          "rotor_rear_blade_1",
+          "rotor_rear_blade_2",
+          "rotor_rear_blade_3",
+          "rotor_rear_blade_4"
+        ],
+        "blur": "rotor_rear_blur",
+        "tilt": "rotor_rear_tilt",
+        "tiltDeg": 6,
+        "droopDeg": 3.0,
+        "coneDeg": 3.5
+      }
+    ],
+    "slides": [
+      {
+        "bone": "door_l",
+        "axis": [
+          0,
+          0,
+          -1
+        ],
+        "min": 0,
+        "max": 2.42,
+        "kind": "door"
+      },
+      {
+        "bone": "door_r",
+        "axis": [
+          0,
+          0,
+          -1
+        ],
+        "min": 0,
+        "max": 2.42,
+        "kind": "door"
+      }
+    ],
+    "joints": [
+      {
+        "bone": "ramp",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -59.4,
+        "maxDeg": 0,
+        "kind": "ramp",
+        "levelDeg": -43.5
+      },
+      {
+        "bone": "gun_l_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -62,
+        "maxDeg": 62,
+        "kind": "turret"
+      },
+      {
+        "bone": "gun_r_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -62,
+        "maxDeg": 62,
+        "kind": "turret"
+      },
+      {
+        "bone": "gun_l_pitch",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "minDeg": -58,
+        "maxDeg": 22,
+        "kind": "gun"
+      },
+      {
+        "bone": "gun_r_pitch",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "minDeg": -22,
+        "maxDeg": 58,
+        "kind": "gun"
+      },
+      {
+        "bone": "caster_nose",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -180,
+        "maxDeg": 180,
+        "kind": "caster"
+      }
+    ],
+    "seats": [
+      {
+        "name": "pilot",
+        "node": "seat_pilot",
+        "entry": "entry_pilot",
+        "eye": "eye_pilot",
+        "controls": true
+      },
+      {
+        "name": "gunner_l",
+        "node": "seat_gunner_l",
+        "entry": "entry_gunner_l",
+        "eye": "eye_gunner_l",
+        "controls": false
+      },
+      {
+        "name": "gunner_r",
+        "node": "seat_gunner_r",
+        "entry": "entry_gunner_r",
+        "eye": "eye_gunner_r",
+        "controls": false
+      }
+    ],
+    "collision": [
+      {
+        "name": "nose",
+        "bone": "body",
+        "centre": [
+          0,
+          1.025,
+          6.525
+        ],
+        "size": [
+          2.4,
+          1.15,
+          2.55
+        ]
+      },
+      {
+        "name": "nose_glass",
+        "bone": "body",
+        "centre": [
+          0,
+          2.175,
+          6.175
+        ],
+        "size": [
+          2.4,
+          1.15,
+          1.85
+        ],
+        "glass": true
+      },
+      {
+        "name": "floor",
+        "bone": "body",
+        "centre": [
+          0,
+          0.57,
+          0.125
+        ],
+        "size": [
+          2.9,
+          0.3,
+          10.25
+        ]
+      },
+      {
+        "name": "roof",
+        "bone": "body",
+        "centre": [
+          0,
+          3.005,
+          -0.75
+        ],
+        "size": [
+          2.8,
+          0.47,
+          12.3
+        ]
+      },
+      {
+        "name": "front_pylon",
+        "bone": "body",
+        "centre": [
+          0,
+          3.47,
+          4.8
+        ],
+        "size": [
+          1,
+          0.46,
+          2.8
+        ]
+      },
+      {
+        "name": "wall_front_l",
+        "bone": "body",
+        "centre": [
+          1.385,
+          1.745,
+          4.95
+        ],
+        "size": [
+          0.15,
+          2.05,
+          0.6
+        ]
+      },
+      {
+        "name": "wall_gun_l",
+        "bone": "body",
+        "centre": [
+          1.385,
+          1.095,
+          4
+        ],
+        "size": [
+          0.15,
+          0.75,
+          1.3
+        ]
+      },
+      {
+        "name": "wall_mid_l",
+        "bone": "body",
+        "centre": [
+          1.385,
+          1.745,
+          2.9
+        ],
+        "size": [
+          0.15,
+          2.05,
+          0.9
+        ]
+      },
+      {
+        "name": "wall_rear_l",
+        "bone": "body",
+        "centre": [
+          1.385,
+          1.745,
+          -2.475
+        ],
+        "size": [
+          0.15,
+          2.05,
+          5.05
+        ]
+      },
+      {
+        "name": "door_l",
+        "bone": "door_l",
+        "centre": [
+          1.385,
+          1.665,
+          1.25
+        ],
+        "size": [
+          0.15,
+          1.93,
+          2.46
+        ]
+      },
+      {
+        "name": "cheek_l",
+        "bone": "body",
+        "centre": [
+          1.315,
+          2.135,
+          -5.7
+        ],
+        "size": [
+          0.23,
+          1.27,
+          1.4
+        ]
+      },
+      {
+        "name": "sponson_l",
+        "bone": "body",
+        "centre": [
+          1.71,
+          0.89,
+          -3.725
+        ],
+        "size": [
+          0.5,
+          0.78,
+          2.55
+        ]
+      },
+      {
+        "name": "engine_l",
+        "bone": "body",
+        "centre": [
+          0.9,
+          3.615,
+          -7.2
+        ],
+        "size": [
+          0.82,
+          0.83,
+          3.6
+        ]
+      },
+      {
+        "name": "wall_front_r",
+        "bone": "body",
+        "centre": [
+          -1.385,
+          1.745,
+          4.95
+        ],
+        "size": [
+          0.15,
+          2.05,
+          0.6
+        ]
+      },
+      {
+        "name": "wall_gun_r",
+        "bone": "body",
+        "centre": [
+          -1.385,
+          1.095,
+          4
+        ],
+        "size": [
+          0.15,
+          0.75,
+          1.3
+        ]
+      },
+      {
+        "name": "wall_mid_r",
+        "bone": "body",
+        "centre": [
+          -1.385,
+          1.745,
+          2.9
+        ],
+        "size": [
+          0.15,
+          2.05,
+          0.9
+        ]
+      },
+      {
+        "name": "wall_rear_r",
+        "bone": "body",
+        "centre": [
+          -1.385,
+          1.745,
+          -2.475
+        ],
+        "size": [
+          0.15,
+          2.05,
+          5.05
+        ]
+      },
+      {
+        "name": "door_r",
+        "bone": "door_r",
+        "centre": [
+          -1.385,
+          1.665,
+          1.25
+        ],
+        "size": [
+          0.15,
+          1.93,
+          2.46
+        ]
+      },
+      {
+        "name": "cheek_r",
+        "bone": "body",
+        "centre": [
+          -1.315,
+          2.135,
+          -5.7
+        ],
+        "size": [
+          0.23,
+          1.27,
+          1.4
+        ]
+      },
+      {
+        "name": "sponson_r",
+        "bone": "body",
+        "centre": [
+          -1.71,
+          0.89,
+          -3.725
+        ],
+        "size": [
+          0.5,
+          0.78,
+          2.55
+        ]
+      },
+      {
+        "name": "engine_r",
+        "bone": "body",
+        "centre": [
+          -0.9,
+          3.615,
+          -7.2
+        ],
+        "size": [
+          0.82,
+          0.83,
+          3.6
+        ]
+      },
+      {
+        "name": "rear_pylon",
+        "bone": "body",
+        "centre": [
+          0,
+          4.12,
+          -7.7
+        ],
+        "size": [
+          1,
+          1.76,
+          3.8
+        ]
+      },
+      {
+        "name": "tail",
+        "bone": "body",
+        "centre": [
+          0,
+          2.98,
+          -8.4
+        ],
+        "size": [
+          2.2,
+          0.52,
+          3
+        ]
+      }
+    ],
+    "tuning": {
+      "massKg": 16500,
+      "cogUp": 2.2
+    }
+  },
+  "triangles": [
+    47170,
+    21996,
+    5999,
+    1162
+  ],
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/vehicles/transport_heli_generic/scripts)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Our own fictional design; geometry, textures and paint patterns are generated by our own scripts."
+    ]
+  },
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "transport_heli_generic_lod0.glb",
+        "screenHeightMin": 0.3
+      },
+      {
+        "level": 1,
+        "file": "transport_heli_generic_lod1.glb",
+        "screenHeightMin": 0.09
+      },
+      {
+        "level": 2,
+        "file": "transport_heli_generic_lod2.glb",
+        "screenHeightMin": 0.03
+      },
+      {
+        "level": 3,
+        "file": "transport_heli_generic_lod3.glb"
+      }
+    ],
+    "paintSchemes": [
+      {
+        "name": "dark_green",
+        "default": true
+      }
+    ]
+  }
+}

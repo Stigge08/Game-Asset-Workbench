@@ -1,0 +1,80 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.smoke_grenade",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "grenade",
+  "template": "weapon_base@1.5.0",
+  "files": {
+    "model": "smoke_grenade.glb",
+    "closeUp": "smoke_grenade_close.glb"
+  },
+  "nodes": [
+    "fuze"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.026,
+      0.032
+    ],
+    "up_m": [
+      -0.068,
+      0.066
+    ],
+    "left_m": [
+      -0.026,
+      0.026
+    ],
+    "length_m": 0.058,
+    "height_m": 0.134,
+    "width_m": 0.052
+  },
+  "use": "smoke",
+  "referenceDimensions": {
+    "diameterM": 0.052,
+    "heightM": 0.133
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "fuze": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.056,
+        0.0
+      ],
+      "forward": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "up": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/smoke_grenade, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

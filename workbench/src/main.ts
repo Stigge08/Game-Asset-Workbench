@@ -333,11 +333,13 @@ function setClip(name: string) {
 /** Stow sockets by loadout slot (asset contract §3, standard loadout). */
 const STOW: Record<string, string[]> = {
   heavy: ['socket_back_heavy'], medium: ['socket_back'], light: ['socket_holster_r'],
-  grenade: ['socket_grenade_l', 'socket_grenade_r'], tool: ['socket_tool'],
+  grenade: ['socket_grenade_r', 'socket_grenade_c', 'socket_grenade_l'], tool: ['socket_tool'], pack: [], mount: ['socket_flashlight'],
 };
+/** Items with places of their own, by the manifest's `use`; both packs share theirs, one of each here. The first one is taken in the hand. */
+const STOW_USE: Record<string, string[]> = { smoke: ['socket_smoke_r', 'socket_smoke_l'], medpack: ['socket_pack_l'], ammo: ['socket_pack_r'], light: ['socket_flashlight'] };
 
 /** One weapon package in the scene: a hand copy on socket_hand_r and a copy on each stow socket. */
-interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part> }
+interface Carried { pkg: Package; hand: THREE.Object3D; stowed: { socket: string; root: THREE.Object3D }[]; mag?: Mag; carry: number; parts: Map<string, Part>; home?: { pos: THREE.Vector3; quat: THREE.Quaternion } }
 /** A moving part of the weapon in hand and its place at rest. */
 interface Part { node: THREE.Object3D; home: THREE.Object3D; pos: THREE.Vector3; quat: THREE.Quaternion }
 interface Mag { node: THREE.Object3D; home: THREE.Object3D; local: THREE.Matrix4; out: boolean }
@@ -371,16 +373,17 @@ async function attachWeapon() {
       socket.add(root); // asset-contract §4: identity transform, origin == grip
       return root;
     };
-    const hand = make('socket_hand_r');
+    const pack = w.manifest.slot === 'pack';
+    const hand = make(pack ? 'socket_hand_l' : 'socket_hand_r');
     if (!hand) continue;
-    const by = current.pkg.manifest.pairings?.find((p) => p.with === w.manifest.id)?.handNode;
+    const by = current.pkg.manifest.pairings?.find((p) => p.with === w.manifest.id)?.handNode ?? (pack ? 'hand' : undefined);
     const grip = by ? hand.getObjectByName(by) : undefined;
     if (grip) { // held by a node of its own instead of the origin (asset contract §3, Tools)
       hand.updateMatrixWorld(true);
       const local = hand.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert();
       local.decompose(hand.position, hand.quaternion, hand.scale);
     }
-    const stowed = (w.manifest.use ? [] : STOW[w.manifest.slot ?? 'medium'] ?? [])   // the engineers' tools have no place on the belt yet
+    const stowed = (w.manifest.use ? STOW_USE[w.manifest.use] ?? [] : STOW[w.manifest.slot ?? 'medium'] ?? [])   // the engineers' tools have no place on the belt yet
       .flatMap((socket) => {
       const root: THREE.Object3D | null = make(socket);
       return root ? [{ socket, root }] : [];
@@ -388,6 +391,9 @@ async function attachWeapon() {
     const node = hand.getObjectByName('magazine');
     next.push({ pkg: w, hand, stowed, carry: -1, parts: new Map(), mag: node ? { node, home: node.parent!, local: node.matrix.clone(), out: false } : undefined });
   }
+  // The flashlight has a copy on every gun that has a place for it.
+  const light = next.find((c) => c.pkg.manifest.slot === 'mount');
+  for (const c of next) if (light) c.hand.getObjectByName('flashlight')?.add(light.stowed[0]?.root.clone(true) ?? light.hand.clone(true));
   carried = next;
   updateLoadout();
 }
@@ -432,24 +438,49 @@ function updateLoadout() {
   const paired = pairedInHand(src.info, t);
   // One medium weapon is carried at a time; clips paired with the carbine play with whichever it is.
   const isMedium = (m: Package['manifest']) => (m.slot ?? 'medium') === 'medium';
+  // Lying down the gun waits in the left hand while the right one throws: then the grenade is a second item in hand.
+  // A pack goes in the left hand while the right one keeps the gun; the picked one, else the first.
+  const also = current?.pkg.manifest.pairings?.filter((p) => (p.slot === 'grenade' || p.slot === 'pack') && p.with !== paired?.id && p.clips?.includes(src.info?.name ?? ''));
+  const thrown = also?.find((p) => p.with === ui.weapon.value) ?? also?.[0];
+  const spawnAt = markerTime(src.info, 'grenade_spawn') ?? markerTime(src.info, 'pack_take') ?? Infinity;
+  const releaseAt = markerTime(src.info, 'grenade_release') ?? markerTime(src.info, 'pack_release') ?? Infinity;
   const asked = paired ? paired.id : src.selected;
   // Clips that move the weapon's own parts belong to the weapon they are paired with.
   const inHand = !src.info?.nodeTracks && carried.some((c) => c.pkg.manifest.id === asked && isMedium(c.pkg.manifest)) ? ui.medium.value : asked;
   for (const c of carried) {
-    const held = c.pkg.manifest.id === inHand;
+    const second = !!thrown && paired?.slot !== 'grenade' && c.pkg.manifest.id === thrown.with;
+    const held = c.pkg.manifest.id === inHand || (second && t >= spawnAt && t < releaseAt);
     c.hand.visible = held;
+    if (c.pkg.manifest.slot === 'pack') slideInHand(c, second ? (t - spawnAt) / PACK_EASE : 1);
     fitStowed(c, src.info, t);                 // first: a hand carry starts from the stowed copy
-    updateCarry(c, held ? paired?.carry ?? -1 : -1, src.info, t);
+    updateCarry(c, held && !second ? paired?.carry ?? -1 : -1, src.info, t);
     for (const s of c.stowed) {
-      // A grenade thrown from socket_grenade_r leaves the left one in place.
-      const takenOut = c.pkg.manifest.slot === 'grenade'
-        ? s.socket === 'socket_grenade_r' && (held || !!(paired?.spawned && paired.slot === 'grenade'))
-        : held;
+      // Of several of a kind, the one in the hand leaves its own place empty; the light sits on the gun when that has a place for it.
+      const takenOut = c.pkg.manifest.slot === 'mount' ? held || carried.some((g) => g.pkg.manifest.id === inHand && !!g.hand.getObjectByName('flashlight')) : c.pkg.manifest.slot === 'grenade'
+        ? s === c.stowed[0] && (held || (second && t >= spawnAt) || !!(paired?.spawned && paired.slot === 'grenade'))
+        : held || (second && t >= spawnAt);
       s.root.visible = ui.stow.checked && !takenOut && (!isMedium(c.pkg.manifest) || c.pkg.manifest.id === ui.medium.value);
     }
     if (c.mag) updateMagazine(c, held, src.info, t);
     updateParts(c, held ? src.info : undefined, t);
   }
+}
+
+/** Seconds a pack takes from its place on the body into the hand (contract §3). */
+const PACK_EASE = 0.1;
+function slideInHand(c: Carried, k: number) {
+  c.home ??= { pos: c.hand.position.clone(), quat: c.hand.quaternion.clone() };
+  c.hand.position.copy(c.home.pos);
+  c.hand.quaternion.copy(c.home.quat);
+  const from = c.stowed[0]?.root;
+  if (k >= 1 || k < 0 || !from || !c.hand.parent) return;
+  c.hand.parent.updateWorldMatrix(true, false);
+  from.updateWorldMatrix(true, false);
+  const pos = new THREE.Vector3(), quat = new THREE.Quaternion();
+  c.hand.parent.matrixWorld.clone().invert().multiply(from.matrixWorld).decompose(pos, quat, new THREE.Vector3());
+  const e = THREE.MathUtils.smoothstep(k, 0, 1);
+  c.hand.position.lerpVectors(pos, c.home.pos, e);
+  c.hand.quaternion.slerpQuaternions(quat, c.home.quat, e);
 }
 
 /** stowFit (contract §3): the character's own fit of a stowed gun, eased out over the part of a draw clip
@@ -627,6 +658,7 @@ ui.play.onclick = () => {
 ui.scrub.oninput = () => {
   playing = false;
   ui.play.textContent = 'Play';
+  action.forEach((a) => (a.paused = false));       // a one-shot clip that has ended stands still otherwise
   current?.lods.forEach((l) => l.mixer.setTime(Number(ui.scrub.value)));
 };
 [ui.skeleton, ui.sockets, ui.wire, ui.ruler, ui.ragdoll].forEach((el) => (el.onchange = rebuildHelpers));
@@ -702,7 +734,7 @@ ui.follow.onchange = applyFollow;
 applyFollow();
 
 for (const p of packages) {
-  if (p.manifest.type === 'animations') continue;     // clips only: shown through the characters that use them
+  if (p.manifest.type === 'animations' || (p.manifest.type as string) === 'equipment') continue;     // shown through the characters that use them; the parachute on its own page, parachute.html
   option(ui.pkg, p.manifest.id, `${p.manifest.id} (${p.manifest.version})`);
   if (p.manifest.type === 'weapon') option(ui.weapon, p.manifest.id, p.manifest.id);
   if (p.manifest.type === 'weapon' && (p.manifest.slot ?? 'medium') === 'medium') option(ui.medium, p.manifest.id, p.manifest.id);

@@ -1,0 +1,80 @@
+{
+  "manifestVersion": 1,
+  "id": "weapon.flashlight",
+  "type": "weapon",
+  "version": "0.1.0",
+  "slot": "mount",
+  "template": "weapon_base@1.5.0",
+  "files": {
+    "model": "flashlight.glb",
+    "closeUp": "flashlight_close.glb"
+  },
+  "nodes": [
+    "beam"
+  ],
+  "envelope": {
+    "fwd_m": [
+      -0.039,
+      0.037
+    ],
+    "up_m": [
+      -0.034,
+      0.002
+    ],
+    "left_m": [
+      -0.016,
+      0.015
+    ],
+    "length_m": 0.076,
+    "height_m": 0.036,
+    "width_m": 0.031
+  },
+  "use": "light",
+  "referenceDimensions": {
+    "lengthM": 0.076,
+    "heightM": 0.034
+  },
+  "nodeFrames": {
+    "grip": {
+      "origin_fwd_up_left_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "beam": {
+      "origin_fwd_up_left_m": [
+        0.037,
+        -0.019,
+        0.0
+      ],
+      "forward": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/weapons/flashlight, art/weapons/_template)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1"
+  }
+}

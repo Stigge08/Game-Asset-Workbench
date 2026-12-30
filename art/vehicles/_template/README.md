@@ -42,6 +42,8 @@ Both blocks in `vehicle.json` are optional. Without them a vehicle has two sheet
 | `triangles`, `simplify` | target; and `[ratio, largest error, texture size]` |
 | `collapse` | merge edges down to this many triangles before simplifying, for far levels |
 | `boxes` | thin or small parts that become plain boxes from the third level on, and are not simplified |
+| `strips`, `discs` | words in part names: from the fourth level on these parts become flat strips (blades) or eight-sided discs (wheels) |
+| `reshade` | degrees, or a list with one per level: work out the shading of the collapsed levels anew, smooth below this angle, and put faces with a wrong or drawn-out texture back in place |
 | `screenHeightMin` | switch heights, one fewer than the levels |
 
 ## Views

@@ -1,5 +1,228 @@
 # Reports to the game
 
+## 2026-12-30 · Throwing a pack with the left hand · in `main`
+
+Job 4.1 in the orders of 30 December. In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day, with the medic as described below.
+
+**Clips**, new in `animations.male_operator` 1.12.0, for all five characters. Every other clip is unchanged.
+
+| Clip | In the right hand | Plays on | Length | `pack_take` | `pack_release` |
+|---|---|---|---|---|---|
+| `throw_pack_medium` | Carbine or grenade launcher | Upper body, standing or walking | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_light` | Pistol | Upper body, standing or walking | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_crouch_medium` | Carbine or grenade launcher | Upper body, crouched | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_crouch_light` | Pistol | Upper body, crouched | 1.8 s | 0.50 s | 1.07 s |
+| `throw_pack_prone` | Carbine or grenade launcher | Whole body, lying down | 2.0 s | 0.67 s | 1.23 s |
+| `throw_pack_prone_light` | Pistol | Whole body, lying down | 2.0 s | 0.67 s | 1.23 s |
+
+They start and end in `ready_medium`, `ready_light`, `prone_idle` and `prone_idle_light`. Characters are 0.9.5 (`rugged_operator`) and 0.2.5 (the others): only their pairing lists changed.
+
+**What the game has to do** (asset contract 0.33, section 3, "What is carried on the body")
+
+1. At `pack_take`, move the pack from its place to the left hand by its node `hand`, eased over 0.1 s. The same clips serve the medpack and the ammo pack.
+2. At `pack_release`, let the pack go forward and a little up. If the clip is broken off before that, nothing is thrown.
+3. There is none for the rocket launcher: change to another weapon first.
+
+**Known**
+
+- On `iron_medic` the medical bag hangs where the others have their packs, so the hand passes through the bag when it takes the pack (about 0.4 to 0.6 s). The upper pack is on the rear of the bag and slides farther into the hand.
+- Lying down, the thumb points up for a moment after the throw. Crouched, the fingers lie partly over the lower pack while the upper one is taken.
+- The playtest in the workbench does not throw packs yet, so the clips are seen in the viewer only.
+
+**Weight.** No new models, materials, meshes or textures. The clip file grew by 115 KB, to 1978 KB, for each player once.
+
+**Checked:** validation 52 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All six return to their ready pose within 4 mm. With the long gun the left hand sets off at 1.8 m/s, over the check's limit of 1.5; it is the same as `prone_to_crouch_light`, which is approved. Seen in the workbench from the exported files: `throw_pack_medium` on `rugged_operator` and `iron_medic`, `throw_pack_light` with the ammo pack on `rebel_vest`, `throw_pack_prone` on `rugged_operator`, `throw_pack_prone_light` on `iron_medic`. The crouched ones were seen in Blender only. Not tried in the game.
+
+**Also:** the time slider in the workbench now works after a clip has ended.
+
+## 2026-12-29 · Parachute, package 0.3.0 with clips · in `main`
+
+Job 5 in the orders. In `main` since 30 December 2026, on the owner's yes, together with the clips: `equipment.parachute_generic` 0.3.0, contract 0.31 (section 13). The owner approved the [plain shape](parachute/shape.jpg) and the [textures](parachute/textured.jpg) on 29 December, and the package with its levels. The owner approved the clips on 30 December: [the whole jump in the browser](parachute/clips/jump.jpg), [opening](parachute/clips/open.jpg), [hanging and steering](parachute/clips/hang.jpg), [landing](parachute/clips/land.jpg).
+
+![On the characters, in the browser](parachute/ingame.jpg)
+
+**What is in it**
+
+- **Canopy** with lines, risers and handles in one mesh. Same measures as in the game today. Shapes: open, just out of the pack, half open, turning left and right, braking.
+- **Pack with harness**, fitted to each of the five characters: packed, and hanging open once the canopy is out.
+- **Place for the gun** across the chest, for all five long guns on all five characters. The owner chose this; the launcher is hidden until he has landed.
+- **Canopy on the ground:** when he lets go it falls behind him in 2.4 s and stays there, crumpled, about 6 × 5 m and 0.7 m high ([pictures](parachute/clips/ground.jpg)). Not in the orders; the owner wanted it and approved it on 30 December.
+- **Colours:** olive and sand, one for each side.
+- **Eight clips** on the shared skeleton (`animations.male_operator` 1.11.0, built on 1.10.0; the 95 clips before it keep their names, lengths and markers): falling flat, falling head first, opening (3 s), hanging, turning left, turning right, braking (0.9 s) and landing (2 s, with the canopy let go and the harness thrown off).
+
+**What the game has to do** (working example: `/parachute.html`, `workbench/src/parachute.ts`)
+
+1. Load the canopy once, and the pack only for the characters in the match. Make one material for each side.
+2. Bind the pack to the character's bones by name. Swap `harness` for `harness_empty` when the canopy comes out.
+3. Hang the canopy at the place in `wearers`, but take its direction from the player's heading. Lean and swing stay the game's.
+4. While the pack is worn, hide what is in `harness.hidesSockets`: both guns on the back, and the smoke cans, the middle grenade and the shoulder lamp (contract 0.30). Measured: these get into the pack or its straps. The packs on the thigh stay clear by at least 11 mm.
+5. Play the clips as in section 13 of the contract: blend hanging with a turn by how much he steers, start braking about 0.9 s before the ground, and start the landing at the first foot contact. Each clip says which canopy shapes go with it (`canopy` in the animation manifest), so the hands stay on the handles.
+6. Follow the markers: `pilot_out` (canopy appears), `canopy_full`, `canopy_release` (canopy goes), `harness_off` (pack goes).
+7. At `canopy_release` swap the canopy for `files.ground`, on the ground under him, and run its fall from `ground.fall`. After 2.4 s it lies still. How long it stays is yours; it stops nobody.
+
+**Weight**
+
+| | Near | Middle | Far |
+|---|---|---|---|
+| Canopy with lines | 3,988 | 1,700 | 324 |
+| The same on the ground | 1,793 | 592 | 108 |
+| Pack with harness, packed / emptied | 2,694 / 2,360 | 506 / 458 | 200 / 204 |
+
+- One material, two meshes and two draw calls for each man. Textures: 1024, about 3 MB of graphics memory for one side and 1 MB more for both. Package 2.3 MB for all five characters. A canopy on the ground is one draw call and needs no new textures.
+- 32 men in the air, 25 to 220 m away: 600,000 triangles with shadows, soldiers and guns included.
+- To keep it light: faces against the body are left out, stitches and seams are painted, small buckles and flaps go in the middle level, and far away the lines are flat strips. [Levels at the size where they change](parachute/levels.jpg).
+
+**Checks:** type check, validator tests (with new ones for the parachute, its clips and the canopy on the ground), build. `npm run validate`: 52 packages, 0 errors, 1 known warning (length of the radio voices). Reference reviewer: shape, textures and levels passed. The clips passed in the third round; the review files list the small points left. The rifle's barrel stays out of the thighs in every frame of the opening, hanging, braking and landing, measured with the carbine on `rugged_operator`.
+
+**Missing or not tested**
+
+- In a half turn the pulling hand is up to about 6.5 cm from the handle. At full turn and straight ahead it is on it.
+- The canopy on the ground is flat underneath: on rough ground tilt it with the slope.
+- Not tried in the game. The frame rate was not measured on a MacBook Air M1.
+- The seven new class outfits need a harness fitted when they are ready.
+
+## 2026-12-30 · Throwing a grenade lying down · `feat/prone-throw`
+
+Job 4.1 in the orders. In `main` since 30 December 2026.
+
+**Clips**, new in `animations.male_operator` 1.10.0, for all five characters. Every other clip is unchanged in name, length and markers.
+
+| Clip | Weapon in the left hand | Length |
+|---|---|---|
+| `grenade_throw_prone` | Carbine or grenade launcher | 2.8 s |
+| `grenade_throw_prone_light` | Pistol | 2.8 s |
+
+Both start and end in the first pose of `prone_idle` and `prone_idle_light`. Characters are 0.9.4 (`rugged_operator`) and 0.2.4 (the others): only their pairing lists changed.
+
+| Marker | Time | What the game does |
+|---|---|---|
+| `attach_hand_l` | 0.30 s | Move the weapon to `socket_hand_l`, keeping its place in the world |
+| `grenade_spawn` | 0.70 s | Hide the grenade at `socket_grenade_r`, show one in `socket_hand_r` |
+| `grenade_pin` | 1.10 s | Sound only |
+| `grenade_release` | 1.70 s | Let the grenade go |
+| `attach_grip` | 2.40 s | Move the weapon back to `socket_hand_r`, usual grip |
+
+**What the game has to do** (asset contract 0.32, section 6, "Prone")
+
+1. Two items are in the hands at once: the weapon in the left and the grenade in the right.
+2. Play the same clips for the smoke grenade, with the smoke grenade in the hand.
+3. There is none for the rocket launcher: change to another weapon first.
+
+**Known**
+
+- The smoke cans hang on the left, but the hand goes to the hand grenade's place on the right.
+- With the pistol, the barrel of the rifle on the back may brush the trousers for about two frames on the way down.
+- Seen from the front the right hand dangles for a moment after the pin pull. The owner saw this and approved the clip.
+- The playtest in the workbench cannot lie down yet, so the clips are seen in the viewer only.
+
+**Weight.** No new models, materials, meshes or textures. The clip file grew by 59 KB, to 1672 KB, for each player once.
+
+**Checked:** validation 51 packages, 0 errors (one known warning, radio voices); type check, tests and build pass; the new clips join `prone_idle` and `prone_idle_light` exactly. Both seen in the workbench from the exported files, on `rugged_operator` and `iron_medic`. Not tried in the game.
+
+## 2026-12-29 · What is carried on the body, and a flashlight · `feat/body-places`
+
+Job 2 in the orders. In `main` since 30 December 2026.
+
+**Models**, all 0.1.0, each with a close-up file for first person:
+
+| Package | What | Size |
+|---|---|---|
+| `weapon.medpack` | Green pouch with a white cross | 12 × 10 × 4 cm |
+| `weapon.ammo_pack` | Three magazines in a sand-coloured carrier with a yellow band | 12 × 9 × 4 cm |
+| `weapon.smoke_grenade` | Tall grey can with a yellow band | 5 × 13 cm |
+| `weapon.flashlight` | Short lamp with a clamp; the light leaves at `beam` | 7.6 cm |
+
+**Places**, on all five characters and seven guns. Only nodes were added: every mesh, texture, bone and older node in the 24 files is the same as before, and `stowFit` and the clips too.
+
+| Place | Where |
+|---|---|
+| `socket_pack_l`, `socket_pack_r` | Outside of the left thigh, one above the other. On `iron_medic`: flat on the rear end of his bag, and the thigh below it |
+| `socket_grenade_c` | Right side of the vest, behind `socket_grenade_r` |
+| `socket_smoke_l`, `socket_smoke_r` | Left flank, behind the grenade |
+| `socket_flashlight` | On top of the right shoulder |
+| `flashlight` on every gun | Under the barrel |
+
+**Two places are not where the order had them**
+
+- The packs are both on the left thigh: belts and vests are full, and in front they hit the thighs when he crouches or the ground when he lies down.
+- The light is on top of the shoulder, not on its front: there the stock goes through it when he aims.
+
+**What the game has to do** (asset contract 0.30, section 3, "What is carried on the body")
+
+1. Put an item's root on its place with no offset, and take it away when it is used.
+2. Hold a pack in the left hand by its node `hand`: `pack.root.world = socket_hand_l.world × inverse(hand.local)`. On the ground, turn its +Z up.
+3. Hold and throw the smoke grenade as the hand grenade, with `grenade_throw`.
+4. Show the flashlight on the gun in the hand or on the shoulder, not on both. A holstered pistol has no room for it.
+5. The node `beam` on the shoulder turns with the chest, up to 26° to his right when he aims a long gun. For a light that goes where he looks, take the place from the node and the direction from the aim.
+
+**Known**
+
+- On `iron_medic` the lower pack goes about 2 cm into his own bag while he crawls. Elsewhere what is left is 6 mm at most, against an arm, the head or a gun on the back.
+- On the pistol the lamp stands about 3 cm past the muzzle, since the fingers are behind it.
+- The items have no holder that stays on the clothes when they are taken. The owner decided on 29 December: the new class outfits get one, these five stay as they are.
+- There are no clips yet for taking a pack, a smoke grenade or the centre grenade from its place (jobs 4.1 to 4.3).
+
+**Weight.** Each item is one mesh with one material. Triangles are spent on the outline; stitches, weave, ribs and seams are in the normal map.
+
+| Package | Triangles | Close-up file | Texture memory | Close-up |
+|---|---|---|---|---|
+| `weapon.medpack` | 1012 | 1012 | 3 MB | 12 MB |
+| `weapon.ammo_pack` | 1592 | 1592 | 3 MB | 12 MB |
+| `weapon.smoke_grenade` | 855 | 855 | 3 MB | 12 MB |
+| `weapon.flashlight` | 792 | 792 | 3 MB | 12 MB |
+
+Texture memory is worked out from the picture sizes at one byte per pixel, not measured in the game. The items have no far level. One of each on 32 soldiers is 136 000 triangles, and 4 draw calls each, so draw them as instances and leave them out beyond about 30 m, where they are a few pixels.
+
+**Checks run:** type check, validator tests and build pass; `npm run validate`: 51 packages, 0 errors and the known warning about the length of the radio voices. `npm run places -- --check`: 25 poses standing, walking, running, crouched, lying and aiming on all five, nothing in the gun in the hand or in the ground. The 24 changed character and gun files compared with `main`: only the new nodes differ. Two reviews, no high or medium finding left (`art/weapons/medpack/reviews`). The workbench was tried in Chrome on `iron_medic`, before the last small changes to places and models. Not tried in the game.
+
+## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
+
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.
+
+**The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
+
+| | Before | Now |
+|---|---|---|
+| Body | 15 m | 17.9 m: nose at +7.9, tail at -10.0 |
+| Rotors | one of 15.2 m and a tail rotor | two of 14 m, at fwd +5.1 / up 4.55 and fwd -7.9 / up 5.9. 27 m long with the blades |
+| Hold | +2.35 to -2.9 | +5.0 to -5.0. Same width, floor and ceiling |
+| Ramp | hinge -2.9, edge -5.3 | hinge -5.0, edge -7.4. Same width and slope |
+| Guns | fwd 1.35 | fwd 4.0, in windows of their own. Same height and range |
+| Side doors | none that move | opening fwd 0.05 to 2.45, from the floor to 2.60 |
+| Wheels | main -1.5, nose 3.9 | main -3.6, nose 6.55 |
+| Seats | pilot 3.55, gunners 1.35 | pilot 6.20, gunners 4.0. Same height and side |
+| Standing places | rows 0.95 m apart from 0.6 | rows 1.3 m apart from 1.9 |
+
+**What the game has to do**
+
+1. **Side doors:** `door_l` and `door_r` are shut at rest and slide 2.42 m along -Z. Open them on the pilot's command, and light `light_side_red_*` or `light_side_green_*`: they are places, not lights.
+2. **Ropes:** hang them from `socket_rope_l1`, `l2`, `r1`, `r2`. The men stand at `stand_rope_*`. Rope and clips are not made.
+3. **Ramp:** the owner suggests it is always open. Keep `ramp` at -43.5° in the air (level with the floor) and -59.4° on the ground.
+4. **Rotors:** `rotor_front` about +Y and `rotor_rear` about -Y, always by the same angle. `main_rotor` and `tail_rotor` are gone.
+5. Landing places need about 27 by 14 m.
+
+6. **Door height:** the opening is 1.88 m high. Our soldiers are 1.88 to 1.91 m with a helmet, so a man who stands fully upright brushes the top edge by up to 2.5 cm. Let them duck a little in the side doors. The hold has 2.05 m.
+
+7. **Gunners:** the guns sit low, so a gunner half-kneels at his window: hips on `seat_gunner_*` (0.58 m above the floor), hands on the two grips. [Picture](transport-heli/gunner.jpg). A pose that fits is `seating.gunner_l` in `vehicle.json`. Clips for it are not made.
+8. **Wreck:** show it in place of the helicopter, same origin. The side doors, the ramp, two front blades, the left wheel and the whole tail (bone `rotor_rear_tilt`) can fly off: `wreck.loose[]`. Fire and smoke go at `wreck.effects`.
+
+All nodes are in the asset's README.
+
+**Checks**
+
+- Every joint and both doors were moved through their full range: nothing touches. The rotors clear the hull by at least 0.7 m when leaning 6°.
+- Pilot and both gunners fit in a test with our soldiers: hands on the controls and grips, nothing inside the walls, eyes behind the sights.
+- Way out: side doors 2.40 m wide and 1.88 m high. Over the ramp 2.66 m wide and at least 2.05 m high with the ramp on the ground; 1.73 m with the ramp level in the air. The aisle in the hold is at least 2.03 m high.
+- Both packages load in the workbench's viewer at every level. `npm run validate`: 47 packages, 0 errors, 1 known warning (length of the radio voices).
+- About 47,000 triangles up close, the wreck 44,000. Vehicle template 1.8.0 (sliding parts, several large rotors); no other vehicle is changed by it.
+- Reference reviewer: pass in the second round. One low point is open, the shape of the tail over the ramp; the gun bracket was changed after it.
+
+**Missing or not tested**
+
+- Not loaded in the game, and not flown: the workbench's fly page only knows the attack helicopter.
+- The way out is measured, not tried with moving soldiers.
+- The gunners were checked with the gun straight out, not turned.
+
 ## 2026-12-29 · Car with a machine gun on the roof · in `main`
 
 Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
@@ -237,7 +460,7 @@ In `main` since 27 December. **`aa_gun_generic` is not approved for the bases:**
 
 ## 2026-12-27 · Iron Medic · `feat/iron-medic`
 
-The commit is the newest one on the branch with this report in it. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [picture](class-looks/iron-medic-3d.jpg). In `main` since 27 December.
 
 **Done**
 

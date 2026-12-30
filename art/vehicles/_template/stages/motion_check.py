@@ -40,7 +40,8 @@ def touching(a, b, moved):
 
 
 sway = [{"bone": s["bones"][0], "axis": a, "minDeg": -lim, "maxDeg": lim} for s in m["vehicle"].get("secondary", []) if len(s["bones"]) == 1 for a, lim in (([1, 0, 0], s["maxDeg"]), ([0, 0, 1], s.get("maxRollDeg", s["maxDeg"])))] if m["vehicle"].get("tracks") else []
-for j in m["vehicle"]["joints"] + sway:                                                    # a tank's swaying parts are tested to their limits too
+slides = [{**s, "minDeg": s["min"], "maxDeg": s["max"], "slide": True} for s in m["vehicle"].get("slides", [])]
+for j in m["vehicle"]["joints"] + sway + slides:                                                    # a tank's swaying parts are tested to their limits too
     own = under(j["bone"])
     sel = np.array([groups[g] in own for g in range(len(groups))])
     skip = np.array([groups[g] in hidden for g in range(len(groups))])
@@ -57,10 +58,10 @@ for j in m["vehicle"]["joints"] + sway:                                         
         R = np.array(Quaternion(axis, math.radians(d)).to_matrix())
         moved = co.copy()
         v = sel[bone]
-        moved[v] = (co[v] - at) @ R.T + at
+        moved[v] = co[v] + np.array(axis) * d if j.get("slide") else (co[v] - at) @ R.T + at
         lowest = min(lowest, moved[v][:, 2].min())
         for pair in touching(move, fixed, moved) - rest:
-            found.setdefault(pair, []).append(round(d))
+            found.setdefault(pair, []).append(round(d, 2))
     bad += len(found)
     print(f"[motion] {j['bone']} {lo}..{hi}: " + (", ".join(f"{a} hits {b} at {d}" for (a, b), d in list(found.items())[:6]) if found else "clear") + f", lowest point {lowest:.2f} m", flush=True)
 
@@ -83,8 +84,11 @@ if m["vehicle"].get("tracks"):                                                  
 
 for r in m["vehicle"].get("rotors", []):                                                 # the swept disc: blades drooping when still, disc leaning when it turns
     own = under(r["bone"]) | {r["blur"]} | ({r["tilt"]} | under(r["tilt"]) if r.get("tilt") else set())
+    for q in m["vehicle"]["rotors"]:                                                      # another large rotor is kept apart by the timing, not by distance
+        own |= under(q["tilt"]) if q.get("tilt") else set()
     keep = np.array([groups[g] not in own for g in range(len(groups))])[bone]
     n, at = Vector(gltf(r["axis"])).normalized(), np.array(B[r["bone"]].head_local)
+    n = -n if r.get("tilt") and n.z < 0 else n                                            # a large rotor may turn the other way, but what is under it stays under it
     p, worst = co[keep] - at, (9.0, "")
     owner = np.zeros(len(co), int)
     for f, q in zip(faces, pid):

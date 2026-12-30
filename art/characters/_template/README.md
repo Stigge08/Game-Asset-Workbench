@@ -51,6 +51,9 @@ reference character's manifest.
 `<character>` is a folder in `art/characters/`. The runner sets `CHARACTER` for each stage; the
 stages read and write only that folder (`source/`, `renders/`, `textures_master/`, `export/`).
 
+`places.json` in the character folder says where packs, grenades, smoke and the flashlight sit on it. Stage 09 ends by writing them into the export
+(`npm run places -- <character>`); run `npm run places -- --check <character>` after a change to the outfit.
+
 After stage 09 run `npm run stow:fit -- --write <character>`: it lays the stowed guns against this character's
 back and writes `stowFit` into the manifest (asset contract, section 3). Stage 09 writes the manifest anew without it.
 
@@ -77,6 +80,9 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08j_launchers` | the two launchers: shooting and reloading on the feet (shown in the crouch too), and everything lying down; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `08k_pistol_prone` | lying down with the pistol: hold, aim, one shot, crawl, down and up, reload, drawing and stowing; `ONLY=<clips>`, `FAST=1` reuses the last solved poses |
 | `08l_tools` | the engineers' tools: repair tool, charges and detonator in the hands, for the upper body (shown over the crouch too); `ONLY=<clips>`, `VIEWS=front,...` |
+| `08m_prone_throw` | throwing a grenade lying down, with the long gun or the pistol kept in the left hand; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
+| `08n_parachute` | the parachute jump: falling, opening, hanging, steering, braking, landing; hands on the handles of `equipment.parachute_generic` (its pictures need that package's `source/raw`); `PROBE=1` shows the keys only |
+| `08o_pack_throw` | throwing a pack with the left hand while the right one keeps the gun: standing, crouched, lying down; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -135,12 +141,20 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
-- **1.14.0** (2026-12-29): rebel classes (`outfit.style` `rebel` with `outfit.class`, new module `rebel_class`), first `assault`: a slim steel
+- **1.17.0** (2026-12-30): rebel classes (`outfit.style` `rebel` with `outfit.class`, new module `rebel_class`), first `assault`: a slim steel
   helmet, scrap plates that follow the arm through `helper_deltoid`, breach charges, and holders that stay on the clothes when a pack or a
   smoke can is taken. Bare face, no scarf. Then `medic`, `support` and `engineer`, and for the iron style `support`, `engineer` and `recon` (new module `iron_class`;
   `outfit.head` `bare` ships a soldier without helmet nodes). New module `class_wear`: worn cloth, stitched leather and repairs on the rebel
-  classes. New skin keys `face.skin.flecks` and `face.skin.soft_hairline`. The rebel classes share `rebel_assault`'s skin images. `05` paints scrap steel, rust and the lettering on the cigarettes. Characters without
-  `outfit.class` build as before.
+  classes. New skin keys `face.skin.flecks` and `face.skin.soft_hairline`. The rebel classes share `rebel_assault`'s skin images. `05` paints scrap steel, rust and the lettering on the cigarettes. Baked shadow
+  has a floor on the class outfits, so that an armpit is not black with the arm raised. `07` lets strips on a net hang (`net_leaves*`). `09` drops the hair a
+  helmet covers completely. Characters without `outfit.class` build as before.
+- **1.16.0** (2026-12-30): new stage `08o_pack_throw`: six clips `throw_pack_*`. It reports how far the hand is from the pack when it takes it
+  and how close the swing comes to the leg. The packs get pairings, held by `socket_hand_l`. `animations.male_operator` 1.12.0.
+- **1.15.0** (2026-12-29): new stage `08n_parachute`: eight clips for the parachute jump, with the canopy's shapes over the clip in the manifest
+  (`canopy`, contract 0.31). `animations.male_operator` 1.11.0.
+- **1.14.0** (2026-12-30): new stage `08m_prone_throw`: `grenade_throw_prone` and `grenade_throw_prone_light`. It reports where the free hand crosses
+  the weapon and how close the rifle on the back comes to the ground and the thighs. `09` can list a clip under several weapons
+  (`alsoWith`). `animations.male_operator` 1.10.0.
 - **1.13.0** (2026-12-29): new stage `08l_tools`: the repair tool, the charges and the detonator in the hands, nine clips for the upper body.
   A charge is held by its `hand` node (contract 0.27). `animations.male_operator` 1.9.0.
 - **1.12.0** (2026-12-29): new stage `08k_pistol_prone`: nine clips for lying down with the pistol. 08h can keep an elbow from sinking into the

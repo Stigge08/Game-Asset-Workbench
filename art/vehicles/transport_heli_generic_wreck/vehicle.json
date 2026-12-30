@@ -1,0 +1,42 @@
+{
+  "extends": "../transport_heli_generic/vehicle.json",
+  "name": "transport_heli_generic_wreck",
+  "id": "vehicle.transport_heli_generic_wreck",
+  "version": "0.1.0",
+  "comment": "Burnt-out transport_heli_generic. Built from the intact helicopter's scripts, then changed by scripts/wreck.py. Metres and degrees, points are (fwd, up, left).",
+  "schemes": { "burnt": {} },
+  "restPose": {},
+  "texture": {},
+  "lods": { "collapse": 8000, "triangles": [null, 14000, 3700], "simplify": [[1.0, 0, 1024], [null, 0.012, 1024], [null, 0.05, 512]] },
+  "collision": [
+    { "name": "nose", "bone": "body", "centre": [6.40, 1.35, 0], "size": [2.40, 1.80, 2.50] },
+    { "name": "floor", "bone": "body", "centre": [0.10, 0.58, 0], "size": [10.2, 0.32, 2.90] },
+    { "name": "front_pylon", "bone": "body", "centre": [4.70, 3.15, -0.03], "size": [3.30, 0.90, 1.05] },
+    { "name": "tail", "bone": "rotor_rear_tilt", "centre": [-8.60, 1.75, 0.30], "size": [6.00, 2.70, 2.70] }
+  ],
+  "wreck": {
+    "of": "vehicle.transport_heli_generic",
+    "com": [0.90, 0.0],
+    "seed": 23,
+    "step": 0.21,
+    "keep": { "shell": 0.36, "part": 0.55, "wheel": 0.7 },
+    "warp": { "large": 0.050, "small": 0.026 },
+    "blast": { "at": [-2.40, 1.70, -0.90], "radius": 0.95, "push": 0.18 },
+    "effects": { "hold": [-2.20, 1.60, -0.30], "fuel": [-3.60, 1.00, -1.50], "cockpit": [6.20, 1.90, 0.0], "front_rotor": [5.00, 3.60, 0.0], "tail_break": [-5.00, 1.90, 0.0] },
+    "loose": { "door_l": 60, "door_r": 60, "ramp": 180, "rotor_front_blade_2": 60, "rotor_front_blade_3": 45, "wheel_l": 35, "rotor_rear_tilt": 1900 },
+    "hang": ["rotor_front_blade_1", "rotor_front_blade_4"],
+    "heading": { "rotor_front_blade_2": 45, "rotor_front_blade_3": 45 },
+    "lie": {
+      "door_l": [[1.6, 3.6], 24, 2, 1, [1, 0, 0]], "door_r": [[-0.4, -3.9], 68, 2, -1, [-1, 0, 0]], "ramp": [[-6.6, -2.9], 35, 1, 1, [0, 0, 1]],
+      "rotor_front_blade_2": [[-2.4, 4.4], 55, 1, 1, [0, 0, 1]], "rotor_front_blade_3": [[2.6, -4.6], 12, 1, 1, [0, 0, 1]],
+      "wheel_l": [[-4.2, 2.9], 0, 4, 1, [1, 0, 0]], "rotor_rear_tilt": [[-9.6, 0.8], 13, 0, 1, [1, 0, 0], [0, 0, 1]]
+    },
+    "shots": [["off", "hero,hero_l,rear34,top,break"], ["on", "hero,left,right,low,side,nose,inside,tail"]],
+    "views": {
+      "hero": ["persp", [-1.6, 1.2, 0], [1.0, 0.32, -1.05], 26], "hero_l": ["persp", [-1.6, 1.2, 0], [1.0, 0.30, 1.05], 26], "rear34": ["persp", [-2.4, 1.2, 0], [-1.0, 0.36, -0.85], 26], "top": ["persp", [-1.8, 0.5, 0], [0.12, 1.0, -0.35], 33],
+      "left": ["ortho", [-1.6, 2.2, 0], [0, 0, 1], 21.5], "right": ["ortho", [-1.6, 2.2, 0], [0, 0, -1], 21.5], "front": ["ortho", [0, 2.0, 0], [1, 0, 0], 16.0], "low": ["persp", [0.2, 1.3, 0], [0.80, 0.03, -1.0], 19],
+      "side": ["persp", [-2.2, 1.5, -0.8], [0.15, 0.16, -1.0], 7.2], "nose": ["persp", [5.6, 1.7, 0], [1.0, 0.25, 0.35], 9.0], "inside": ["persp", [-1.0, 1.4, 0], [0.55, 0.30, -1.0], 5.0],
+      "break": ["persp", [-6.4, 1.2, 0], [-0.35, 0.40, -1.0], 9.5], "tail": ["persp", [-8.4, 1.8, 0], [-0.70, 0.35, -1.0], 9.5]
+    }
+  }
+}
