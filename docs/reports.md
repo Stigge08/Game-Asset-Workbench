@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · Shooting with the pistol when downed · on `feat/downed-pistol`
+## 2026-12-30 · Shooting with the pistol when downed · in `main`
 
-Job 1 in the orders ("Shooting when downed"). The owner approved the clips on 30 December. Exported and checked; waits for the owner's yes to go into `main`.
+Job 1 in the orders ("Shooting when downed"). In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day.
 
 **What it is:** nine new clips in `animations.male_operator` 1.15.0. A downed soldier who waves for help can draw the pistol, aim, shoot, reload and put it away again, with one hand, leaning on the left elbow. All other clips are unchanged.
 
