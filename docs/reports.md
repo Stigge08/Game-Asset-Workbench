@@ -1,5 +1,35 @@
 # Reports to the game
 
+## 2026-12-30 · Taking a grenade off the vest · waits for the merge, branch `feat/grenade-take`
+
+Job 4.1 in the orders ("Taking a grenade off the vest"). The owner approved the clip on 30 December 2026.
+
+**What changed:** `grenade_throw` in `animations.male_operator` 1.13.0, for all five characters. The right hand reaches to the grenade on the right side of the vest, closes on it, tugs it loose and brings it out in front, before the pin. It is one clip for the upper body, standing, walking and crouched. Every other clip is unchanged.
+
+| | Before | Now |
+|---|---|---|
+| Length | 2.1 s | 2.1 s |
+| `grenade_spawn` | 0.45 s | **0.333 s** |
+| `grenade_pin` | 0.76 s | 0.76 s |
+| `grenade_release` | 1.22 s | 1.22 s |
+
+From the pin on the throw is the one approved earlier (within 8 mm).
+
+**What the game has to do** (asset contract 0.34, section 3, Markers)
+
+1. Read `grenade_spawn` from the manifest. If 0.45 s is written in the game's code, change it, or the grenade stays on the vest after the hand has left.
+2. At that moment show the grenade in `socket_hand_r` and hide the one at `socket_grenade_r`. The hand is on it then (within 1 mm on `rugged_operator`), so it needs no easing.
+3. The characters need no new version: they accept 1.13.0 as they are.
+
+**Weight:** no new meshes, materials or textures (0 triangles, 0 MB of texture memory). The clip package is 1.98 MB, 1 KB more than before.
+
+**Known**
+
+- The grenade (6.4 cm) is smaller than the gloved hand. It is hidden during the grab, and from his right side also while he holds it. From the front it is seen in the hand from about 0.45 s.
+- The smoke grenade uses the same clip, so the hand goes to the hand grenade's place and not to the smoke grenade's.
+- Seen in the workbench on all five characters, standing. Crouched was seen in Blender only, on `rugged_operator`. Not tried in the game.
+- Not from this clip: on `rebel_recon` the dark inside of the hood shows through on the right shoulder in many clips (also `reload_light` and `throw_pack_light`). It needs a fix in the character.
+
 ## 2026-12-30 · Throwing a pack with the left hand · in `main`
 
 Job 4.1 in the orders of 30 December. In `main` since 30 December 2026, on the owner's yes. The owner approved the clips the same day, with the medic as described below.

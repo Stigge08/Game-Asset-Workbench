@@ -83,6 +83,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08m_prone_throw` | throwing a grenade lying down, with the long gun or the pistol kept in the left hand; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
 | `08n_parachute` | the parachute jump: falling, opening, hanging, steering, braking, landing; hands on the handles of `equipment.parachute_generic` (its pictures need that package's `source/raw`); `PROBE=1` shows the keys only |
 | `08o_pack_throw` | throwing a pack with the left hand while the right one keeps the gun: standing, crouched, lying down; `ONLY=<clips>`, `LOOK=<views>`, `FAST=1` reuses the last solved poses |
+| `08p_grenade_take` | `grenade_throw` again (defined in 08b), with the right hand taking the grenade off the vest; `COMPARE=1` only says how far it is from the saved clip, `LOOK=<views>`, `FR=<frames>` |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -141,6 +142,9 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.17.0** (2026-12-30): new stage `08p_grenade_take`: `grenade_throw` made again, the right hand visibly takes the grenade off the vest. It replaces
+  the clip of 08b in the package. It reports the hand on the grenade, the longest step of each hand in a frame and the change from the pin on.
+  `animations.male_operator` 1.13.0. Characters need no new version: their pairings are the same and they accept 1.13.0.
 - **1.16.0** (2026-12-30): new stage `08o_pack_throw`: six clips `throw_pack_*`. It reports how far the hand is from the pack when it takes it
   and how close the swing comes to the leg. The packs get pairings, held by `socket_hand_l`. `animations.male_operator` 1.12.0.
 - **1.15.0** (2026-12-29): new stage `08n_parachute`: eight clips for the parachute jump, with the canopy's shapes over the clip in the manifest
