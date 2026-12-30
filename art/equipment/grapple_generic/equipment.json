@@ -5,7 +5,7 @@
   "launcher": {
     "bore": 0.062, "barrel": { "from": -0.045, "to": 0.225, "radius": 0.0145 },
     "bottle": { "from": -0.100, "to": -0.040, "radius": 0.021 },
-    "reel": { "from": 0.082, "to": 0.186, "up": -0.012, "flange": 0.047, "rope": 0.041, "core": 0.022 },
+    "reel": { "from": 0.096, "to": 0.200, "up": -0.012, "flange": 0.047, "rope": 0.041, "core": 0.022 },
     "grip": { "rake": 18, "width": 0.031, "depth": 0.046, "down": 0.082 }
   },
   "hook": { "prongs": 3, "prong": 0.128, "wire": 0.0042, "open": 62, "head": 0.034, "comment": "Origin: the ring at its tail, where the rope is tied. +Z of the game's frame is the way it flies. Shape key open: 0 folded in the launcher, 1 sprung open." },

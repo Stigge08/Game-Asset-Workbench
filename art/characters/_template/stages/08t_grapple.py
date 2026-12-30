@@ -35,21 +35,23 @@ MC = importlib.import_module("motion_curves")
 N8 = importlib.import_module("08n_parachute")
 RP = importlib.import_module("08r_rappel")
 
-PASS = "08t-1"
+PASS = "08t-2"
 FPS, SIDES, V, T3, X, Y, Z = 30, M.SIDES, Vector, Matrix.Translation, M.X, M.Y, M.Z
 KIT = C.REPO / "art" / "equipment" / "grapple_generic"
 SPEC = json.loads((KIT / "equipment.json").read_text())
 RP.SPEC["rope"]["radius"] = SPEC["rope"]["radius"]                # the hands close round this thinner rope
 RP.GRIP_AT = (0.036, -0.002)
-RP.THUMB_IN, RP.THUMB = 0.45, dict(off=(20.0, 17.0), a=(-30, 31), b=(-45, 16), c=(-70, 11))      # and the thumb over the fingers, which reach all the way round
-WALL, ROPE = 0.72, 0.31                                          # m ahead of his root: the wall's face, the rope
+RP.THUMB_IN, RP.THUMB = 1.4, dict(off=(20.0, 17.0), a=(-40, 31), b=(-60, 16), c=(-75, 11))      # and the thumb over the fingers, which reach all the way round
+WALL, ROPE = 0.77, 0.31                                          # m ahead of his root: the wall's face, the rope
+WALL0, NEAR = 0.72, WALL - 0.72                                  # the ways in and up are written for a wall this near: he comes NEAR metres closer in the last pull
 CYCLE, RISE = 1.4, 0.72                                          # s and m for one climbing cycle (each hand and each foot once)
+HIP = 0.135                                                      # m his hips are behind where they stand: legs nearly straight against the wall
 rot = RP.rot
 
 # ------------------------------------------------------------------ poses
 # Q tips him (- = back), hip: from where it is when he stands; foot_*: x outward from the middle, height of the ball over the root, heel away from the wall (deg), toes out (deg), off the wall (m)
-HANG = dict(RP.DOWN, Q=(-29.0, 0.0, 0.0), hip=(0.0, 0.07, -0.05), flex=15.0, twist=0.0, lean=0.0, neck=6.0, neck_y=0.0, head_x=-6.0, head_y=0.0, head_z=0.0, clav_l=10.0, clav_r=6.0, up=1.0,
-            foot_l=(0.17, 0.86, 24.0, 8.0, 0.0), foot_r=(0.19, 0.72, 30.0, 10.0, 0.0), gun=0.0, gun_at=(0.0, 0.0, 0.0), gun_way=(0.0, 0.0), pole_r=(-0.5, 0.3, -0.6))
+HANG = dict(RP.DOWN, Q=(-30.0, 0.0, 0.0), hip=(0.0, HIP, -0.05), flex=15.0, twist=0.0, lean=0.0, neck=6.0, neck_y=0.0, head_x=-6.0, head_y=0.0, head_z=0.0, clav_l=10.0, clav_r=6.0, up=1.0,
+            foot_l=(0.17, 1.05, 2.0, 8.0, 0.0), foot_r=(0.20, 0.88, 5.0, 10.0, 0.0), gun=0.0, gun_at=(0.0, 0.0, 0.0), gun_way=(0.0, 0.0), pole_r=(-0.5, 0.3, -0.6))
 for s_, z_ in (("l", 1.60), ("r", 1.42)):
     HANG.update(RP.side(s_, pt=(0.0, -ROPE, z_), ax=(0.0, 0.0, 1.0), elb=(0.75, 0.25, -0.75), grip=2.7, on=1.0, hips=0.0, guide=0.0))
 
@@ -114,12 +116,27 @@ def climb_body(rig, b):
         b["on_r"] = 0.0
     miss = RP.body(rig, b, M.idle_feet(), None, Matrix.Identity(4))
     for s, sx in SIDES:
-        m = foot_on_wall(s, b[f"foot_{s}"])
-        P[f"ctrl_foot_ik_{s}"].matrix = m
-        bpy.context.view_layer.update()                          # the knee pole hangs on the foot control
-        hip, ank = P[f"thigh_{s}"].matrix.translation, m @ A.FEET[s].M0.inverted() @ A.FEET[s].ankle
-        P[f"ctrl_knee_pole_{s}"].matrix = T3((hip + ank) / 2 + V(b.get(f"kn_{s}", (sx * 0.07, -0.05, 0.5))).normalized() * 0.5)
-        bpy.context.view_layer.update()
+        spec = b[f"foot_{s}"]
+        spec = tuple(spec) if len(spec) == 7 else on_wall(s, spec)
+        floor, wall = 1 - ease((-5 - spec[3]) / 20), ease((-50 - spec[3]) / 20)      # what it stands on, as far as its tilt tells
+        for again in range(3):
+            m = foot_on_wall(s, spec)
+            P[f"ctrl_foot_ik_{s}"].matrix = m
+            bpy.context.view_layer.update()                      # the knee pole hangs on the foot control
+            hip, ank = P[f"thigh_{s}"].matrix.translation, m @ A.FEET[s].M0.inverted() @ A.FEET[s].ankle
+            P[f"ctrl_knee_pole_{s}"].matrix = T3((hip + ank) / 2 + V(b.get(f"kn_{s}", (sx * 0.07, -0.05, 0.5))).normalized() * 0.5)
+            bpy.context.view_layer.update()
+            toes = (P[f"foot_{s}"].matrix @ rig.data.bones[f"foot_{s}"].matrix_local.inverted()).to_3x3() @ V((0, -1, 0))
+            down = math.degrees(math.asin(max(-1.0, min(1.0, -toes.z))))
+            more = floor * max(0.0, down - max(0.0, spec[3]))    # the ankle bends no further: the heel lifts, the ball stays
+            if more < 1.0:
+                break
+            spec = (*spec[:3], spec[3] + more * 0.8, *spec[4:])
+        into = math.degrees(math.asin(max(-1.0, min(1.0, -toes.y))))
+        bend = min(55.0, max(0.0, floor * down, wall * into))    # the toes stay flat on it
+        P[f"ball_{s}"].rotation_quaternion = (1, 0, 0, 0)
+        if bend > 0.5:
+            R.rotate(rig, f"ball_{s}", -X, bend)
         miss["foot_" + s] = (P[f"foot_{s}"].matrix.translation - ank).length * 1000
     set_gun(rig, b)
     if "_miss" in b:
@@ -148,7 +165,7 @@ def climbing(t):
     """Hand over hand, each foot a step up while the hand of the other side pulls."""
     ph, w = t / CYCLE, 2 * math.pi
     b = dict(HANG)
-    hold_h, hold_f = 0.64, 0.66                                  # share of the cycle each hand and foot holds
+    hold_h, hold_f = 0.64, 0.60                                  # share of the cycle each hand and foot holds
 
     def limb(p, hold, low, high):
         """Height over the root, and 0..1..0 through the way back up."""
@@ -162,25 +179,25 @@ def climbing(t):
         h = v * (u - 10 * u ** 3 + 15 * u ** 4 - 6 * u ** 5) + 0 * k
         return end + (high - end) * k + h * 0.35, math.sin(math.pi * u)
     for s, off in (("l", 0.0), ("r", 0.5)):
-        z, free = limb(ph + off, hold_h, 0, 1.90)
+        z, free = limb(ph + off, hold_h, 0, 1.755)
         sx = 1 if s == "l" else -1
         b[f"pt_{s}"] = (sx * 0.055 * free, -ROPE + 0.05 * free, z)
         b[f"grip_{s}"] = 2.7 - 1.3 * min(1.0, free * 1.6)
         b[f"elb_{s}"] = (0.78, 0.25 - 0.1 * free, -0.72)
-        q, up = limb(ph + off + 0.47, hold_f, 0, 1.00)
-        b[f"foot_{s}"] = (0.16 if s == "l" else 0.175, q, 20.0 + 12.0 * up + 45 * (1.00 - q), 9.0, 0.085 * up)
+        q, up = limb(ph + off + 0.47, hold_f, 0, 1.15)
+        b[f"foot_{s}"] = (0.16 if s == "l" else 0.175, q, 1.0 + 16.0 * up + 16 * (1.15 - q), 9.0, 0.12 * up)
     # his weight goes to the arm that pulls and comes up with every pull
     a = math.sin(w * (ph - 0.06))
     p2 = math.sin(2 * w * (ph - 0.10))
-    b["hip"] = (0.030 * a, 0.07 + 0.012 * p2, -0.05 + 0.022 * p2)
-    b["Q"] = (-29.0 + 2.6 * p2, 4.0 * a, 7.0 * a)
-    b["twist"], b["lean"], b["flex"] = 9.0 * a, -5.0 * a, 14.0 - 3.0 * p2
+    b["hip"] = (0.055 * a, HIP - 0.045 * p2, -0.05 + 0.060 * p2)
+    b["Q"] = (-24.0 + 7.5 * p2, 6.0 * a, 10.0 * a)
+    b["twist"], b["lean"], b["flex"] = 12.0 * a, -7.0 * a, 16.0 - 9.0 * p2
     b["clav_l"], b["clav_r"] = 12.0 + 12.0 * math.cos(w * ph), 12.0 - 12.0 * math.cos(w * ph)
     b["neck"], b["head_x"], b["head_z"] = -4.0 + 2 * p2, -20.0 + 2.5 * p2, -9.0 * a
     return b
 
 
-SIDE_T, SIDE_M = 0.6, 0.60                                      # s and m to the side for one cycle (each foot once)
+SIDE_T, SIDE_M = 26 / 30, 1.30                                     # s and m to the side for one cycle (each foot once)
 
 
 def sideways(d):
@@ -188,10 +205,10 @@ def sideways(d):
     def at(t):
         ph, w = t / SIDE_T, 2 * math.pi
         b = dict(HANG)
-        hold = 0.46
+        hold = 0.42
         for s, sx, off in (("l", 1, 0.0), ("r", -1, 0.5)):
             p = (ph + off) % 1.0
-            mid = sx * 0.215
+            mid = sx * 0.16 - d * 0.07                           # his feet stay a little behind: he pushes himself along
             half = SIDE_M * hold / 2
             if p < hold:
                 x, up = mid + d * (half - SIDE_M * p), 0.0
@@ -202,11 +219,11 @@ def sideways(d):
                 x = mid + d * (-half + 2 * half * k + v * (u - 10 * u ** 3 + 15 * u ** 4 - 6 * u ** 5) * 0.35)
                 up = math.sin(math.pi * u)
             lead = 0.05 if sx == d else -0.03
-            b[f"foot_{s}"] = (sx * x, (0.82 if s == "l" else 0.78) + lead + 0.05 * up, 26.0 + 10.0 * up, 10.0 + 14.0 * sx * d, 0.11 * up)
+            b[f"foot_{s}"] = (sx * x, (0.98 if s == "l" else 0.94) + lead + 0.17 * up, 3.0 + 18.0 * up, 10.0 + 20.0 * sx * d, 0.22 * up)
         hop, a = math.sin(2 * w * (ph - 0.12)), math.sin(w * (ph - 0.05)) * d
-        b["Q"] = (-31.0 + 1.5 * hop, -5.0 * d + 3.0 * a, 24.0 * d + 5.0 * a)
-        b["hip"] = (0.015 * a, 0.07 + 0.01 * hop, 0.020 * hop - 0.06)
-        b["twist"], b["lean"], b["flex"] = 6.0 * d - 5.0 * a, 6.0 * d, 15.0 - 2.0 * hop
+        b["Q"] = (-29.0 + 3.0 * hop, -3.0 * d + 6.0 * a, 14.0 * d + 9.0 * a)
+        b["hip"] = (0.05 * a, HIP - 0.05 + 0.025 * hop, 0.05 * hop - 0.06)
+        b["twist"], b["lean"], b["flex"] = 8.0 * d - 10.0 * a, 8.0 * d, 15.0 - 4.0 * hop
         b["head_z"], b["head_x"], b["neck"] = 30.0 * d, -4.0, 2.0 + 1.5 * hop
         b["pt_l"], b["pt_r"] = (0.0, -ROPE, 1.60), (0.0, -ROPE, 1.42)
         return b
@@ -277,6 +294,12 @@ def lowered(b, d):
 
 
 ROPE_HAND = dict(ax=(0.0, 0.0, 1.0), elb=(0.75, 0.25, -0.75), grip=2.7, on=1.0, hips=0.0, guide=0.0)
+def nearer(poses):
+    """All poses but the first NEAR metres closer to the wall."""
+    y = lambda v: (v[0], v[1] - NEAR, *v[2:])                     # noqa: E731
+    return poses[:1] + [(t, dict(b, **{k: y(b[k]) for k in ("hip", "pt_l", "pt_r", "foot_l", "foot_r")})) for t, b in poses[1:]]
+
+
 PALM = dict(elb=(0.85, 0.55, -0.10), grip=0.15, on=1.0, hips=0.0, guide=0.0)
 
 
@@ -291,12 +314,12 @@ def hooking_up():
     end = flat(climbing(0.0))
     st = dict(HANG, **FLOOR, Q=(3.0, 0.0, -6.0), hip=(0.0, 0.03, -0.045), flex=6.0, neck=0.0, head_x=0.0, clav_l=4.0, clav_r=2.0, foot_l=(0.13, -0.24, 0.0, 0.0, 8.0, 0.0, 0.0), foot_r=(-0.14, 0.02, 0.0, 0.0, 14.0, 0.0, 0.0))
     begin = dict(st, **RP.side("l", pt=(0.10, -0.30, 1.22), **ROPE_HAND), gun=1.0, on_r=0.0, gun_at=(-0.12, -0.36, 1.12), gun_way=(0.0, -30.0), pole_r=(-0.7, 0.4, -0.6))
-    away = dict(begin, **RP.side("l", pt=(0.0, -ROPE, 1.42), **ROPE_HAND), lau=1.0, pole_r=(-0.5, 0.8, 0.1), head_x=14.0, head_z=-22.0, neck=8.0, twist=-6.0)
+    away = dict(begin, **RP.side("l", pt=(0.0, -ROPE, 1.42), **ROPE_HAND), lau=1.0, pole_r=(-0.5, 0.8, 0.1), head_x=14.0, head_z=-22.0, neck=8.0, twist=-14.0, lean=-10.0, flex=15.0, clav_r=-6.0)
     both = dict(st, **RP.side("l", pt=(0.0, -ROPE, 1.50), **ROPE_HAND), **RP.side("r", pt=(0.0, -ROPE, 1.68), **ROPE_HAND), head_x=-24.0, neck=-6.0, clav_l=12.0, clav_r=16.0)
-    pull = dict(both, Q=(-17.0, 0.0, -3.0), hip=(0.0, 0.17, -0.20), flex=17.0, pt_l=(0.0, -ROPE + 0.03, 1.32), pt_r=(0.0, -ROPE + 0.03, 1.50), head_x=-20.0, clav_l=4.0, clav_r=6.0)
-    ease_ = dict(both, Q=(-6.0, 0.0, -3.0), hip=(0.0, 0.08, -0.08), pt_l=(0.0, -ROPE, 1.44), pt_r=(0.0, -ROPE, 1.62))
-    clamp = dict(both, Q=(2.0, 0.0, 0.0), hip=(0.0, 0.03, -0.05), flex=12.0, neck=16.0, head_x=20.0, **RP.side("r", pt=(-0.02, -ROPE + 0.01, 1.12), ax=(0.2, -0.3, 1.0), elb=(0.85, 0.4, -0.3), grip=1.9, on=1.0, hips=0.0, guide=0.0), pt_l=(0.0, -ROPE, 1.52), clav_r=2.0)
-    reach = dict(end, kn_r=FLOOR["kn_r"], Q=(-6.0, 0.0, 4.0), hip=(-0.02, 0.03, -0.02), foot_l=(0.16, -0.60, 0.30, -58.0, 8.0, 0.0, 0.0), foot_r=(-0.14, 0.02, 0.0, 6.0, 14.0, 0.0, 0.0), kn_l=(0.10, -0.30, 0.45), pt_r=(0.0, -ROPE, 1.54), pt_l=(0.0, -ROPE, 1.86), grip_l=2.2)
+    pull = dict(both, Q=(-17.0, 0.0, -3.0), hip=(0.0, 0.17, -0.20), flex=17.0, pt_l=(0.0, -ROPE + 0.03, 1.32), pt_r=(0.0, -ROPE + 0.03, 1.50), head_x=-20.0, clav_l=4.0, clav_r=6.0, foot_r=(-0.14, 0.02, 0.0, 26.0, 14.0, 0.0, 0.0))
+    ease_ = dict(both, Q=(-6.0, 0.0, -3.0), hip=(0.0, 0.08, -0.08), pt_l=(0.0, -ROPE, 1.44), pt_r=(0.0, -ROPE, 1.62), foot_r=(-0.14, 0.02, 0.0, 12.0, 14.0, 0.0, 0.0))
+    clamp = dict(both, Q=(2.0, 0.0, 0.0), hip=(0.0, 0.03, -0.05), flex=17.0, neck=20.0, head_x=24.0, **RP.side("r", pt=(-0.02, -ROPE + 0.05, 1.06), ax=(0.2, -0.3, 1.0), elb=(0.85, 0.4, -0.3), grip=1.9, on=1.0, hips=0.0, guide=0.0), pt_l=(0.0, -ROPE, 1.30), clav_r=2.0, clav_l=2.0)
+    reach = dict(end, kn_r=FLOOR["kn_r"], Q=(-6.0, 0.0, 4.0), hip=(-0.02, 0.03, -0.02), foot_l=(0.16, -0.65, 0.30, -58.0, 8.0, 0.0, 0.0), foot_r=(-0.14, 0.02, 0.0, 6.0, 14.0, 0.0, 0.0), kn_l=(0.10, -0.30, 0.45), pt_r=(0.0, -ROPE, 1.54), pt_l=(0.0, -ROPE, 1.86), grip_l=2.2)
     up = dict(end, Q=(-20.0, 1.0, 4.0), hip=(0.02, -0.01, -0.03), foot_r=(-0.18, -0.42, 0.45, -45.0, 10.0, 0.0, 0.0))
     return Way("grapple_start", [(0.0, begin), (0.40, away), (0.72, both), (0.92, pull), (1.08, ease_), (1.24, pull), (1.42, both), (1.64, clamp), (1.76, clamp), (2.05, reach), (2.30, up), (2.50, end)],
                markers=[("launcher_stow", 0.40), ("rope_tested", 1.2333), ("clamp_on", 1.7), ("feet_off", 2.1333)], head=("ready_light", 0.0, 0.26))
@@ -311,31 +334,34 @@ def through_window(broken):
     """Up over the sill the way the manual has it: one leg over, sideways across the ledge and low, then in. broken: his elbow takes the pane out first."""
     s0, S, F = lowered(flat(climbing(0.0)), LOW), SILL, SILL - 1.012
     hands = lambda: {**on_top("l", 0.06, -0.73, S), **on_top("r", -0.42, -0.73, S)}      # noqa: E731
-    grab = dict(s0, **on_top("r", -0.30, -0.70, S, 0), hip=(-0.05, -0.06, 0.12), Q=(-20.0, 0.0, -4.0), head_x=-24.0, clav_r=26.0, clav_l=14.0, foot_l=(0.12, -WALL, 0.64, -72.0, 8.0, 0.0, 0.0), foot_r=(-0.24, -WALL, 0.92, -70.0, 10.0, 0.0, 0.0))
-    high = dict(grab, **hands(), hip=(-0.16, -0.20, 0.52), Q=(6.0, 0.0, -2.0), flex=16.0, neck=-6.0, head_x=-10.0, clav_l=18.0, clav_r=18.0, foot_l=(0.06, -WALL, 1.02, -58.0, 8.0, 0.0, 0.0), foot_r=(-0.34, -WALL, 1.00, -60.0, 10.0, 0.0, 0.0))
-    press = dict(high, hip=(-0.24, -0.36, 0.90), Q=(26.0, 6.0, 8.0), flex=20.0, neck=-10.0, head_x=-14.0, clav_l=2.0, clav_r=2.0, foot_l=(0.02, -WALL, 1.22, -48.0, 8.0, 0.0, 0.0), foot_r=(-0.66, -0.60, 1.76, -40.0, 10.0, 0.0, -20.0), kn_r=(-0.5, -0.10, 0.25))
-    over = dict(press, hip=(-0.36, -0.60, 1.06), Q=(30.0, 8.0, 44.0), flex=24.0, foot_l=(0.0, -0.64, 1.40, -40.0, 8.0, 10.0, 0.0), foot_r=(-0.70, -1.10, 2.04, -8.0, 8.0, 40.0, 0.0), kn_r=(-0.4, -0.2, 0.4), **on_top("l", 0.06, -0.76, S), **on_top("r", -0.34, -0.96, S, 30))
-    sit = dict(over, hip=(-0.47, -0.88, 1.09), Q=(24.0, 0.0, 78.0), flex=30.0, twist=-6.0, neck=4.0, head_x=-6.0, head_z=-30.0, foot_l=(-0.22, -0.50, 1.36, 20.0, 6.0, 80.0, 0.0), foot_r=(-0.42, -1.30, F + 0.16, 24.0, 6.0, 66.0, 0.0), kn_l=(0.5, 0.05, 0.15), kn_r=(0.45, -0.25, 0.1),
+    grab = dict(s0, **on_top("r", -0.30, -0.70, S, 0), hip=(-0.06, -0.09, 0.20), Q=(-16.0, 0.0, -4.0), head_x=-24.0, clav_r=26.0, clav_l=14.0, foot_l=(0.12, -WALL0, 0.64, -72.0, 8.0, 0.0, 0.0), foot_r=(-0.24, -WALL0, 0.92, -70.0, 10.0, 0.0, 0.0))
+    high = dict(grab, **hands(), hip=(-0.16, -0.20, 0.52), Q=(6.0, 0.0, -2.0), flex=16.0, neck=-6.0, head_x=-10.0, clav_l=18.0, clav_r=18.0, foot_l=(0.06, -WALL0, 1.02, -58.0, 8.0, 0.0, 0.0), foot_r=(-0.34, -WALL0, 1.00, -60.0, 10.0, 0.0, 0.0))
+    press = dict(high, hip=(-0.24, -0.36, 0.90), Q=(26.0, 6.0, 8.0), flex=20.0, neck=-10.0, head_x=-14.0, clav_l=2.0, clav_r=2.0, foot_l=(0.02, -WALL0, 1.22, -48.0, 8.0, 0.0, 0.0), foot_r=(-0.66, -0.60, 1.76, -47.0, 10.0, -2.0, -21.0), kn_r=(-0.76, -0.56, -0.33))
+    over = dict(press, hip=(-0.36, -0.60, 1.06), Q=(30.0, 8.0, 44.0), flex=24.0, foot_l=(0.0, -0.64, 1.40, -43.0, 8.0, 10.0, 0.0), kn_l=(-0.11, -0.58, 0.81), foot_r=(-0.70, -1.09, 2.04, -90.0, 8.0, 41.0, 0.0), kn_r=(-0.29, -0.92, -0.24), **on_top("l", 0.06, -0.76, S), **on_top("r", -0.34, -0.96, S, 30))
+    sit = dict(over, hip=(-0.47, -0.88, 1.09), Q=(24.0, 0.0, 78.0), flex=30.0, twist=-6.0, neck=4.0, head_x=-6.0, head_z=-30.0, foot_l=(-0.22, -0.50, 1.36, 20.0, 6.0, 80.0, 0.0), foot_r=(-0.42, -1.30, F + 0.16, 10.0, 6.0, 66.0, 0.0), kn_l=(0.5, 0.05, 0.15), kn_r=(0.45, -0.25, 0.1),
                **on_top("l", -0.02, -0.80, S), **on_top("r", -0.20, -0.98, S, 60))
-    swing = dict(sit, hip=(-0.52, -1.12, 0.84), Q=(20.0, -8.0, 58.0), flex=26.0, twist=0.0, foot_l=(-0.24, -0.84, 2.06, 26.0, 6.0, 70.0, 0.0), foot_r=(-0.52, -1.36, F, 0.0, 10.0, 34.0, 0.0), kn_l=(0.4, -0.3, 0.35), kn_r=(0.1, -0.5, 0.1), **on_top("l", 0.04, -0.92, S, -20), **RP.side("r", pt=(-0.62, -1.50, F + 0.98), ax=(0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
-    down = dict(swing, hip=(-0.52, -1.44, 0.52), Q=(16.0, 0.0, 14.0), flex=22.0, head_z=0.0, head_x=-10.0, foot_l=(-0.36, -1.72, F, 2.0, 8.0, 8.0, 0.0), foot_r=(-0.60, -1.36, F, 12.0, 14.0, 6.0, 0.0), **FLOOR, **RP.side("l", pt=(-0.28, -1.84, F + 0.86), ax=(-0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
+    swing = dict(sit, hip=(-0.52, -1.12, 0.79), Q=(30.0, -8.0, 56.0), flex=32.0, twist=0.0, foot_l=(-0.30, -0.82, 2.08, -24.0, 6.0, 61.0, 9.0), foot_r=(-0.52, -1.36, F, 0.0, 10.0, 34.0, 0.0), kn_l=(-0.06, -0.25, -0.95), kn_r=(0.1, -0.5, 0.1), **on_top("l", 0.04, -0.92, S, -20), **RP.side("r", pt=(-0.62, -1.50, F + 0.98), ax=(0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
+    bring = dict(swing, hip=(-0.52, -1.26, 0.70), Q=(27.0, -4.0, 32.0), flex=32.0, foot_l=(-0.31, -1.60, 1.42, -28.0, 7.0, 30.0, 4.0), kn_l=(0.70, -0.60, 0.0), foot_r=(-0.56, -1.36, F, 30.0, 12.0, 18.0, 0.0), **RP.side("l", pt=(-0.20, -1.45, F + 1.02), ax=(-0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
+    clear = dict(swing, hip=(-0.53, -1.19, 0.76), Q=(26.0, -10.0, 44.0), foot_l=(0.10, -1.24, 1.72, -80.0, 6.0, 42.0, 9.0), kn_l=(-0.32, -0.86, 0.40))      # round his own hip, inside the frame
+    down = dict(swing, hip=(-0.52, -1.44, 0.48), Q=(26.0, 0.0, 14.0), flex=26.0, head_z=0.0, head_x=-10.0, foot_l=(-0.36, -1.72, F, 2.0, 8.0, 8.0, 0.0), foot_r=(-0.60, -1.36, F, 48.0, 14.0, 6.0, 0.0), **FLOOR, **RP.side("l", pt=(-0.28, -1.84, F + 0.86), ax=(-0.2, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.7, on=1.0, hips=0.0, guide=0.0))
     down.update(pt_r=(-0.66, -1.80, F + 0.86))
     end = dict(down, hip=(-0.52, -1.52, 0.50), Q=(14.0, 0.0, 0.0))
     t0, first = 0.16, [(0.0, s0), (0.42, grab), (0.78, high)]
     marks, name = [("hand_on_sill", 0.4333)], "grapple_window"
     if broken:
         name = "grapple_window_break"
-        guard = dict(high, **on_top("l", 0.02, -0.72, S))
+        guard = dict(high, **{**on_top("l", 0.06, -0.72, S), "elb_l": (0.7, 0.9, -0.5)})
         # the arm folded, the elbow back and up, then through the pane with the whole shoulder; the face is turned away
-        wind = dict(guard, Q=(-4.0, 0.0, -26.0), hip=(-0.14, -0.14, 0.50), twist=-26.0, flex=10.0, head_z=46.0, head_x=8.0, neck=6.0, **RP.side("r", pt=(-0.16, -0.42, S + 0.36), ax=(0.6, -0.3, 0.8), elb=(0.9, 0.9, 0.25), grip=2.4, on=1.0, hips=0.0, guide=0.0))
-        hit = dict(guard, Q=(10.0, 0.0, 16.0), hip=(-0.14, -0.28, 0.56), twist=36.0, flex=14.0, head_z=52.0, head_x=14.0, neck=8.0, **RP.side("r", pt=(-0.02, -0.62, S + 0.34), ax=(0.75, 0.1, 0.65), elb=(0.75, -1.0, 0.15), grip=2.4, on=1.0, hips=0.0, guide=0.0))
-        rake = dict(guard, Q=(10.0, 0.0, 6.0), hip=(-0.18, -0.26, 0.56), twist=6.0, flex=18.0, head_z=26.0, head_x=10.0, neck=4.0, **RP.side("r", pt=(-0.62, -0.86, S + 0.14), ax=(0.5, 0.2, 0.8), elb=(0.9, 0.4, 0.1), grip=1.6, on=1.0, hips=0.0, guide=0.0))
+        wind = dict(guard, Q=(-4.0, 0.0, -26.0), hip=(-0.14, -0.14, 0.50), twist=-26.0, flex=10.0, head_z=46.0, head_x=8.0, neck=6.0, **RP.side("r", pt=(-0.30, -0.38, S - 0.10), ax=(0.7, -0.4, 0.5), elb=(0.7, 1.0, 0.0), grip=2.4, on=1.0, hips=0.0, guide=0.0))
+        hit = dict(guard, Q=(10.0, 0.0, 20.0), hip=(-0.18, -0.34, 0.64), twist=34.0, flex=12.0, head_z=52.0, head_x=14.0, neck=8.0, **RP.side("r", pt=(-0.02, -0.58, S + 0.20), ax=(0.9, 0.2, 0.3), elb=(0.3, -1.0, 0.0), grip=2.4, on=1.0, hips=0.0, guide=0.0))
+        rake = dict(guard, Q=(6.0, 0.0, 6.0), hip=(-0.18, -0.26, 0.60), twist=6.0, flex=14.0, head_z=26.0, head_x=10.0, neck=4.0, **RP.side("r", pt=(-0.62, -0.86, S + 0.14), ax=(0.5, 0.2, 0.8), elb=(0.9, 0.4, 0.0), grip=1.6, on=1.0, hips=0.0, guide=0.0))
         first += [(0.98, wind), (1.12, hit), (1.30, rake), (1.48, high)]
         t0 = 1.48 - 0.62
-        marks += [("window_break", 1.0667)]
-    keys = first + [(t0 + t, b) for t, b in ((0.92, press), (1.20, over), (1.52, sit), (1.90, swing), (2.28, down), (2.60, end))]
-    way = [(0.0, 0.0, 0.0, -LOW), (0.78, -0.10, -0.10, 0.36), *([(1.48, -0.10, -0.10, 0.36)] if broken else []), (t0 + 1.20, -0.36, -0.60, F + 0.05), (t0 + 1.52, -0.47, -0.95, F), (t0 + 2.28, -0.50, -1.52, F), (t0 + 2.60, -0.50, -1.52, F)]
-    return Way(name, keys, way, marks + [("leg_over", round(t0 + 1.2, 4)), ("feet_down", round(t0 + 2.2667, 4))], tail=("crouch_idle", t0 + 2.0, t0 + 2.55), sillAbove=round(SILL + LOW, 4), windowLeft=CENTRE)
+        marks += [("window_break", 1.1)]
+    keys = first + [(t0 + t, b) for t, b in ((0.92, press), (1.20, over), (1.52, sit), (1.88, swing), (2.06, clear), (2.22, bring), (2.40, down), (2.72, end))]
+    way = [(0.0, 0.0, 0.0, -LOW), (0.78, -0.10, -0.10, 0.36), *([(1.48, -0.10, -0.10, 0.36)] if broken else []), (t0 + 1.20, -0.36, -0.60, F + 0.05), (t0 + 1.52, -0.47, -0.95, F), (t0 + 2.40, -0.50, -1.52, F), (t0 + 2.72, -0.50, -1.52, F)]
+    way = way[:1] + [(t, x, y - NEAR, z) for t, x, y, z in way[1:]]
+    return Way(name, nearer(keys), way, marks + [("leg_over", round(t0 + 1.2, 4)), ("feet_down", round(t0 + 2.4, 4))], tail=("crouch_idle", t0 + 2.12, t0 + 2.67), sillAbove=round(SILL + LOW, 4), windowLeft=CENTRE)
 
 
 EDGE = 0.268                                                     # m ahead of his root: the front of the eaves
@@ -346,26 +372,27 @@ def over_roof():
     """Over the eaves: both hands on the edge, chest over it, one knee and foot up, then on to the slope."""
     s0, S = lowered(flat(climbing(0.0)), LOW), SILL
     top = lambda y: S + (-EDGE - y) * SLOPE                      # noqa: E731  height of the roof at y
-    grab = dict(s0, **on_top("r", -0.20, -0.34, top(-0.34)), hip=(-0.03, 0.0, 0.10), Q=(-22.0, 0.0, -4.0), head_x=-24.0, clav_r=26.0, foot_l=(0.14, -WALL, 0.62, -72.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -WALL, 0.90, -70.0, 10.0, 0.0, 0.0))
-    two = dict(grab, **on_top("l", 0.20, -0.36, top(-0.36)), hip=(0.0, 0.04, 0.26), Q=(-18.0, 0.0, 0.0), flex=8.0, clav_l=26.0, clav_r=24.0, foot_l=(0.15, -WALL, 0.92, -66.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -WALL, 1.02, -66.0, 10.0, 0.0, 0.0))
+    grab = dict(s0, **on_top("r", -0.20, -0.34, top(-0.34)), hip=(-0.03, 0.0, 0.10), Q=(-22.0, 0.0, -4.0), head_x=-24.0, clav_r=26.0, foot_l=(0.14, -WALL0, 0.62, -72.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -WALL0, 0.90, -70.0, 10.0, 0.0, 0.0))
+    two = dict(grab, **on_top("l", 0.20, -0.36, top(-0.36)), hip=(0.0, 0.04, 0.26), Q=(-18.0, 0.0, 0.0), flex=8.0, clav_l=26.0, clav_r=24.0, foot_l=(0.15, -WALL0, 0.92, -66.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -WALL0, 1.02, -66.0, 10.0, 0.0, 0.0))
     chest = dict(two, hip=(0.0, 0.10, 0.62), Q=(12.0, 0.0, 0.0), flex=26.0, neck=-10.0, head_x=-22.0, clav_l=14.0, clav_r=14.0, foot_l=(0.13, -0.40, 0.98, 10.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -0.55, 1.20, -40.0, 10.0, 0.0, 0.0), kn_l=(0.1, -0.5, 0.1), kn_r=(-0.15, -0.4, 0.3), **on_top("l", 0.24, -0.42, top(-0.42)))
-    knee = dict(chest, hip=(0.05, 0.02, 1.02), Q=(40.0, -8.0, 6.0), flex=24.0, lean=4.0, neck=-16.0, head_x=-22.0, clav_l=4.0, clav_r=4.0, foot_l=(0.12, 0.10, 1.26, 40.0, 8.0, 0.0, 0.0), foot_r=(-0.34, -0.24, 1.94, -10.0, 16.0, 0.0, -14.0), kn_r=(-0.55, -0.35, 0.3), **on_top("l", 0.22, -0.62, top(-0.62)), **on_top("r", -0.12, -0.50, top(-0.50)))
-    foot = dict(knee, hip=(0.00, -0.14, 1.26), Q=(44.0, 0.0, 2.0), flex=22.0, foot_l=(0.14, 0.02, 1.66, 34.0, 8.0, 0.0, 0.0), foot_r=(-0.26, -0.42, top(-0.42), -30.0, 14.0, 0.0, 0.0), kn_r=(-0.35, -0.45, 0.25), kn_l=(0.1, -0.5, 0.0), **on_top("l", 0.20, -0.86, top(-0.86)), **on_top("r", -0.06, -0.84, top(-0.84)))
-    rise = dict(foot, hip=(-0.02, -0.42, 1.52), Q=(34.0, 0.0, 0.0), flex=20.0, foot_l=(0.15, -0.62, top(-0.62) + 0.10, -10.0, 8.0, 0.0, 0.0), kn_l=(0.15, -0.5, 0.2), **on_top("r", -0.10, -1.08, top(-1.08)), **RP.side("l", pt=(0.24, -1.02, top(-1.02) + 0.30), ax=(-0.3, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.6, on=1.0, hips=0.0, guide=0.0))
-    stand = dict(rise, hip=(0.0, -0.70, 1.62), Q=(22.0, 0.0, 0.0), flex=20.0, neck=-8.0, head_x=-12.0, foot_l=(0.15, -0.98, top(-0.98), -34.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -0.62, top(-0.62), -30.0, 14.0, 0.0, 0.0), **FLOOR, **RP.side("r", pt=(-0.22, -1.12, top(-1.12) + 0.42), ax=(0.3, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.6, on=1.0, hips=0.0, guide=0.0))
+    knee = dict(chest, hip=(0.05, 0.02, 1.02), Q=(40.0, -8.0, 6.0), flex=24.0, lean=4.0, neck=-16.0, head_x=-22.0, clav_l=4.0, clav_r=4.0, foot_l=(0.12, 0.10, 1.26, 40.0, 8.0, 0.0, 0.0), foot_r=(-0.34, -0.23, 1.89, -71.0, 16.0, -1.0, -13.0), kn_r=(-0.60, -0.55, -0.58), **on_top("l", 0.22, -0.62, top(-0.62)), **on_top("r", -0.12, -0.50, top(-0.50)))
+    foot = dict(knee, hip=(0.00, -0.14, 1.34), Q=(44.0, 0.0, 2.0), flex=22.0, foot_l=(0.14, 0.02, 1.66, 34.0, 8.0, 0.0, 0.0), foot_r=(-0.26, -0.42, top(-0.42), -45.0, 14.0, 20.0, 0.0), kn_r=(0.10, -0.90, -0.20), kn_l=(0.1, -0.5, 0.0), **on_top("l", 0.20, -0.86, top(-0.86)), **on_top("r", -0.06, -0.84, top(-0.84)))
+    rise = dict(foot, hip=(-0.02, -0.42, 1.66), Q=(38.0, 0.0, 0.0), flex=20.0, foot_l=(0.15, -0.62, top(-0.62) + 0.10, -43.0, 8.0, 0.0, 0.0), kn_l=(0.29, -0.95, 0.1), **on_top("r", -0.10, -1.08, top(-1.08)), **RP.side("l", pt=(0.24, -1.02, top(-1.02) + 0.30), ax=(-0.3, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.6, on=1.0, hips=0.0, guide=0.0))
+    stand = dict(rise, hip=(0.0, -0.70, 1.90), Q=(26.0, 0.0, 0.0), flex=20.0, neck=-8.0, head_x=-12.0, foot_l=(0.15, -0.98, top(-0.98), -34.0, 8.0, 0.0, 0.0), foot_r=(-0.20, -0.62, top(-0.62), -30.0, 14.0, 0.0, 0.0), **FLOOR, **RP.side("r", pt=(-0.22, -1.12, top(-1.12) + 0.42), ax=(0.3, -0.3, 0.9), elb=(0.8, 0.4, -0.5), grip=0.6, on=1.0, hips=0.0, guide=0.0))
     stand.update(pt_l=(0.22, -1.12, top(-1.12) + 0.42))
-    end = dict(stand, hip=(0.0, -0.76, 1.62))
+    end = dict(stand, hip=(0.0, -0.76, 1.90))
     R0 = top(-0.80)
     d = 0.14
     way = [(0.0, 0.0, 0.0, -LOW), (0.40 + d, 0.0, 0.0, 0.20), (1.0 + d, 0.0, 0.03, 0.75), (1.75 + d, 0.0, -0.30, S - 0.05), (2.35 + d, 0.0, -0.80, R0), (2.70 + d, 0.0, -0.80, R0)]
-    return Way("grapple_roof", [(0.0, s0), (0.42, grab), (0.54 + d, two), (0.94 + d, chest), (1.28 + d, knee), (1.62 + d, foot), (1.98 + d, rise), (2.32 + d, stand), (2.70 + d, end)], way, [("hand_on_edge", 0.4333), ("foot_on_roof", 1.7667), ("feet_down", 2.4667)], tail=("crouch_idle", 2.1 + d, 2.65 + d), edgeAbove=round(SILL + LOW, 4), edgeAhead=EDGE)
+    way = way[:1] + [(t, x, y - NEAR, z) for t, x, y, z in way[1:]]
+    return Way("grapple_roof", nearer([(0.0, s0), (0.42, grab), (0.54 + d, two), (0.94 + d, chest), (1.28 + d, knee), (1.62 + d, foot), (1.98 + d, rise), (2.32 + d, stand), (2.70 + d, end)]), way, [("hand_on_edge", 0.4333), ("foot_on_roof", 1.7667), ("feet_down", 2.4667)], tail=("crouch_idle", 2.1 + d, 2.65 + d), edgeAbove=round(SILL + LOW, 4), edgeAhead=round(EDGE + NEAR, 4))
 
 
 def with_launcher():
     """The launcher from his thigh to where a pistol is aimed, and back. For the upper body, over any legs; the aim itself is aim_light."""
     st = dict(HANG, **FLOOR, Q=(3.0, 0.0, -4.0), hip=(0.0, 0.02, -0.035), flex=5.0, neck=0.0, head_x=0.0, clav_l=2.0, clav_r=2.0, on_l=0.0, on_r=0.0, foot_l=(0.13, -0.16, 0.0, 0.0, 8.0, 0.0, 0.0), foot_r=(-0.14, 0.04, 0.0, 0.0, 14.0, 0.0, 0.0))
     st.update(RP.side("l", pt=(0.22, -0.30, 1.08), ax=(-0.4, -0.3, 0.85), elb=(0.8, 0.4, -0.5), grip=0.6, on=1.0, hips=0.0, guide=0.0))
-    at = dict(st, gun=1.0, lau=1.0, gun_at=(-0.28, -0.24, 1.10), gun_way=(-8.0, -30.0), pole_r=(-0.4, 0.9, 0.1), flex=11.0, lean=-5.0, twist=-7.0, head_x=12.0, head_z=-16.0, neck=6.0, clav_r=-3.0)
+    at = dict(st, gun=1.0, lau=1.0, gun_at=(-0.28, -0.24, 1.10), gun_way=(-8.0, -30.0), pole_r=(-0.4, 0.9, 0.1), flex=16.0, lean=-10.0, twist=-14.0, head_x=12.0, head_z=-16.0, neck=6.0, clav_r=-6.0)
     near = dict(at, gun_grip=1.1)
     up = dict(at, lau=0.0, flex=8.0, lean=0.0, twist=-3.0, head_x=0.0, head_z=-4.0, pt_l=(0.10, -0.34, 1.20))
     held = dict(up, gun_at=(-0.05, -0.50, 1.38), gun_way=(0.0, 0.0), pt_l=(0.04, -0.44, 1.32))
@@ -394,13 +421,15 @@ def with_pistol():
 
 
 # aiming: where the pistol points, seen from him facing the wall (+ to his left, + up)
-AIM = dict(HANG, pt_l=(0.0, -ROPE, 1.55), gun=1.0, on_r=0.0, foot_l=(0.20, 0.86, 24.0, 10.0, 0.0), foot_r=(0.24, 0.72, 30.0, 18.0, 0.0))
+AIM = dict(HANG, pt_l=(0.0, -ROPE, 1.55), gun=1.0, on_r=0.0, foot_l=(0.20, 1.05, 2.0, 10.0, 0.0), foot_r=(0.25, 0.88, 5.0, 16.0, 0.0))
 AIMS = {
-    "r": dict(AIM, Q=(-20.0, 0.0, -26.0), twist=-34.0, flex=6.0, lean=0.0, neck=0.0, head_z=-30.0, head_x=0.0, gun_at=(-0.62, -0.10, 1.47), gun_way=(-90.0, 0.0), pole_r=(-0.1, 0.5, -0.8), clav_r=8.0),
-    "up": dict(AIM, Q=(-30.0, 0.0, -8.0), twist=-12.0, flex=2.0, neck=-14.0, head_x=-34.0, head_z=6.0, gun_at=(-0.17, -0.24, 1.80), gun_way=(0.0, 66.0), pole_r=(-0.8, 0.2, -0.4), clav_r=16.0),
-    "l": dict(AIM, Q=(-24.0, 0.0, 16.0), twist=26.0, flex=8.0, neck=0.0, head_z=38.0, head_x=0.0, gun_at=(0.10, -0.47, 1.40), gun_way=(90.0, 0.0), pole_r=(-0.7, 0.1, -0.7), clav_r=10.0),
-    "down": dict(AIM, Q=(-16.0, 0.0, -30.0), twist=-36.0, flex=18.0, lean=-8.0, neck=16.0, head_x=20.0, head_z=-34.0, gun_at=(-0.50, 0.08, 1.16), gun_way=(-120.0, -50.0), pole_r=(-0.3, 0.7, -0.4), clav_r=0.0),
+    "r": dict(AIM, Q=(-20.0, 0.0, -26.0), twist=-34.0, flex=6.0, lean=0.0, neck=0.0, head_z=-30.0, head_x=0.0, gun_at=(-0.57, -0.06, 1.455), gun_way=(-90.0, 0.0), pole_r=(-0.1, 0.5, -0.8), clav_r=8.0),
+    "up": dict(AIM, Q=(-30.0, 0.0, -8.0), twist=-12.0, flex=2.0, neck=-14.0, head_x=-34.0, head_z=6.0, gun_at=(-0.20, -0.16, 1.67), gun_way=(0.0, 66.0), pole_r=(-0.8, 0.2, -0.4), clav_r=16.0),
+    "l": dict(AIM, hip=(0.0, HIP - 0.04, -0.05), Q=(-22.0, 0.0, 16.0), twist=26.0, flex=8.0, neck=0.0, head_z=38.0, head_x=0.0, gun_at=(0.02, -0.395, 1.375), gun_way=(90.0, 0.0), pole_r=(-0.7, 0.1, -0.7), clav_r=10.0),
+    "down": dict(AIM, Q=(-16.0, 0.0, -24.0), twist=-38.0, flex=18.0, lean=-8.0, neck=16.0, head_x=20.0, head_z=-34.0, gun_at=(-0.52, 0.02, 0.88), gun_way=(-105.0, -66.0), pole_r=(-0.8, 0.5, 0.3), clav_r=0.0),
 }
+
+POINTS = {"r": (-88.0, 0.0), "up": (-10.0, 55.0), "l": (87.0, 0.0), "down": (-68.0, -66.0)}      # where the barrel ends up: the wrist gives less than gun_way asks
 
 
 def define_clips(rig):
@@ -408,7 +437,7 @@ def define_clips(rig):
     hold = {s: [round(v, 4) for v in B[f"socket_hand_{s}"].matrix_local.to_3x3().inverted() @ (RP.grip_point(rig, s, 1.0) - RP.grip_point(rig, s, 0.0))] for s, _ in SIDES}
     clips = [Loop("grapple_climb", CYCLE, climbing, climbSpeed=round(RISE / CYCLE, 4)), Loop("grapple_hang", 4.0, hanging(HANG))]
     clips += [Loop(f"grapple_side_{s}", SIDE_T, sideways(d), sideSpeed=round(d * SIDE_M / SIDE_T, 4)) for s, d in (("l", 1), ("r", -1))]
-    clips += [Loop(f"grapple_aim_{k}", 4.0, hanging(b), aimDirection=list(b["gun_way"])) for k, b in AIMS.items()]
+    clips += [Loop(f"grapple_aim_{k}", 4.0, hanging(b), aimDirection=list(POINTS[k])) for k, b in AIMS.items()]
     clips += [hooking_up(), through_window(False), through_window(True), over_roof(), *with_pistol(), *with_launcher()]
     for c in clips:
         if c.meta:
@@ -445,7 +474,7 @@ class Show:
         A.stop(rig)
         self.sill = self.cube("sill", (CENTRE, -WALL + OUT - .105, SILL - .05), (1.30, .21, .10), (.5, .48, .44))
         self.inside = self.cube("inside", (CENTRE, -WALL - 1.6, SILL - 1.062), (3.0, 2.6, .10), (.35, .30, .24))
-        self.roof = self.cube("roof", (0, -EDGE - .9, SILL + .9 * SLOPE - .03), (3.0, 2.17, .05), (.26, .27, .30))
+        self.roof = self.cube("roof", (0, -EDGE - NEAR - .9, SILL + .9 * SLOPE - .03), (3.0, 2.17, .05), (.26, .27, .30))
         self.roof.rotation_euler[0] = -math.atan(SLOPE)
 
     def cube(self, name, at, size, colour):
@@ -480,7 +509,7 @@ class Show:
         self.wall.location.z, self.wall.scale.z = (SILL - .06 - 2.5, 5.0) if win or roof else (1.2, 5.0)
         t = getattr(clip, "now", 0.0)
         mk = dict(clip.markers)
-        edge = V((0, -WALL + OUT, SILL)) if win else V((0, -EDGE, SILL)) if roof else None
+        edge = V((0, -WALL + OUT, SILL)) if win else V((0, -EDGE - NEAR, SILL)) if roof else None
         self.rope([edge + V((0, -.3, .03)), edge + V((0, .008, .005)), V((0, -ROPE, SILL - .5)), V((0.02, -ROPE + .02, -.6))] if edge else [V((0, -ROPE - .02, 3.6)), V((0, -ROPE, 1.9)), V((0, -ROPE, 0.9)), V((0.02, -ROPE + .02, -.6))])
         in_hand = b.get("gun", 0) > .5
         lau = (clip.name == "grapple_start" and t < mk["launcher_stow"]) or (clip.name == "draw_grapple" and t >= mk["attach_hand"]) or (clip.name == "stow_grapple" and t < mk["attach_stow"])
@@ -512,6 +541,15 @@ def picture(way, name, span=2.3, at=(0, -0.3, 1.1), size=480):
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam)
     return Path(sc.render.filepath)
+
+
+def standing(rig, frame):
+    """Height of the lowest of heels and balls over his root."""
+    B, at = rig.data.bones, []
+    for s, _ in SIDES:
+        m = frame[f"foot_{s}"] @ B[f"foot_{s}"].matrix_local.inverted()
+        at += [(m @ V(p)).z for p in (A.FEET[s].heel, A.FEET[s].ball)]
+    return min(at)
 
 
 def main():
@@ -553,7 +591,11 @@ def main():
                     for f in range(clip.N + 1):
                         k = w(f / FPS)
                         if k > 0:
+                            low = standing(rig, frames[f])
                             frames[f] = RP.blended(rig, names, frames[f], taken[part[0]][0], k, k)
+                            up = max(0.0, min(low, 0.0) - standing(rig, frames[f]))      # between the two poses the legs may come out longer than both
+                            if up and clip.name != "grapple_roof":
+                                frames[f] = {n: m if n == "root" else T3((0, 0, up)) @ m for n, m in frames[f].items()}
         made[clip.name] = frames
         old = bpy.data.actions.get(clip.name)
         if old:

@@ -105,7 +105,7 @@
   "short": 0.03125
  },
  "hookLoaded": [0, 0.062, 0.089],
- "ropeOut": [0, 0.029, 0.198],
+ "ropeOut": [0, 0.029, 0.212],
  "wearers": {
   "character.iron_engineer": {
    "versions": "^0.1.0",

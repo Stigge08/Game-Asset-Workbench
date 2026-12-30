@@ -93,8 +93,6 @@ const shards = Array.from({ length: 60 }, (_, i) => { const r = (k: number) => {
 
 // ---- clips
 const anim = animationPackageOf(find('character.rugged_operator').manifest)!, info = new Map((anim.manifest.clips as unknown as Clip[]).map((c) => [c.name, c])), clips = (await load(anim.url(anim.manifest.files.animations!)!)).animations;
-if (q.has('dev')) { const g = (await load('/dev_grapple.glb')).animations, j = await (await fetch('/dev_grapple.json')).json() as Clip[]; for (const c of g) { const i = clips.findIndex((x) => x.name === c.name); if (i < 0) clips.push(c); else clips[i] = c; } for (const c of j) info.set(c.name, c); }   // DEV
-if (q.has('fake')) for (const k of ['l', 'r']) { const c = clips.find((x) => x.name === 'grapple_hang')!.clone(); c.name = 'grapple_side_' + k; clips.push(c); info.set(c.name, { ...info.get('grapple_hang')!, name: c.name, sideSpeed: k === 'l' ? 1 : -1 }); }   // DEV
 const len = (n: string) => clips.find((c) => c.name === n)!.duration, mark = (c: string, n: string) => info.get(c)!.markers!.find((m) => m.name === n)!.time, ease = (x: number) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
 const LOWER = /^(root|pelvis|thigh|calf|foot|ball|helper_glute|helper_knee|socket_holster|socket_tool)/, SPINE: [string, number][] = [['spine_01', 0.3], ['spine_02', 0.35], ['spine_03', 0.35]];
 const halves = clips.map((c) => ({ name: c.name, low: new THREE.AnimationClip(c.name + '_low', c.duration, c.tracks.filter((t) => LOWER.test(t.name))), up: new THREE.AnimationClip(c.name + '_up', c.duration, c.tracks.filter((t) => !LOWER.test(t.name) && t.name !== 'spine_01.quaternion')) }));
@@ -143,6 +141,11 @@ function plan() {
   return { what, roof, top, x, edge, hook, rise, cycles, t };
 }
 let bend = 1.5;
+/** Where the clamp sits: on the rope between his lower hand and his belt, as far out as the sling lets it. */
+function clampAt(m: Man, L3: (y: number) => THREE.Vector3, fist: (h: 'l' | 'r') => THREE.Vector3, y: number) {
+  const S = belt.kit.sling, bow = m.bow.getWorldPosition(V()), held = (['l', 'r'] as const).map(fist).filter((h) => h.distanceTo(L3(h.y)) < 0.05 && h.y > bow.y + 0.12).map((h) => h.y), hand = L3(held.length ? Math.min(...held) : Math.max(y + 1.3, bow.y + 0.2));
+  return { hand, hook: bow.clone().add(hand.clone().sub(bow).setLength(S.length - S.hookFoot)) };
+}
 function set(m: Man, p: ReturnType<typeof plan>, s: number, level: number, live?: Live) {
   const { t, x, edge, hook, top } = p, wall = V(x, 0, FACE + WALL), f = V(0, 0, -1), root = m.root, at = wall.clone(); root.rotation.set(0, Math.PI, 0);
   let name = '', now = 0, onRope = 0, clamp = 0, pistol = false, tool = false, line = 1; const target = Math.atan2(hook.y - 1.45, BACK + 0.9);
@@ -183,15 +186,15 @@ function set(m: Man, p: ReturnType<typeof plan>, s: number, level: number, live?
     if (s < t.start + 0.4) ropes.lay(slack(edge.clone().add(V(0, 0.006, 0.006)), s < t.start + 0.3 ? out : fist('l'), 0.10 + 0.25 * (1 - (at.z - wall.z) / BACK)), false, lodR);
     const foot = V(x + 0.12, 0.012, FACE + WALL - AHEAD + 0.1);
     if (s >= t.start + 0.3) {
-      const near = (['l', 'r'] as const).map(fist).filter((h) => Math.hypot(h.x - L3(h.y).x, h.z - L3(0).z) < 0.035).map((h) => h.y), want = near.length ? Math.max(...near) : at.y + 1.2; bend = still || Math.abs(want - bend) > 1 ? want : bend + (want - bend) * 0.35;
-      const free = V(edge.x, 0, edge.z + 0.03), hang = (y: number) => free.clone().setY(y).lerp(L3(y), line), upper = hang(Math.min(bend, edge.y - 0.12)), under = hang(Math.max(live ? 0.3 : 0.5, at.y + 0.6));
-      ropes.lay([edge.clone().add(V(0, 0.006, 0.006)), upper], false, lodR); ropes.lay([upper, under], false, lodR); if (under.y > 0.1) ropes.lay(new THREE.QuadraticBezierCurve3(under, V(under.x, Math.min(0.25, under.y / 2), under.z), foot).getPoints(8), false, lodR);
+      const low = clampAt(m, L3, fist, at.y), near = (['l', 'r'] as const).map(fist).filter((h) => Math.hypot(h.x - L3(h.y).x, h.z - L3(0).z) < 0.035).map((h) => h.y), want = near.length ? Math.max(...near) : at.y + 1.2; bend = still || Math.abs(want - bend) > 1 ? want : bend + (want - bend) * 0.35;
+      const free = V(edge.x, 0, edge.z + 0.03), hang = (y: number) => free.clone().setY(y).lerp(L3(y), line), upper = hang(Math.min(bend, edge.y - 0.12)), under = clamp ? low.hook.clone() : hang(Math.max(live ? 0.3 : 0.5, at.y + 0.6));
+      ropes.lay([edge.clone().add(V(0, 0.006, 0.006)), upper], false, lodR); if (clamp && line > 0.99) { ropes.lay([upper, low.hand], true, lodR); ropes.lay([low.hand, under], true, lodR); } else ropes.lay([upper, under], false, lodR); if (under.y > 0.1) ropes.lay(new THREE.QuadraticBezierCurve3(under, V(under.x, Math.min(0.25, under.y / 2), under.z), foot).getPoints(8), false, lodR);
     }
     const pile: THREE.Vector3[] = []; for (let i = 0; i <= 60; i++) { const a = i * 0.55, r = 0.16 + 0.05 * Math.sin(i * 1.7); pile.push(foot.clone().add(V(Math.cos(a) * r - 0.12, 0.004 + i * 0.0006, Math.sin(a) * r))); } ropes.lay(pile, true, lodR);
   }
   // ---- the clamp: the rappelling rope's belt clip, sling and link, on the rope as high as the sling lets it
   const show = level < 2 && s >= t.start && s < t.end - 0.4 && !(live && !live.clamp), S = belt.kit.sling, far = S.length - S.hookFoot, b = m.bow.getWorldPosition(V()), ahead = V(0, 0, 1).applyQuaternion(m.tab.getWorldQuaternion(Q())), side = V(1, 0, 0).applyQuaternion(m.tab.getWorldQuaternion(Q())); link: { m.link.clip.visible = m.link.hook.visible = m.link.sling.visible = show; if (!show) break link;
-    const d = Math.hypot(b.x - L3(b.y + 0.2).x, b.z - L3(0).z), h = clamp ? L3(b.y + Math.sqrt(Math.max(0, far * far - d * d))) : b.clone().addScaledVector(ahead, 0.02).add(V(0, -far * 0.6, 0)), up = clamp ? h.clone().sub(b).normalize() : V(0, 1, 0).addScaledVector(ahead, 0.1).normalize(), X = V().crossVectors(up, ahead).normalize();
+    const h = clamp ? clampAt(m, L3, fist, at.y).hook : b.clone().addScaledVector(ahead, 0.02).add(V(0, -far * 0.6, 0)), up = clamp ? h.clone().sub(b).normalize() : V(0, 1, 0).addScaledVector(ahead, 0.1).normalize(), X = V().crossVectors(up, ahead).normalize();
     const basis = new THREE.Matrix4().makeBasis(X, up, V().crossVectors(X, up)), foot = h.clone().addScaledVector(up, S.hookFoot), e = b.clone().sub(foot), D = Math.max(0.03, e.length()), Y = e.clone().multiplyScalar(-1 / D), Z = ahead.clone().addScaledVector(Y, -ahead.dot(Y)).normalize();
     m.link.hook.position.copy(h); m.link.hook.quaternion.setFromRotationMatrix(basis); m.link.sling.position.copy(foot); m.link.sling.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(Y, Z), Y, Z)); m.link.sling.scale.set(1, D / S.length, 1); m.link.sling.morphTargetInfluences![0] = D < S.length ? Math.min(1, 2 * D / Math.PI * Math.sqrt(S.length / D - 1) / S.loose) : 0; void side; }
   // ---- the pane
@@ -212,18 +215,18 @@ const view = opts('view', [['side', 'From the side'], ['back', 'From behind'], [
 let man: Man;
 function look(at: THREE.Vector3, p: ReturnType<typeof plan>) {
   const c = V(at.x, at.y + 1.05, at.z - 0.3), y = (p.roof ? 3.6 : 2.7); controls.enabled = view.value === 'free'; if (view.value === 'free') { controls.update(); return; }
-  const V2: Record<string, [THREE.Vector3, THREE.Vector3]> = { side: [V(p.x - 7.2, y + 0.4, 5.5), V(p.x, y, 1.0)], back: [V(p.x + 1.8, y + 0.6, 9), V(p.x, y, 0)], close: [c.clone().add(V(-2.6, 0.35, 1.6)), c], closeback: [c.clone().add(V(1.5, 0.6, 2.6)), c], front: [V(p.x - 5.6, y, 0.95), V(p.x, y, 0.55)], inside: [V(p.x + 1.9, 4.7, -2.9), V(p.x + 0.3, 3.95, 0)] };
-  if (view.value === 'hands') { const h = man.socket('socket_hand_l').getWorldPosition(V()).lerp(man.socket('socket_hand_r').getWorldPosition(V()), 0.5), a = THREE.MathUtils.degToRad(+(q.get('yaw') ?? -60)); V2.hands = [h.clone().add(V(Math.sin(a), 0.25, Math.cos(a)).multiplyScalar(+(q.get('far') ?? 0.75))), h]; }
+  const V2: Record<string, [THREE.Vector3, THREE.Vector3]> = { side: [V(p.x - 7.2, y + 0.4, 5.5), V(p.x, y, 1.0)], back: [V(p.x + 1.8, y + 0.6, 9), V(p.x, y, 0)], close: [c.clone().add(V(-2.6, 0.35, 1.6)), c], closeback: [c.clone().add(V(1.5, 0.6, 2.6)), c], front: q.has('far') ? [c.clone().add(V(-+q.get('far')!, 0, 0)), c] : [V(p.x - 5.6, y, 0.95), V(p.x, y, 0.55)], inside: [V(p.x + 1.9, 4.7, -2.9), V(p.x + 0.3, 3.95, 0)] };
+  if (view.value === 'hands') { const bone = q.get('at'), h = bone ? man.socket(bone).getWorldPosition(V()) : man.socket('socket_hand_l').getWorldPosition(V()).lerp(man.socket('socket_hand_r').getWorldPosition(V()), 0.5), a = THREE.MathUtils.degToRad(+(q.get('yaw') ?? -60)); V2.hands = [h.clone().add(V(Math.sin(a), 0.25, Math.cos(a)).multiplyScalar(+(q.get('far') ?? 0.75))), h]; }
   const [a, b] = V2[view.value]; camera.position.copy(a); controls.target.copy(b); camera.lookAt(b);
 }
 /** The camera behind him, a little to the side; it eases after him. Drag turns it. */
-const eye = V(), turnBy = { x: 0.35, y: 0.12 }; if (TRY) { controls.enabled = false; let a: PointerEvent | null = null; renderer.domElement.onpointerdown = (e) => { a = e; }; addEventListener('pointerup', () => { a = null; }); renderer.domElement.onpointermove = (e) => { if (a) { turnBy.x = Math.max(-1.35, Math.min(1.35, turnBy.x - (e.clientX - a.clientX) * 0.005)); turnBy.y = Math.max(-0.5, Math.min(1.1, turnBy.y + (e.clientY - a.clientY) * 0.005)); a = e; } }; renderer.domElement.style.touchAction = 'none'; for (const id of ['view', 'stop']) $(id).parentElement!.hidden = true; }
+const eye = V(), turnBy = { x: THREE.MathUtils.degToRad(+(q.get('yaw') ?? 20)), y: 0.12 }; if (TRY) { controls.enabled = false; let a: PointerEvent | null = null; renderer.domElement.onpointerdown = (e) => { a = e; }; addEventListener('pointerup', () => { a = null; }); renderer.domElement.onpointermove = (e) => { if (a) { turnBy.x = Math.max(-1.35, Math.min(1.35, turnBy.x - (e.clientX - a.clientX) * 0.005)); turnBy.y = Math.max(-0.5, Math.min(1.1, turnBy.y + (e.clientY - a.clientY) * 0.005)); a = e; } }; renderer.domElement.style.touchAction = 'none'; for (const id of ['view', 'stop']) $(id).parentElement!.hidden = true; }
 function follow(at: THREE.Vector3) {
-  const c = V(at.x, at.y + 1.15, at.z), far = 5.2 * Math.max(1, 1.05 / Math.sqrt(camera.aspect)); if (!eye.y || eye.distanceTo(c) > 6) eye.copy(c); eye.lerp(c, 0.12);
+  const c = V(at.x, at.y + 1.15, at.z), far = +(q.get('far') ?? 5.2) * Math.max(1, 1.05 / Math.sqrt(camera.aspect)); if (!eye.y || eye.distanceTo(c) > 6) eye.copy(c); eye.lerp(c, 0.12);
   camera.position.copy(eye).add(V(Math.sin(turnBy.x) * Math.cos(turnBy.y), Math.sin(turnBy.y), Math.cos(turnBy.x) * Math.cos(turnBy.y)).multiplyScalar(far)); camera.position.y = Math.max(0.3, camera.position.y); camera.lookAt(eye);
 }
 view.onchange = () => { if (view.value === 'free') controls.update(); };
-if (still) $('bar').style.display = 'none';
+if (still) $('bar').style.display = 'none'; if (q.has('clean')) for (const k of ['pad', 'hint']) $(k).style.display = 'none';
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 
 /** Try it yourself: what the game does with the clips. Keys: arrows or WASD, E goes in, F pistol, space shoots, R again. */

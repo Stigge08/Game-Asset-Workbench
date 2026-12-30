@@ -192,7 +192,8 @@ def hook(level):
 
 def piece(sides, n, o):
     m = K.Mesh()
-    m.tube([(0, 0, o), (0, 0, -n - o)], R_["radius"], sides, "rope", up=(1, 0, 0))
+    m.tube([(0, 0, o), (0, 0, -n - o)], R_["radius"] * {8: 1.0, 5: 1.25, 3: 1.7}.get(sides, 1.0),       # thicker far off, or it would vanish
+           sides, "rope", up=(1, 0, 0))
     return m
 
 
