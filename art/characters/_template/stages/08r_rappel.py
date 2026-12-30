@@ -519,7 +519,7 @@ def shot(start):
     lost = dict(hit, Q=(-46.0, 9.0, -12.0), flex=6.0, twist=20.0, lean=6.0, neck=6.0, head_x=0.0, guide_l=0.0)
     lost.update(side("l", pt=(0.32, -0.52, 1.50), ax=(-0.3, 0.2, 0.9), elb=(0.8, 0.0, -0.6), grip=0.7, hips=1.0, on=1.0), **side("r", pt=(-0.52, -0.22, 1.22), ax=(0.2, -0.6, 0.7), elb=(0.8, 0.5, -0.2), grip=0.7))
     limp = dict(lost, Q=(-74.0, 14.0, -16.0), hip=(-0.02, 0.10, -0.04), flex=-3.0, twist=12.0, neck=-10.0, head_x=-14.0, head_z=-10.0, leg_l=(58.0, 14.0, 38.0, 18.0, 8.0), leg_r=(44.0, 17.0, 56.0, 20.0, 12.0), pt_l=(0.52, -0.40, 1.24), pt_r=(-0.52, -0.02, 1.36), grip_l=0.5, grip_r=0.4)
-    slack = dict(limp, Q=(-92.0, 27.0, -26.0), flex=-9.0, twist=3.0, lean=-5.0, neck=-20.0, head_x=-22.0, head_z=14.0, leg_l=(40.0, 16.0, 26.0, 24.0, 8.0), leg_r=(16.0, 20.0, 62.0, 26.0, 12.0), pt_l=(0.66, -0.12, 1.20), pt_r=(-0.44, 0.22, 1.52))
+    slack = dict(limp, Q=(-92.0, 27.0, -26.0), flex=-9.0, twist=3.0, lean=-5.0, neck=-20.0, head_x=-22.0, head_z=14.0, leg_l=(40.0, 16.0, 26.0, 24.0, 8.0), leg_r=(16.0, 20.0, 62.0, 26.0, 12.0), pt_l=(0.66, -0.12, 1.20), pt_r=(-0.62, -0.08, 1.34))
     clip = Rope("rappel_shot", [K(0.0, start, f0), K(0.10, hit, f0), K(0.30, lost, f0), K(0.54, limp, f0), K(0.90, slack, f0)], markers=[("hands_off", 0.1667)], meta={"ropeAhead": ROPE, "holdLastFrame": True})
     return clip
 
