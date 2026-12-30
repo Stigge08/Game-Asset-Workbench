@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-30 · Swimming and diving · branch `feat/swim`, waits for the owner's yes
+## 2026-12-30 · Swimming and diving · in `main`
 
 Eleven clips for every character on the shared skeleton, order 5. Animations only: no model, texture or bone changed, and no older clip.
 
