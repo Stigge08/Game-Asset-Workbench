@@ -1,5 +1,19 @@
 # Reports to the game
 
+## 2026-12-30 · Parachute harness and rope clip on all class outfits · branch `feat/harness-outfits`, waits for the owner's yes
+
+First of the small faults in the orders. The pack and harness now fit the seven new outfits (`iron_support`, `iron_engineer`, `iron_recon`, `rebel_assault`, `rebel_medic`, `rebel_support`, `rebel_engineer`), and were fitted again on the five older ones. The rope had the same gap, so its belt clip is measured on all twelve too.
+
+Packages: `equipment.parachute_generic` 0.4.0, `equipment.rappel_rope_generic` 0.1.1. No node, clip, marker or texture changed, and nothing in how the game uses them: look the soldier up in `wearers`, as before.
+
+**What the game has to do:** take both packages. Load only the harness files of the outfits in the match. Keep hiding what is in `harness.hidesSockets`; the list is unchanged and still right.
+
+**Weight:** triangles, materials and textures as before (pack with harness 2,694 / 506 / 200). Each harness is about 208 KB. Everything one outfit needs is 1.4 MB; the budget now counts that, limit 2 MB, instead of the whole package (3.7 MB with twelve harnesses).
+
+**Pictures:** docs/parachute/06_stand_iron.jpg, 06_stand_rebel.jpg, 06_jump_iron.jpg, 06_jump_rebel.jpg.
+
+**Checked:** new command `npm run equipment:check` measures how far straps and pack get into what he carries, in free fall, hanging, braking and landing: at most 8 mm in what stays visible (the lower breach pack on `rugged_operator`). Validation 60 packages, 0 errors (one known warning, radio voices); type check and tests pass. Seen in the workbench on all ten classes standing and on the seven new ones in the jump. Not tried in the game.
+
 ## 2026-12-30 · Taking the items from the left thigh · in `main`
 
 The breach pack, the proximity bomb and the repair tool are now taken from the left thigh into the hands and put back, standing and crouched. All ten classes and the two older rebels list the clips; no model or texture changed. In `main` since 30 December 2026, on the owner's yes.
@@ -148,7 +162,7 @@ The other three classes were there already: `rugged_operator` (Iron Assault), `i
 - The hanging left hand comes within the front breach pack's outline by up to 14 mm in `idle`.
 - `rebel_recon`: that mark in `grenade_throw`.
 - `rugged_operator` and `rebel_recon` have no leather holder on the thigh; the things hang on the clothes.
-- The parachute harness is not fitted to these seven yet.
+- The parachute harness: fitted, see the report above.
 - With the carbine held ready, the stock sinks up to 32 mm into the thick jackets of Rebel Medic, Support and Engineer (21 mm on the approved `rugged_operator`).
 - Smoke cans touch the swinging arm by up to 22 mm while walking. The flashlight touches the head by 15 mm on `rebel_assault` in some poses.
 - The cloth strips on `iron_recon` look a little spiky on the upper arm when driving. The Engineers' tool bag hangs below the hip when sitting.

@@ -45,7 +45,7 @@ const BUDGET = {
   /** Fixed gun, whole or destroyed, near to far. One material each. */
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
-  equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 3 * 1024 * 1024 },
+  equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 2 * 1024 * 1024 },
   /** Rappelling rope with hook and sling, near to far, for each part. One material for all of it. */
   rope: { tris: { rope: [24, 12, 6], short: [24, 12, 6], top: [1_300, 250], end: [900, 100], coil: [6_500, 1_500, 250], hook: [500, 100], sling: [600, 120], clip: [600, 150] } as Record<string, number[]>, tex: 512, packageBytes: 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
@@ -796,7 +796,10 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
   } else if (m.type === 'equipment') {
     const rope = (m as { kind?: string }).kind === 'rope';
     await (rope ? checkRope : checkEquipment)(m, where, dir);
-    budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET[rope ? 'rope' : 'equipment'].packageBytes / 1024), ' KB');
+    // A parachute has one harness for each outfit, and a soldier needs only his own: count everything else and the largest of them.
+    const own = Object.values(m.wearers ?? {}).flatMap((w) => (w.file && existsSync(join(dir, w.file)) ? [statSync(join(dir, w.file)).size] : []));
+    const bytes = out.bytes - own.reduce((a, b) => a + b, 0) + Math.max(0, ...own);
+    budget(where, rope ? 'package size' : 'size for one outfit', Math.round(bytes / 1024), Math.round(BUDGET[rope ? 'rope' : 'equipment'].packageBytes / 1024), ' KB');
   } else if (m.type === 'tree') {
     await checkTree(m, where, dir);
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(BUDGET.tree.packageBytes / 1024), ' KB');
