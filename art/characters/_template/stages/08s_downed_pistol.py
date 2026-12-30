@@ -37,7 +37,7 @@ I = importlib.import_module("08i_getup")
 J = importlib.import_module("08j_launchers")
 K = importlib.import_module("08k_pistol_prone")
 
-PASS = "08s-2"
+PASS = "08s-3"
 CACHE = C.RENDERS / "08s_solved.json"
 FPS, SIDES, V = M.FPS, M.SIDES, Vector
 # the aims: degrees to his left, degrees up
@@ -211,9 +211,9 @@ def draw_clips(rig, base, left, hand0, aim, W_aim):
     g, a, L, k = bare(grab), bare(aim), ("g", left), H.Key
     rest_ = dict(bare(base), curl_r=base["curl_r"])
     over = dict(WA.mix(rest_, g, 0.55), curl_r=0.5)
-    dip = dict(g, curl_r=2.6, clav_r=g["clav_r"] - 3.0, lean=g["lean"] + 1.0, twist=g["twist"] - 1.0)          # the shoulder goes down onto the grip
+    dip = dict(g, curl_r=2.6, clav_r=g["clav_r"] - 7.0, flex=g["flex"] + 3.5, lean=g["lean"] + 1.0, neck=g["neck"] + 3.0)          # the shoulder goes down onto the grip
     pull = dict(WA.mix(g, a, 0.30), clav_r=g["clav_r"] + 4.0, curl_r=2.6, phi_r=g["phi_r"])
-    drop = dict(WA.mix(rest_, g, 0.45), curl_r=0.7)                         # the hand comes down in front of him, clear of the shoulder
+    drop = dict(WA.mix(rest_, g, 0.45), curl_r=0.4, phi_r=12.0)                         # the hand comes down in front of him, clear of the shoulder
     H.pose(rig, drop)
     sh, W_drop = rig.pose.bones["upperarm_r"].head.copy(), W0.lerp(W_near, 0.5)
     hand = WA.grip_target(rig, W_drop).translation - sh
@@ -221,8 +221,8 @@ def draw_clips(rig, base, left, hand0, aim, W_aim):
     W_drop.translation += way - hand
     d, s = (W_aim.to_3x3() @ V((0, -1, 0))).normalized(), (W_aim.to_3x3() @ V((1, 0, 0))).normalized()
     over_aim = lambda fwd, up_: Matrix.Translation(W_aim.translation + d * fwd) @ H.rot(s, -up_) @ W_aim.to_3x3().to_4x4()      # noqa: E731
-    keys = [k(0.00, rest_, W0, L), k(0.25, drop, W_drop, L), k(0.46, dict(WA.mix(over, g, 0.8), curl_r=0.7), W_near, L), k(0.60, dict(g, curl_r=1.0), W_h, L), k(0.66, dip, W_h, L),
-            k(0.80, pull, W_lift, L), k(1.04, dict(bare(half), curl_r=2.6), W_mid, L), k(1.28, a, over_aim(0.006, -1.6), L), k(1.39, a, over_aim(-0.002, 0.6), L), k(1.50, a, W_aim, L)]
+    keys = [k(0.00, rest_, W0, L), k(0.29, drop, W_drop, L), k(0.54, dict(WA.mix(over, g, 0.8), curl_r=0.7), W_near, L), k(0.63, dict(g, curl_r=1.2), W_h, L), k(0.68, dip, W_h, L),
+            k(0.79, pull, W_lift, L), k(1.04, dict(bare(half), curl_r=2.6), W_mid, L), k(1.28, a, over_aim(0.006, -1.6), L), k(1.39, a, over_aim(-0.002, 0.6), L), k(1.50, a, W_aim, L)]
     back = [k(round(1.50 - q.t, 3), q.body, q.W, q.left) for q in reversed(keys)]
     return [Clip("draw_downed_light", keys, markers=[("attach_hand", 0.66)], meta={"note": "from downed_wave's first pose with empty hands to aim_downed_light's first pose"}),
             Clip("stow_downed_light", back, markers=[("attach_stow", 0.84)], meta={"note": "from aim_downed_light's first pose to downed_wave's first pose with empty hands"})], got
@@ -289,6 +289,13 @@ def balls(rig, pistol, W, sides="rl"):
 BODY = {"twist": (-24, 24), "lean": (-18, 24), "flex": (8, 46), "clav_r": (-6, 14), "clav_l": (-6, 14), "phi": (-20, 120)}
 
 
+def face(rig):
+    """Cost of the right elbow or hand up in front of the face: it stays 10 cm under the middle of the head's joint."""
+    P = rig.pose.bones
+    top = P["head"].head.z - 0.04
+    return 250.0 * (max(0.0, P["lowerarm_r"].head.z - top) + max(0.0, P["hand_r"].head.z - top))
+
+
 def solve_work(rig, body, pistol, base, db, skin):
     """The pistol above the belly, its magazine where the left hand gets it with the elbow on the ground."""
     lim = dict(BODY, x=(-0.30, 0.25), y=(-0.35, 0.30), z=(0.25, 0.75), yaw=(-60, 80), pitch=(-80, 60), cant=(-110, 110))
@@ -320,11 +327,12 @@ def solve_work(rig, body, pistol, base, db, skin):
                 chest = P["spine_03"].matrix @ V((0, 0, 0))
                 c += 60.0 * max(0.0, 0.20 - (W.translation - chest).length)
                 out["arm_r"] = round(K.arm_cost(rig, WA.grip_target(rig, W)), 1)
-                c += 15.0 * (g - W.translation).length
+                c += 15.0 * (g - W.translation).length + 0.35 * max(0.0, v["yaw"] - 45.0) + face(rig)
+                out["face"] = round(face(rig), 1)
         c += 0.03 * sum(abs(v[k] - mid[k]) for k in BODY) + 0.01 * sum(abs(v[k] - mid[k]) for k in ("yaw", "pitch", "cant"))
         return (c, out) if say else c
     starts = [dict(mid, twist=t, phi=p, x=x, y=y, z=z, flex=26.0, pitch=q, cant=0.0, yaw=w) for t, p, x, y, z, q, w in
-              ((22.0, 150.0, 0.37, -0.20, 0.42, -31.0, 76.0), (22.0, 140.0, 0.37, -0.26, 0.42, -20.0, 95.0))]
+              ((25.0, 150.0, 0.36, -0.20, 0.41, -25.0, 60.0), (24.0, 125.0, 0.34, -0.12, 0.42, -35.0, 45.0), (30.0, 140.0, 0.33, -0.16, 0.44, -45.0, 40.0))]
     tell = lambda x: C.log("  try", round(x[0], 1), json.dumps(cost(x[1], True)[1]), json.dumps({k: round(q, 2) for k, q in x[1].items()})) or x      # noqa: E731
     v = db.get("work") or min((tell(K.descend(cost, dict(s), lim, e)) for s in starts), key=lambda x: x[0])[1]
     db["work"] = v
@@ -356,7 +364,7 @@ def solve_pouch(rig, body, pistol, base, work, W_wait, skin):
         P = rig.pose.bones
         far, turn, slide = (P["hand_l"].matrix.translation - T.translation).length * 1000, WA.qangle(P["hand_l"].matrix, T), (P["lowerarm_l"].head - elbow).length * 1000
         over = H.overshoot(rig, ("clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"))
-        c = 0.4 * far + 0.5 * turn + 0.4 * max(0.0, slide - 4.0) + 1.5 * over + 0.08 * sum(abs(v[k] - x) for k, x in keep.items()) + 0.5 * K.arm_cost(rig, WA.grip_target(rig, W_wait))
+        c = 0.4 * far + 0.5 * turn + 0.4 * max(0.0, slide - 4.0) + 1.5 * over + 0.6 * sum(abs(v[k] - x) for k, x in keep.items()) + 0.5 * K.arm_cost(rig, WA.grip_target(rig, W_wait))
         into = [skin.depth(p_, x * 0.6) for p_, x in balls(rig, pistol, None, "l")]
         c += 0.2 * sum(into) + 0.03 * abs(v["tilt"]) + 100 * (v["out"] + v["up"])
         return (c, dict(into_mm=round(max(into)), far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))) if say else c
@@ -377,23 +385,25 @@ def reload_clip(rig, body, pistol, base, left, db, aim, W_aim):
         W = H.moved(W_in, v["x"], v["y"], v["z"], pitch=v["pitch"], yaw=v["yaw"], cant=v["cant"])
         H.pose(rig, dict(work, phi_r=v["phi"]), W, T0)
         into = [skin.depth(p, x) for p, x in balls(rig, pistol, W, "r")]
-        return K.arm_cost(rig, WA.grip_target(rig, W)) + 0.4 * sum(into) + 0.6 * max(into) + 60 * (abs(v["x"] + 0.10) + abs(v["y"]) + abs(v["z"] - 0.10)) + 0.03 * abs(v["phi"] - work["phi_r"])
+        return K.arm_cost(rig, WA.grip_target(rig, W)) + 0.4 * sum(into) + 0.6 * max(into) + face(rig) + 60 * (abs(v["x"] + 0.03) + abs(v["y"]) + abs(v["z"] - 0.04)) + 0.03 * abs(v["phi"] - work["phi_r"])
     T0 = W_in @ mag[-0.10]
     H.pose(rig, work, W_in, T0)
     skin.build()
-    c, w = K.descend(wait_cost, dict(x=-0.10, y=0.0, z=0.10, pitch=-12.0, yaw=0.0, cant=0.0, phi=work["phi_r"]), dict(x=(-0.16, -0.05), y=(-0.08, 0.14), z=(0.04, 0.22), pitch=(-30, 20), yaw=(-30, 30), cant=(-30, 30), phi=(0, 165)),
+    c, w = K.descend(wait_cost, dict(x=-0.03, y=0.0, z=0.04, pitch=-6.0, yaw=0.0, cant=0.0, phi=work["phi_r"]), dict(x=(-0.10, 0.02), y=(-0.06, 0.08), z=(0.01, 0.10), pitch=(-20, 10), yaw=(-30, 5), cant=(-30, 30), phi=(0, 165)),
                      {"x": 0.006, "y": 0.006, "z": 0.006, "phi": 3.0})
     C.log("reload, waiting", round(c, 1), json.dumps({k_: round(x, 2) for k_, x in w.items()}))
     W_wait = H.moved(W_in, w["x"], w["y"], w["z"], pitch=w["pitch"], yaw=w["yaw"], cant=w["cant"])
     wait = dict(work, phi_r=w["phi"])
     side, T_pouch, pulled, rep2 = solve_pouch(rig, body, pistol, base, wait, W_wait, skin)
     side = dict(side, neck_z=work["neck_z"] + 5.0, head_z=work["head_z"] + 5.0)
+    push = T_pouch.copy()
+    push.translation -= (pulled.translation - T_pouch.translation).normalized() * 0.018          # down onto it, then up and out
     m = lambda z: ("w", mag[0.0].copy() if z == 0 else mag[0.0].lerp(mag[-0.10], z / -0.10) if z > -0.1 else mag[-0.10])      # noqa: E731
     a, L, k = bare(aim), ("g", left), H.Key
     work, side = bare(work), bare(side)
     W_tug, W_seat = H.moved(W_in, 0.0, 0.0, -0.012, pitch=3.0), H.moved(W_in, 0.0, 0.0, 0.014, pitch=-3.0)
     keys = [k(0.00, a, W_aim, L), k(0.30, work, W_in, m(0)), k(0.40, work, W_in, m(0)), k(0.50, work, W_tug, m(-0.035)), k(0.65, work, W_in, m(-0.10)),
-            k(0.94, side, W_wait, ("g", T_pouch)), k(1.08, side, W_wait, ("g", T_pouch)), k(1.22, side, W_wait, ("g", pulled)), k(1.50, work, W_in, m(-0.10)),
+            k(0.92, dict(side, curl_l=0.9), W_wait, ("g", T_pouch)), k(1.02, dict(side, curl_l=2.3), W_wait, ("g", push)), k(1.10, dict(side, curl_l=2.3), W_wait, ("g", T_pouch)), k(1.22, dict(side, curl_l=2.1), W_wait, ("g", pulled)), k(1.50, work, W_in, m(-0.10)),
             k(1.65, work, W_in, m(0)), k(1.72, work, W_seat, m(0)), k(1.80, work, W_in, m(0)), k(2.10, a, W_aim, L), k(2.25, a, W_aim, L)]
     return Clip("reload_downed_light", keys, markers=[("mag_out", 0.40), ("mag_in", 1.65)], mag=(0.40, 1.65),
                 meta={"note": "from aim_downed_light's first pose and back; the left elbow stays on the ground; magazine times of reload_light"}), dict(work=rep, pouch=rep2)
@@ -407,7 +417,7 @@ def fire_clip(aim, W, left):
         s = W.to_3x3() @ V((1, 0, 0))
         G = Matrix.Translation(W.translation + d * back + H.Z * up) @ H.rot(s, -pitch) @ H.rot(d, roll) @ W.to_3x3().to_4x4()
         return H.Key(t, dict(a, clav_r=a["clav_r"] + clav, head_x=a["head_x"] - nod), G, L)
-    keys = [H.Key(0.0, a, W, L), kick(0.067, 0.030, 0.030, 20.0, 3.0, 2.5, 1.2), kick(0.133, 0.024, 0.020, 11.0, 2.0, 2.0, 1.5), kick(0.233, 0.004, -0.004, -2.5, 0.0, 0.5, 0.5), H.Key(0.40, a, W, L), H.Key(0.50, a, W, L)]
+    keys = [H.Key(0.0, a, W, L), kick(0.067, 0.030, 0.030, 20.0, 3.0, 4.0, 0.8), kick(0.133, 0.024, 0.020, 11.0, 2.0, 3.5, 2.2), kick(0.233, 0.004, -0.004, -2.5, 0.0, 0.5, 0.5), H.Key(0.40, a, W, L), H.Key(0.50, a, W, L)]
     c = Clip("fire_downed_light", keys, markers=[("fire", 0.0)], meta={"additive": True, "referenceFrame": 0, "note": "one shot on top of aim_downed_light or any mix of its directions"})
     c.additive = True
     return c
