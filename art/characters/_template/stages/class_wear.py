@@ -81,9 +81,10 @@ class Wear:
             self.lay(body, (0.17, 0.155, 0.135), 0.60 * T.gauss(d, 0.0070) * T.sstep(0.40, 0.68, T.fbm(p, 21.0, 705, 4, stretch=(1.0, 1.0, 0.45))))
             self.col[:] = T.mix(self.col, self.col * 1.32 + 0.012, np.where(m, fade * T.sstep(0.42, 0.66, self.n(17, 707, 5)) * 0.62, 0))
             self.thread(body & (np.abs(p[:, 0]) > 0.024), d, np.arctan2(p[:, 0], -y) * 0.15, 0.0016, 0.0105)
-        self.stains(m, 711, 1.15)
+        vest = self.outfit["body"] == "vest"
+        self.stains(m, 711, 1.15 if vest else 0.28)
         drip = T.fbm(p, 48.0, 712, 4, stretch=(1.0, 1.0, 0.16))                    # what ran down across the rolls
-        self.lay(torso, (0.21, 0.18, 0.145), 0.40 * T.sstep(0.56, 0.70, drip) * T.sstep(0.42, 0.62, self.n(8, 714, 3)))
+        self.lay(torso, (0.21, 0.18, 0.145), (0.40 if vest else 0.22) * T.sstep(0.56, 0.70, drip) * T.sstep(0.42, 0.62, self.n(8, 714, 3)))
         drag = T.sstep(1.24, 1.08, z) if self.outfit["body"] == "vest" else T.sstep(0.98, 0.80, z)
         self.lay(torso, (0.30, 0.25, 0.19), 0.55 * drag * T.sstep(0.32, 0.62, self.n(19, 713, 5)))        # dust at the hem
         self.lay(torso, (0.17, 0.15, 0.125), 0.42 * T.sstep(0.135, 0.185, ax) * T.gauss(z - 1.37, 0.075) * (0.4 + self.n(24, 715)))   # sweat
@@ -93,6 +94,8 @@ class Wear:
         self.lay(neck, (0.22, 0.18, 0.145), 0.50 * T.sstep(1.575, 1.625, z) * (0.35 + self.n(34, 719)))
         rub = self.near(np.where(m, self.edge, 0), 3) * T.sstep(0.40, 0.60, self.n(75, 721, 3))
         self.col[:] = T.mix(self.col, self.col * 1.55 + 0.02, np.where(m, rub * 0.55, 0))
+        if not vest:
+            self.jacket(m, ax, y)
         if self.outfit["body"] == "vest":                                         # two repairs, sewn on by hand
             for cx, cz, w, h, back, tint in ((-0.085, 1.168, .037, .030, True, (0.43, 0.385, 0.295)), (0.098, 1.170, .030, .025, False, (0.375, 0.365, 0.265))):
                 u, v = p[:, 0] - cx + 0.10 * (z - cz), z - cz
@@ -104,6 +107,84 @@ class Wear:
                 self.thread(face & (box < 1), (box - 0.86) * h, u + v, 0.0016, 0.0100)
                 self.relief += np.where(face & (box < 1), 0.0005, 0)
         self.rough[m] = np.clip(self.rough[m], 0.93, 1)
+
+    def jacket(self, m, ax, y):
+        """The work jacket: sewn from pieces like a real one, and dirty where it touches things, clean between."""
+        T, p, z = self.T, self.p, self.z
+        body = m & (ax < 0.29) & (z < 1.08)
+        hem = float(np.percentile(z[body], 0.5)) if body.any() else 0.88
+        arm = 0.976 * (ax - 0.186) + 0.215 * (z - 1.50)                            # the plane in which the sleeve is set in
+        seams = [(m & (z > 1.29) & (z < 1.60), arm, z + y, 0.004),
+                 (m & (z > 1.44) & (arm < 0) & (ax > 0.075), y + 0.030, ax, 0.004),      # over the shoulder
+                 (m & (ax > 0.125) & (ax < 0.26) & (z < 1.30) & (arm < 0.05), y + 0.030, z, 0.004),      # down the side
+                 (m & (y > 0.02) & (arm < 0) & (z < 1.50), z - 1.405, p[:, 0], 0.004),      # the yoke across the back
+                 (m & (y < -0.04) & (ax < 0.05) & (z > 1.07) & (z < 1.52), ax - 0.0185, z, 0.0),      # both sides of the front strip
+                 (m & (z < 1.02) & (ax < 0.29), z - hem - 0.020, p[:, 0] + y, 0.0)]
+        for on, d, along, second in seams:
+            self.tone(on, 1 - 0.46 * T.gauss(d, 0.0016) - 0.16 * T.gauss(d, 0.007))
+            self.relief += np.where(on, -0.0004 * T.gauss(d, 0.0016), 0)
+            self.thread(on, d - 0.0055, along, 0.0015, 0.0100)
+            if second:
+                self.thread(on, d - 0.0055 - second, along, 0.0015, 0.0100)
+            self.col[:] = T.mix(self.col, self.col * 1.30 + 0.012, np.where(on, 0.40 * T.gauss(d + 0.004, 0.0035) * T.sstep(0.40, 0.62, self.n(52, 851, 4)), 0))      # the thick edge rubs pale
+        grit = self.n(58, 853, 5)
+        self.lay(body, (0.215, 0.175, 0.130), 0.70 * T.sstep(hem + 0.11, hem + 0.010, z + 0.07 * (self.n(13, 855, 5) - 0.5)) * (0.35 + 0.65 * T.sstep(0.35, 0.60, grit)))      # the hem drags
+        sleeve = m & (ax > 0.30)
+        if sleeve.any():
+            end = float(np.percentile(ax[sleeve], 99))
+            self.lay(sleeve, (0.195, 0.160, 0.120), 0.66 * T.sstep(end - 0.085, end - 0.010, ax + 0.05 * (self.n(16, 857, 4) - 0.5)) * (0.4 + 0.6 * T.sstep(0.35, 0.60, grit)))
+            elbow = T.gauss(ax - 0.455, 0.045) * T.sstep(0.0, 0.05, y)
+            self.lay(sleeve, (0.245, 0.200, 0.150), 0.62 * elbow * T.sstep(0.36, 0.58, self.n(27, 859, 5)))
+            self.col[:] = T.mix(self.col, self.col * 1.35 + 0.010, np.where(sleeve, 0.45 * elbow * T.sstep(0.50, 0.66, self.n(44, 861, 4)), 0))
+        wipe = m & (y < 0) & (ax > 0.10) & (ax < 0.27)                              # hands wiped on the hips
+        self.lay(wipe, (0.165, 0.135, 0.105), 0.55 * T.gauss(z - 0.98, 0.055) * T.sstep(0.46, 0.60, T.fbm(p, 30.0, 863, 5, stretch=(1.0, 1.0, 0.4))))
+        spot = 0.72 * self.n(7.5, 865, 5) + 0.28 * self.n(60, 867, 4)               # a few oil stains with a firm edge and a darker middle
+        self.lay(m, (0.135, 0.115, 0.095), 0.50 * T.sstep(0.612, 0.622, spot) + 0.26 * T.sstep(0.640, 0.670, spot))
+        self.lay(m, (0.150, 0.125, 0.100), 0.55 * T.sstep(0.735, 0.750, self.n(95, 869, 3)) * T.sstep(0.50, 0.62, self.n(6, 871, 3)))      # splashes
+
+    def sewn_on(self):
+        """Patches of other cloth: stitched round the edge, frayed, with the dirt of what they sit on."""
+        T, p = self.T, self.p
+        for o in bpy.data.objects:
+            if not (o.type == "MESH" and o.name.endswith("_low") and (o.name.startswith("rag_sleeve_") or o.name.startswith("rag_") and "_patch" in o.name)):
+                continue
+            q = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices], np.float32)
+            c = q.mean(0)
+            ax = np.linalg.eigh(np.cov((q - c).T))[1]                            # thickness, short side, long side
+            a = (q - c) @ ax
+            lo, hi = a.min(0), a.max(0)
+            x = (p - c) @ ax
+            on = np.all((x > lo - 0.0015) & (x < hi + 0.0015), axis=1)
+            if not on.any():
+                continue
+            d = np.minimum.reduce([x[:, 1] - lo[1], hi[1] - x[:, 1], x[:, 2] - lo[2], hi[2] - x[:, 2]])
+            seed = 881 + int(abs(c[0]) * 900)
+            self.tone(on, 0.84 + 0.40 * (self.n(36, seed, 4) - 0.5) + 0.10 * T.gauss(np.mod((x[:, 1] + x[:, 2]) * 330, 1.0) - 0.5, 0.25))
+            self.lay(on, (0.205, 0.170, 0.130), 0.62 * T.sstep(0.48, 0.66, self.n(17, seed + 1, 5)))
+            self.tone(on, 1 - 0.45 * T.gauss(d - 0.0002, 0.0022))
+            fray = T.sstep(0.0040, 0.0010, d) * T.sstep(0.44, 0.60, self.n(150, seed + 2, 2))
+            self.col[:] = T.mix(self.col, self.col * 1.9 + 0.03, np.where(on, 0.55 * fray, 0))
+            self.thread(on, d - 0.0072, x[:, 1] + x[:, 2], 0.0018, 0.0105)
+
+    def signs(self):
+        """The crosses stay readable; their edges are scuffed. The white helmet is grimy, its dent has a lit and a shaded side."""
+        T, p, z = self.T, self.p, self.z
+        field = self.is_("M_rebel_field", "M_rebel_cross")
+        if not field.any():
+            return
+        self.tone(field, 0.86 + 0.24 * (self.n(40, 891, 4) - 0.5))
+        self.lay(field, (0.245, 0.215, 0.165), 0.55 * self.near(np.where(field, self.edge, 0), 4) * T.sstep(0.38, 0.58, self.n(60, 892, 4)) + 0.55 * T.sstep(0.625, 0.650, self.n(42, 893, 5)))
+        shell = self.is_("M_rebel_helmet")
+        self.lay(shell, (0.300, 0.260, 0.195), 0.42 * T.sstep(0.42, 0.66, self.n(13, 894, 5)) + 0.45 * T.gauss(z - 1.800, 0.012) * (0.3 + 0.7 * self.n(45, 895, 4)))
+        away = p - np.array([-0.0205, 0.0, 1.8345 + self.lift], np.float32)       # medic_helmet(): 9 degrees to his right in front
+        r = np.hypot(away[:, 0], away[:, 2]) / 0.028
+        dent = shell & (p[:, 1] < -0.09)
+        self.tone(dent, 1 + (-0.42 * T.sstep(-0.1, 0.8, away[:, 2] / 0.028) + 0.10 * T.sstep(0.1, -0.8, away[:, 2] / 0.028)) * T.sstep(1.0, 0.55, r))
+        self.lay(dent, (0.285, 0.255, 0.225), 0.8 * T.sstep(0.46, 0.36, r + 0.5 * (self.n(70, 896, 4) - 0.5)))
+        bag = self.is_("M_rebel_bag") & (p[:, 0] > 0.19) & (z < 1.08)
+        if bag.any():
+            b0 = float(np.percentile(z[bag], 1))
+            self.lay(bag, (0.200, 0.165, 0.120), 0.66 * T.sstep(b0 + 0.075, b0 + 0.004, z + 0.03 * (self.n(20, 897, 4) - 0.5)) * (0.45 + 0.55 * self.n(60, 898, 4)))
 
     def metal(self):
         """Painted scrap, a rusty plate, and the helmet: paint, chips to bare steel at the edges, rust from edges and bolts."""
@@ -345,6 +426,6 @@ def paint_iron(T, *args):
 
 def paint(T, *args):
     w = Wear(T, *args)
-    for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under):
+    for step in (w.coat, w.metal, w.red, w.trousers, w.feet, w.bags, w.under, w.sewn_on, w.signs):
         step()
     np.clip(w.col, 0.004, 1, out=w.col)

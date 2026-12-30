@@ -68,7 +68,7 @@ ROUGH.update({"M_rebel_steel": 0.50, "M_rebel_rust": 0.82, "M_rebel_charge": 0.9
               "M_rebel_green": 0.92, "M_rebel_field": 0.88, "M_rebel_cross": 0.88})
 ROUGH.update({"M_iron_carrier": 0.90, "M_iron_bag": 0.91, "M_iron_strap": 0.90, "M_iron_helmet": 0.72, "M_iron_field": 0.88, "M_iron_cross": 0.88,
               "M_iron_marker": 0.88, "M_iron_black": 0.55, "M_iron_lamp": 0.12, "M_iron_glass": 0.14, "M_iron_screen": 0.16, "M_iron_brass": 0.42, "M_iron_toolhide": 0.72,
-              "M_iron_net": 0.95, "M_iron_leaf": 0.95, "M_iron_twig": 0.95, "M_rebel_brass": 0.42, "M_rebel_lens": 0.14})
+              "M_iron_net": 0.95, "M_iron_leaf": 0.95, "M_iron_leafdark": 0.95, "M_iron_twig": 0.95, "M_rebel_brass": 0.42, "M_rebel_lens": 0.14})
 IRON_CLASS = C.IRON and C.OUTFIT.get("class") in ("support", "engineer", "recon")      # the medic shipped before the wear layer
 # Rebel outfits: plain dyed cloth, coloured in character.json (outfit.colors).
 DYED = {"M_rebel_jacket", "M_rebel_trousers", "M_rebel_under", "M_rebel_wrap", "M_rebel_accent"}
@@ -422,7 +422,7 @@ def synth(name, objs, report):
         c_ = c_ * (1.0 - 0.62 * mesh_)[:, None]
         col[net_] = c_[net_]
         relief += np.where(net_, 0.0009 * mesh_, 0.0)
-    strips_ = is_({"M_iron_leaf", "M_iron_twig"})
+    strips_ = is_({"M_iron_leaf", "M_iron_leafdark", "M_iron_twig"})
     if strips_.any():
         col[strips_] = (col * (0.62 + 0.76 * fbm(p, 34.0, 467, 2))[:, None])[strips_]
     brass_ = is_({"M_iron_brass", "M_rebel_brass"})

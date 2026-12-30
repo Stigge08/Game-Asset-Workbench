@@ -790,7 +790,7 @@ def cap_peak(kit, colour):
             p, n = on(shell["low"], deg, rim[i] + 0.008)
             p.z = rim[i] + 0.006
             w = math.cos(math.radians(deg) * 90 / 56) ** 0.7 if abs(deg) < 56 else 0.0
-            rows.append([bm.verts.new(p + d * (x * w + y) + UP * u) for x, y, u in ((0, -0.004, 0.010), (0.016, 0.001, 0.005), (0.032, 0.001, -0.006), (0.033, 0.001, -0.0115), (0.016, 0.0, -0.003), (0, -0.004, -0.004))])
+            rows.append([bm.verts.new(p + d * (x * w + y) + UP * u * (0.15 + 0.85 * w)) for x, y, u in ((0, -0.004, 0.010), (0.016, 0.001, 0.005), (0.032, 0.001, -0.006), (0.033, 0.001, -0.0115), (0.016, 0.0, -0.003), (0, -0.004, -0.004))])
         for u, v in zip(rows, rows[1:]):
             for j in range(6):
                 bm.faces.new((u[j], u[(j + 1) % 6], v[(j + 1) % 6], v[j]))
@@ -850,6 +850,9 @@ def waistcoat(kit, colour, top=1.560, low=1.100):
             kit.decimate(o, 1900)
         else:
             RG.crease(o, RG.ruffle(23.0, (14, 14, 9), 0.0014))
+            for v in o.data.vertices:
+                if v.co.z < low + z + 0.006:
+                    v.co.z = low + z
         kit.add("rag_chest_waist", tag, o, colour, thick=0.007)
     RG.prune(bpy.data.objects["shirt_low"], lambda p: abs(p.x) < (0.140 if p.z > 1.24 + z else 0.185) and 1.118 + z < p.z < 1.440 + z and (p.y > 0.0 or abs(p.x) > 0.075 + 0.34 * max(0.0, p.z - 1.330 - z)))
 

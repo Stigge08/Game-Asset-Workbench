@@ -294,7 +294,7 @@ def mantle(kit, over, colour, leaves):
 
     def column(a, m, lift):
         """From the neck outwards, evenly spaced along the sheet."""
-        reach = 0.245 + 0.060 * abs(math.sin(a)) ** 1.5 + 0.035 * max(0.0, -math.cos(a)) + 0.012 * noise.noise(Vector((math.sin(a) * 4, math.cos(a) * 4, 3)))
+        reach = 0.245 + 0.060 * abs(math.sin(a)) ** 1.5 + 0.035 * max(0.0, -math.cos(a)) + 0.014 * noise.noise(Vector((math.sin(a) * 4, math.cos(a) * 4, 3))) + 0.026 * noise.noise(Vector((math.sin(a) * 11, math.cos(a) * 11, 7)))
         line = [at(a, j / 2) for j in range(2 * ne)]
         edge = 0.108 + 0.022 * abs(math.sin(a)) - 0.012 * max(0.0, -math.cos(a))
         k = next(i for i, p in enumerate(line) if math.hypot(p.x, p.y - c.y) > edge)
@@ -306,7 +306,9 @@ def mantle(kit, over, colour, leaves):
             gone += d
         while len(out) <= m:
             out.append(out[-1] + Vector((0, 0, -step)))
-        return [p + (p - c).normalized() * lift for p in out]
+        wave = noise.noise(Vector((math.sin(a) * 5, math.cos(a) * 5, 11)))         # it hangs in folds that open towards the edge
+        fold = 0.5 + 0.5 * math.sin(a * 13 + 5 * wave)
+        return [p + (p - c).normalized() * (lift + (0.013 + 0.008 * wave) * fold * min(1.0, k / m * 1.15) ** 1.6) for k, p in enumerate(out)]
     edge = None
     for tag, n, m, lift in (("low", 60, 10, 0.0120), ("high", 208, 40, 0.0095)):
         cols = [column(TAU * i / n, m, lift) for i in range(n)]
@@ -324,29 +326,38 @@ def mantle(kit, over, colour, leaves):
         else:
             edge = kit.multi_bvh([o])
         kit.add("net_mantle", tag, o, colour, thick=0.0035, sharp=180)
-    spots = [(TAU * (i + 0.9 * noise.noise(Vector((i * 1.7, 0.3, 5)))) / 64, 1.0 - 0.07 * (i % 2), i) for i in range(64)] + \
-            [(s * (1.10 + 0.95 * k / 9), 0.62 + 0.14 * noise.noise(Vector((k * 2.3, s, 1))), 50 + k + (20 if s > 0 else 0)) for s in (-1, 1) for k in range(10)]
-    groups = {("low", k): bmesh.new() for k in range(2)} | {("high", k): bmesh.new() for k in range(2)}
+    spots, i = [], 0                                                          # rows that overlap like shingles, from the neck to past the edge
+    for f, many in ((0.16, 24), (0.28, 30), (0.40, 34), (0.52, 38), (0.64, 42), (0.76, 46), (0.88, 48), (0.985, 56)):
+        for k in range(many):
+            i += 1
+            a = TAU * (k + 0.5 * (many % 4 == 0) + 1.3 * noise.noise(Vector((i * 1.7, 0.3, 5)))) / many
+            spots.append((a, min(1.0, f + 0.10 * noise.noise(Vector((i * 2.3, 4.1, 1)))), i))
+    groups = {(tag, k): bmesh.new() for tag in ("low", "high") for k in range(len(leaves))}
+    mark = Vector((0.135, -0.13, 1.425 + z))
     for a, f, i in spots:
         col = column(a, 20, 0.0185)
         p = col[min(20, round(20 * f)) - 1]
+        if (p - mark).length < 0.055 and p.y < 0 or p.y < -0.05 and abs(p.x) < 0.078 and p.z < 1.47 + z:      # the blue mark and the binoculars stay free
+            continue
         rnd = lambda k: noise.noise(Vector((i * 3.1, k * 7.7, 2.2)))      # noqa: E731
         out = (p - c)
-        out = Vector((out.x, out.y, 0)).normalized()
+        out = (Vector((out.x, out.y, 0)) if f > 0.9 else out).normalized()
         slope = (col[min(20, round(20 * f))] - col[max(0, round(20 * f) - 4)]).normalized()
-        down = (slope * (0.6 if f > 0.9 else 3.0) + Vector((0, 0, -1 if f > 0.9 else -0.1)) + UP.cross(out) * 0.7 * rnd(1)).normalized()
+        down = (slope * (0.8 if f > 0.9 else 2.2) + Vector((0, 0, -1 if f > 0.9 else -0.25)) + UP.cross(out) * 1.5 * rnd(1) + out * (0.42 + 0.75 * rnd(5))).normalized()
         nn = (out - down * out.dot(down)).normalized()
-        s = down.cross(nn)
-        ln, w = 0.074 + 0.050 * rnd(2), 0.0125 + 0.005 * rnd(3)
+        s, turn = down.cross(nn), 0.9 * rnd(4)                                 # no two lie the same way
+        s, nn = s * math.cos(turn) + nn * math.sin(turn), nn * math.cos(turn) - s * math.sin(turn)
+        ln, w = 0.094 + 0.060 * rnd(2), 0.0185 + 0.0095 * rnd(3)
         for tag, seg in (("low", 1), ("high", 9)):
-            bm = groups[tag, i % 3 == 0]
+            bm = groups[tag, (0, 1, 0, 2, 0, 1, 2)[i % 7] % len(leaves)]
             if tag == "low":
                 ring = [p, p + down * ln * 0.45 + s * w, p + down * ln, p + down * ln * 0.45 - s * w]
                 ring = [bm.verts.new(q) for q in ring]
-                f0, f1 = bm.verts.new(p + down * ln * 0.45 + nn * 0.004), bm.verts.new(p + down * ln * 0.45 - nn * 0.003)
+                f0 = bm.verts.new(p + down * ln * 0.45 + nn * 0.005)
                 for k in range(4):
                     bm.faces.new((ring[k], ring[(k + 1) % 4], f0))
-                    bm.faces.new((ring[(k + 1) % 4], ring[k], f1))
+                bm.faces.new((ring[0], ring[3], ring[1]))
+                bm.faces.new((ring[1], ring[3], ring[2]))
             else:
                 rows = []
                 for k in range(seg + 1):
@@ -370,10 +381,11 @@ def binoculars(kit, sheet):
     def on(x, zz):
         hit, n, *_ = front.ray_cast(Vector((x, -0.6, zz + z)), Vector((0, 1, 0)), 0.8)
         return (hit, (n if n.y < 0 else -n)) if hit is not None else (Vector((x, -0.16, zz + z)), Vector((0, -1, 0)))
-    front = kit.multi_bvh([bpy.data.objects[n] for n in ("net_mantle_low", "plate_front_low", "shirt_low")], keep=lambda p: p.y < 0.02)
-    far = min(on(x, zz)[0].y for x in (-0.05, -0.025, 0, 0.025, 0.05) for zz in (1.23, 1.26, 1.29, 1.32))
-    o = Vector((0, far - 0.034, 1.292 + z))
-    axis, fwd = Vector((0, -0.06, -1)).normalized(), Vector((0, -1, 0.06)).normalized()
+    front = kit.multi_bvh([bpy.data.objects[n] for n in ("net_mantle_low", "plate_front_low", "shirt_low", "kit_pouch_0_flap_low", "kit_pouch_1_flap_low") if n in bpy.data.objects], keep=lambda p: p.y < 0.02)
+    high, low = (min(on(x, zz + dz)[0].y for x in (-0.05, -0.025, 0, 0.025, 0.05) for dz in (-0.012, 0, 0.012)) for zz in (1.335, 1.240))
+    lean = max(-0.35, min(0.35, (low - high) / 0.095))                          # flat against the chest
+    o = Vector((0, (low + high) / 2 - 0.027, 1.292 + z))
+    axis, fwd = Vector((0, lean, -1)).normalized(), Vector((0, -1, -lean)).normalized()
     for s, sx in (("l", 1), ("r", -1)):
         a = (axis + Vector((sx * 0.05, 0, 0))).normalized()
         prof = [(0.0004, -0.058), (0.0165, -0.058), (0.0175, -0.044), (0.0150, -0.040), (0.0150, -0.030), (0.0225, -0.020), (0.0225, 0.014), (0.0205, 0.020), (0.0265, 0.052), (0.0265, 0.064), (0.0225, 0.064), (0.0215, 0.058)]
@@ -394,7 +406,7 @@ def binoculars(kit, sheet):
         t = 1.0
         hit, n, *_ = sheet.ray_cast(Vector((sx * 0.100, -0.040, 1.80 + z)), Vector((0, 0, -1)), 0.6)
         if hit is not None:
-            pts += [hit + UP * 0.006 + Vector((0, -0.035, -0.004)), hit + UP * 0.006]
+            pts += [hit + UP * 0.006 + Vector((0, -0.035, -0.004)), hit + UP * 0.006, Vector((sx * 0.072, -0.020, hit.z + 0.004))]      # on in under the collar
         put(kit, f"kit_bino_strap_{s}", "strap", lambda tag, pts=pts: D.tube_bm([Vector(RG._spline([tuple(p) for p in pts], k / (2 if tag == "low" else 10))) for k in range((len(pts) - 1) * (2 if tag == "low" else 10) + 1)],
                                                                                  0.0085, 4 if tag == "low" else 10, flat=0.22, hint=Vector((0, -1, 0.3))))
 
@@ -410,11 +422,11 @@ def recon(kit, plates, shell, rim):
         put(kit, f"kit_pouch_{k}", "bag", lambda tag, F=F: D.padded(F, tag, r=0.012, edge=0.009, bulge=0.003, belly=0.003))
         put(kit, f"kit_pouch_{k}_flap", "bag", lambda tag, L=Lid: D.padded(L, tag, r=0.010, edge=0.006, bulge=0.002))
         put(kit, f"kit_pouch_{k}_tab", "strap", lambda tag, L=Lid: D.slab(L, 0, -0.019, 0.020, 0.038, 0.028, 0.0335, r=0.002, seg=1))
-    sheet = mantle(kit, [n for n in ("shirt_low", "plate_front_low", "plate_back_low", "shoulder_strap_l_low", "shoulder_strap_r_low", "pocket_sleeve_l_low", "pocket_sleeve_r_low") if n in bpy.data.objects], "net", ("leaf", "twig"))
+    sheet = mantle(kit, [n for n in ("shirt_low", "plate_front_low", "plate_back_low", "shoulder_strap_l_low", "shoulder_strap_r_low", "pocket_sleeve_l_low", "pocket_sleeve_r_low") if n in bpy.data.objects], "net", ("leaf", "twig", "leafdark"))
     binoculars(kit, sheet)
     hit, n, *_ = sheet.ray_cast(Vector((0.135, -0.6, 1.425 + kit.pz)), Vector((0, 1, 0)), 0.8)
     M = frame(hit, n if n.y < 0 else -n, 0.036, 0.028, 0.004)
-    put(kit, "net_mark", "marker", lambda tag: D.slab(M, 0, 0, 0.038, 0.028, -0.002, 0.0045, r=0.003, seg=1 if tag == "low" else 4))
+    put(kit, "net_mark", "marker", lambda tag: D.slab(M, 0, 0, 0.036, 0.026, -0.006, 0.0026, r=0.003, seg=1 if tag == "low" else 4))
     RC.holders(kit, cans=RC.COAT_CANS)
 
 
