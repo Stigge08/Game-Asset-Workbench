@@ -53,27 +53,47 @@ The owner wants this next (30 December). If you are in the middle of another job
 
 The launcher and the gun on the back must not cut into the rope or the arms. Begin with 1 to 3, **show the owner** them as a film or in the viewer from the side and from the door, then go on with the rest.
 
-### 3. The other class outfits
+### 3. Swimming and diving
+
+The owner wants this next after rappelling (30 December). The game cannot swim yet, so nothing there waits for it: speeds are ours to propose. Animations only, for the shared skeleton. No new models.
+
+**How it plays:** in deep water the gun and tools are put away by themselves, and come back when he gets out. He swims slowly as a rule and does the crawl stroke when he sprints. Crouch dives.
+
+Loops stay in place; write in the report the speed in m/s that each stroke is made for, so that hands and water match, and where the surface lies on the body.
+
+1. `swim_enter`: from wading, he leans forward into the first stroke. The game puts the gun on the back or in the holster before it.
+2. `swim_idle`: treading water, head and shoulders up, looking round.
+3. `swim_slow`: loop, breaststroke, head above the water. Also backwards and to the sides if turning the body does not look right.
+4. `swim_fast`: loop, front crawl, breathing to one side.
+5. `dive_down`: from the surface head first, legs last. `dive_up`: breaks the surface and takes a breath, into `swim_idle`.
+6. `dive_idle` and `dive_swim`: loops under water, hovering and swimming, with a body that can point up and down.
+7. `swim_exit`: feet find the bottom, he rises and wades on, into walking. `swim_climb`: hauls himself up over an edge about 0.5 m above the water, for boats and quays.
+8. `swim_shot`: hit in the water, goes limp and floats. Face down is fine, no gore.
+
+- The guns on the back, helmet, vest and packs stay on: they must not go through the head, arms or legs in any stroke. Check the crawl and the dive most.
+- All must flow into each other without a jump, also when he changes from slow to fast in the middle of a stroke.
+- **Show the owner** 2, 3 and 4 first, as a film or in the viewer with a flat plane as the surface, then go on with the rest.
+
+### 4. The other class outfits
 
 The second round of drawings (`feat/class-looks`, 075e009) is approved: build them, with the places for what is carried built in, and a holder that stays on the clothes when a thing is taken (the owner's choice of 29 December). In this order: Rebel Assault, Rebel Medic, Iron Support, Rebel Support, Iron Engineer,
 Rebel Engineer, Iron Recon. Iron Assault stays `rugged_operator`, and the rebel Recon `rebel_recon`.
 
-- One at a time. **Show the owner** each before beginning the next; while you wait, go on with job 4.
+- One at a time. **Show the owner** each before beginning the next; while you wait, go on with job 5.
 - No wrench on the Engineers. Nothing on the back, no red cross, a scarf only on the rebel Recon. The drawings are the last word on the rest.
 - As `iron_medic`: same skeleton, sockets, clips, `helmet` node and `stowFit`, two materials, no more triangles than today, skin images shared byte for byte. Write the texture memory in the report.
 - With them: the hair on `rugged_operator` shines too much in the sun, and the dark patch on `rebel_vest`'s right shoulder must not come back.
 
-### 4. Clips
+### 5. Clips
 
-In this order, for the shared skeleton:
+In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, and the pack throw, 1.12.0, are done, thank you):
 
-1. **Throwing a pack with the left hand:** it takes one from the body and throws it a short way, while the right hand keeps the gun. Upper body only, standing, crouched and lying down.
-2. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Standing and crouched (lying down is done, 1.10.0).
-3. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
-4. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
+1. **Taking a grenade off the vest:** `grenade_throw` as now, but the right hand visibly takes it from its place. Standing and crouched (lying down is done, 1.10.0).
+2. **Shooting when downed:** only the pistol, with one hand, from the lying pose of `downed_ground` or `downed_elbow`: draw, aim (up, down and to the sides), fire, reload, and back to lying.
+3. **Everything else lying down:** the pistol is done (1.8.0); stick on a charge, press the detonator, mend, look through the binoculars.
    Also putting the long gun on the back and taking it from there, lying down, and taking the four tools out and putting them away, standing and crouched: the game has no clips for these.
-5. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
-6. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
+4. **Vehicles:** getting in, sitting and getting out of helicopter and tank; jumping out of a car at speed.
+5. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
 ## Later, in no fixed order
 
@@ -84,6 +104,6 @@ In this order, for the shared skeleton:
 ## Not yet
 
 - Fuel drop: not tried in the game yet.
-- Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, swimming and diving, motocross bikes, a transport boat with a machine gun,
+- Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, motocross bikes, a transport boat with a machine gun,
   an attack boat, horses. No work on these until the game has tried them and they are ordered here.
 - The transport plane is fine as it is. Cut pieces of house blocks.
