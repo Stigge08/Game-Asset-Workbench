@@ -313,7 +313,7 @@ layer.data.foreach_set("uv", uv.ravel())
 me.materials[0].name = "build"
 mats = {k: bpy.data.materials.new(f"M_{NAME}_{k}") for k in SHEETS}
 me.materials[0] = mats[SHEETS[0]]
-if "mirror" in TX:
+if TX.get("cull", "mirror" in TX):
     mats[SHEETS[0]].use_backface_culling = True
 if "int" in mats:
     me.materials.append(mats["int"])

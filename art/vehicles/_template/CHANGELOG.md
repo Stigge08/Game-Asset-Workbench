@@ -1,5 +1,9 @@
 # Vehicle template changelog
 
+## 1.10.2
+- New texture setting `cull`: `false` keeps the backs of faces visible although `mirror` is set, for open pipes and rims of single thickness. Nothing changes for the other vehicles. No rebuild needed.
+- 1.10.1 comes with the attack boat (`feat/attack-boat`).
+
 ## 1.10.0
 - New `boat_parts.py`, shared by the boats: water jets with reversing scoops, cleats, whip aerials, smoke tubes, lifebuoy, rope coil, searchlight.
 - Moved here from the patrol truck, so that others can use them: `roof_gun.py` (gun, ring and shield), `wheels.py` (wheel and flat tyre) and `steering.py` (steering wheel). The truck's mesh is unchanged to 0.0 mm. No rebuild needed.

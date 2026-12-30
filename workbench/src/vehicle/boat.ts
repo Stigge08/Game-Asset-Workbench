@@ -303,6 +303,7 @@ function pose() {
   hull.compose(v1.set(S.x, S.y, S.z), q1.setFromEuler(euler.set(S.pitch, S.yaw, S.roll)), one).decompose(model.position, model.quaternion, model.scale);
   const down = 1 - S.lift;
   for (const [b, s] of sliders) rig.setJoint(b, Number(s.value) * Number(s.dataset.sign));
+  for (const j of def.joints as (Joint & { rpm?: number })[]) if (j.kind === 'radar') rig.setJoint(j.bone, (clock * (j.rpm ?? 0) * 6) % 360);
   for (const j of def.boat.jets) { rig.setJoint(j.nozzle, -j.yawDeg * S.steer); rig.setJoint(j.bucket, -j.bucketDeg * S.bucket); }
   const steer = degToRad(def.suspension?.steerMaxDeg ?? 0) * S.steer * down;
   wheels.forEach((w) => { w.steer = steer; w.spin = S.spin; });
