@@ -62,8 +62,8 @@ def rot(axis, deg):
 
 
 # his root's way in the stand's frame while he hooks on, turns on the sill and jumps: s, x, y, z (m; forward is -y), turn (deg, + to his left)
-WAY = [(0.0, 0.0, 0.0, 0.0, 0.0), (0.50, 0.0, -0.02, 0.0, 0.0), (0.78, 0.13, -0.29, 0.0, -88.0), (1.02, 0.0, -0.80, 0.0, -176.0), (1.17, 0.0, -0.77, 0.0, -180.0), (1.32, 0.0, -1.01, -0.10, -180.0),
-       (1.50, 0.0, -1.18, -0.45, -180.0), (1.70, 0.0, -1.24, -1.10, -180.0)]
+WAY = [(0.0, 0.0, 0.0, 0.0, 0.0), (0.50, 0.0, -0.02, 0.0, 0.0), (0.66, 0.0, -0.05, 0.0, -28.0), (0.88, 0.0, -0.30, 0.0, -100.0), (1.12, 0.0, -0.80, 0.0, -176.0), (1.27, 0.0, -0.77, 0.0, -180.0),
+       (1.42, 0.0, -1.01, -0.10, -180.0), (1.60, 0.0, -1.18, -0.45, -180.0), (1.80, 0.0, -1.24, -1.10, -180.0)]
 
 
 def root_at(t):
@@ -315,7 +315,7 @@ def body(rig, b, feet, lifts, W, way=None):
         (la, ra, _), (lb, rb, _) = stand[n].decompose(), air[n].decompose()
         P[n].matrix = Matrix.LocRotScale(la.lerp(lb, w), ra.slerp(rb, w), None)
         bpy.context.view_layer.update()
-    return arms(rig, b, W, eye_of(way, W))
+    return arms(rig, b, W, eye_of(way, W).lerp(eye_of(None, W), min(1.0, max(0.0, b["up"]))))
 
 
 def relax_one(rig, s, curl):
@@ -360,6 +360,12 @@ class Slide(Rope):
         return body(rig, sliding(f / FPS), M.idle_feet(), None, Matrix.Identity(4))
 
 
+def mixed(a, b, u):
+    """A pose between two."""
+    m = lambda x, y: tuple(m(i, j) for i, j in zip(x, y)) if isinstance(x, (tuple, list)) else x + (y - x) * u      # noqa: E731
+    return {k: m(a[k], b[k]) if k in b else v for k, v in a.items()}
+
+
 def hook_on(end):
     K, f0 = M.Key, M.idle_feet()
     bar = side("l", pt=(0.165, -STAND, BAR), ax=(-1.0, 0.0, 0.0), elb=(0.75, -0.55, -0.35), grip=1.25, on=1.0)
@@ -388,11 +394,15 @@ def hook_on(end):
     # where the balls of his feet stand on the edge once he has turned: x is mirrored because he faces the other way
     for s, sx in SIDES:
         ball = A.FEET[s].ball
-        on_edge[s] = M.std(dx=-abs(ball.x) - 0.150, dy=EDGE - ball.y, yaw=-sx * 180.0 + 7.0, pitch=-6.0)
-    half = {"r": on_edge["r"], "l": M.std(*[a + (b - a) * 0.45 for a, b in zip(ft(-14.0, -16.0)["l"][1][:3], on_edge["l"][1][:3])], lift=0.07, pitch=-8.0)}
-    kp = [K(0.0, ST, f0), K(0.20, look, ft(0.0, -4.0)), K(0.40, reach, ft(-13.0, -15.0)), K(0.50, click, ft(-14.0, -16.0)), K(0.62, under, ft(-16.0, -16.0)), K(0.82, turn, half, arc={"r": 0.07}), K(1.02, edge, on_edge, arc={"l": 0.09}), K(1.17, bend, on_edge),
-          K(1.32, dict(jump, air_l=1.0, air_r=1.0), on_edge), K(1.50, swing, on_edge), K(1.70, end, on_edge)]
-    clip = Rope("rappel_hook", kp, markers=[("hand_on_bar", 0.40), ("hook_on", 0.50), ("feet_off", 1.2667)])
+        on_edge[s] = M.std(dx=-abs(ball.x) - 0.150, dy=EDGE - ball.y, yaw=-sx * 180.0 + 7.0, pitch=-12.0)
+    # three quick steps, so the boots pass clear of each other: the right one back and round, the left along the edge, the right to the edge
+    spot = lambda s, x, y, yaw, **k: M.std(dx=(x if s == "l" else -x) - abs(A.FEET[s].ball.x), dy=y - A.FEET[s].ball.y, yaw=yaw if s == "l" else -yaw, **k)      # noqa: E731  ball and heading as seen from the stand
+    back, wait = spot("r", -0.03, 0.15, -82.0, pitch=-8.0), M.std(*[u + v for u, v in zip(M.idle_feet()["l"][1][:3], (0.0, 0.0, -30.0))], pitch=-8.0)
+    step1, step2, step3 = {"r": back, "l": wait}, {"r": back, "l": spot("l", 0.0, EDGE - 0.01, -105.0, lift=0.06, pitch=-6.0)}, {"r": spot("r", 0.10, 0.02, -140.0, lift=0.06, pitch=-8.0), "l": on_edge["l"]}
+    flat = {s: M.std(*v[1][:4], 0.0) for s, v in on_edge.items()}                      # the toes are straight again in the air
+    kp = [K(0.0, ST, f0), K(0.20, look, ft(0.0, -4.0)), K(0.40, reach, ft(-13.0, -15.0)), K(0.50, click, ft(-14.0, -16.0)), K(0.62, under, ft(-16.0, -16.0)), K(0.76, mixed(under, turn, 0.35), step1, arc={"r": 0.06}), K(0.88, turn, step2),
+          K(1.00, mixed(turn, edge, 0.5), step3), K(1.12, edge, on_edge), K(1.27, bend, on_edge), K(1.42, dict(jump, air_l=1.0, air_r=1.0), on_edge), K(1.60, swing, flat), K(1.80, end, flat)]
+    clip = Rope("rappel_hook", kp, markers=[("hand_on_bar", 0.40), ("hook_on", 0.50), ("feet_off", 1.3667)])
     clip.way = root_at
     way = []
     for f in range(clip.N + 1):
@@ -424,7 +434,7 @@ def landing(start):
     stand = dict(turn, pelvis=(-0.03, 0.01, -0.05, -14.0, 0.0), hinge=4.0, on_l=0.0, on_r=0.0)
     ahead, behind = -0.10, 0.03
     clip = Rope("rappel_land", [K(0.0, start, ft(0, 0, ahead, behind)), K(0.18, brake, ft(0, 0, ahead, behind)), K(0.37, near, ft(4.0, -6.0, ahead, behind)), K(0.4667, touch, ft(3.0, -12.0, ahead, behind)), K(0.63, low, ft(0.0, -30.0, ahead, behind)),
-                                K(0.80, unhook, ft(0.0, -28.0, ahead, behind)), K(1.02, turn, ft(0.0, -24.0, ahead, behind)), K(1.36, stand, ft(0.0, -14.0, 0.0, behind), arc={"l": 0.05}), K(1.70, stand, f0, arc={"r": 0.05}), K(2.0667, stand, f0)],
+                                K(0.80, unhook, ft(0.0, -28.0, ahead, behind)), K(1.02, turn, ft(0.0, -24.0, ahead, behind)), K(1.36, stand, ft(0.0, -14.0, 0.0, behind), arc={"l": 0.05}), K(1.70, stand, f0, arc={"r": 0.05}), K(2.1667, stand, f0)],
                 markers=[("foot_l_down", 0.4667), ("foot_r_down", 0.5333), ("hands_off", 0.8), ("gun_in_hand", 1.2)], meta={"ropeAhead": ROPE})
     clip.draw = (0.65, 0.88, 1.18, 1.36, 1.98)
     return clip

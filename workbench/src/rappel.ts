@@ -132,7 +132,7 @@ async function soldier(who: string, station: string) {
       const longDown = (from: THREE.Vector3) => { const len = Math.min(from.y - 0.02, kit.rope.length - Math.max(0, E.y - from.y)), low = V(from.x, from.y - len, from.z); if (len > 0) ropes.lay([from, low], false, level); return low; };
       let low: THREE.Vector3;
       if (on) {
-        const guided = name !== 'rappel_hook' || at_ > 1.0; first = guided ? L : hook;
+        const guided = name !== 'rappel_hook' || at_ > mark(name, 'feet_off') - 0.25; first = guided ? L : hook;
         const top = E.clone().addScaledVector(first.clone().sub(E).normalize(), start);
         ropes.lay([top, first], false, level); if (guided) ropes.lay([L, hook], true, level);
         const T = thumb('r'), below = R.clone().add(V(0, -0.5, 0)).addScaledVector(ahead, -0.02);
