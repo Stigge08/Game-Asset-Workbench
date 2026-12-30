@@ -724,7 +724,7 @@ def muffs(kit, y, z, x, colours, hang):
         put(kit, f"helmet_arm_{s}", arm, lambda tag, a=a, b=b, sx=sx: D.tube_bm([a + UP * 0.012, a - UP * 0.004, (a + b) / 2 + Vector((sx * 0.007, 0, 0)), b], 0.0046, 5 if tag == "low" else 12, hint=Vector((0, 1, 0))))
 
 
-TOOL_ANGLE, TOOL_BACK = 100.0, 0.100                # degrees from the front to the left, and how far back along the hip: behind the arm that hangs down (measured in all clips)
+TOOL_ANGLE, TOOL_BACK = 70.0, 0.265                # degrees from the front to the left, and how far back along the hip: behind the arm that hangs down (measured in all clips)
 
 
 def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
@@ -733,7 +733,7 @@ def tool_bag(kit, colour, strap, dark, metal, under, z0=0.905):
     a = math.radians(TOOL_ANGLE)
     n = Vector((math.sin(a), -math.cos(a), 0))
     s = UP.cross(n)
-    w, h, d = 0.305, 0.122, 0.125
+    w, h, d = 0.280, 0.122, 0.125
     tree = kit.multi_bvh([bpy.data.objects[x] for x in under], keep=lambda c: abs(c.x) < 0.27)
     mid, back = Vector((0, kit.hips_y, z0 + z)) + s * TOOL_BACK, 0.0
     for i in range(7):

@@ -341,8 +341,9 @@ class Wear:
         self.relief += 0.0003 * row * (dash - 0.6)
         self.lay(broad, (0.43, 0.315, 0.215), 0.62 * T.sstep(0.62, 0.95, wide) * (0.35 + 0.65 * T.sstep(0.35, 0.60, self.n(55, 816, 4))))      # rubbed pale along the border
         self.lay(broad, (0.115, 0.080, 0.058), 0.50 * T.sstep(0.30, 0.02, wide) * T.sstep(0.36, 0.62, self.n(13, 822, 4)))                    # dark and greasy where hands go
-        self.lay(broad, (0.40, 0.30, 0.205), 0.40 * T.sstep(0.70, 0.74, T.fbm(p, 85.0, 824, 2, stretch=(1.0, 1.0, 0.22))))                     # scratches
+        self.lay(broad & ~waist, (0.40, 0.30, 0.205), 0.40 * T.sstep(0.70, 0.74, T.fbm(p, 85.0, 824, 2, stretch=(1.0, 1.0, 0.22))))                     # scratches
         self.rough[skin] = np.clip(0.74 - 0.16 * wide + 0.20 * (self.n(24, 814, 4) - 0.5), 0.45, 0.92)[skin]
+        self.rough[waist] = np.clip(self.rough[waist] + 0.16, 0.72, 0.95)             # old dry leather
         self.lay(skin, (0.125, 0.09, 0.065), 0.26 * T.sstep(0.42, 0.75, self.n(9, 815, 4)))
         self.tone(cloth, 0.88 + 0.18 * (self.n(20, 817, 5) - 0.5))
         self.col[:] = T.mix(self.col, self.col * 1.5 + 0.02, np.where(cloth, 0.50 * near ** 2 * some, 0))
@@ -501,7 +502,7 @@ class Wear:
                 self.relief += np.where(on, -0.0005 * T.gauss(dist, 0.0018), 0)
                 for off in (-0.0065, 0.0065):
                     row, dash = np.where(on, T.gauss(dist - off, 0.0013), 0), (np.mod(along, 0.0088) < 0.0056).astype(np.float32)
-                    self.lay(on, (0.62, 0.53, 0.39), 0.80 * row * dash)
+                    self.lay(on, (0.52, 0.43, 0.31), 0.52 * row * dash)
                     self.relief += 0.0003 * row * (dash - 0.6)
             patch = np.maximum(np.abs(np.abs(x) - 0.098) / 0.026, np.abs(y - h + 0.030) / 0.034)      # a doubled piece where the handles pull
             sew = on & (np.abs(w) > d * 0.55)
@@ -511,7 +512,6 @@ class Wear:
             self.lay(on, (0.44, 0.33, 0.225), 0.44 * rub)
             self.lay(on, (0.155, 0.115, 0.080), 0.60 * T.sstep(-h + 0.045, -h + 0.004, y + 0.03 * (self.n(22, 935, 4) - 0.5)))
             self.lay(on, (0.150, 0.108, 0.076), 0.26 * T.sstep(0.52, 0.76, self.n(12, 937, 4)))
-            self.lay(on, (0.47, 0.35, 0.235), 0.50 * T.sstep(0.70, 0.74, T.fbm(p, 80.0, 939, 2, stretch=(0.25, 0.25, 1.0))))      # scratches
             head = self.of("bag_hammer_head", "M_iron_black", "M_rebel_metal")
             self.col[head] = (T.lin((0.33, 0.32, 0.30)) * (0.62 + 0.70 * self.n(60, 941, 4))[:, None])[head]
             self.lay(head, (0.66, 0.65, 0.62), 0.80 * self.near(np.where(head, self.edge, 0), 3) * T.sstep(0.34, 0.55, self.n(75, 943, 3)))
