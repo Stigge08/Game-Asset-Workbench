@@ -41,7 +41,7 @@ const BUDGET = {
   plant: { lodTris: { bush: [600, 150, 8], ground: [200, 60] } as Record<string, number[]>, shadowTris: 100, tex: 2048, packageBytes: 4 * 1024 * 1024 },
   ground: { tex: 2048, packageBytes: 9 * 1024 * 1024 },
   /** Per block, near and far. The kit's textures are shared by every house on the map. */
-  building: { nearTris: 500, farTris: 90, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
+  building: { nearTris: 500, farTris: 90, burstTris: 300, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
   /** Fixed gun, whole or destroyed, near to far. One material each. */
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
@@ -172,7 +172,7 @@ interface Manifest {
   builtFrom?: string;
   slot?: string;
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; animationsLater?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; animationsLater?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; windowBreak?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
   /** Parachute (docs/asset-contract.md section 13). */
   /** Rope: its parts with their levels, and its measures (m). */
   parts?: Record<string, { level: number; node: string; triangles: number }[]>; rope?: Record<string, number>; hookLoaded?: number[]; ropeOut?: number[]; sling?: { length?: number; loose?: number; hookFoot?: number; clipBow?: number[] };
@@ -656,6 +656,15 @@ async function checkBuilding(m: Manifest, where: string, dir: string) {
   if (t.steps.switchAt.length !== t.steps.choices.length - 1) report('error', where, 'table: steps.switchAt needs one number fewer than choices', 'Fix table.json.');
   for (const id of Object.values(t.extras).flatMap((x) => (Array.isArray(x) ? x as string[] : []))) if (!blocks[id]) report('error', where, `table: extras names '${id}', which is no block`, 'Fix table.json.');
   for (const [id, l] of Object.entries((JSON.parse(readFileSync(join(dir, leaves), 'utf8')) as { leaves: Record<string, { block: string }> }).leaves)) if (!blocks[id] || !blocks[l.block]) report('error', where, `leaves: '${id}' or its block '${l.block}' is missing`, 'Export again.');
+  if (m.files.windowBreak) {
+    const file = join(dir, m.files.windowBreak); if (!existsSync(file)) report('error', where, `missing file '${m.files.windowBreak}'`, 'Run npm run building:export.');
+    else {
+      const w = JSON.parse(readFileSync(file, 'utf8')) as { whole: string; broken: string; pieces: { node: string; at: number[]; size: number[]; speed: number[]; axis: number[] }[] };
+      for (const id of new Set([w.whole, w.broken, ...w.pieces.map((p) => p.node)])) if (!blocks[id]) report('error', where, `window break: names '${id}', which is no block`, 'Export again.');
+      if (w.pieces.some((p) => [p.at, p.size, p.speed, p.axis].some((v) => v?.length !== 3 || !v.every(Number.isFinite)))) report('error', where, 'window break: a piece lacks a place, size, speed or axis', 'Export again.');
+      budget(where, 'window break triangles', w.pieces.reduce((n, p) => n + (blocks[p.node]?.triangles?.[0] ?? 0), 0), BUDGET.building.burstTris);
+    }
+  }
   for (const [i, s] of (m.surfaces ?? []).entries()) {
     if (s.layer !== i) report('error', where, `surface '${s.name}' is not layer ${i}`, 'Layers follow the order of the list.');
     for (const map of ['albedo', 'normal', 'arh']) {

@@ -216,7 +216,8 @@ def mirrored(M, fn, *a):
         M.f[i], M.uv[i] = M.f[i][::-1], M.uv[i][::-1]
 
 
-def window_whole(M):
+def window_whole(M, broken=False):
+    """`broken`: glass, bars, middle post and the frame's lower rail are out and the sill is clear; sides and top of the frame stay, with what is stuck in them."""
     M.run = lambda p: max(0, 1 - (abs(p.x) / 1.1) ** 2) * max(0, 1 - (.95 - p.z) / .75) if p.z < 1.02 else .85 * max(0, (p.z - 1.9) / .85)       # noqa: E731
     w, z0, z1 = K.WINDOW; h, e = w / 2, .05; loop = [(-h, z0), (h, z0), (h, z1), (-h, z1)]; inn = [(-h - e, z0), (h + e, z0), (h + e, z1 + .03), (-h - e, z1 + .03)]
     sheet(M, -T2, loop, OUTER, 6, 6, lambda x, z, d: max(damp(x, z), .30 * (1 - d / .35)), bulge=.018); sheet(M, T2, inn, INNER, 5, 5, damp, bulge=0, halo=.16); border(M)
@@ -224,15 +225,77 @@ def window_whole(M):
     rim(M, [at(loop, -T2), at(loop, .03), at(inn, T2)], (OUTER, INNER), .1)
     a, b, t = -.02, .04, .065                              # frame, middle post, bars
     for lo, hi, al in (((-h, a, z0), (-h + t, b, z1), 2), ((h - t, a, z0), (h, b, z1), 2), ((-h + t, a, z0), (h - t, b, z0 + t), 0), ((-h + t, a, z1 - t), (h - t, b, z1), 0), ((-.045, a - .012, z0 + t), (.045, b, z1 - t), 2)):
-        M.piece(lo, hi, WOOD, al, None, .002, sides=(0, 1, 2, 3, 4, 5) if al == 2 and lo[0] == -.045 else (0, 1, 3) if lo[0] == -h else (0, 1, 2) if al == 2 else (0, 1, 5) if lo[2] == z0 else (0, 1, 4))
+        k = len(M.v), len(M.f); M.piece(lo, hi, WOOD, al, None, .002, sides=(0, 1, 2, 3, 4, 5) if al == 2 and lo[0] == -.045 else (0, 1, 3) if lo[0] == -h else (0, 1, 2) if al == 2 else (0, 1, 5) if lo[2] == z0 else (0, 1, 4))
+        if broken and (lo[0] == -.045 or (al == 0 and lo[2] == z0)):
+            undone(M, k)
+    k = len(M.v), len(M.f)
     for s in (-1, 1):
         x0, x1 = sorted((s * .045, s * (h - t))); M.piece((x0, -.006, z0 + .80), (x1, .026, z0 + .83), WOOD, 0, None, .001, sides=(0, 1, 4, 5))
         q = [M.vert(p) for p in ((x0, .01, z0 + t), (x1, .01, z0 + t), (x1, .01, z1 - t), (x0, .01, z1 - t))]; M.flat(q, GLASS)
+    if broken:
+        undone(M, k); stuck(M, h - t, z1 - t)
     M.piece((-h - .19, -T2 - .022, z1 - .005), (h + .23, -T2 + .08, z1 + .215), WOOD, 0, Matrix.Translation((0, 0, z1)) @ Matrix.Rotation(.010, 4, "Y") @ Matrix.Translation((0, 0, -z1)), .024, sides=(0, 2, 3, 4, 5)); M.piece((-h - .18, T2 - .06, z1 + .03), (h + .15, T2 + .015, z1 + .19), WOOD, 0, None, .006, sides=(1, 2, 3, 4, 5))
     M.piece((-h - .09, -T2 - .055, z0 - .085), (h + .08, .0, z0 + .004), SLAB, 0, None, .009, sides=(0, 2, 3, 4, 5))
     for s, deg in ((-1, 5), (1, 11)):
         m = Matrix.Translation((s * (h + .035), -T2 - .012, z0 + .03)) @ (Matrix.Rotation(math.radians(-deg), 4, "Z") if s > 0 else Matrix.Diagonal((-1, 1, 1, 1)) @ Matrix.Rotation(math.radians(-deg), 4, "Z"))
         (shutter if s > 0 else lambda *q: mirrored(q[0], shutter, *q[1:]))(M, m, .57, z1 - z0 - .06)
+
+
+def undone(M, k):
+    """Takes back what was made since `k` = (points, faces), so all that stays has the same boards and grain as in the whole block."""
+    for i in range(k[0], len(M.v)):
+        M.wear.pop(i, None)
+    del M.v[k[0]:], M.f[k[1]:], M.uv[k[1]:], M.s[k[1]:]
+
+
+def stuck(M, x, z):
+    """What is left in the frame: the splintered end of the post under the top, and glass in the upper corners and along the top. At most 7 cm into the opening."""
+    e = [M.vert((sx * .045, y, z)) for sx, y in ((-1, -.032), (1, -.032), (1, .04), (-1, .04))]; q = [M.vert(p) for p in ((-.043, -.030, z - .008), (.030, -.026, z - .070), (.044, .036, z - .020), (-.012, .038, z - .034))]
+    for i in range(4):
+        j = (i + 1) % 4; M.flat([e[j], e[i], q[i], q[j]], WOOD, .3)
+    M.flat(q[::-1], WOOD, .3)
+    for p in (((-x, z - .34), (-x + .030, z - .11), (-x + .29, z), (-x, z)), ((x, z - .19), (x, z), (x - .13, z), (x - .028, z - .05)), ((-.10, z), (-.21, z), (-.185, z - .068)), ((.31, z), (.07, z), (.13, z - .045)), ((.375, z), (.33, z), (.345, z - .022))):
+        for q in (p, p[::-1]):                             # seen from both sides; points of their own, or one side is dropped as a double
+            M.flat([M.vert((a, .01, b)) for a, b in q], GLASS)
+
+
+def glass_bit(M):
+    """One piece of a broken pane, 10 cm: the burst scales it (window_break.json)."""
+    M.flat([M.vert(p) for p in ((-.052, 0, -.040), (.050, 0, -.028), (.012, 0, .056))], GLASS)
+
+
+def wood_bit(M):
+    """A splintered length of bar or frame, 20 cm, sharp at both ends."""
+    a, b = [M.vert(p) for p in ((-.022, -.015, -.12), (.022, -.015, -.035), (.004, .017, -.060))], [M.vert(p) for p in ((-.022, -.015, .030), (.022, -.015, .125), (.004, .017, .055))]
+    for i in range(3):
+        j = (i + 1) % 3; M.flat([a[i], a[j], b[j], b[i]], WOOD, .2 * i)
+    M.flat(a[::-1], CORE); M.flat(b, CORE)
+
+
+def window_break():
+    """The burst: where each piece of glass and wood starts and how it flies, in glTF axes in the window block's space, for something that comes from outside.
+    The game plays the list; from the room outwards it turns the z of `speed` round. Reference: workbench/src/window-break.ts."""
+    w, z0, z1 = K.WINDOW; h, t = w / 2, .065; r = random.Random(12); out = []
+    def add(node, x, z, size, turn=0.0, hit=(0, 1.45)):
+        near = math.exp(-((x - hit[0]) ** 2 + (z - hit[1]) ** 2) / .16); fall = math.sqrt(2 * max(z - z0, .05) / 9.81)
+        ahead = max(.9 + 3.0 * near * r.uniform(.6, 1.1), .24 / fall)                       # clear of the sill before it has fallen that far
+        d = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized()
+        out.append({"node": node, "at": [round(x, 3), round(z, 3), -.01], "turn": round(turn, 2), "size": [round(v, 2) for v in size], "speed": [round(x * 1.3 + r.gauss(0, .35), 2), round(r.uniform(-.2, 1.1) * (.4 + near), 2), round(-ahead, 2)],
+                    "axis": [round(v, 2) for v in d], "spin": round(r.uniform(4, 15), 1)})
+    for s in (-1, 1):                                       # each half of the pane in 4 x 6 fields
+        for i in range(4):
+            for j in range(6):
+                x = s * (.045 + (h - t - .045) * (i + r.uniform(.3, .7)) / 4); z = z0 + t + (z1 - z0 - 2 * t) * (j + r.uniform(.3, .7)) / 6
+                k = r.random(); a, b = (r.uniform(.45, .85), r.uniform(1.6, 3.0)) if k < .6 else (r.uniform(.4, .8), r.uniform(.4, .9)) if k < .82 else (r.uniform(1.6, 2.3), r.uniform(1.7, 2.6)); add("glass_bit", x, z, (a * r.choice((-1, 1)), b, 1), r.uniform(0, 6.28))      # slivers, chips, a few large ones
+    for k in range(6):                                      # the post, the two bars, the lower rail
+        add("wood_bit", 0, z0 + .16 + .19 * k, (r.uniform(1.3, 2), r.uniform(.8, 1.7), 1.5))
+    for s in (-1, 1):
+        for k in range(2):
+            add("wood_bit", s * (.17 + .24 * k), z0 + .815, (.8, r.uniform(.7, 1.5), .9), 1.571)
+        for k in range(3):
+            add("wood_bit", s * (.10 + .17 * k), z0 + .05, (r.uniform(.8, 1.5), r.uniform(.6, 1.4), 1.4), 1.571)
+    return {"note": "The burst of a breaking window. glTF axes, metres and seconds, in the space of the block `window` (+z out of the house), for a blow from outside; from inside turn the z of speed round. Start: at, turned by turn about z, scaled by size. Then it flies with speed under gravity, turning spin radians a second about axis, lands flat on the floor and stays there until the game takes it away. Swap window for window_open at the same moment.",
+            "gravity": 9.81, "whole": "window", "broken": "window_open", "pieces": out}
 
 
 def window_damaged(M, seed):
@@ -676,6 +739,7 @@ def build():
     def add(name, seed, fn, *a):
         M = Mesh(seed); fn(M, *a); out[name] = M.build(name)
     add("wall_whole", 1, wall_whole); add("wall_damaged", 2, broken_wall, 20, (-1, 1.05, .40), (-.30, .26), (-.42, .27)); add("window_whole", 3, window_whole); add("window_damaged", 4, window_damaged, 31)
+    add("window_open_whole", 3, window_whole, True); add("glass_bit_whole", 40, glass_bit); add("wood_bit_whole", 41, wood_bit)
     add("corner_whole", 5, corner, ()); add("corner_damaged", 6, corner, BITES); add("quoin_whole", 7, quoin); add("quoin_damaged", 7, quoin, BITES); add("trim_whole", 8, trim); add("trim_damaged", 8, trim, True)
     add("door_whole", 9, door, K.DOOR[0], K.DOOR[2]); add("door_wide_whole", 10, door, K.WIDE[0], K.WIDE[2]); add("door_leaf_whole", 11, leaf, K.DOOR[0] + 2 * HANG, K.DOOR[2])
     add("door_wide_leaf_l_whole", 12, leaf, K.WIDE[0] / 2 + HANG - .001, K.WIDE[2], True); add("door_wide_leaf_r_whole", 13, lambda M: mirrored(M, turned, K.WIDE[0] / 2 + HANG - .001))
@@ -686,7 +750,7 @@ def build():
     for i, n in enumerate(("gable_l", "gable_r", "gable_fill")):
         add(n + "_whole", 33 + i, gable, n)
     import game; game.add_all(add)
-    limit = dict(inner=300, gate=150, steps=600, ramp=150, roof=500, eaves=300, verge=250, ridge=200, chimney=300, gable=150, band=150, joint=260, base=150, doorstep=300, floor=150, stairs=500, rail=300, door=600, wall=300, window=600, corner=300, quoin=300, trim=300)
+    limit = dict(inner=300, gate=150, steps=600, ramp=150, roof=500, eaves=300, verge=250, ridge=200, chimney=300, gable=150, band=150, joint=260, base=150, doorstep=300, floor=150, stairs=500, rail=300, door=600, wall=300, window=600, glass=4, wood=12, corner=300, quoin=300, trim=300)
     for n, me in out.items():
         t = sum(len(p.vertices) - 2 for p in me.polygons); top = limit[n.split("_")[0]] * (2 if n.startswith("floor_") else 1) * (1.5 if n.endswith("damaged") else 1); print("FIN", n, "triangles", t, "limit", int(top), "" if t <= top else "TOO MANY")
         if n in ("wall_damaged", "window_damaged"):        # nothing may stand in the promised opening

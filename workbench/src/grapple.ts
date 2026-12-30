@@ -12,6 +12,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { animationPackageOf, clipUrls, packages } from './packages';
+import { WindowBurst, type WindowBreak } from './window-break';
 
 interface Level { level: number; node: string; screenHeightMin?: number }
 interface Frame { bone: string; position: number[]; quaternion: number[] }
@@ -63,24 +64,23 @@ const ropes = new Ropes();
 const blocks = (await load((Object.values(import.meta.glob('../../art/buildings/village/export/village_blocks.glb', { eager: true, query: '?url', import: 'default' })) as string[])[0])).scene;
 const PAINT: Record<number, number> = { 0: 0xb9ab8f, 1: 0xcfc8b8, 2: 0x5c4a36, 3: 0x4b5a55, 4: 0x9a9084, 5: 0x9b9587, 6: 0x223038, 7: 0x2d2d2f, 8: 0xa39c8d, 9: 0x7a6144, 10: 0x6e573d, 11: 0x4a4d54 };
 const house = new THREE.Group(); scene.add(house);
-/** A block without the triangles `drop` names; colours from its surface numbers. */
-function block(name: string, at: number[], drop?: (c: THREE.Vector3, surface: number) => boolean) {
+/** A block in the colours of its surface numbers. */
+function block(name: string, at: number[]) {
   const g = new THREE.Group(); g.position.fromArray(at);
   blocks.getObjectByName(`${name}_whole`)!.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
-    const geo = m.geometry.toNonIndexed(), P = geo.getAttribute('position'), S = geo.getAttribute('_surface') as THREE.BufferAttribute, col = new Float32Array(P.count * 3), keep: number[] = [], c = new THREE.Color();
-    for (let i = 0; i < P.count; i += 3) { const s = Math.round(S.getX(i)) % 16, mid = V((P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3); if (!drop?.(mid, s)) keep.push(i, i + 1, i + 2); c.setHex(PAINT[s] ?? 0x999999); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3); }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(keep);
+    const geo = m.geometry.toNonIndexed(), P = geo.getAttribute('position'), S = geo.getAttribute('_surface') as THREE.BufferAttribute, col = new Float32Array(P.count * 3), c = new THREE.Color();
+    for (let i = 0; i < P.count; i += 3) { const s = Math.round(S.getX(i)) % 16; c.setHex(PAINT[s] ?? 0x999999); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const glass = (m.material as THREE.Material).name === 'glass', mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: glass ? 0.12 : 0.9, transparent: glass, opacity: glass ? 0.55 : 1 })); mesh.castShadow = !glass; mesh.receiveShadow = true; g.add(mesh);
   });
   house.add(g); return g;
 }
-const sash = (c: THREE.Vector3, s: number) => s === 6 || (s === 2 && Math.abs(c.x) < 0.52 && c.y > 1.075 && c.y < 2.175 && Math.abs(c.z) < 0.14);
-/** A window he can go in by: x of its middle, its floor, with and without the pane and its bars, and whether that is gone. */
+/** A window he can go in by: x of its middle, its floor, whole and broken, and whether that is gone. */
 interface Hole { x: number; floor: number; whole: THREE.Group; open: THREE.Group; gone: boolean }
 const TRY = q.get('what') === 'try', FLOORS = TRY ? 3 : 2, TOP = 3 * FLOORS, holes: Hole[] = [];
 for (const i of [-1, 0, 1]) {
-  for (let h = 0; h < FLOORS; h++) { const at = [3 * i, 3 * h, 0]; if (h && (!i || (TRY && i > 0))) holes.push({ x: 3 * i, floor: 3 * h, open: block('window', at, sash), whole: block('window', at), gone: false }); else block(h && i < 0 ? 'window' : 'wall', at); block('band', [3 * i, 3 * h + 2.75, 0]); }
+  for (let h = 0; h < FLOORS; h++) { const at = [3 * i, 3 * h, 0]; if (h && (!i || (TRY && i > 0))) holes.push({ x: 3 * i, floor: 3 * h, open: block('window_open', at), whole: block('window', at), gone: false }); else block(h && i < 0 ? 'window' : 'wall', at); block('band', [3 * i, 3 * h + 2.75, 0]); }
   block('eaves', [3 * i, TOP, 0]); block('roof', [3 * i, TOP, 0]);
 }
 for (const x of [-4.5, -1.5, 1.5, 4.5]) for (let h = 0; h < FLOORS; h++) block('corner', [x, 3 * h, 0]);
@@ -89,7 +89,9 @@ for (let h = 1; h < FLOORS; h++) {
   const back = new THREE.Mesh(new THREE.BoxGeometry(8.7, 3, 0.1), new THREE.MeshStandardMaterial({ color: 0x8d8576, roughness: 1 })); back.position.set(0, 3 * h + 1.5, -3.1); back.receiveShadow = true; house.add(back);
 }
 if (TRY) { sun.shadow.camera.top = 13; sun.shadow.camera.updateProjectionMatrix(); }
-const shards = Array.from({ length: 60 }, (_, i) => { const r = (k: number) => { const x = Math.sin(i * 91.7 + k * 37.3) * 43758.5; return x - Math.floor(x); }, wood = i % 9 === 0, g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wood ? [-0.02, -0.18, 0, 0.02, -0.18, 0, 0, 0.18, 0] : [-0.09 * r(1) - 0.02, -0.07, 0, 0.08 * r(2) + 0.02, -0.03, 0, 0.03, 0.10 * r(3) + 0.03, 0], 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: wood ? 0x5c4a36 : 0xbfd4da, roughness: 0.15, side: THREE.DoubleSide, transparent: !wood, opacity: wood ? 1 : 0.6 })); scene.add(m); return { m, at: V((r(4) - 0.5) * 1.0, 4.1 + r(5) * 1.05, 0), v: V((r(6) - 0.5) * 1.4, r(7) * 1.1, -0.8 - r(8) * 2.2), w: 4 + 9 * r(9), a: r(10) * 6 }; });
+const shape = (n: string) => { let g!: THREE.BufferGeometry; blocks.getObjectByName(`${n}_whole`)!.traverse((o) => { if ((o as THREE.Mesh).isMesh) g = (o as THREE.Mesh).geometry; }); return g; };
+const burst = new WindowBurst(Object.values(import.meta.glob('../../art/buildings/village/export/window_break.json', { eager: true, import: 'default' }))[0] as WindowBreak, { glass_bit: shape('glass_bit'), wood_bit: shape('wood_bit') },
+  new THREE.MeshStandardMaterial({ color: 0xbfd4da, roughness: 0.15, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }), new THREE.MeshStandardMaterial({ color: PAINT[2], roughness: 0.9 })); scene.add(burst);
 
 // ---- clips
 const anim = animationPackageOf(find('character.rugged_operator').manifest)!, info = new Map((anim.manifest.clips as unknown as Clip[]).map((c) => [c.name, c])), clips = (await Promise.all(clipUrls(anim).map(load))).flatMap((g) => g.animations);
@@ -204,7 +206,7 @@ function set(m: Man, p: ReturnType<typeof plan>, s: number, level: number, live?
 /** The pane `broken` seconds after he broke it (below 0: whole). */
 function shatter(h: Hole, broken: number, pieces: boolean) {
   h.whole.visible = broken < 0; h.open.visible = broken >= 0;
-  shards.forEach((g) => { g.m.visible = pieces && broken >= 0 && broken < 3; if (!g.m.visible) return; const y = g.at.y + g.v.y * broken - 4.9 * broken * broken, land = y < 3.02; g.m.position.set(g.at.x + g.v.x * Math.min(broken, 0.7), Math.max(3.02, y), g.at.z + g.v.z * Math.min(broken, 0.6)).add(V(h.x, h.floor - 3, 0)); g.m.rotation.set(land ? Math.PI / 2 : g.a + g.w * broken, g.a, land ? g.a : g.w * broken * 0.6); });
+  burst.position.set(h.x, h.floor, 0); burst.at(pieces ? broken : -1, { floor: 0.02 });
 }
 
 // ---- controls
@@ -287,7 +289,7 @@ function tryIt(p: ReturnType<typeof plan>) {
 }
 
 if (what.value === 'wear') {
-  house.visible = false; shards.forEach((g) => { g.m.visible = false; }); const clip = q.get('clip') ?? 'idle', yaw = THREE.MathUtils.degToRad(+(q.get('yaw') ?? 60)), dx = +(q.get('gap') ?? 1.15), men = await Promise.all(names.map(soldier));
+  house.visible = false; burst.visible = false; const clip = q.get('clip') ?? 'idle', yaw = THREE.MathUtils.degToRad(+(q.get('yaw') ?? 60)), dx = +(q.get('gap') ?? 1.15), men = await Promise.all(names.map(soldier));
   men.forEach((m, i) => { m.root.position.set((i - (men.length - 1) / 2) * dx, 0, 0); m.root.rotation.y = yaw; m.pose([[clip, +(q.get('t') ?? 0), 1]]); m.root.updateWorldMatrix(true, true); m.link.hook.visible = m.link.sling.visible = m.link.clip.visible = false; m.guns.forEach((g, l) => { g.visible = l === 0; }); m.hooks.forEach((h, l) => { h.visible = l === 0; h.position.copy(m.tool.localToWorld(V().fromArray(grapple.kit.hookLoaded))); h.quaternion.copy(m.tool.getWorldQuaternion(Q())); }); });
   controls.target.set(0, 0.9, 0); camera.position.set(0, 1.3, +(q.get('far') ?? 13)); controls.update(); $('info').textContent = names.join('  ·  '); what.onchange = () => { location.search = `?what=${what.value}`; };
   renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); document.body.dataset.ready = '1'; });
