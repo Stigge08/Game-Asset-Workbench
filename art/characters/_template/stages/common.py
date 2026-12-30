@@ -105,7 +105,7 @@ SPEC = {"height_m": BODY["height_m"], "mass_kg": BODY["mass_kg"]}
 # The body class's reference character builds the class clips (stages 08 to 08e) and its animation
 # package; every other character of the class skips those stages and uses the package.
 IS_REFERENCE = BODY["reference_character"] == NAME
-ANIM_STAGES = ("08l_tools", "08k_pistol_prone", "08j_launchers", "08i_getup", "08h_prone", "08g_revive", "08f_vehicle", "08e_locomotion", "08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
+ANIM_STAGES = ("08m_prone_throw", "08l_tools", "08k_pistol_prone", "08j_launchers", "08i_getup", "08h_prone", "08g_revive", "08f_vehicle", "08e_locomotion", "08d_motion", "08c_motion", "08b_weapon_anim", "08_anim")
 
 
 def animated_stage() -> str:
@@ -114,7 +114,7 @@ def animated_stage() -> str:
         return "07_skin"
     s = next((s for s in ANIM_STAGES if (SOURCE / f"{s}.blend").exists()), None)
     if s is None:
-        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08l first.")
+        raise SystemExit(f"{NAME} is the {CHARACTER['body_class']} reference character: run stages 08 to 08m first.")
     return s
 
 

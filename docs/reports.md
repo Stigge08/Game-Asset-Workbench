@@ -1,5 +1,43 @@
 # Reports to the game
 
+## 2026-12-30 · Throwing a grenade lying down · `feat/prone-throw`
+
+Job 4.1 in the orders. Not in `main`: waits for the owner. The commit is the newest one on the branch with this report in it.
+
+**Clips**, new in `animations.male_operator` 1.10.0, for all five characters. Every other clip is unchanged in name, length and markers.
+
+| Clip | Weapon in the left hand | Length |
+|---|---|---|
+| `grenade_throw_prone` | Carbine or grenade launcher | 2.8 s |
+| `grenade_throw_prone_light` | Pistol | 2.8 s |
+
+Both start and end in the first pose of `prone_idle` and `prone_idle_light`. Characters are 0.9.4 (`rugged_operator`) and 0.2.4 (the others): only their pairing lists changed.
+
+| Marker | Time | What the game does |
+|---|---|---|
+| `attach_hand_l` | 0.30 s | Move the weapon to `socket_hand_l`, keeping its place in the world |
+| `grenade_spawn` | 0.70 s | Hide the grenade at `socket_grenade_r`, show one in `socket_hand_r` |
+| `grenade_pin` | 1.10 s | Sound only |
+| `grenade_release` | 1.70 s | Let the grenade go |
+| `attach_grip` | 2.40 s | Move the weapon back to `socket_hand_r`, usual grip |
+
+**What the game has to do** (asset contract 0.32, section 6, "Prone")
+
+1. Two items are in the hands at once: the weapon in the left and the grenade in the right.
+2. Play the same clips for the smoke grenade, with the smoke grenade in the hand.
+3. There is none for the rocket launcher: change to another weapon first.
+
+**Known**
+
+- The smoke cans hang on the left, but the hand goes to the hand grenade's place on the right.
+- With the pistol, the barrel of the rifle on the back may brush the trousers for about two frames on the way down.
+- Seen from the front the right hand dangles for a moment after the pin pull. The owner saw this and approved the clip.
+- The playtest in the workbench cannot lie down yet, so the clips are seen in the viewer only.
+
+**Weight.** No new models, materials, meshes or textures. The clip file grew by 59 KB, to 1672 KB, for each player once.
+
+**Checked:** validation 51 packages, 0 errors (one known warning, radio voices); type check, tests and build pass; the new clips join `prone_idle` and `prone_idle_light` exactly. Both seen in the workbench from the exported files, on `rugged_operator` and `iron_medic`. Not tried in the game.
+
 ## 2026-12-29 · What is carried on the body, and a flashlight · `feat/body-places`
 
 Job 2 in the orders. In `main` since 30 December 2026.

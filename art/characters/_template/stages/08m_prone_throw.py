@@ -243,7 +243,8 @@ def throw_clip(rig, wpn, idle, W0, sup, name, tail, pts):
             key(2.08, hold(up(land, 0.35), 1.6), W1, left, f_hand), key(2.26, dict(up(WA.mix(base, foll, 0.35), 0.12), curl_r=1.6), W1, left, near), key(2.40, base, W1, left, grip),
             key(2.70, base, W0, left), key(2.80, base, W0, left)]
     c = Throw(name, keys, markers=[("attach_hand_l", T_LEFT), ("grenade_spawn", T_SPAWN), ("grenade_pin", T_PIN), ("grenade_release", T_RELEASE), ("attach_grip", T_GRIP)],
-              meta={"note": f"from and to prone_idle{tail}'s first pose; the weapon stays in the left hand meanwhile"})
+              meta={"note": f"from and to prone_idle{tail}'s first pose; the weapon stays in the left hand meanwhile",
+                    "alsoWith": ["weapon.grenade_generic"] + (["weapon.grenadier_generic"] if wpn.slot == "medium" else [])})
     c.elbow, c.rig, c.wpn = elbow, rig, wpn
     act = bpy.data.actions["prone_idle" + tail]
     A.play(rig, act, act.slots[0])
