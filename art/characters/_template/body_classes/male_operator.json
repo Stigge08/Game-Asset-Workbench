@@ -15,11 +15,11 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.13.0",
+    "version": "1.14.0",
     "changelog": [
       {
-        "version": "1.13.0",
-        "notes": "Down a rope from the transport helicopter: rappel_hook, rappel_slide and rappel_land are new. They fit equipment.rappel_rope_generic. All other clips are unchanged."
+        "version": "1.14.0",
+        "notes": "Down a rope from the transport helicopter: rappel_hook, rappel_slide, rappel_land, rappel_stop, rappel_hang, rappel_aim, rappel_let_go and rappel_shot are new. They fit equipment.rappel_rope_generic. All other clips are unchanged."
       },
       {
         "version": "1.12.0",

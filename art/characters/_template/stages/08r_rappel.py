@@ -212,9 +212,9 @@ def swayed(base, t, k=1.0, turn=3.0):
     """Hanging still: breath, a slow turn and a little sway, 4 s."""
     w = lambda s, *a: N8.wave(t, s, *a, period=4.0) * k                        # noqa: E731
     qx, qy, qz = base["Q"]
-    return dict(base, Q=(qx + w(31, 1.0, 0.4), qy + w(32, 1.2, 0.3), qz + w(33, turn, 0.6)), flex=base["flex"] + w(34, 0.8, 0.5), head_z=base["head_z"] + w(35, 5.0, 2.0), head_x=base["head_x"] + w(36, 2.0, 0.8),
-                leg_l=tuple(v + w(37 + i, a, a * 0.4) for i, (v, a) in enumerate(zip(base["leg_l"], (1.6, 0.7, 3.0, 2.0, 0.0)))),
-                leg_r=tuple(v + w(42 + i, a, a * 0.4) for i, (v, a) in enumerate(zip(base["leg_r"], (1.6, 0.7, 3.0, 2.0, 0.0)))))
+    return dict(base, Q=(qx + w(31, 2.4, 0.7), qy + w(32, 2.6, 0.6), qz + w(33, turn, 1.0)), flex=base["flex"] + w(34, 1.6, 0.8), head_z=base["head_z"] + w(35, 11.0, 4.0), head_x=base["head_x"] + w(36, 4.0, 1.5),
+                leg_l=tuple(v + w(37 + i, a, a * 0.4) for i, (v, a) in enumerate(zip(base["leg_l"], (3.4, 1.4, 6.0, 4.0, 0.0)))),
+                leg_r=tuple(v + w(42 + i, a, a * 0.4) for i, (v, a) in enumerate(zip(base["leg_r"], (3.0, 1.4, 7.0, 4.0, 0.0)))))
 
 
 # sitting in the sling: the rope is locked in the hook, the left hand steadies him, the right lies on the thigh
@@ -506,7 +506,9 @@ def letting_go(rest):
     free.update(side("l", pt=(0.30, -0.42, 1.52), ax=(-0.4, -0.3, 0.8), elb=(0.8, 0.3, -0.5), grip=0.6, hips=1.0, on=1.0), **side("r", pt=(-0.40, -0.30, 1.20), ax=(0.4, -0.5, 0.7), elb=(0.8, 0.4, -0.3), grip=0.6))
     clip = Rope("rappel_let_go", [K(0.0, rest, f0), K(0.28, reach, f0), K(0.50, pull, f0), K(0.62, dict(pull, grip_l=2.7), f0), K(0.86, free, f0), K(1.70, dict(free, Q=(10.0, 0.0, 0.0)), f0)],
                 markers=[("hook_off", 0.5333), ("hands_off", 0.6333)], meta={"ropeAhead": 0.33})
-    clip.draw, clip.into, clip.locked = (1.70, 0.68, 1.60, 0.68, 1.68), "skydive_idle", True
+    # he pushes himself back from the rope before he tips over, so that he falls clear of it
+    clip.meta["rootPath"] = {"comment": "of his root from where he hung: [s, forward m, left m, up m, turn deg]; the fall comes on top", "keys": [[0.0, 0.0, 0.0, 0.0, 0.0], [0.6, 0.0, 0.0, 0.0, 0.0], [0.8, -0.12, 0.0, 0.0, 0.0], [1.0, -0.38, 0.0, 0.0, 0.0], [1.2, -0.62, 0.0, 0.0, 0.0], [1.4, -0.80, 0.0, 0.0, 0.0], [1.7, -1.0, 0.0, 0.0, 0.0]]}
+    clip.draw, clip.into, clip.locked = (1.70, 0.74, 1.62, 0.80, 1.68), "skydive_idle", True
     return clip
 
 
@@ -516,8 +518,9 @@ def shot(start):
     hit.update(side("r", pt=(-0.47, 0.06, 1.02), ax=(0.5, -0.7, 0.4), elb=(0.8, 0.6, 0.0), grip=1.2))
     lost = dict(hit, Q=(-46.0, 9.0, -12.0), flex=6.0, twist=20.0, lean=6.0, neck=6.0, head_x=0.0, guide_l=0.0)
     lost.update(side("l", pt=(0.32, -0.52, 1.50), ax=(-0.3, 0.2, 0.9), elb=(0.8, 0.0, -0.6), grip=0.7, hips=1.0, on=1.0), **side("r", pt=(-0.52, -0.22, 1.22), ax=(0.2, -0.6, 0.7), elb=(0.8, 0.5, -0.2), grip=0.7))
-    limp = dict(lost, Q=(-74.0, 14.0, -16.0), hip=(-0.02, 0.10, -0.04), flex=-3.0, twist=12.0, neck=-10.0, head_x=-14.0, head_z=-10.0, leg_l=(58.0, 14.0, 38.0, 18.0, 8.0), leg_r=(44.0, 17.0, 56.0, 20.0, 12.0), pt_l=(0.40, -0.50, 1.40), pt_r=(-0.50, -0.36, 1.32))
-    clip = Rope("rappel_shot", [K(0.0, start, f0), K(0.10, hit, f0), K(0.30, lost, f0), K(0.66, limp, f0), K(0.90, dict(limp, Q=(-84.0, 17.0, -18.0)), f0)], markers=[("hands_off", 0.1667)], meta={"ropeAhead": ROPE, "holdLastFrame": True})
+    limp = dict(lost, Q=(-74.0, 14.0, -16.0), hip=(-0.02, 0.10, -0.04), flex=-3.0, twist=12.0, neck=-10.0, head_x=-14.0, head_z=-10.0, leg_l=(58.0, 14.0, 38.0, 18.0, 8.0), leg_r=(44.0, 17.0, 56.0, 20.0, 12.0), pt_l=(0.52, -0.40, 1.24), pt_r=(-0.52, -0.02, 1.36), grip_l=0.5, grip_r=0.4)
+    slack = dict(limp, Q=(-92.0, 27.0, -26.0), flex=-9.0, twist=3.0, lean=-5.0, neck=-20.0, head_x=-22.0, head_z=14.0, leg_l=(40.0, 16.0, 26.0, 24.0, 8.0), leg_r=(16.0, 20.0, 62.0, 26.0, 12.0), pt_l=(0.66, -0.12, 1.20), pt_r=(-0.44, 0.22, 1.52))
+    clip = Rope("rappel_shot", [K(0.0, start, f0), K(0.10, hit, f0), K(0.30, lost, f0), K(0.54, limp, f0), K(0.90, slack, f0)], markers=[("hands_off", 0.1667)], meta={"ropeAhead": ROPE, "holdLastFrame": True})
     return clip
 
 
@@ -528,9 +531,9 @@ def define_clips(rig):
     hold = {s: [round(v, 4) for v in B[f"socket_hand_{s}"].matrix_local.to_3x3().inverted() @ (grip_point(rig, s, 1.0) - grip_point(rig, s, 0.0))] for s, _ in SIDES}
     slide.meta["ropeGrip"] = hold
     start = sliding(0.0)
-    hang = Hang("rappel_hang", HANG, (0.0, -0.33), 3.0)
+    hang = Hang("rappel_hang", HANG, (0.0, -0.33), 7.0)
     rest = hang.b_at(rig, 0.0)
-    clips = [hook_on(start), slide, landing(start), stopping(start, rest), hang, Hang("rappel_aim", AIMING, (ROPE_AIM[0], -ROPE_AIM[1]), 1.0, "aim_medium"), letting_go(rest), shot(start)]
+    clips = [hook_on(start), slide, landing(start), stopping(start, rest), hang, Hang("rappel_aim", AIMING, (ROPE_AIM[0], -ROPE_AIM[1]), 2.0, "aim_medium"), letting_go(rest), shot(start)]
     for c in (clips[0], *clips[2:5], *clips[6:]):
         c.meta["ropeGrip"] = hold
     return clips
@@ -670,7 +673,10 @@ class Kit:
             else:
                 self.lay([top, hook], long, n1)
             if locked:
-                self.lay([hook, hook + V((0, 0.03, -0.9))], short, n2)
+                d = (eye - hook).normalized()                               # the rope laid twice round itself over the hook, then down
+                e1 = d.cross(V((0, 1, 0))).normalized()
+                e2 = d.cross(e1)
+                self.lay([hook + d * 0.03] + [hook + d * (0.05 + 0.09 * i / 32) + (e1 * math.cos(i * math.pi / 8) + e2 * math.sin(i * math.pi / 8)) * 0.041 for i in range(33)] + [hook + e1 * 0.05, hook + V((0, 0.03, -0.25)), hook + V((0, 0.03, -0.9))], short, n2)
         if on and not off and not locked:
             r, side_ = fist["r"], G.to_3x3() @ V((-0.38, -0.07, -0.02))
             bez = lambda a, c, d, e, u: a * (1 - u) ** 3 + c * 3 * u * (1 - u) ** 2 + d * 3 * u * u * (1 - u) + e * u ** 3      # noqa: E731

@@ -132,7 +132,7 @@ async function soldier(who: string, station: string) {
     /** Everything at t seconds after he starts to hook on; before that he stands in the door. */
     set(t: number, level: number) {
       const o = w(stand), h = o.y, p = plan(h), out = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), yaw), left = V(1, 0, 0).applyAxisAngle(V(0, 1, 0), yaw), tl = t - hookT - p.slide;
-      const mode = what(); let name = 'rappel_hook', at_ = t, turn = 0, f = 0, l = 0, y = h, ropeAt: number[] | null = null, k = 0, armed = false;
+      const mode = what(); let name = 'rappel_hook', at_ = t, turn = 0, f = 0, l = 0, y = h, ropeAt: number[] | null = null, k = 0, armed = false, push = 0;
       if (t < 0) { name = 'idle'; at_ = t + 100; pose([['idle', t + 100, 1]]); }
       else if (t < hookT) { const k = path(t); [f, l, y, turn] = [k[1], k[2], h + k[3], k[4]]; pose([[name, t, 1]]); }
       else {
@@ -144,7 +144,7 @@ async function soldier(who: string, station: string) {
           const S = lengthOf('rappel_stop'), th = tl - S; y = p.stopAt + p.short * (1 - Math.min(1, tl / stopped)) ** 2; ropeAt = [AHEAD + (HANG - AHEAD) * ease((tl - 0.5) / 1.1), 0];
           if (th < 0) { name = 'rappel_stop'; at_ = tl; const a = ease(tl / 0.1); pose([['rappel_slide', t - hookT, 1 - a], [name, tl, a]]); }
           else if (mode === 'letgo' && th > 1) {
-            const g = th - 1, L = lengthOf('rappel_let_go'), off = mark('rappel_let_go', 'hands_off'); name = 'rappel_let_go'; at_ = g; y -= g > off ? fallen(g - off, 0) : 0; const a = ease(g / 0.2); pose(g < L ? [['rappel_hang', th, 1 - a], [name, g, a]] : [['skydive_idle', g - L, 1]]);
+            const g = th - 1, L = lengthOf('rappel_let_go'), off = mark('rappel_let_go', 'hands_off'); name = 'rappel_let_go'; at_ = g; const K = clipInfo.get(name)!.rootPath!.keys; let i = 1; while (i < K.length - 1 && K[i][0] < g) i++; push = g > K[i][0] ? K[i][1] + (g - K[i][0]) * 0.7 * -1 : K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (g - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); y -= g > off ? fallen(g - off, 0) : 0; const a = ease(g / 0.2); pose(g < L ? [['rappel_hang', th, 1 - a], [name, g, a]] : [['skydive_idle', g - L, 1]]);
           } else {
             name = 'rappel_hang'; at_ = th; const s = mode === 'shoot' ? th - 0.6 : -1, end = SHOOT - s; k = s > 0 && end > 0 ? ease(s / 0.3) * ease(end / 0.3) : 0;
             const hands: Mix = [['rappel_hang', th, 1 - k]]; let i = 0, u = s; while (i < HANDS.length - 1 && u > HANDS[i][1]) u -= HANDS[i++][1];
@@ -158,7 +158,7 @@ async function soldier(who: string, station: string) {
         else { name = 'rappel_land'; at_ = tl; y = tl < TOUCH ? brake - FAST * tl + (FAST - SOFT) / TOUCH * tl * tl / 2 : 0; const L = lengthOf(name); pose(tl < L ? [[name, tl, 1]] : [['ready_medium', tl - L, 1]]); }
       }
       root.rotation.y = yaw + turn * Math.PI / 180;
-      if (ropeAt) { const e = w(eye), r = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), root.rotation.y), back = 1 - ease((t - hookT) / 0.9); root.position.set(e.x, y, e.z).add(V(-ropeAt[1], 0, -ropeAt[0]).applyQuaternion(r)).addScaledVector(out, back * 0.4); }
+      if (ropeAt) { const e = w(eye), r = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), root.rotation.y), back = 1 - ease((t - hookT) / 0.9); root.position.set(e.x, y, e.z).add(V(-ropeAt[1], 0, push - ropeAt[0]).applyQuaternion(r)).addScaledVector(out, back * 0.4); }
       else root.position.copy(o).addScaledVector(out, f).addScaledVector(left, l); root.position.y = y;
       root.updateWorldMatrix(true, true);
       const inHand = armed || (name === 'rappel_land' && at_ >= mark('rappel_land', 'gun_in_hand')), holder = body.getObjectByName(inHand ? 'socket_hand_r' : 'socket_back')!; if (rifle.parent !== holder) holder.add(rifle);
@@ -177,7 +177,11 @@ async function soldier(who: string, station: string) {
         const guided = k < 0.15 && name !== 'rappel_hook' || name === 'rappel_hook' && at_ > mark(name, 'feet_off') - 0.25; first = guided ? L : hook;
         const top = E.clone().addScaledVector(first.clone().sub(E).normalize(), start);
         ropes.lay([top, first], false, level); if (guided) ropes.lay([L, hook], true, level);
-        if (locked) low = longDown(hook); else {
+        if (locked) {                                                       // twice round itself over the hook, then down
+          const d = E.clone().sub(hook).normalize(), e1 = d.clone().cross(V(0, 0, 1)).normalize(), e2 = d.clone().cross(e1), turns: THREE.Vector3[] = [hook.clone().addScaledVector(d, 0.03)];
+          for (let i = 0; i <= 32; i++) turns.push(hook.clone().addScaledVector(d, 0.05 + 0.09 * i / 32).addScaledVector(e1, 0.041 * Math.cos(i * Math.PI / 8)).addScaledVector(e2, 0.041 * Math.sin(i * Math.PI / 8)));
+          const under = hook.clone().add(V(0, -0.25, 0)); turns.push(hook.clone().addScaledVector(e1, 0.05), under); ropes.lay(turns, true, level); low = longDown(under);
+        } else {
         const T = thumb('r'), below = R.clone().add(V(0, -0.5, 0)).addScaledVector(ahead, -0.02);
         ropes.lay(bezier(hook, hook.clone().addScaledVector(side, -0.084).add(V(0, -0.12, 0)), R.clone().addScaledVector(T, 0.15).addScaledVector(side, -0.10), R), true, level);
         ropes.lay(bezier(R, R.clone().addScaledVector(T, -0.14), below.clone().add(V(0, 0.22, 0)), below), true, level); low = below.y > 0.3 ? longDown(below) : below; } away = 0;
