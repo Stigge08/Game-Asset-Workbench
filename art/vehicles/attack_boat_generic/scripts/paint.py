@@ -71,7 +71,7 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     streak = fbm(P, (0.045, 0.045, 0.60), 13) * step(0.42 - np.abs(up), 0, 0.22)                                             # rain runs down the sides
     base = np.array([METAL.get(k, C[k]) for k in KEYS], np.float32)[kid]
     rough, metal, holds = (np.array([SURF[k][i] for k in KEYS], np.float32)[kid] for i in range(3))
-    painted = is_("steel") & named("rail_", "house_rail", "roof_rail", "door_hinge", "door_dog", "mast_foot", "mast_clamp", "mast_stay_foot", "stern_hold", "stern_rung", "tow_eye", "engine_grip", "engine_bar", "deck_hatch_grip", "fore_hatch", "raft_cradle", "ammo_", "rear_box_latch", "radar_collar", "scoop_slat")            # steel fittings in the boat's own paint
+    painted = is_("steel") & named("rail_", "house_rail", "roof_rail", "door_hinge", "door_dog", "mast_foot", "mast_clamp", "mast_stay_foot", "stern_hold", "stern_rung", "ladder", "tow_eye", "engine_grip", "engine_bar", "deck_hatch_grip", "fore_hatch", "raft_cradle", "ammo_", "rear_box_latch", "radar_collar", "scoop_slat")            # steel fittings in the boat's own paint
     rough[painted], metal[painted], holds[painted] = SURF["paint"]
     paint, dark, cloth, rubber, steel, floor = is_("paint") | painted, is_("dark"), is_("fabric", "strap", "webbing"), is_("rubber"), is_("steel") & ~painted, is_("floor")
     gun, mount, cannon = named("mg_"), named("mount_"), named("gun_")                     # machine gun, its mount, the twin cannons
@@ -182,6 +182,9 @@ for atlas in [a for a in ("ext", "int") if a in args] or ("ext", "int"):
     base[named("cleat", "ladder", "chain_pipe", "strake_rail", "door_handle", "filler", "rail_foot")] *= 0.62
     base[named("turret_ring", "intake_") & steel] = (0.060, 0.061, 0.060)
     metal[named("turret_ring", "intake_") & steel] = 0.3
+    base[named("intake_")] = (0.026, 0.026, 0.025)                                         # under bottom paint like the hull round them
+    metal[named("intake_")] = 0
+    wear[named("intake_")] *= 0.15
     grit = fbm(P, 0.007, 61, 2)
     base[floor] *= (np.full(len(P), 0.66) + 0.08 * (grit - 0.5) if atlas == "int" else 0.50 + 0.34 * step(grit, 0.30, 0.72))[floor][:, None]                  # dark mat, grit catches the light
     base[named("anchor_") & steel] = (0.085, 0.085, 0.083)
