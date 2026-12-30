@@ -1,0 +1,551 @@
+{
+  "manifestVersion": 1,
+  "id": "character.iron_support",
+  "type": "character",
+  "version": "0.1.0",
+  "bodyClass": "male_operator",
+  "template": "humanoid_base@1.17.0",
+  "animations": {
+    "id": "animations.male_operator",
+    "versions": "^1.9.0"
+  },
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "iron_support_lod0.glb",
+        "screenHeightMin": 0.25
+      },
+      {
+        "level": 1,
+        "file": "iron_support_lod1.glb"
+      }
+    ],
+    "ragdoll": "iron_support_ragdoll.json"
+  },
+  "skeleton": {
+    "root": "root",
+    "boneCount": 76
+  },
+  "sockets": [
+    "socket_hand_l",
+    "socket_hand_r",
+    "socket_head",
+    "socket_back",
+    "socket_back_heavy",
+    "socket_grenade_l",
+    "socket_grenade_r",
+    "socket_holster_r",
+    "socket_tool",
+    "socket_pack_l",
+    "socket_pack_r",
+    "socket_grenade_c",
+    "socket_smoke_l",
+    "socket_smoke_r",
+    "socket_flashlight"
+  ],
+  "meshNodes": [
+    "body",
+    "hair",
+    "hair_helmet",
+    "clothing",
+    "helmet"
+  ],
+  "defaultHidden": [
+    "hair"
+  ],
+  "removable": [
+    {
+      "node": "helmet",
+      "bone": "head",
+      "socket": "socket_head",
+      "hairWhenWorn": "hair_helmet",
+      "hairWhenRemoved": "hair"
+    }
+  ],
+  "hitRegions": {
+    "head": [
+      "head",
+      "neck_01"
+    ],
+    "torso": [
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03"
+    ],
+    "arm_l": [
+      "clavicle_l",
+      "upperarm_l",
+      "upperarm_twist_01_l",
+      "lowerarm_l",
+      "lowerarm_twist_01_l",
+      "hand_l",
+      "helper_deltoid_l",
+      "helper_elbow_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l"
+    ],
+    "arm_r": [
+      "clavicle_r",
+      "upperarm_r",
+      "upperarm_twist_01_r",
+      "lowerarm_r",
+      "lowerarm_twist_01_r",
+      "hand_r",
+      "helper_deltoid_r",
+      "helper_elbow_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r"
+    ],
+    "leg_l": [
+      "thigh_l",
+      "thigh_twist_01_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "helper_glute_l",
+      "helper_knee_l"
+    ],
+    "leg_r": [
+      "thigh_r",
+      "thigh_twist_01_r",
+      "calf_r",
+      "foot_r",
+      "ball_r",
+      "helper_glute_r",
+      "helper_knee_r"
+    ]
+  },
+  "pairings": [
+    {
+      "with": "weapon.rifle_generic",
+      "versions": "^0.1.4",
+      "slot": "medium",
+      "stowSockets": [
+        "socket_back"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "ready_medium",
+        "aim_medium",
+        "draw_medium",
+        "stow_medium",
+        "reload_medium",
+        "prone_idle",
+        "aim_prone_medium",
+        "prone_crawl",
+        "crouch_to_prone",
+        "prone_to_crouch",
+        "reload_prone_medium",
+        "grenade_throw_prone",
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_prone"
+      ],
+      "offset": null,
+      "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
+    },
+    {
+      "with": "weapon.pistol_generic",
+      "versions": "^0.1.1",
+      "slot": "light",
+      "stowSockets": [
+        "socket_holster_r"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "aim_light",
+        "draw_light",
+        "stow_light",
+        "reload_light",
+        "ready_light",
+        "prone_idle_light",
+        "aim_prone_light",
+        "prone_crawl_light",
+        "crouch_to_prone_light",
+        "prone_to_crouch_light",
+        "reload_prone_light",
+        "fire_prone_light",
+        "draw_prone_light",
+        "stow_prone_light",
+        "grenade_throw_prone_light",
+        "throw_pack_light",
+        "throw_pack_crouch_light",
+        "throw_pack_prone_light"
+      ],
+      "offset": null,
+      "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
+    },
+    {
+      "with": "weapon.launcher_generic",
+      "versions": "^0.2.0",
+      "slot": "heavy",
+      "stowSockets": [
+        "socket_back_heavy"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "aim_heavy",
+        "draw_heavy",
+        "stow_heavy",
+        "fire_heavy",
+        "reload_heavy",
+        "prone_idle_heavy",
+        "aim_prone_heavy",
+        "prone_crawl_heavy",
+        "crouch_to_prone_heavy",
+        "prone_to_crouch_heavy",
+        "fire_prone_heavy",
+        "reload_prone_heavy"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.grenade_generic",
+      "versions": "^0.1.2",
+      "slot": "grenade",
+      "stowSockets": [
+        "socket_grenade_l",
+        "socket_grenade_r"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": null,
+      "clips": [
+        "grenade_throw",
+        "grenade_throw_prone",
+        "grenade_throw_prone_light"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.grenadier_generic",
+      "versions": "^0.1.0",
+      "slot": "medium",
+      "stowSockets": [
+        "socket_back"
+      ],
+      "handSocket": "socket_hand_r",
+      "supportNode": "support_hand",
+      "clips": [
+        "ready_medium",
+        "aim_medium",
+        "draw_medium",
+        "stow_medium",
+        "prone_idle",
+        "aim_prone_medium",
+        "prone_crawl",
+        "crouch_to_prone",
+        "prone_to_crouch",
+        "fire_pump",
+        "reload_shell_start",
+        "reload_shell_load",
+        "reload_shell_end",
+        "fire_prone_pump",
+        "reload_prone_shell_start",
+        "reload_prone_shell_load",
+        "reload_prone_shell_end",
+        "grenade_throw_prone",
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_prone"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.repair_tool",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "clips": [
+        "ready_repair",
+        "aim_repair",
+        "use_repair"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.detonator",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "clips": [
+        "ready_detonator",
+        "press_detonator"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.breach_pack",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "handNode": "hand",
+      "clips": [
+        "ready_charge",
+        "aim_charge",
+        "stick_charge_wall"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.proximity_bomb",
+      "versions": "^0.1.0",
+      "slot": "tool",
+      "handSocket": "socket_hand_r",
+      "handNode": "hand",
+      "clips": [
+        "ready_charge",
+        "aim_charge",
+        "stick_charge_ground"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.medpack",
+      "versions": "^0.1.0",
+      "slot": "pack",
+      "stowSockets": [
+        "socket_pack_l",
+        "socket_pack_r"
+      ],
+      "handSocket": "socket_hand_l",
+      "handNode": "hand",
+      "supportNode": null,
+      "clips": [
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_light",
+        "throw_pack_crouch_light",
+        "throw_pack_prone",
+        "throw_pack_prone_light"
+      ],
+      "offset": null
+    },
+    {
+      "with": "weapon.ammo_pack",
+      "versions": "^0.1.0",
+      "slot": "pack",
+      "stowSockets": [
+        "socket_pack_l",
+        "socket_pack_r"
+      ],
+      "handSocket": "socket_hand_l",
+      "handNode": "hand",
+      "supportNode": null,
+      "clips": [
+        "throw_pack_medium",
+        "throw_pack_crouch_medium",
+        "throw_pack_light",
+        "throw_pack_crouch_light",
+        "throw_pack_prone",
+        "throw_pack_prone_light"
+      ],
+      "offset": null
+    }
+  ],
+  "provenance": {
+    "sources": [
+      "MPFB 2.0.18 / MakeHuman system assets (CC0): base body, eyes, eyebrows, eyelashes, hair, skin texture",
+      "Everything else authored in this repo by script"
+    ],
+    "license": "Original work of this project; MakeHuman-derived data is CC0",
+    "authoredWith": "Blender 5.3.1"
+  },
+  "notes": "0.1.0: first build: the Iron Division support class, approved as a drawing (2026-12-29), without shoulder guards",
+  "stowFit": {
+    "weapon.grenadier_generic": {
+      "position": [
+        -0.0216,
+        0.04,
+        -0.01
+      ],
+      "quaternion": [
+        0,
+        -0.04362,
+        0,
+        0.99905
+      ]
+    },
+    "weapon.lmg_generic": {
+      "position": [
+        -0.0221,
+        0.04,
+        -0.01
+      ],
+      "quaternion": [
+        0,
+        -0.04362,
+        0,
+        0.99905
+      ]
+    },
+    "weapon.marksman_generic": {
+      "position": [
+        -0.0308,
+        0.04,
+        0.01
+      ],
+      "quaternion": [
+        0,
+        -0.06105,
+        0,
+        0.99813
+      ]
+    },
+    "weapon.rifle_generic": {
+      "position": [
+        -0.0291,
+        0,
+        0
+      ],
+      "quaternion": [
+        0,
+        -0.04362,
+        0,
+        0.99905
+      ]
+    },
+    "weapon.smg_generic": {
+      "position": [
+        -0.0298,
+        0.04,
+        0
+      ],
+      "quaternion": [
+        0,
+        -0.05234,
+        0,
+        0.99863
+      ]
+    },
+    "weapon.launcher_generic": {
+      "position": [
+        -0.0499,
+        0.0182,
+        0
+      ],
+      "quaternion": [
+        0.00597,
+        0.0164,
+        0,
+        0.99985
+      ],
+      "over": {
+        "weapon.grenadier_generic": {
+          "position": [
+            -0.0339,
+            0.0123,
+            0
+          ],
+          "quaternion": [
+            0.01789,
+            0.04918,
+            0,
+            0.99863
+          ]
+        },
+        "weapon.lmg_generic": {
+          "position": [
+            -0.0344,
+            0.0125,
+            0
+          ],
+          "quaternion": [
+            0.01789,
+            0.04918,
+            0,
+            0.99863
+          ]
+        },
+        "weapon.marksman_generic": {
+          "position": [
+            -0.0339,
+            0.0123,
+            0
+          ],
+          "quaternion": [
+            0.01789,
+            0.04918,
+            0,
+            0.99863
+          ]
+        },
+        "weapon.rifle_generic": {
+          "position": [
+            -0.0499,
+            0.0182,
+            0
+          ],
+          "quaternion": [
+            0.00597,
+            0.0164,
+            0,
+            0.99985
+          ]
+        },
+        "weapon.smg_generic": {
+          "position": [
+            -0.0503,
+            0.0183,
+            0
+          ],
+          "quaternion": [
+            0.00597,
+            0.0164,
+            0,
+            0.99985
+          ]
+        }
+      }
+    },
+    "weapon.pistol_generic": {
+      "position": [
+        0.009,
+        -0.024,
+        0
+      ],
+      "quaternion": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "carries": {
+    "weapon.ammo_pack": [
+      "socket_pack_l",
+      "socket_pack_r"
+    ]
+  }
+}

@@ -67,7 +67,7 @@ RAYS = {"skin": (0.004, 0.012), "cloth": (0.010, 0.030), "gear": (0.004, 0.012)}
 def sets():
     game_low = [o for o in bpy.data.collections["game_low"].objects if o.type == "MESH"]
     gear_low = [o for o in bpy.data.collections["gear_low"].objects if o.type == "MESH"]
-    skin = [bpy.data.objects[n] for n in SKIN_PARTS]
+    skin = [bpy.data.objects[n] for n in SKIN_PARTS if n != "hair_helmet" or C.OUTFIT.get("head") != "bare"]
     cloth = [o for o in game_low if o.name != "body_game"]
     gear = [o for o in gear_low if o.name != "hair_helmet"]
     if C.TWO_SETS:                                   # one set for everything worn
@@ -206,7 +206,7 @@ def layout_unwrapped(objs, keep_seams=(), boost=()):
     object_mode()
     for o in objs:
         if o.name.startswith(boost):
-            scale_uvs(o, CLOSE_UP_SCALE)
+            scale_uvs(o, CLOSE_UP_SCALE * (2.0 if o.name.startswith("helmet_packtop") else 1.0))       # small print
     edit_mode(objs)
     bpy.ops.uv.select_all(action="SELECT")
     # Concave packing fills the gaps between irregular islands (bounding boxes left 65 % empty).
@@ -590,7 +590,7 @@ def main():
     images = {}
     timings = {}
     for set_name, objs in S.items():
-        if C.IRON and set_name == "skin":                # the reference character's files, copied as they are
+        if C.SKIN_FROM and set_name == "skin":                # the reference character's files, copied as they are
             images[set_name] = C.shared_skin()
             continue
         imgs = {}
@@ -674,7 +674,7 @@ def main():
         o.hide_set(False)
     for o in bpy.context.scene.objects:
         o.hide_render = True
-    shown = [o for o in character_low + S["skin"] if o.name != "hair"]
+    shown = [o for o in character_low + S["skin"] if o.name != "hair" or "hair_helmet" not in bpy.data.objects]
     for o in shown:
         o.hide_render = False
 

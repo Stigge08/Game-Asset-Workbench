@@ -29,6 +29,7 @@ Output: source/09_lod_export.blend, source/export_raw/*.glb, export/*, renders/0
 renders/09_lod_export_report.json
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -43,6 +44,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.geometry import barycentric_transform  # noqa: E402
 
 import common as C  # noqa: E402
 
@@ -431,6 +433,51 @@ def tris_of(stdout):
     return (int(m.group(1)), int(m.group(2))) if m else (None, None)
 
 
+HIDE_IN = ("belt_", "bag_", "cummerbund", "holster_thigh_strap", "holster_buckle", "kneepad_strap", "shoulder_strap", "plate_", "kit_", "pouch_", "hold_", "helmet_band", "helmet_nape", "helmet_rib", "helmet_shield", "helmet_side", "helmet_lip")
+
+
+def drop_hidden(objs, reach=0.009):
+    """Faces of straps, plates and pouches that lie against what they are worn on: no camera sees them. The outfits
+    of the Iron classes are over the triangle budget with them. The clothes and the body under them stay whole."""
+    verts, polys, owner = [], [], []
+    for k, o in enumerate(objs):
+        n0 = len(verts)
+        verts += [o.matrix_world @ v.co for v in o.data.vertices]
+        polys += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons]
+        owner += [k] * len(o.data.polygons)
+    tree, gone = BVHTree.FromPolygons(verts, polys), 0
+    for k, o in enumerate(objs):
+        inside = o.name == "hair_helmet"                                       # worn only with the helmet: what is up in it goes
+        if not inside and not o.name.startswith(HIDE_IN):
+            continue
+        mw, turn, bad = o.matrix_world, o.matrix_world.to_3x3(), []
+        for p in o.data.polygons:
+            n = (turn @ p.normal).normalized()
+            c = mw @ p.center
+            pts = [c] + [c.lerp(mw @ o.data.vertices[i].co, 0.88) for i in p.vertices]
+            def shut(q):
+                if inside:                                                     # away from the middle of the head, whichever way the strand faces
+                    d = (q - Vector((0, -0.02, 1.74))).normalized()
+                    hit = tree.ray_cast(q + d * 4e-4, d, 0.09)
+                    while hit[0] is not None and objs[owner[hit[2]]].name.startswith("hair"):      # past the loose hair, which is hidden under a helmet
+                        hit = tree.ray_cast(hit[0] + d * 4e-4, d, 0.09)
+                    return hit[0] is not None and objs[owner[hit[2]]].name.startswith("helmet_")
+                hit = tree.ray_cast(q + n * 2e-4, n, reach)
+                return hit[0] is not None and owner[hit[2]] != k
+            if all(shut(q) for q in pts):
+                bad.append(p.index)
+        if bad:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.faces.ensure_lookup_table()
+            faces = [bm.faces[i] for i in bad]
+            gone += sum(len(f.verts) - 2 for f in faces)
+            bmesh.ops.delete(bm, geom=faces, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+    return gone
+
+
 def mark_linings(objs):
     """Thick cloth has an outer and an inner face. The far mesh keeps only the outer one: simplified,
     the inner one breaks through as dark holes. Marked on the parts, before they are joined."""
@@ -491,6 +538,64 @@ def mark_linings(objs):
     return count
 
 
+def tuck_under_hood(objs, reach=0.030, depth=0.012):
+    """The smock's shoulders lie right under the hood and break through it when an arm is lifted: what the hood covers goes further in."""
+    hood = next((o for o in objs if o.name.startswith("rag_hood_low")), None)
+    o = next((o for o in objs if o.name == "shirt_low"), None)
+    if hood is None or o is None:
+        return 0
+    over = BVHTree.FromPolygons([hood.matrix_world @ v.co for v in hood.data.vertices], [tuple(p.vertices) for p in hood.data.polygons])
+    mw, turn, back = o.matrix_world, o.matrix_world.to_3x3(), o.matrix_world.inverted()
+    move = {}
+    for v in o.data.vertices:
+        p, n = mw @ v.co, (turn @ v.normal).normalized()
+        if over.ray_cast(p - n * 2e-3, n, reach)[0] is not None:
+            move[v.index] = back @ (p - n * depth)
+    # The scarf's windings at the sides of the neck lie inside the hood, where nobody sees them, and come out through its folds.
+    scarf = next(o for o in objs if o.name.startswith("rag_scarf_low"))
+    bm = bmesh.new()
+    bm.from_mesh(scarf.data)
+    gone = []
+    for p in bm.faces:
+        at = scarf.matrix_world @ p.calc_center_median()
+        if abs(at.x) > 0.098 and over.ray_cast(at, Vector((math.copysign(1, at.x), 0, 0)), 0.070)[0] is not None:
+            gone.append(p)
+    hidden = len(gone)
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(scarf.data)
+    bm.free()
+    # What lies under the cape of the hood is painted black by the baked shadow. It takes the hood's outer colour, so that a deep fold shows no hole.
+    me, hw = hood.data, hood.matrix_world
+    uv, lined = me.uv_layers["atlas"].data, me.attributes["lining"].data
+    pts = [hw @ v.co for v in me.vertices]
+    def inside(p):                                   # also where the layers lie too far apart for mark_linings
+        c, n = hw @ p.center, hw.to_3x3() @ p.normal
+        return lined[p.index].value or n.dot(Vector((c.x, c.y + 0.03, 0)).normalized()) < -0.15
+    outer = [p for p in me.polygons if not inside(p)]
+    tree = BVHTree.FromPolygons(pts, [tuple(p.vertices) for p in outer])
+    painted = 0
+    for ob, faces in ((hood, [p for p in me.polygons if inside(p) and (hw @ p.center).z < 1.68]),
+                      (o, [p for p in o.data.polygons if all(i in move for i in p.vertices)])):
+        layer, new = ob.data.uv_layers["atlas"].data, {}
+        for p in faces:
+            at, _, k, _ = tree.find_nearest(ob.matrix_world @ p.center, 0.060)
+            if at is None:
+                continue
+            q = outer[k]
+            a, b, c = (pts[i] for i in q.vertices[:3])
+            ua, ub, uc = (uv[i].uv.to_3d() for i in q.loop_indices[:3])
+            mid = barycentric_transform(at, a, b, c, ua, ub, uc)
+            for i in p.loop_indices:                 # a small patch of the outer face, whatever the size of this one
+                new[i] = (mid + ((uv[q.loop_indices[(i - p.loop_start) % len(q.vertices)]].uv.to_3d() - mid) * 0.5)).to_2d()
+            painted += 1
+        for i, w in new.items():
+            layer[i].uv = w
+    for i, co in move.items():
+        o.data.vertices[i].co = co
+    o.data.update()
+    return {"vertices": len(move), "scarf_faces_removed": hidden, "faces_with_outer_colour": painted}
+
+
 def strip_linings(nodes):
     for ob in nodes:
         bm = bmesh.new()
@@ -511,7 +616,7 @@ def optimize_all(report):
     exp.mkdir(parents=True, exist_ok=True)
     opt = "scripts/optimize.ts"
     r0 = node_run(opt, RAW / f"{NAME}_lod0.glb", exp / f"{NAME}_lod0.glb", "--tex", "2048", "--normal-rdo", 5,
-                  *(("--set-tex", "skin=1024") if C.REBEL else ("--normal-tex", "gear=1024" if C.IRON else "cloth=1024,gear=1024")),   # a covered face
+                  *((() if C.OUTFIT.get("class") else ("--set-tex", "skin=1024")) if C.REBEL else ("--normal-tex", "gear=1024" if C.IRON else "cloth=1024,gear=1024")),   # a covered face
                  
                   "--color-quality", 135, "--orm-quality", 140)   # 0.8.0: colour and the face at 2K, cloth and gear relief at 1K: first download under 6.5 MB
     # LOD1: find the ratio that lands under the budget, on the plain (--raw) variant first.
@@ -618,7 +723,7 @@ def manifest(rig, report, nodes):
         "skeleton": {"root": "root", "boneCount": len(bones)},
         "sockets": sockets,
         "meshNodes": [n for n in ("body", "hair", "hair_helmet", "clothing", "gear", "helmet", "headset") if n in nodes],
-        "defaultHidden": [n for n in ("hair",) if n in nodes],
+        "defaultHidden": [n for n in ("hair",) if n in nodes and "hair_helmet" in nodes],      # a bare head shows its hair
         "removable": [{"node": n, "bone": "head", "socket": "socket_head",
                        **({"hairWhenWorn": "hair_helmet", "hairWhenRemoved": "hair"} if n == "helmet" and "hair" in nodes else {})}
                       for n in ("helmet", "headset") if n in nodes],
@@ -737,7 +842,7 @@ def review_renders(report):
         root.location.x += x
         rigs.append(next(o for o in objs if o.type == "ARMATURE"))
         for o in objs:
-            if o.type == "MESH" and o.name.startswith("hair") and "helmet" not in o.name:
+            if o.type == "MESH" and C.OUTFIT.get("head") != "bare" and o.name.startswith("hair") and "helmet" not in o.name:
                 o.hide_render = True
     paths = C.render_views(f"{PASS}_lods_rest", views=("front", "back"), res=(1200, 1080))
     paths += C.render_views(f"{PASS}_lods_rest", views=("three_quarter",), res=(1200, 1080))
@@ -760,7 +865,7 @@ def review_renders(report):
     # Detail renders at a readable size: LOD1 alone (walk), then head close-ups of both LODs.
     def only(objs):
         for o in lod0 + lod1:
-            if o.type == "MESH" and not (o.name.startswith("hair") and "helmet" not in o.name):
+            if o.type == "MESH" and not (C.OUTFIT.get("head") != "bare" and o.name.startswith("hair") and "helmet" not in o.name):
                 o.hide_render = o not in objs
     only(lod1)
     detail = C.render_views(f"{PASS}_lod1_walk_f8", views=("front", "three_quarter", "left"), res=(700, 1080),
@@ -810,6 +915,9 @@ def main():
                          "shapes": {b["name"]: b.get("radius", b.get("halfExtents")) for b in rag["bodies"]}}
     if C.REBEL:
         report["lining_faces"] = mark_linings(objs)
+        report["tucked_under_hood"] = tuck_under_hood(objs)
+    elif C.OUTFIT.get("class") in ("support", "engineer", "recon"):
+        report["hidden_triangles_removed"] = drop_hidden(objs)
     nodes = build_nodes(objs, mats)
     report["mesh_nodes"] = {n: o.data.materials[0].name for n, o in nodes.items()}
     RAW.mkdir(parents=True, exist_ok=True)

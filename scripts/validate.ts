@@ -181,6 +181,8 @@ interface Manifest {
   variants?: { id: string; kind?: string; baseDepth?: number; lods?: { level: number; node: string; triangles: number; screenHeightMin?: number }[]; collision?: { shape: string; points?: number[][] }[]; bounds?: { min: number[]; max: number[] }; shadow?: { node: string; triangles: number }; impostor?: { node: string; views: number; row?: number; width?: number; height?: number; depthRange?: number } }[];
   skeleton?: { root: string; boneCount?: number };
   sockets?: string[];
+  /** Character: what the class carries on its body, by item id, and where (asset contract section 3). */
+  carries?: Record<string, string[]>;
   nodes?: string[];
   clips?: Clip[];
   hitRegions?: Record<string, string[]>;
@@ -689,6 +691,7 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       const lw = `${where} ${lod.file}`;
       const skelRoot = m.skeleton?.root ?? 'root';
       if (!s.nodes.has(skelRoot)) report('error', lw, `skeleton root node '${skelRoot}' not found`, 'Name the root bone per asset-contract §3.');
+      for (const [id, at] of Object.entries(m.carries ?? {})) for (const sock of at) if (!(m.sockets ?? []).includes(sock)) report('error', where, `carries ${id} on '${sock}', which is not one of its sockets`, 'Run npm run places.');
       for (const sock of m.sockets ?? []) {
         if (!s.nodes.has(sock)) report('error', lw, `socket '${sock}' listed in manifest is missing`, 'Add the socket bone in 06_rig.py or remove it from sockets.');
       }
