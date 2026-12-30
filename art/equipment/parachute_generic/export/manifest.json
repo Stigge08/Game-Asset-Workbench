@@ -3,9 +3,10 @@
  "id": "equipment.parachute_generic",
  "type": "equipment",
  "kind": "parachute",
- "version": "0.2.0",
+ "version": "0.3.0",
  "files": {
   "canopy": "parachute_generic_canopy.glb",
+  "ground": "parachute_generic_ground.glb",
   "textures": {
    "normal": "textures/parachute_generic_normal.ktx2",
    "orm": "textures/parachute_generic_orm.ktx2"
@@ -45,6 +46,50 @@
   ],
   "riserHalfGapMetres": 0.157
  },
+ "ground": {
+  "origin": "on the ground, under the risers when he lets go; +Z is his heading",
+  "lods": [
+   {
+    "level": 0,
+    "node": "ground_lod0",
+    "triangles": 1685,
+    "screenHeightMin": 0.3
+   },
+   {
+    "level": 1,
+    "node": "ground_lod1",
+    "triangles": 520,
+    "screenHeightMin": 0.08
+   },
+   {
+    "level": 2,
+    "node": "ground_lod2",
+    "triangles": 108
+   }
+  ],
+  "fall": [
+   {
+    "time": 0,
+    "shape": "fall_0"
+   },
+   {
+    "time": 0.467,
+    "shape": "fall_1"
+   },
+   {
+    "time": 0.967,
+    "shape": "fall_2"
+   },
+   {
+    "time": 1.5,
+    "shape": "fall_3"
+   },
+   {
+    "time": 2.4,
+    "shape": null
+   }
+  ]
+ },
  "harness": {
   "nodes": {
    "worn": "harness_lod*",
@@ -67,7 +112,7 @@
  },
  "wearers": {
   "character.rugged_operator": {
-   "versions": "^0.9.2",
+   "versions": "^0.9.4",
    "file": "parachute_generic_rugged_operator.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -105,7 +150,7 @@
    }
   },
   "character.iron_medic": {
-   "versions": "^0.2.2",
+   "versions": "^0.2.4",
    "file": "parachute_generic_iron_medic.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -143,7 +188,7 @@
    }
   },
   "character.rebel_jacket": {
-   "versions": "^0.2.2",
+   "versions": "^0.2.4",
    "file": "parachute_generic_rebel_jacket.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -181,7 +226,7 @@
    }
   },
   "character.rebel_recon": {
-   "versions": "^0.2.2",
+   "versions": "^0.2.4",
    "file": "parachute_generic_rebel_recon.glb",
    "triangles": {
     "worn": [2694, 506, 200],
@@ -219,7 +264,7 @@
    }
   },
   "character.rebel_vest": {
-   "versions": "^0.2.2",
+   "versions": "^0.2.4",
    "file": "parachute_generic_rebel_vest.glb",
    "triangles": {
     "worn": [2694, 506, 200],

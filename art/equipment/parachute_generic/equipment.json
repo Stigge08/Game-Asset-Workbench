@@ -1,6 +1,6 @@
 {
   "id": "equipment.parachute_generic",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "comment": "Square parachute with pack and harness. Metres and degrees. Points are (fwd, up, left); the canopy's origin lies between the shoulders, where the risers are fixed, the pack's on the ground as the characters'.",
   "canopy": {
     "cells": 9, "span": 8.4, "chord": 3.3, "lines": 5.0, "nose": 1.25, "trimDeg": 6, "thick": 0.155, "intake": [0.055, 0.30], "bulge": [0.055, 0.045], "taper": 0.10,
@@ -19,6 +19,14 @@
     "open": {}, "packed": { "fill": 0.0 }, "half": { "fill": 0.42 }, "turn_l": { "brake": [1, 0] }, "turn_r": { "brake": [0, 1] }, "flare": { "brake": [1, 1] },
     "bow_l": { "bow": [1, 0] }, "bow_r": { "bow": [0, 1] }
   },
+  "ground": { "comment": "The canopy after he let it go. foot: height of the risers when he does, m.", "grid": [72, 26], "frames": 110, "foot": 1.5, "mass": 0.02, "air": 0.45, "squeeze": 1.5, "bend": 0.03, "wind": 60, "gusts": 150, "gather": 50, "calm": 42, "seed": 3, "back": 1.9,
+    "moments": [1, 15, 30, 46], "rest": 2.4,
+    "levels": [
+      { "across": 3, "along": 13, "lines": [0.2, 0.5, 0.95], "bends": 7, "wide": 0.007, "small": true },
+      { "across": 2, "along": 6, "lines": [0.4, 0.95], "bends": 3, "wide": 0.010, "small": false },
+      { "across": 1, "along": 3, "lines": [], "bends": 0, "wide": 0, "small": false }
+    ],
+    "screenHeightMin": [0.30, 0.08] },
   "pack": { "bottom": 1.02, "top": 1.56, "width": [0.33, 0.37], "depth": [0.155, 0.125], "split": 1.30, "gap": 0.004,
     "levels": [
       { "every": 2, "thick": true, "rings": 1, "patch": 4, "small": true },

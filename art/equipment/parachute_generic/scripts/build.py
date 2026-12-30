@@ -20,6 +20,7 @@ ROOT = ASSET.parents[2]
 sys.path.insert(0, str(ASSET / "scripts"))
 import canopy  # noqa: E402
 import harness  # noqa: E402
+import heap  # noqa: E402
 import paint  # noqa: E402
 
 W = harness.W
@@ -115,6 +116,8 @@ def shade(o, k, around=()):
             for i in f:
                 if p == "rib":
                     c[i] = 0.45
+        if hasattr(k, "dim"):                                                # on the ground: the folds it lies in
+            c = np.array(k.dim)
     else:
         co, fa = [v.co.copy() for v in me.vertices], [list(p.vertices) for p in me.polygons]
         for pts, faces in around:
@@ -236,6 +239,64 @@ for n, (pts, _, lead) in zip(spec["fits"], bodies):                          # h
         k.insert(Vector(pts[i]), i)
     k.balance()
     print("fit", n, "nearest cloth to the harness, mm:", round(1000 * min(k.find(W(p))[2] for p in fitted[n][0].v)), "risers at", ((fitted[n][1]["riser_l"] + fitted[n][1]["riser_r"]) / 2).round(3))
+
+
+
+# ---------------------------------------------------------------- the canopy on the ground
+def heaps():
+    """Its levels, each with the moments of the fall as shape keys fall_0, fall_1, ...; the mesh itself is how it lies."""
+    fall = np.load(ASSET / "source" / "ground_fall.npz")["p"]
+    out, tree = [], None
+    for i, lv in enumerate(spec["ground"]["levels"]):
+        k = heap.Heap(spec, fall, lv).make()
+        if tree is None:
+            g = k.P[-1]
+            a, b = g.shape[:2]
+            tree = BVHTree.FromPolygons([Vector(p) for p in g.reshape(-1, 3)], [[x * b + y, (x + 1) * b + y, (x + 1) * b + y + 1, x * b + y + 1] for x in range(a - 1) for y in range(b - 1)])
+        k.dim = heap.darkness(k, lambda p, r: tree.ray_cast(Vector(p), Vector(r), 0.5)[0] is not None)
+        o = mesh(f"ground_lod{i}", k)
+        o.shape_key_add(name="Basis")
+        for m, pts in enumerate(k.form[:-1]):
+            o.shape_key_add(name=f"fall_{m}").data.foreach_set("co", np.array([W(p)[:] for p in pts]).ravel())
+        v = np.array(k.v)
+        print("ground level", i, "triangles", canopy.triangles(k), "size", np.ptp(v, 0).round(2), "from", v.min(0).round(2))
+        out.append(o)
+    return out
+
+
+if os.environ.get("GROUND"):                                                  # only this one, with pictures: GROUND=1 TEX=1
+    lying = heaps()
+    sc = bpy.context.scene
+    sc.render.engine, sc.eevee.taa_render_samples, sc.view_settings.view_transform = "BLENDER_EEVEE", 32, "AgX"
+    w = sc.world = bpy.data.worlds.new("w")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value, w.node_tree.nodes["Background"].inputs[1].default_value = (.50, .56, .64, 1), 0.8
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy, sun.rotation_euler = 3.6, Vector((0.55, -0.55, 0.9)).to_track_quat("Z", "Y").to_euler()
+    sc.collection.objects.link(sun)
+    bpy.ops.mesh.primitive_plane_add(size=80)
+    m = bpy.data.materials.new("earth")
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value, m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = (.17, .14, .09, 1), 1
+    bpy.context.object.data.materials.append(m)
+    cam = sc.camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    n = len(spec["ground"]["moments"])
+    shots = [("lie_front", 0, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32), ("lie_side", 0, n, (-2.4, 1.7, 6.0), (-2.6, 0.2, 0), 32), ("lie_above", 0, n, (-2.2, 11, 0.2), (-2.4, 0, 0), 45), ("lie_close", 0, n, (0.9, 1.3, 1.3), (-0.6, 0.0, 0), 32),
+             ("lie_mid", 1, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32), ("lie_far", 2, n, (3.6, 1.7, 2.6), (-2.4, 0.2, 0), 32)] + [(f"fall_{i}", 0, i, (9, 3.4, 9), (-1.5, 2.6, 0), 32) for i in range(n)]
+    sc.render.resolution_x, sc.render.resolution_y = 900, 640
+    for name, lod, moment, eye, at, lens in shots:
+        if WANT and name not in WANT:
+            continue
+        for i, o in enumerate(lying):
+            o.hide_render = i != lod
+            for q in o.data.shape_keys.key_blocks[1:]:
+                q.value = float(q.name == f"fall_{moment}")
+        cam.location, cam.data.lens = W(eye), lens
+        cam.rotation_euler = (W(at) - W(eye)).to_track_quat("-Z", "Y").to_euler()
+        sc.render.filepath = str(ASSET / "renders" / f"05_{name}.png")
+        bpy.ops.render.render(write_still=True)
+    sys.exit(0)
 
 # ---------------------------------------------------------------- pictures
 VIEWS = {  # name: (what is shown, kind, target, direction to the camera, width)
@@ -368,6 +429,7 @@ if os.environ.get("PACK"):                                                    # 
                 o.shape_key_add(name=n).data.foreach_set("co", np.array([W(p)[:] for p in c.v]).ravel())
         wings.append(o)
     save("canopy", wings)
+    save("ground", heaps())
     rows = lambda M: [list(r) for r in M]                                     # noqa: E731
     guns = {n: gun_mesh(n) for n in spec["chest"]["guns"]}
     info = {"riserHalfGap": round(half, 3), "wearers": {}}

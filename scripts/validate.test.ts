@@ -151,11 +151,12 @@ async function main() {
     await kitGlb(kit('good', 'wall', {}), ['wall_whole', 'wall_far']);
     // Parachute: a canopy with shapes in three levels, a harness bound to the wearer's bones, and the textures.
     const chute = async (name: string, over: object, bad = false) => {
-      const place = { position: [0, 0, 0], quaternion: [0, 0, 0, 1] }, files = { canopy: 'c.glb', textures: { normal: 'n.ktx2', orm: 'o.ktx2' }, colours: { olive: 'a.ktx2' } };
+      const place = { position: [0, 0, 0], quaternion: [0, 0, 0, 1] }, files = { canopy: 'c.glb', ground: 'g.glb', textures: { normal: 'n.ktx2', orm: 'o.ktx2' }, colours: { olive: 'a.ktx2' } };
       const dir = pkg(root, 'equipment', name, { manifestVersion: 1, id: `equipment.${name}`, type: 'equipment', version: '0.1.0', files, provenance: { sources: ['test'] },
         canopy: { shapes: ['open', 'half'], lods: [0, 1, 2].map((level) => ({ level, node: `canopy_lod${level}`, triangles: 1 })) },
+        ground: { lods: [0, 1, 2].map((level) => ({ level, node: `ground_lod${level}`, triangles: 1 })), fall: [{ time: 0, shape: 'half' }, { time: bad ? 0 : 1, shape: null }] },
         wearers: { 'character.good': { versions: '^0.1.0', file: 'h.glb', triangles: { worn: [1, 1, 1], empty: [1, 1, 1] }, canopy: { bone: 'pelvis', ...place }, chest: { bone: 'pelvis', places: { 'weapon.rifle': place } } } }, ...over });
-      for (const [file, names] of [['c.glb', ['canopy']], ['h.glb', ['harness', 'harness_empty']]] as const) {
+      for (const [file, names] of [['c.glb', ['canopy']], ['g.glb', ['ground']], ['h.glb', ['harness', 'harness_empty']]] as const) {
         const d = new Document(), b = d.createBuffer(), scene = d.createScene(), acc = (t: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', n: number) => d.createAccessor().setType(t).setArray(t === 'SCALAR' ? new Uint16Array([0, 1, 2]) : new Float32Array(3 * n)).setBuffer(b);
         const skin = file === 'h.glb' && !bad ? d.createSkin() : null;
         if (file === 'h.glb') { const bone = d.createNode('pelvis').setTranslation([0, bad ? 1 : 0, 0]); scene.addChild(bone); (skin ?? d.createSkin()).addJoint(bone); }
@@ -342,6 +343,9 @@ async function main() {
       ['building surface files', /building\.bad: surface 'b' has no albedo/],
       ['building layer order', /building\.bad: surface 'b' is not layer 0/],
       ['parachute shape', /equipment\.bad canopy_lod0: shape 'half' is missing/],
+      ['fallen canopy shape', /equipment\.bad ground_lod0: shape 'half' is missing/],
+      ['fallen canopy level', /equipment\.bad ground_lod2: node is missing/],
+      ['fallen canopy times', /equipment\.bad: ground\.fall needs rising times/],
       ['parachute level', /equipment\.bad canopy_lod2: node is missing/],
       ['parachute texture', /equipment\.bad: missing texture 'orm'/],
       ['parachute vertex colours', /equipment\.bad canopy_lod0: has no vertex colours/],

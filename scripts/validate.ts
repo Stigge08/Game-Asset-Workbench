@@ -44,7 +44,7 @@ const BUDGET = {
   /** Fixed gun, whole or destroyed, near to far. One material each. */
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
-  equipment: { canopyTris: [4_000, 1_700, 400], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 3 * 1024 * 1024 },
+  equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 3 * 1024 * 1024 },
   /** All flipbooks share one grid, so the game can stack them in one texture array. */
   effect: { columns: 8, rows: 8, framePixels: 192, packageBytes: 4 * 1024 * 1024 },
   /** All sound packages together (docs/sound-contract.md). */
@@ -151,9 +151,11 @@ interface Manifest {
   builtFrom?: string;
   slot?: string;
   stowFit?: Record<string, { position: number[]; quaternion: number[]; over?: Record<string, { position: number[]; quaternion: number[] }> }>;
-  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; colours?: Record<string, string> };
+  files: { lods?: { level: number; file: string; screenHeightMin?: number }[]; wreck?: { level: number; file: string; screenHeightMin?: number }[]; animations?: string; model?: string; closeUp?: string; ragdoll?: string; paintSchemes?: { name: string; default?: boolean; baseColor?: Record<string, string> }[]; textures?: Record<string, string>; table?: string; leaves?: string; canopy?: string; ground?: string; colours?: Record<string, string> };
   /** Parachute (docs/asset-contract.md section 13). */
   canopy?: { shapes?: string[]; lods?: { level: number; node: string; triangles: number }[] };
+  /** Parachute: the canopy lying on the ground, and which shape it has at which time of its fall. */
+  ground?: { lods?: { level: number; node: string; triangles: number }[]; fall?: { time: number; shape: string | null }[] };
   wearers?: Record<string, Wearer>;
   /** Building kit (docs/asset-contract.md section 11). */
   blocks?: Record<string, { near?: string; far?: string; triangles?: number[]; bounds?: { min: number[]; max: number[] } }>;
@@ -839,6 +841,15 @@ async function checkEquipment(m: Manifest, where: string, dir: string) {
   for (const l of wing ? m.canopy?.lods ?? [] : []) {
     const n = mesh(wing!, l.node, l.triangles, B.canopyTris[l.level] ?? 0), has = (n?.getMesh()?.getExtras().targetNames as string[] | undefined) ?? [];
     for (const x of n ? shapes : []) if (!has.includes(x)) report('error', `${where} ${l.node}`, `shape '${x}' is missing`, see);
+  }
+  if (m.ground) {
+    const heap = await read(m.files.ground), fall = m.ground.fall ?? [];
+    if (m.ground.lods?.length !== B.groundTris.length) report('error', where, `ground.lods needs ${B.groundTris.length} levels`, see);
+    if (!fall.length || fall.some((k, i) => i > 0 && !(k.time > fall[i - 1].time)) || fall.at(-1)!.shape !== null) report('error', where, 'ground.fall needs rising times and must end with shape null (lying)', see);
+    for (const l of heap ? m.ground.lods ?? [] : []) {
+      const n = mesh(heap!, l.node, l.triangles, B.groundTris[l.level] ?? 0), has = (n?.getMesh()?.getExtras().targetNames as string[] | undefined) ?? [];
+      for (const k of n ? fall : []) if (k.shape && !has.includes(k.shape)) report('error', `${where} ${l.node}`, `shape '${k.shape}' is missing`, see);
+    }
   }
   if (!Object.keys(m.wearers ?? {}).length) report('error', where, 'wearers is empty', see);
   for (const [who, w] of Object.entries(m.wearers ?? {})) {

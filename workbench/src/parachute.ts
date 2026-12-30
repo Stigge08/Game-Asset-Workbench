@@ -3,7 +3,7 @@
  *
  *   /parachute.html?who=rugged_operator&side=olive&view=whole|back|front|under|player|crowd|…&clip=fall&t=0.4&gun=rifle_generic&level=auto&out=1&half=1&dist=40&still=1
  *
- * clip=jump plays the whole jump: falling, opening, steering left and right, braking, landing. steer=-1..1 blends the turns (+ is left).
+ * clip=jump plays the whole jump: falling, opening, steering left and right, braking, landing, and the canopy that falls and stays behind him. steer=-1..1 blends the turns (+ is left).
  *
  * `crowd` hangs 32 people 25 to 220 m away, each with the level its size in the picture asks for.
  */
@@ -19,14 +19,14 @@ interface JumpClip { name: string; loop?: boolean; markers?: { name: string; tim
 /** A value of a clip's `canopy` track at time t. */
 const track = (k: [number, number][], t: number) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
 /** The jump as the game would play it: [clip, seconds, steering at the start and the end, fade in]. */
-const JUMP: [string, number, number, number, number][] = [['skydive_idle', 2.5, 0, 0, 0], ['skydive_dive', 2.5, 0, 0, 0.6], ['skydive_idle', 1.5, 0, 0, 0.6], ['parachute_open', 3, 0, 0, 0.15], ['parachute_idle', 1.5, 0, 0, 0], ['parachute_idle', 1, 0, 1, 0], ['parachute_idle', 2, 1, 1, 0], ['parachute_idle', 1.6, 1, -1, 0], ['parachute_idle', 2, -1, -1, 0], ['parachute_idle', 1, -1, 0, 0], ['parachute_idle', 0.8, 0, 0, 0], ['parachute_flare', 1.1, 0, 0, 0.12], ['parachute_land', 2, 0, 0, 0], ['idle', 2, 0, 0, 0]];
+const JUMP: [string, number, number, number, number][] = [['skydive_idle', 2.5, 0, 0, 0], ['skydive_dive', 2.5, 0, 0, 0.6], ['skydive_idle', 1.5, 0, 0, 0.6], ['parachute_open', 3, 0, 0, 0.15], ['parachute_idle', 1.5, 0, 0, 0], ['parachute_idle', 1, 0, 1, 0], ['parachute_idle', 2, 1, 1, 0], ['parachute_idle', 1.6, 1, -1, 0], ['parachute_idle', 2, -1, -1, 0], ['parachute_idle', 1, -1, 0, 0], ['parachute_idle', 0.8, 0, 0, 0], ['parachute_flare', 1.1, 0, 0, 0.12], ['parachute_land', 2, 0, 0, 0], ['idle', 3, 0, 0, 0]];
 const JUMP_LENGTH = JUMP.reduce((s, j) => s + j[1], 0);
 
 interface Place { position: number[]; quaternion: number[] }
 interface Level { level: number; node?: string; screenHeightMin?: number }
 interface Chute {
-  files: { canopy: string; textures: { normal: string; orm: string }; colours: Record<string, string> };
-  canopy: { shapes: string[]; lods: Level[] }; harness: { lods: Level[]; hidesSockets: string[] };
+  files: { canopy: string; ground: string; textures: { normal: string; orm: string }; colours: Record<string, string> };
+  canopy: { shapes: string[]; lods: Level[] }; ground: { lods: Level[]; fall: { time: number; shape: string | null }[] }; harness: { lods: Level[]; hidesSockets: string[] };
   wearers: Record<string, { file: string; canopy: Place & { bone: string }; chest: { bone: string; places: Record<string, Place> } }>;
 }
 const pkg = packages.find((p) => p.manifest.id === 'equipment.parachute_generic')!, m = pkg.manifest as unknown as Chute;
@@ -41,6 +41,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb6cc); s
 scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x8a8068, 2.4));
 const sun = new THREE.DirectionalLight(0xfff3e0, 3.6); sun.position.set(6, 12, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 9, bottom: -5, near: 1, far: 40 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7d7355, roughness: 1 })); floor.receiveShadow = true; floor.visible = false; scene.add(floor);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 1500), controls = new OrbitControls(camera, renderer.domElement);
 const loader = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer)).setMeshoptDecoder(MeshoptDecoder), ktx = loader.ktx2Loader!;
 const cache = new Map<string, Promise<Awaited<ReturnType<typeof loader.loadAsync>>>>(), load = (u: string) => cache.get(u) ?? (cache.set(u, loader.loadAsync(u)), cache.get(u)!);
@@ -70,6 +71,13 @@ async function jumper(who: string, side: string, gun: string) {
     return { worn: on('harness'), empty: on('harness_empty') };
   });
   const canopies = byLevel(wing, 'canopy'); canopies.forEach((x) => { x.material = materials[side]; x.morphTargetInfluences = x.morphTargetInfluences!.slice(); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; });
+  // Once he has let it go: another mesh, on the ground, that carries its own fall (section 13, "On the ground").
+  const heap = byLevel((await load(pkg.url(m.files.ground)!)).scene.clone(true), 'ground'); heap.forEach((x) => { x.material = materials[side]; x.morphTargetInfluences = x.morphTargetInfluences!.slice(); x.castShadow = x.receiveShadow = true; x.visible = false; x.frustumCulled = false; group.add(x); });
+  const fallen = (since: number | null, level: number) => {
+    const k = m.ground.fall; let i = 0; while (since !== null && i < k.length - 2 && since > k[i + 1].time) i++;
+    const w = since === null ? 0 : Math.min(1, Math.max(0, (since - k[i].time) / (k[i + 1].time - k[i].time)));
+    heap.forEach((x, l) => { x.visible = since !== null && l === level; for (const [n, j] of Object.entries(x.morphTargetDictionary!)) x.morphTargetInfluences![j] = n === k[i].shape ? 1 - w : n === k[i + 1].shape ? w : 0; });
+  };
   const chest = new THREE.Group();
   if (gun) { const g = idOf('weapon', gun); chest.add((await load(g.url(g.manifest.files.model)!)).scene.clone(true)); chest.traverse((o) => { o.castShadow = true; }); }
   const meta = new Map((animationPackageOf(c.manifest)!.manifest.clips as unknown as JumpClip[]).map((k) => [k.name, k]));
@@ -77,12 +85,13 @@ async function jumper(who: string, side: string, gun: string) {
   const actions = mixers.map((x) => new Map(clips.map((k) => [k.name, x.clipAction(k)])));
   /** Sets the pose from clips with their weights, and gives what the parachute does then (section 13, "Clips"). */
   const mix = (list: [string, number, number][], steer = 0) => {
-    const v: Record<string, number> = {}, st = { out: false, worn: true, empty: false, v }, turn = Math.abs(steer), all: [string, number, number][] = [];
+    const v: Record<string, number> = {}, st = { out: false, worn: true, empty: false, v, fallen: null as number | null }, turn = Math.abs(steer), all: [string, number, number][] = [];
     for (const [n, t, w] of list) { const s = n === 'parachute_idle' ? turn : 0; all.push([n, t, w * (1 - s)]); if (s) all.push([steer > 0 ? 'parachute_turn_l' : 'parachute_turn_r', t, w * s]); }
     mixers.forEach((x, i) => { actions[i].forEach((a) => { a.enabled = false; }); for (const [n, t, w] of all) { const a = actions[i].get(n); if (!a || w <= 0) continue; a.enabled = true; a.paused = true; a.time = meta.get(n)?.loop ? t % a.getClip().duration : Math.min(t, a.getClip().duration); a.setEffectiveWeight(w); a.play(); } x.update(0); });
     const [n, t] = list[list.length - 1], mark = (k: string) => meta.get(n)?.markers?.find((q) => q.name === k)?.time;
     if (n.startsWith('parachute')) { st.out = t >= (mark('pilot_out') ?? -1) && t < (mark('canopy_release') ?? 1e9); st.empty = t >= (mark('pilot_out') ?? -1); st.worn = t < (mark('harness_off') ?? 1e9); }
     if (!meta.has(n) || !/^(sky|para)/.test(n)) st.worn = false;
+    if (n === 'parachute_land' && t >= mark('canopy_release')!) st.fallen = t - mark('canopy_release')!;
     if (n === 'parachute_land') v.flare = 1; else for (const [k, tr] of Object.entries(meta.get(n)?.canopy ?? {})) v[k] = track(tr, t);
     if (n === 'parachute_idle' && turn) { v[steer > 0 ? 'turn_l' : 'turn_r'] = turn; v[steer > 0 ? 'bow_l' : 'bow_r'] = 4 * turn * (1 - turn); }
     return st;
@@ -95,7 +104,7 @@ async function jumper(who: string, side: string, gun: string) {
   };
   /** The canopy keeps upright while the man moves under it: only its foot follows the bone. */
   const upright = () => { const b = wing.parent!; b.updateWorldMatrix(true, false); const r = new THREE.Quaternion(), g = new THREE.Quaternion(); b.getWorldQuaternion(r); group.getWorldQuaternion(g); wing.quaternion.copy(r.invert().multiply(g)); };
-  return { group, canopies, clips, show, upright, mix,
+  return { group, canopies, clips, show, upright, mix, fallen, released: meta.get('parachute_land')!.markers!.find((k) => k.name === 'canopy_release')!.time,
     play: (name: string, t: number | null) => mixers.forEach((x) => { x.stopAllAction(); const k = clips.find((v) => v.name === name); if (k) { x.clipAction(k).play(); x.setTime(t ?? 0); } }),
     step: (dt: number) => mixers.forEach((x) => x.update(dt)),
     shape: (v: Record<string, number>) => canopies.forEach((x) => { for (const [n, i] of Object.entries(x.morphTargetDictionary!)) x.morphTargetInfluences![i] = v[n] ?? 0; }) };
@@ -106,7 +115,7 @@ type Jumper = Awaited<ReturnType<typeof jumper>>;
 const names = Object.keys(m.wearers).map((n) => n.split('.')[1]), guns = Object.keys(Object.values(m.wearers)[0].chest.places).map((n) => n.split('.')[1]);
 const VIEWS: Record<string, [number[], number[], number]> = {              // where the camera stands, what it looks at (metres, +Z forward), opening angle
   whole: [[8, 3.2, 11], [0, 4.2, 0], 45], above: [[7, 10, -10], [0, 4.6, 0], 45], back: [[-1.3, 1.6, -2.2], [0, 1.25, 0], 38], front: [[1.0, 1.5, 2.3], [0, 1.25, 0], 38], side: [[2.6, 1.3, 0], [0, 1.25, 0], 36],
-  under: [[0, 1.68, 0.12], [0, 7, 0.8], 90], player: [[0, 2.3, -4.6], [0, 3.6, 1.2], 75], far: [[20, 3, 60], [0, 4, 0], 45], crowd: [[0, 2, 0], [0, 26, -100], 60] };
+  under: [[0, 1.68, 0.12], [0, 7, 0.8], 90], player: [[0, 2.3, -4.6], [0, 3.6, 1.2], 75], ground: [[5.5, 2.6, 5], [-0.2, 0.7, -2], 45], far: [[20, 3, 60], [0, 4, 0], 45], crowd: [[0, 2, 0], [0, 26, -100], 60] };
 const fill = (id: string, list: string[], value: string) => { const s = $<HTMLSelectElement>(id); for (const n of list) s.append(new Option(n || 'none', n)); s.value = q.get(id) ?? value; s.onchange = () => { q.set(id, s.value); if (id === 'side' || id === 'who' || id === 'gun' || id === 'view') { history.replaceState(null, '', `?${q}`); void rebuild(); } }; };
 fill('who', names, names[0]); fill('side', Object.keys(m.files.colours), 'olive'); fill('view', Object.keys(VIEWS), 'whole'); fill('gun', ['', ...guns], guns[0]);
 $<HTMLSelectElement>('level').value = q.get('level') ?? 'auto'; if (q.has('out')) $<HTMLInputElement>('out').checked = q.get('out') !== '0';
@@ -147,9 +156,11 @@ renderer.setAnimationLoop((now) => {
       const j = JUMP[k], b = JUMP[k - 1]; let same = 0; for (let n = k - 1; n >= 0 && JUMP[n][0] === j[0]; n--) same += JUMP[n][1];
       const f = t / j[1], s = j[2] + (j[3] - j[2]) * f * f * (3 - 2 * f), w = j[4] && b ? Math.min(1, t / j[4]) : 1;
       st = p.mix(w < 1 ? [[b[0], b[1] + t, 1 - w], [j[0], t + same, w]] : [[j[0], t + same, 1]], s);
+      if (j[0] === 'idle') st.fallen = b[1] - p.released + t;
     } else if (/^(skydive|parachute)/.test(name)) st = p.mix([[name, clock, 1]], steer);
     const d = camera.position.distanceTo(p.group.position), share = (h: number) => h / (2 * Math.max(d, 0.1) * Math.tan(camera.fov * Math.PI / 360));
     const pack = level === 'auto' ? pick(m.harness.lods, share(1.85)) : +level, canopy = level === 'auto' ? pick(m.canopy.lods, share(8)) : +level;
+    p.fallen(st?.fallen ?? null, level === 'auto' ? pick(m.ground.lods, share(5)) : +level); if (i === 0) floor.visible = $<HTMLSelectElement>('view').value !== 'crowd' && (st?.fallen != null || name === 'parachute_land');
     if (st) { p.show(Math.min(1, pack), pack, canopy, st.out, st.worn, st.empty); p.shape(st.v); } else { p.show(Math.min(1, pack), pack, canopy, out); if (!q.has('t')) p.step(dt); p.shape(value); } p.upright(); p.group.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.layers.set($<HTMLSelectElement>('view').value === 'under' ? 1 : 0); }); used[`pack ${pack}, canopy ${canopy}`] = (used[`pack ${pack}, canopy ${canopy}`] ?? 0) + 1;
   }
   renderer.render(scene, camera); frames++; if (now - shown > 500) { fps = frames * 1000 / (now - shown); shown = now; frames = 0; }

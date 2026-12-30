@@ -55,6 +55,15 @@ const lods = LEVELS.map((level) => {
 });
 await finish(canopy, `${name}_canopy.glb`);
 
+// ---- the canopy on the ground, with the moments of its fall
+const heap = await io.read(join(dir, 'source', 'raw', 'ground.glb')), moments = spec.ground.moments as number[], falls = moments.map((_, i) => `fall_${i}`);
+const lying = (spec.ground.levels as unknown[]).map((_, level) => {
+  const node = heap.getRoot().listNodes().find((n) => n.getName() === `ground_lod${level}`)!, limit = spec.ground.screenHeightMin[level];
+  if ((node.getMesh()!.getExtras().targetNames as string[]).join() !== falls.join()) throw new Error(`ground_lod${level} has the wrong shapes`);
+  return { level, node: node.getName(), triangles: triangles(node), ...(limit ? { screenHeightMin: limit } : {}) };
+});
+await finish(heap, `${name}_ground.glb`);
+
 // ---- one pack with harness for each character
 const wearers: Record<string, unknown> = {};
 for (const [who, at] of Object.entries(places.wearers) as [string, { riser: number[]; chest: Record<string, number[][]> }][]) {
@@ -123,9 +132,10 @@ const { olive, sand } = { olive: textures.colour_olive, sand: textures.colour_sa
 const limits = spec.screenHeightMin.harness as number[];
 writeFileSync(join(out, 'manifest.json'), JSON.stringify({
   manifestVersion: 1, id: spec.id, type: 'equipment', kind: 'parachute', version: spec.version,
-  files: { canopy: `${name}_canopy.glb`, textures: { normal: textures.normal, orm: textures.orm }, colours: { olive, sand } },
+  files: { canopy: `${name}_canopy.glb`, ground: `${name}_ground.glb`, textures: { normal: textures.normal, orm: textures.orm }, colours: { olive, sand } },
   material: { name: 'M_parachute', wrap: 'repeat', doubleSided: true, vertexColour: 'darkness: multiply the colour with it' },
   canopy: { origin: 'between the shoulders, where the risers are fixed', shapes: ['open', ...states], lods, riserHalfGapMetres: places.riserHalfGap },
+  ground: { origin: 'on the ground, under the risers when he lets go; +Z is his heading', lods: lying, fall: [...moments.map((f, i) => ({ time: +((f - 1) / 30).toFixed(3), shape: falls[i] })), { time: spec.ground.rest, shape: null }] },
   harness: { nodes: { worn: 'harness_lod*', empty: 'harness_empty_lod*' }, lods: LEVELS.map((level) => ({ level, ...(limits[level] ? { screenHeightMin: limits[level] } : {}) })), hidesSockets: ['socket_back', 'socket_back_heavy', 'socket_smoke_l', 'socket_smoke_r', 'socket_grenade_c', 'socket_flashlight'] },
   wearers,
   provenance: { sources: ['Modelled and painted in this repo by script; no scans or photos'], license: 'Project-owned', authoredWith: 'Blender 5.3.1' },
