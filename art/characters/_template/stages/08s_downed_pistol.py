@@ -6,6 +6,7 @@
 He lies propped on the left elbow as in downed_wave (08d; in 08h's terms from 08i) and stays on it. The right hand has the pistol.
 
 - aim_downed_light and aim_downed_light_up, _down, _l, _r (loops, in step with each other): the game mixes them for the directions between.
+- fire_downed_light: one shot, additive, on top of any of the aims. reload_downed_light: the left elbow stays on the ground.
 - draw_downed_light, stow_downed_light: from downed_wave's first pose with empty hands to the aim, and back.
 
 Posed in the world like 08h. Axes as in 08c (Blender: the character faces -Y; his feet are ahead of him).
@@ -35,7 +36,7 @@ I = importlib.import_module("08i_getup")
 J = importlib.import_module("08j_launchers")
 K = importlib.import_module("08k_pistol_prone")
 
-PASS = "08s-1"
+PASS = "08s-2"
 CACHE = C.RENDERS / "08s_solved.json"
 FPS, SIDES, V = M.FPS, M.SIDES, Vector
 # the aims: degrees to his left, degrees up
@@ -138,6 +139,10 @@ class Clip(H.Clip):
     def pose(self, rig, f, lift=0.0):
         b, W, L = self.at((f % self.N if self.loop else f) / FPS)
         b = dict(b, at_l=self.elbow)
+        if self.mag:                                              # between the keys the left hand swings round the elbow, it does not pull it along
+            v, r = L.translation - self.elbow, rig.data.bones["lowerarm_l"].length
+            L = L.copy()
+            L.translation = self.elbow + v.normalized() * max(r - 0.004, min(r + 0.004, v.length))
         H.pose(rig, b, W, L)
         return b, W, L
 
@@ -183,8 +188,9 @@ def solve_draw(rig, base, left, W_aim, aim):
     got = dict(cost=round(c, 1), miss_mm=round((rig.pose.bones["hand_r"].matrix.translation - WA.grip_target(rig, W_h).translation).length * 1000, 1),
                wrist_deg=round(WA.qangle(rig.pose.bones["hand_r"].matrix, WA.grip_target(rig, W_h)), 1), elbow_l_slide_mm=round(left_off(grab), 1), values={k: round(x, 1) for k, x in v.items()})
     half = dict(WA.mix(bare(grab), bare(aim), 0.55), at_l=base["_elbow"])
-    lim2 = {"x": (-0.42, -0.10), "y": (-0.30, 0.10), "z": (0.52, 0.80), "yaw": (-40, 30), "pitch": (-70, 10), "cant": (-40, 40), "phi": (-10, 120)}
-    mid2 = dict(x=-0.26, y=-0.10, z=0.64, yaw=-5.0, pitch=-35.0, cant=0.0, phi=50.0)
+    p = W_aim.translation                                                    # drawn back from the aim, in front of the right breast, muzzle nearly on the target
+    mid2 = dict(x=p.x - 0.04, y=-p.y - 0.17, z=p.z - 0.10, yaw=0.0, pitch=-12.0, cant=0.0, phi=25.0)
+    lim2 = {"x": (mid2["x"] - 0.08, mid2["x"] + 0.06), "y": (mid2["y"] - 0.08, mid2["y"] + 0.08), "z": (mid2["z"] - 0.08, mid2["z"] + 0.06), "yaw": (-25, 25), "pitch": (-30, 5), "cant": (-30, 30), "phi": (-10, 50)}
 
     def cost2(v):
         W = H.gun(v["x"], v["y"], v["z"], yaw=v["yaw"], pitch=v["pitch"], cant=v["cant"])
@@ -200,15 +206,140 @@ def draw_clips(rig, base, left, hand0, aim, W_aim):
     B = rig.data.bones
     W0 = hand0 @ B["hand_r"].matrix_local.inverted() @ B["socket_hand_r"].matrix_local @ WA.ATTACH
     up = (W_h.to_3x3() @ V((0.0, 1.0, 0.0))).normalized()                  # out of the holster: back along the barrel
-    W_near, W_lift = Matrix.Translation(up * 0.05 + V((-0.07, 0.0, 0.02))) @ W_h, Matrix.Translation(up * 0.14 + V((-0.035, 0.0, 0.02))) @ W_h
+    W_near, W_lift = Matrix.Translation(up * 0.09 + V((-0.08, 0.0, 0.05))) @ W_h, Matrix.Translation(up * 0.15 + V((-0.035, 0.0, 0.03))) @ W_h
     g, a, L, k = bare(grab), bare(aim), ("g", left), H.Key
     rest_ = dict(bare(base), curl_r=base["curl_r"])
     over = dict(WA.mix(rest_, g, 0.55), curl_r=0.5)
-    keys = [k(0.00, rest_, W0, L), k(0.44, dict(WA.mix(over, g, 0.8), curl_r=0.5), W_near, L), k(0.56, dict(g, curl_r=0.8), W_h, L), k(0.66, dict(g, curl_r=2.6), W_h, L),
-            k(0.82, dict(g, curl_r=2.6), W_lift, L), k(1.04, dict(bare(half), curl_r=2.6), W_mid, L), k(1.30, a, W_aim, L), k(1.50, a, W_aim, L)]
+    dip = dict(g, curl_r=2.6, clav_r=g["clav_r"] - 3.0, lean=g["lean"] + 1.0, twist=g["twist"] - 1.0)          # the shoulder goes down onto the grip
+    pull = dict(WA.mix(g, a, 0.30), clav_r=g["clav_r"] + 4.0, curl_r=2.6, phi_r=g["phi_r"])
+    drop = dict(WA.mix(rest_, g, 0.45), curl_r=0.7)                         # the hand comes down in front of him, clear of the shoulder
+    H.pose(rig, drop)
+    sh, W_drop = rig.pose.bones["upperarm_r"].head.copy(), W0.lerp(W_near, 0.5)
+    hand = WA.grip_target(rig, W_drop).translation - sh
+    way = (hand + V((-0.04, -0.16, 0.0))).normalized() * 0.40
+    W_drop.translation += way - hand
+    d, s = (W_aim.to_3x3() @ V((0, -1, 0))).normalized(), (W_aim.to_3x3() @ V((1, 0, 0))).normalized()
+    over_aim = lambda fwd, up_: Matrix.Translation(W_aim.translation + d * fwd) @ H.rot(s, -up_) @ W_aim.to_3x3().to_4x4()      # noqa: E731
+    keys = [k(0.00, rest_, W0, L), k(0.25, drop, W_drop, L), k(0.46, dict(WA.mix(over, g, 0.8), curl_r=0.7), W_near, L), k(0.60, dict(g, curl_r=1.0), W_h, L), k(0.66, dip, W_h, L),
+            k(0.80, pull, W_lift, L), k(1.04, dict(bare(half), curl_r=2.6), W_mid, L), k(1.28, a, over_aim(0.006, -1.6), L), k(1.39, a, over_aim(-0.002, 0.6), L), k(1.50, a, W_aim, L)]
     back = [k(round(1.50 - q.t, 3), q.body, q.W, q.left) for q in reversed(keys)]
     return [Clip("draw_downed_light", keys, markers=[("attach_hand", 0.66)], meta={"note": "from downed_wave's first pose with empty hands to aim_downed_light's first pose"}),
             Clip("stow_downed_light", back, markers=[("attach_stow", 0.84)], meta={"note": "from aim_downed_light's first pose to downed_wave's first pose with empty hands"})], got
+
+
+def turned_hand(rig, s, wrist, fingers, palm):
+    """Hand with the fingers along `fingers` and the palm towards `palm`."""
+    Rr = rig.data.bones[f"hand_{s}"].matrix_local.to_3x3()
+    e1, p = V((0, 1, 0)), Rr.inverted() @ A.PALM[s]
+    e2 = (p - e1 * p.dot(e1)).normalized()
+    w1 = fingers.normalized()
+    w2 = (palm - w1 * palm.dot(w1)).normalized()
+    m = (Matrix((w1, w2, w1.cross(w2))).transposed() @ Matrix((e1, e2, e1.cross(e2))).transposed().inverted()).to_4x4()
+    m.translation = wrist
+    return m
+
+
+BODY = {"twist": (-24, 24), "lean": (-18, 24), "flex": (8, 46), "clav_r": (-6, 14), "clav_l": (-6, 14), "phi": (-20, 120)}
+
+
+def solve_work(rig, body, pistol, base, db):
+    """The pistol above the belly, its magazine where the left hand gets it with the elbow on the ground."""
+    lim = dict(BODY, x=(-0.30, 0.25), y=(-0.35, 0.30), z=(0.25, 0.75), yaw=(-60, 80), pitch=(-80, 60), cant=(-110, 110))
+    e, elbow = {"x": 0.006, "y": 0.006, "z": 0.006, "yaw": 3.0, "pitch": 3.0, "cant": 3.0, "phi": 3.0}, base["_elbow"]
+    mag = {z: WA.node_target(rig, "l", Matrix.Identity(4), pistol.nodes["magazine"] @ Matrix.Translation(V((0.0, 0.0, z)))) for z in (0.0, -0.10)}
+    mid = dict(twist=6.0, lean=4.0, flex=30.0, clav_r=2.0, clav_l=2.0, phi=45.0, x=0.02, y=0.0, z=0.45, yaw=20.0, pitch=-25.0, cant=30.0)
+    px, py, pz, yaw, roll = base["pelvis"]
+    full = lambda v: dict(bare(base), at_l=elbow, gnd_l=0.0, neck=22.0, neck_z=4.0, head_x=20.0, head_z=6.0, curl_r=2.6, curl_l=1.8, phi_r=v["phi"], **{k: v[k] for k in ("twist", "lean", "flex", "clav_r", "clav_l")})      # noqa: E731
+    gun = lambda v: H.gun(v["x"], v["y"], v["z"], yaw=v["yaw"], pitch=v["pitch"], cant=v["cant"])      # noqa: E731
+
+    def cost(v, say=False):
+        W, c, out = gun(v), 0.0, {}
+        for z, M_ in mag.items():
+            H.pose(rig, full(v), W, W @ M_)
+            P = rig.pose.bones
+            T = W @ M_
+            far, turn, slide = (P["hand_l"].matrix.translation - T.translation).length * 1000, WA.qangle(P["hand_l"].matrix, T), (P["lowerarm_l"].head - elbow).length * 1000
+            over = H.overshoot(rig, ("clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "spine_01", "spine_02", "spine_03", "neck_01", "head"))
+            c += 0.4 * far + 0.5 * turn + 0.3 * max(0.0, slide - 4.0) + 1.5 * over + (K.arm_cost(rig, WA.grip_target(rig, W)) if z == 0.0 else 0.0)
+            out[z] = dict(far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))
+            if z == 0.0:
+                g = body.eye() + gaze(rig) * 0.4
+                chest = P["spine_03"].matrix @ V((0, 0, 0))
+                c += 60.0 * max(0.0, 0.20 - (W.translation - chest).length)
+                out["arm_r"] = round(K.arm_cost(rig, WA.grip_target(rig, W)), 1)
+                c += 15.0 * (g - W.translation).length
+        c += 0.03 * sum(abs(v[k] - mid[k]) for k in BODY) + 0.01 * sum(abs(v[k] - mid[k]) for k in ("yaw", "pitch", "cant"))
+        return (c, out) if say else c
+    starts = [mid, dict(mid, cant=80.0, yaw=0.0), dict(mid, cant=-40.0, yaw=50.0), dict(mid, x=0.10, y=-0.10, z=0.38, pitch=10.0), dict(mid, twist=-8.0, lean=14.0, x=0.12, cant=60.0, pitch=-50.0)]
+    v = db.get("work") or min((K.descend(cost, dict(s), lim, e) for s in starts), key=lambda x: x[0])[1]
+    db["work"] = v
+    c, out = cost(v, True)
+    C.log("reload, magazine", round(c, 1), json.dumps(out), json.dumps({k: round(x, 2) for k, x in v.items()}))
+    return full(v), gun(v), mag, dict(out={str(k): x for k, x in out.items()}, values={k: round(x, 2) for k, x in v.items()})
+
+
+def solve_pouch(rig, body, base, work, W_wait):
+    """The left hand at the left front pouch on the belt, where reload_light takes its magazine too; the elbow still on the ground."""
+    elbow, p, B = base["_elbow"], body.belt_pouch, rig.data.bones
+    lim = dict({k: BODY[k] for k in ("twist", "lean", "flex", "clav_l")}, a=(-200, 120), tilt=(-45, 45), out=(0.0, 0.03), up=(0.0, 0.05))
+    keep = {k: work[k] for k in ("twist", "lean", "flex", "clav_l")}
+    n = V((p.x, p.y, 0.0)).normalized()                                    # out from the hip (standing)
+    side = V((-n.y, n.x, 0.0))
+    full = lambda v: dict(work, **{k: v[k] for k in keep})      # noqa: E731
+
+    def target(v):
+        H.pose(rig, full(v), W_wait)
+        Q = rig.pose.bones["pelvis"].matrix @ B["pelvis"].matrix_local.inverted()
+        a, t = math.radians(v["a"]), math.radians(v["tilt"])
+        d = (side * math.cos(a) + H.Z * math.sin(a)) * math.cos(t) - n * math.sin(t)
+        at, q = Q @ (p + n * (0.012 + v["out"]) + H.Z * v["up"]), Q.to_3x3()
+        return turned_hand(rig, "l", at - (q @ d) * 0.095 + (q @ n) * 0.03, q @ d, q @ -n), q @ n
+
+    def cost(v, say=False):
+        T, _ = target(v)
+        H.pose(rig, full(v), W_wait, T)
+        P = rig.pose.bones
+        far, turn, slide = (P["hand_l"].matrix.translation - T.translation).length * 1000, WA.qangle(P["hand_l"].matrix, T), (P["lowerarm_l"].head - elbow).length * 1000
+        over = H.overshoot(rig, ("clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"))
+        c = 0.4 * far + 0.5 * turn + 0.4 * max(0.0, slide - 4.0) + 1.5 * over + 0.08 * sum(abs(v[k] - x) for k, x in keep.items()) + 0.5 * K.arm_cost(rig, WA.grip_target(rig, W_wait))
+        c += 0.03 * abs(v["tilt"]) + 100 * (v["out"] + v["up"])
+        return (c, dict(far_mm=round(far, 1), turn=round(turn, 1), elbow_mm=round(slide, 1), over=round(over, 1))) if say else c
+    c, v = min((K.descend(cost, dict(keep, a=a, tilt=0.0, out=0.0, up=0.0), lim, {"a": 4.0, "tilt": 2.0, "out": 0.003, "up": 0.003}) for a in (-150.0, -90.0, 0.0, 60.0)), key=lambda x: x[0])
+    c, out = cost(v, True)
+    T, n_w = target(v)
+    C.log("reload, pouch", round(c, 1), json.dumps(out), json.dumps({k: round(x, 2) for k, x in v.items()}))
+    up = (rig.pose.bones["pelvis"].matrix @ B["pelvis"].matrix_local.inverted()).to_3x3() @ H.Z
+    return full(v), T, Matrix.Translation(up * 0.07 + n_w * 0.03) @ T, out
+
+
+def reload_clip(rig, body, pistol, base, left, db, aim, W_aim):
+    work, W_in, mag, rep = solve_work(rig, body, pistol, base, db)
+    W_wait = H.moved(W_in, -0.13, -0.02, 0.09, pitch=-12.0)                  # out of the way, and up where he sees the well
+    side, T_pouch, pulled, rep2 = solve_pouch(rig, body, base, work, W_wait)
+    side = dict(side, neck_z=work["neck_z"] + 5.0, head_z=work["head_z"] + 5.0)
+    m = lambda z: ("w", mag[0.0].copy() if z == 0 else mag[0.0].lerp(mag[-0.10], z / -0.10) if z > -0.1 else mag[-0.10])      # noqa: E731
+    a, L, k = bare(aim), ("g", left), H.Key
+    work, side = bare(work), bare(side)
+    W_tug, W_seat = H.moved(W_in, 0.0, 0.0, -0.012, pitch=3.0), H.moved(W_in, 0.0, 0.0, 0.014, pitch=-3.0)
+    keys = [k(0.00, a, W_aim, L), k(0.30, work, W_in, m(0)), k(0.40, work, W_in, m(0)), k(0.50, work, W_tug, m(-0.035)), k(0.65, work, W_in, m(-0.10)),
+            k(0.94, side, W_wait, ("g", T_pouch)), k(1.08, side, W_wait, ("g", T_pouch)), k(1.22, side, W_wait, ("g", pulled)), k(1.50, work, W_in, m(-0.10)),
+            k(1.65, work, W_in, m(0)), k(1.72, work, W_seat, m(0)), k(1.80, work, W_in, m(0)), k(2.10, a, W_aim, L), k(2.25, a, W_aim, L)]
+    return Clip("reload_downed_light", keys, markers=[("mag_out", 0.40), ("mag_in", 1.65)], mag=(0.40, 1.65),
+                meta={"note": "from aim_downed_light's first pose and back; the left elbow stays on the ground; magazine times of reload_light"}), dict(work=rep, pouch=rep2)
+
+
+def fire_clip(aim, W, left):
+    """One shot, one-handed, laid on top of any of the aims (additive): only the right arm, its shoulder and the head move."""
+    a, L, d = bare(aim), ("g", left), W.to_3x3() @ V((0, 1, 0))
+
+    def kick(t, back, up, pitch, roll, clav, nod):
+        s = W.to_3x3() @ V((1, 0, 0))
+        G = Matrix.Translation(W.translation + d * back + H.Z * up) @ H.rot(s, -pitch) @ H.rot(d, roll) @ W.to_3x3().to_4x4()
+        return H.Key(t, dict(a, clav_r=a["clav_r"] + clav, head_x=a["head_x"] - nod), G, L)
+    keys = [H.Key(0.0, a, W, L), kick(0.067, 0.030, 0.030, 20.0, 3.0, 2.5, 1.2), kick(0.133, 0.024, 0.020, 11.0, 2.0, 2.0, 1.5), kick(0.233, 0.004, -0.004, -2.5, 0.0, 0.5, 0.5), H.Key(0.40, a, W, L), H.Key(0.50, a, W, L)]
+    c = Clip("fire_downed_light", keys, markers=[("fire", 0.0)], meta={"additive": True, "referenceFrame": 0, "note": "one shot on top of aim_downed_light or any mix of its directions"})
+    c.additive = True
+    return c
 
 
 def blends(rig, names, first, elbow):
@@ -281,6 +412,9 @@ def main():
         clips = [aim_clip("aim_downed_light" + t, bare(b), W, left, "on the left elbow, pistol in the right hand, " + words[t]) for t, (b, W) in solved.items()]
         moves, report["solve"]["draw"] = draw_clips(rig, base, left, hand0, *solved[""])
         clips += moves
+        rl, report["solve"]["reload"] = reload_clip(rig, body, pistol, base, left, db, *solved[""])
+        CACHE.write_text(json.dumps(db))
+        clips += [rl, fire_clip(*solved[""], left)]
     A.play(rig, bpy.data.actions["downed_wave"], bpy.data.actions["downed_wave"].slots[0])
     bpy.context.scene.frame_set(0)
     bpy.context.view_layer.update()
@@ -301,8 +435,10 @@ def main():
             first[clip.name[len("aim_downed_light"):]] = frames[0]
         elif clip.name.startswith("draw"):
             clip.join_in, clip.join_out = wave0, first[""]
-        else:
+        elif clip.name.startswith("stow"):
             clip.join_in, clip.join_out = first[""], wave0
+        else:
+            clip.join_in = clip.join_out = first[""]
         H.blend_joins(rig, clip, frames, names)
         for f in range(1, len(frames)):
             step = max(step, [round((frames[f]["hand_r"].translation - frames[f - 1]["hand_r"].translation).length * 1000), f])
@@ -317,6 +453,12 @@ def main():
         out = M.check(rig, clip, act, slot, objs, H.LIMITS, H.ORDERS)
         out.update(hand_target_miss_mm=miss, hand_r_step_mm=step, markers=[{"name": n, "time": round(t, 4)} for n, t in clip.markers], meta=dict(clip.meta, pairedWith=pistol.id))
         report["clips"][clip.name] = out
+        if clip.mag:
+            A.play(rig, act, slot)
+            bpy.context.scene.frame_set(int(round(clip.mag[0] * FPS)))
+            bpy.context.view_layer.update()
+            props.grab(clip)
+            A.stop(rig)
         C.log(clip.name, json.dumps({k: v for k, v in out.items() if k not in ("meta", "markers", "additive", "loop")}))
     report["mixes"] = blends(rig, names, first, base["_elbow"])
     for k, v in report["mixes"].items():
@@ -338,6 +480,10 @@ def main():
                 continue
             if name.startswith("draw"):
                 J.strip(rig, act, slot, props, clip, [0, 4, 8, 11, 13, 17, 20, 22, 25, 28, 31, 35, 39, 45], view, (520, 380), fr, -0.1)
+            elif name.startswith("reload"):
+                J.strip(rig, act, slot, props, clip, [0, 5, 9, 12, 15, 20, 24, 28, 32, 36, 40, 45, 48, 52, 57, 67], view, (520, 380), fr, -0.1)
+            elif name.startswith("fire"):
+                J.strip(rig, act, slot, props, clip, [0, 2, 4, 7, 10, 15], view, (520, 380), fr, -0.1)
             elif name.startswith("aim"):
                 J.strip(rig, act, slot, props, clip, [0], view, (520, 380), fr, -0.1)
 
