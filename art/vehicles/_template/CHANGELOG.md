@@ -1,5 +1,8 @@
 # Vehicle template changelog
 
+## 1.10.2
+- New texture setting `cull`: `false` keeps the backs of faces visible although `mirror` is set, for open pipes and rims of single thickness. Nothing changes for the other vehicles. No rebuild needed.
+
 ## 1.10.1
 - `render.py`: a view with a pose works on every vehicle, also one without tracks, rotors or tyres.
 - `motion_check.py`: lists how far the gun may point down at each turret angle for every vehicle whose gun joint has `overHull`, not only the tank. A turret that does not turn all the way round is measured every 5 degrees.

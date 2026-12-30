@@ -33,6 +33,7 @@ Both blocks in `vehicle.json` are optional. Without them a vehicle has two sheet
 | `mirror`, `apart` | parts whose right half reuses the left half's space; parts that keep a picture of their own, with a fixed scale |
 | `weights` | more or less space, by the start of the part name |
 | `bend`, `reach` | how far one flat piece may turn (degrees) and stretch (m) |
+| `cull` | hide the back of every face (default: on when `mirror` is set). Turn it off for a vehicle with open pipes and rims of single thickness |
 | `own` | look-alike parts that still get a place of their own, so their dirt does not repeat |
 | `lift` | bones (turret, hatches) that are taken off for the shading, so no shadow stays behind when they turn |
 | `tiny`, `sight` | pieces below this size (m) get one even colour; how far a face must see to count as visible (m) |
