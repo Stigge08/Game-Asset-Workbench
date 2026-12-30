@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-30 · Taking a grenade off the vest · waits for the merge, branch `feat/grenade-take`
+## 2026-12-30 · Taking a grenade off the vest · in `main`
 
-Job 4.1 in the orders ("Taking a grenade off the vest"). The owner approved the clip on 30 December 2026.
+Job 4.1 in the orders ("Taking a grenade off the vest"). In `main` since 30 December 2026, on the owner's yes. The owner approved the clip the same day.
 
 **What changed:** `grenade_throw` in `animations.male_operator` 1.13.0, for all five characters. The right hand reaches to the grenade on the right side of the vest, closes on it, tugs it loose and brings it out in front, before the pin. It is one clip for the upper body, standing, walking and crouched. Every other clip is unchanged.
 
