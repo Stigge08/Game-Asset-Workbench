@@ -23,18 +23,18 @@
     "seed": 23,
     "step": 0.22,
     "keep": { "shell": 0.45, "part": 0.47, "wheel": 0.50 },
-    "roofSag": 0.24,
+    "roofSag": 0.30,
     "turret": { "pitch": 2.5, "yaw": 24, "lean": 5, "lift": 0.07 },
     "mast": { "aft": 27, "left": 16 },
     "blast": { "at": [-1.18, 0.55, -1.35], "radius": 0.75, "push": 0.20 },
     "warp": { "large": 0.034, "small": 0.014 },
     "effects": { "engine_left": [-5.16, 1.1, 0.57], "engine_right": [-5.16, 1.1, -0.57], "cabin": [-1.3, 1.9, 0], "turret_well": [2.75, 1.4, 0], "hit": [-1.18, 0.53, -1.9] },
-    "loose": { "turret": 1500, "mg_ring": 135, "radar": 38, "cover": 130, "door_rear": 60, "plate_r1": 80, "plate_r2": 80 },
+    "loose": { "turret": 1500, "mg_ring": 135, "radar": 38, "cover": 130, "door_rear": 60, "plate_r2": 80 },
     "carries": { "turret": ["gun", "barrel_l", "barrel_r", "sight_gunner"], "mg_ring": ["mg_yaw", "mg_pitch"], "radar": ["radar_dish"] },
     "rest": "stable",
     "lie": {
       "turret": [[4.6, -4.4], 35, 0, 1, [0, 0, 1]], "mg_ring": [[-0.3, 4.6], 50, 0, 1, [0, 0, 1]], "radar": [[-5.6, 3.6], 20, 0, 1, [0, 0, 1]], "cover": [[-6.4, -4.2], 30, 0, 1, [0, 0, 1]],
-      "door_rear": [[-8.6, -1.6], 60, 0, 1, [0, 1, 0]], "plate_r1": [[-1.6, -4.4], 25, 0, 1, [-1, 0, 0]], "plate_r2": [[0.4, -5.4], -35, 0, 1, [-1, 0, 0]]
+      "door_rear": [[-8.6, -1.6], 60, 0, 1, [0, 1, 0]], "plate_r2": [[0.4, -5.4], -35, 0, 1, [-1, 0, 0]]
     },
     "shots": [["on", "hero,hit,top,right"], ["on", "hero_l,rear34,engines,house"], ["off", "hero,rear34,front,engines,hit,well"]],
     "views": {

@@ -19,7 +19,7 @@ GONE = [r".*glass.*", r"shield_frame.*", r"strake_[lr]", r"(stem|platform)_fende
         r"locker_catch.*", r"gunner_(strap|sling|step_rib).*", r"door_(step_grip|handle_in|dog.*|core)", r"fire_bottle_band.*", r"anchor_(line|chock.*)", r".*bolts.*", r"sight_(lens.*|mouth)", r"exhaust_dark.*", r"engine_dark.*", r"scoop_(slat|mouth).*", r"vent_slat.*", r"intake_(bar|dark).*",
         r"gun_(brake_slot|sleeve_band).*", r"ammo_(grip|hinge).*", r"rear_box_latch.*", r"cleat_r1.*", r"jet_[lr]_(pin|vane|throat|ram).*", r"ladder.*", r"filler_.*", r"deck_hatch_grip", r"house_rail_r", r"house_rail_post_r.*",
         r"mg_(round|links|grip|carry|rivets|back_bolts|bolt_slot|buffer|can_(handle|rib|hinge|lid)|chute_mouth|trigger|sight_|cover_(latch|hinge)|tray_(link|arm)|feed|receiver_plate).*", r"mount_collar", r"shield_gusset.*"]
-BLOWN = [r"engine_louvre_l[1479]", r"engine_louvre_l10", r"engine_louvre_r[0358]", r"locker_0", r"wall_front_r"]
+BLOWN = [r"engine_louvre_l[1479]", r"engine_louvre_l10", r"engine_louvre_r[0358]", r"locker_0", r"wall_front_r", r"side_plate_r1"]
 BODYWORK = re.compile(r"body$|jet_|cover$|plate_r|turret$|gun$|barrel_|sight_|mg_|door_|radar")
 SHELLS = re.compile(r"hull_shell|house_shell|house_skirt|engine_cover|side_plate|wall_|front_plate|cab_floor|crew_|strake_rail|chine_rail|toe_rail|platform$|gunhouse$|door_panel|dash$|plinth$|gun_barrel|mast_|rail_(top|mid)|inner_wall")
 HIT = (-1.18, .53)                                                                       # middle of the hole: fwd, up
@@ -37,7 +37,7 @@ def turn(d, pitch=0.0, yaw=0.0, lean=0.0):
 
 
 class Wreck(WL.Wreck):
-    BODYWORK, SHELLS, WIRE = BODYWORK, SHELLS, ("wire_",)
+    BODYWORK, SHELLS, WIRE = BODYWORK, SHELLS, ("wire_", "engine_turbo", "engine_pipe", "engine_wheel", "engine_stub")
 
     # ------------------------------------------------------------ displacement (vehicle space in, vehicle space out)
     def move(self, p, bone):
@@ -49,7 +49,7 @@ class Wreck(WL.Wreck):
                 if bone.startswith("barrel_"):
                     t = max(0, d.x - 1.1) / 2.4                                           # the heat has bent the barrels, one more than the other
                     d += Vector((0, -.34, .16)) * t ** 2 if bone == "barrel_l" else Vector((0, -.12, -.03)) * t ** 2
-                q = PIVOT + turn(d, pitch=6.5)
+                q = PIVOT + turn(d, pitch=4.0)
             else:
                 q = q + rough[0] * .6 + rough[1] * .6
             return RING + turn(q - RING, w["turret"]["pitch"], w["turret"]["yaw"], w["turret"]["lean"]) + Vector((0, w["turret"]["lift"], 0))
@@ -89,9 +89,6 @@ class Wreck(WL.Wreck):
         a = w["blast"]["push"] * math.exp(-(d.length / w["blast"]["radius"]) ** 2)
         if a > 1e-4:
             out += d.normalized() * a
-        if bone == "plate_r1":                                                            # dished round the hole and torn off its front bolts
-            r = math.hypot(f - HIT[0], u - HIT[1])
-            out.z -= .10 * math.exp(-(r / .40) ** 2) + .16 * smooth((f + 1.65) / .9) ** 1.5
         if bone == "plate_r2":                                                            # one corner folded over
             t = max(0, (-.10 - f) / .5 + (u - .5) / .4 - .5)
             out.z -= .13 * t ** 1.3
@@ -112,19 +109,14 @@ class Wreck(WL.Wreck):
         self.cut({"hull_shell"}, v.hull([p for f in (-2.35, .15) for u in (.06, .94) for p in ((f, u, -1.22), skin(f, min(u, .80), -.05)[:1] + (u,) + skin(f, min(u, .80), -.05)[2:])]))
         hole = self.jag([(HIT[0] - .80 * math.cos(k * math.pi / 6) * (1.15 if 3 < k < 9 else 1), HIT[1] + (.40 if k > 6 else .33) * math.sin(k * math.pi / 6)) for k in range(12)], .08, .14)
         self.cut({"hull_shell", "side_plate_r0", "side_plate_r2"}, v.prism(hole, lambda a, b: (a, b, -1.40), lambda a, b: (a, b, -2.2)))
-        through = self.jag([(HIT[0] + .02 - (.34, .27, .38, .24, .35)[k % 5] * math.cos(k * math.pi / 5), HIT[1] + (.18, .20, .16, .21, .19)[k % 5] * math.sin(k * math.pi / 5)) for k in range(10)], .045, .075)
-        self.cut({"side_plate_r1"}, v.prism(through, lambda a, b: (a, b, -1.5), lambda a, b: (a, b, -2.2)))
-        inner = self.jag([(HIT[0] + .05 - .28 * math.cos(k * math.pi / 5), 1.07 + .14 * math.sin(k * math.pi / 5)) for k in range(10)], .03, .09)
-        self.cut({"hull_shell"}, v.prism(inner, lambda a, b: (a, b, -1.05), lambda a, b: (a, b - .12, -1.30)))      # and through into the cabin
         v.zone = "int"
-        for i, f in enumerate((-2.15, -1.60, -1.02, -.30)):                                 # frames of the side, the ones in the middle blown short
-            top, low = .93, .66 if i == 2 else .52 if i == 1 else .07
-            v.part(f"inner_frame_{i}", v.hull([(f + a, u, skin(f, min(u, .8), -d)[2]) for a in (-.025, .025) for u in (low, top) for d in (.06, .14)]), colour="steel", bevel=0)
-        v.box("inner_frame_low", (-1.08, .18, -(S.side(-1, .2) - .10)), (.05, .24, .07), colour="steel", bevel=0, rot=(14, 0, 0))
+        for i, (f, low, top) in enumerate(((-1.86, .07, .93), (-1.42, .60, .93), (-.96, .07, .34), (-.52, .07, .93))):      # frames of the side with their flanges, the two in the middle blown short
+            for q, half, d0, d1 in (("web", .018, .05, .17), ("rib", .055, .17, .20)):
+                v.part(f"inner_{q}_{i}", v.hull([(f + a, u, skin(f, min(u, .8), -d)[2]) for a in (-half, half) for u in (low, top) for d in (d0, d1)]), colour="steel", bevel=0)
         v.pipe("inner_pipe", [(-2.3, .80, -1.45), (-1.8, .79, -1.45), (-1.45, .66, -1.54), (-1.32, .52, -1.66)], .028, colour="steel", segs=7)
         v.pipe("inner_pipe_b", [(.1, .30, -1.45), (-.5, .29, -1.47), (-.72, .20, -1.60)], .028, colour="steel", segs=7)
         v.part("inner_tank", v.boolean(v.hull([(f, u, l) for f in (-2.25, -1.05) for u in (.10, .62) for l in (-1.24, -1.54)]), [v.hull([(f, u, l) for f, u, l in ((-1.5, .8, -1.7), (-.8, .8, -1.7), (-.8, .22, -1.7), (-1.3, .30, -1.7), (-1.42, .8, -1.32), (-.8, .8, -1.32), (-.8, .28, -1.32))])]), colour="dark", bevel=.012)
-        for i, f in enumerate((-1.62, -1.30, -.86, -.62)):
+        for i, f in enumerate((-1.62, -.72)):
             v.pipe(f"wire_s{i}", [(f, .95, -1.55), (f + .04, .78, -1.60), (f - .02, .62, -1.58), (f + .07, .50, -1.66)], .010, colour="rubber", segs=3)
         v.zone = "ext"
         self.petals(hole, skin, .50)
@@ -145,15 +137,23 @@ class Wreck(WL.Wreck):
             self.cut({"hull_shell"}, room(-5.80, -4.54, .02, D - .05, .08, 1.06))
             self.cut({"hull_shell"}, room(-5.74, -4.60, .80, 1.60, .12, 1.00))
             c = s * .57
-            v.box(f"engine_block_{k}", (-5.16, .38, c), (.96, .42, .38), colour="dark", bevel=.02)
-            v.box(f"engine_sump_{k}", (-5.16, .12, c), (.78, .14, .28), colour="dark", bevel=.01)
-            for q in (-1, 1):
-                v.box(f"engine_head_{k}{q}", (-5.16, .66, c + q * .12), (.94, .14, .15), colour="steel", bevel=.012, rot=(q * 22, 0, 0))
-                v.cyl(f"engine_pipe_{k}{q}", (-5.64, .60, c + q * .25), (-4.68, .64, c + q * .25), .038, colour="steel", segs=8)
+            v.box(f"engine_block_{k}", (-5.16, .34, c), (.96, .40, .36), colour="dark", bevel=0)
+            for q in (-1, 1):                                                                # a V8: four heads to a side, the exhaust pipe that collects them
                 for i in range(4):
-                    v.cyl(f"engine_stub_{k}{q}{i}", (-5.50 + i * .22, .67, c + q * .15), (-5.50 + i * .22, .63, c + q * .24), .026, colour="steel", segs=6)
-            v.turned(f"engine_wheel_{k}", (-4.66, .42, c), [(0, 0), (.15, 0), (.15, .03), (.11, .035), (0, .02)], (1, 0, 0), colour="steel", segs=16)
-            v.cyl(f"engine_air_{k}", (-5.42, .84, c - .05), (-4.95, .80, c + .06), .085, colour="dark", segs=12)
+                    f = -5.52 + i * .235
+                    v.box(f"engine_head_{k}{q}{i}", (f, .62, c + q * .15), (.185, .22, .17), colour="steel", bevel=0, rot=(q * 32, 0, 0))
+                    v.cyl(f"engine_stub_{k}{q}{i}", (f, .60, c + q * .22), (f, .52, c + q * .34), .032, colour="steel", segs=6)
+                v.cyl(f"engine_pipe_{k}{q}", (-5.70, .50, c + q * .35), (-4.74 - .2 * (q > 0), .52, c + q * .35), .048, colour="steel", segs=8)
+            v.box(f"engine_air_{k}", (-5.22, .66, c + .01), (.60, .07, .10), colour="dark", bevel=0, rot=(0, 4, 5))
+            for i, f in enumerate((-5.40, -5.10)):                                           # the two turbos on top have lost their hoses
+                v.turned(f"engine_turbo_{k}{i}", (f, .74, c + (.03, -.04)[i]), [(0, 0), (.095, 0), (.105, .04), (.075, .09), (.05, .09), (.04, .02), (0, .02)], (.25, 1, .3 - .6 * i), colour="steel", segs=10)
+            v.turned(f"engine_wheel_{k}", (-4.66, .40, c), [(0, 0), (.16, 0), (.16, .03), (.11, .035), (0, .02)], (1, 0, 0), colour="steel", segs=14)
+            v.cyl(f"engine_shaft_{k}", (-5.62, .20, c), (-5.80, .18, c), .06, colour="steel", segs=8)
+            v.pipe(f"engine_pipe_out_{k}", [(-5.70, .50, c + s * .35), (-5.74, .62, c + s * .36), (-5.66, .84, c + s * .40)], .045, colour="steel", segs=7)
+            self.shift(self.pick(rf"engine_(block|head|stub|pipe|pipe_out|air|turbo|wheel|shaft)_{k}"), Matrix.Diagonal((1.16, 1.06, 1.28, 1)), (-5.18, .10, c))
+            for i in range(7):                                                               # slats and scraps that fell in
+                f, l = -5.68 + i * .16 + rnd.uniform(-.05, .05), rnd.choice((-1, 1)) * rnd.uniform(.36, .46)
+                v.box(f"engine_scrap_{k}{i}", (f, .05 + rnd.uniform(0, .06), c + l * .93), (rnd.uniform(.10, .34), .012, rnd.uniform(.05, .12)), colour="steel", bevel=0, rot=(rnd.uniform(-25, 25), rnd.uniform(-12, 12), rnd.uniform(0, 180)))
             for i in range(3):
                 f = -5.6 + i * .34 + rnd.uniform(-.05, .05)
                 v.pipe(f"wire_{k}{i}", [(f, D - .04, s * 1.0), (f + .05, .92, s * .95), (f + .02, .80, s * .88), (f + .10, .68, s * .90)], .010, colour="rubber", segs=3)
@@ -162,18 +162,31 @@ class Wreck(WL.Wreck):
     def well(self):
         """The round hole the turret stood in, with what is left of its ammunition."""
         v, rnd = self.v, self.rnd
-        self.cut({"hull_shell"}, v.drum((RING.x, 0), .84, .52, 1.9, 32))
-        self.cut({"plinth"}, v.drum((RING.x, 0), .84, .52, 1.9, 32))
+        self.cut({"hull_shell"}, v.drum((RING.x, 0), .84, .10, 1.9, 28))
+        self.cut({"plinth"}, v.drum((RING.x, 0), .84, .10, 1.9, 28))
         v.zone = "int"
         v.turned("inner_wall_ring", (RING.x, 1.36, 0), [(.842, 0), (.842, .10), (.76, .10), (.76, 0)], (0, 1, 0), colour="steel", segs=28, closed=True)
         for i, (f, l, yaw) in enumerate(((-.34, .30, 12), (.30, .36, -24), (.02, -.38, 38))):
-            v.box(f"inner_ammo_{i}", (RING.x + f, .665, l), (.46, .28, .22), colour="dark", bevel=.01, rot=(0, 0, yaw))
+            v.box(f"inner_ammo_{i}", (RING.x + f, .245, l), (.46, .28, .22), colour="dark", bevel=.01, rot=(0, 0, yaw))
         for i in range(7):                                                                 # burst cases
             a, r, t = rnd.uniform(0, 6.28), rnd.uniform(.2, .68), rnd.uniform(0, 3.14)
-            c = Vector((RING.x + r * math.cos(a), .555 if i % 2 else .83, r * math.sin(a) * (1 if i % 2 else .5)))
+            c = Vector((RING.x + r * math.cos(a), .135 if i % 2 else .41, r * math.sin(a) * (1 if i % 2 else .5)))
             d = Vector((math.cos(t), 0, math.sin(t))) * .10
             v.cyl(f"inner_case_{i}", tuple(c - d), tuple(c + d), .024, colour="steel", segs=7)
-        v.cyl("inner_post", (RING.x + .05, .52, .05), (RING.x + .16, 1.28, -.05), .07, colour="steel", segs=10)
+        for i in range(26):                                                                # teeth of the ring the turret turned on
+            a = math.tau * i / 26
+            if i not in (4, 5, 17):
+                v.box(f"inner_tooth_{i}", (RING.x + .745 * math.cos(a), 1.41, .745 * math.sin(a)), (.05, .08, .075), colour="steel", bevel=0, rot=(0, 0, -math.degrees(a)))
+        v.cyl("inner_post", (RING.x + .05, .10, .05), (RING.x + .12, .86, -.02), .085, colour="steel", segs=10)                 # the column, broken off
+        v.cyl("inner_post_top", (RING.x + .12, .72, .02), (RING.x - .42, 1.12, -.52), .06, colour="steel", segs=8)
+        v.part("inner_basket", v.boolean(v.drum((RING.x, 0), .66, .50, .53, 14), [v.prism(self.jag([(RING.x - .9, -.9), (RING.x + .9, -.9), (RING.x + .9, .30), (RING.x + .05, .12), (RING.x - .9, .45)], .10, .2), lambda a, b: (a, .4, b), lambda a, b: (a, .7, b))]), colour="steel", bevel=0)
+        for i, a in enumerate((.5, 1.5, 2.6)):                                              # half the turret's floor on its hangers
+            v.cyl(f"inner_hanger_{i}", (RING.x + .62 * math.cos(a), .50, .62 * math.sin(a)), (RING.x + .70 * math.cos(a), 1.37, .70 * math.sin(a)), .022, colour="steel", segs=5)
+        for i, a in enumerate((3.4, 4.1, 5.3)):
+            c, d = math.cos(a), math.sin(a)
+            v.pipe(f"wire_w{i}", [(RING.x + .74 * c, 1.36, .74 * d), (RING.x + .66 * c, 1.02, .68 * d), (RING.x + .52 * c, .72 - .1 * i, .60 * d), (RING.x + .55 * c, .45, .42 * d)], .014, colour="rubber", segs=4)
+        for k, l in (("driver", .545), ("gunner", -.545)):                                 # the tops of the seat frames
+            v.cyl(f"seat_frame_{k}_top", (-.86, 2.25, l - .24), (-.86, 2.25, l + .24), .018, colour="steel", segs=6)
         v.zone = "ext"
 
     def run(self):
@@ -185,7 +198,6 @@ class Wreck(WL.Wreck):
         self.well()
         self.largest(self.named("hull_shell"))
         self.split("cover", self.pick(r"engine_(cover|louvre|bar|grip)"))
-        self.split("plate_r1", self.pick("side_plate_r1"))
         self.split("plate_r2", self.pick("side_plate_r2"))
         self.bend(v.parts)
         self.shift(self.pick(r"search_r"), Matrix.Rotation(math.radians(38), 4, "X") @ Matrix.Rotation(math.radians(14), 4, "Y"), (-1.945, 2.50, -1.30))

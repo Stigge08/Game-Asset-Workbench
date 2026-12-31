@@ -42,13 +42,13 @@ hull, house = named("hull_shell"), named("house_shell", "house_skirt")
 turret = named("gunhouse", "cheek_", "slot_", "cradle", "gun_", "ammo_", "rear_box", "roof_vent", "sight_", "lift_eye", "case_port", "smoke_")
 barrel = named("gun_barrel", "gun_brake", "gun_spring", "gun_collar", "gun_tie")
 gun = named("mg_", "mount_", "turret_ring", "shield_")
-engine = named("engine_block", "engine_sump", "engine_head", "engine_pipe", "engine_stub", "engine_wheel", "engine_air", "wire_")
+engine = named("engine_block", "engine_sump", "engine_head", "engine_pipe", "engine_stub", "engine_wheel", "engine_air", "engine_turbo", "engine_shaft", "engine_scrap", "wire_")
 inside = named("inner_")
 cover = named("engine_cover", "engine_louvre", "engine_bar", "engine_grip")
 plate = named("side_plate", "wall_", "front_plate")
 into = (N[:, 0] * -P[:, 0] - N[:, 1] * (-1.2 - F) + up * (1.9 - U)) > .02                 # does the wall look into the cabin?
 cabin = (house & into) | (hull & (L < 1.20) & (F > -3.02) & (F < .45) & (U > .80) & into) | named("cab_", "crew_", "locker", "seat_", "dash", "yoke_", "steering", "belt_box", "radio_", "gunner_", "throttle", "inner_step")
-hollow = hull & ~cabin & (((L < 1.09) & (F > -5.86) & (F < -4.48) & (U < 1.02) & (U > -.02)) | (np.hypot(F - WELL, LS) < .88) & (U < 1.24) & (U > .46) | (LS < -1.18) & (F > -2.42) & (F < .22) & (U < .97) & (U > .02) & (out < .3))
+hollow = hull & ~cabin & (((L < 1.09) & (F > -5.86) & (F < -4.48) & (U < 1.02) & (U > -.02)) | (np.hypot(F - WELL, LS) < .88) & (U < 1.24) & (U > .04) | (LS < -1.18) & (F > -2.42) & (F < .22) & (U < .97) & (U > .02) & (out < .3))
 skin = (hull | house | plate | turret & ~barrel | cover | named("plinth", "strake_rail", "chine_rail", "toe_rail", "platform", "scoop", "exhaust", "door_", "mast_", "radar", "rail", "house_rail", "fore_hatch", "deck_hatch", "vent", "stern", "tail_box", "search", "nav_box", "roof_hatch", "raft_cradle", "aerial_arm", "cleat", "tow_eye")) & ~cabin & ~hollow
 
 
@@ -64,7 +64,7 @@ win = np.minimum.reduce([box(-1.78, -.05, 2.10, 2.62, .95, 1.40), box(-1.78, -.0
 door = box(-3.25, -2.75, 1.24, 2.55, -.33, .33)
 hatch = np.maximum(np.hypot(F + 1.55, LS) - .44, 0) + np.abs(U - 2.72) * .4
 well = np.maximum(np.hypot(F - WELL, LS) - .95, 0) + np.maximum(U - 1.75, 0)
-hit = np.sqrt((F - HF) ** 2 + ((U - HU) * 1.15) ** 2 + np.where(LS < -1.0, 0, 9))
+hit = np.sqrt(((F - HF) / 1.30) ** 2 + ((U - HU) * 1.35) ** 2 + np.where(LS < -1.0, 0, 9))
 shot = np.sqrt((F - SF) ** 2 + (U - SU) ** 2 + np.where(LS < -.95, 0, 9))
 near_ = np.minimum.reduce([eng, np.where(house | (U > 1.95), np.minimum(win, hatch), 9), door, np.where(turret, 9, well), np.maximum(hit - .75, 0), np.maximum(shot - .33, 0)])
 low = step(U + .55 * ragged + .10 * (mid - .5), .02, .34)                                 # below the water nothing burnt
@@ -92,7 +92,10 @@ paint = skin * (1 - step(fire + .10 * step(up, .6, 1.0), .30, .44))
 old = mix(flat(olive * .46 + olive.mean() * .24 + np.array((.010, .003, -.001), np.float32)), (0.050, 0.038, 0.025), .10 + .75 * step(fire + .20 * (mid - .5), .04, .38))
 wl = U - .07 - .012 * (mid - .5)
 bottom = below * (1 - step(wl, -.008, .008))
-hull_low = mix(flat((0.024, 0.025, 0.026)), (0.034, 0.044, 0.026), .75 * step(fbm(P, .42, 133, 4) + .5 * np.exp(-np.clip(-wl, 0, 3) / .16), .50, .78))
+hull_low = mix(flat((0.026, 0.034, 0.026)), (0.044, 0.062, 0.034), .75 * step(fbm(P, .42, 133, 4) + .5 * np.exp(-np.clip(-wl, 0, 3) / .16), .50, .78))
+scrape = step(fbm(np.stack([P[:, 0], P[:, 1] / 9, P[:, 2]], 1).astype(np.float32), .06, 211, 3) + .22 * (fbm(P, .6, 213, 2) - .5), .60, .66)      # where it slid over the ground
+hull_low = mix(hull_low, (0.105, 0.075, 0.052), .60 * scrape)
+hull_low = mix(hull_low, (0.095, 0.045, 0.022), .28 * run * step(-wl, -.02, .10) * (1 - step(-wl, .35, .75)))              # rust that ran down past the waterline
 old = mix(old, hull_low, bottom)
 old = mix(old, (0.200, 0.195, 0.180), .55 * below * np.exp(-((wl - .035) / .022) ** 2) * step(mid, .35, .60) * (1 - step(fire, .1, .4)))
 old = old * (.78 + .45 * mid)[:, None]
@@ -138,8 +141,15 @@ black((house & ~cabin) | named("roof_rail", "roof_hatch"), hatch, .60)
 black((hull & (up > .4)) | named("plinth"), well, .75)
 plume = step(fbm(P, (.13, .13, 2.4), 171, 2) + .15 * (fine - .5), .42, .56)                 # tongues from the engine openings up the back of the wheelhouse
 soot = np.maximum(soot, house * ~cabin * (F < -2.7) * (.35 + .6 * plume))
-halo(skin & (LS < -1.0) & (U < 1.35), hit, HF, HU, .62)
-halo(skin & (LS < -.95) & (U > 1.0), shot, SF, SU, .34)
+halo(skin & (LS < -1.0) & (U < 1.35), hit, HF, HU, .72)
+halo(skin & (LS < -.95) & (U > 1.0), shot, SF, SU, .46)
+# smoke that climbed from both hits and out of the windows: one dark column each, frayed at its sides
+lick = fbm(P, (.15, .15, 2.6), 191, 3) - .5
+for who, f0, u0, wide, top in ((skin & (LS < -1.0) & (U < 2.0), HF, HU, .72, 2.1), (house & ~cabin & (LS < -.8), SF, SU, .40, 3.0)):
+    rise = np.clip(U - u0, 0, None)
+    col_ = 1 - step(np.abs(F - f0 + .22 * rise) - wide * (1 - .30 * rise / (top - u0)) + 1.1 * lick + .5 * ragged, -.08, .22)
+    soot = np.maximum(soot, who * (U > u0) * .94 * col_ * (1 - .5 * step(rise / (top - u0), .6, 1.0)))
+soot = np.maximum(soot, house * ~cabin * .95 * (1 - step(win - .30 * np.clip(1.6 * lick, -.3, 1) + .4 * ragged - .20 * (U > 2.55), .05, .22)))
 stripe = step(fbm(P, (0.16, 0.16, 3.0), 95, 3) + .12 * (fine - .5), .50, .62) * wall
 soot = np.maximum(soot, .60 * stripe * (hull | plate) * (out > .2) * step(U + .6 * ragged, .45, .95) * (1 - step(F, 1.6, 3.4)))      # smoke that ran down from the deck edge
 soot = np.maximum(soot, hull * (N[:, 1] > .5) * (F < -6.0) * step(U + .5 * tongue, .45, .95) * .85)
@@ -147,7 +157,7 @@ grime = step(fbm(P, .30, 97, 3) + .35 * ragged, .40, .60)
 soot = np.maximum(soot, turret * ~barrel * np.clip(.80 * step(fbm(P, .45, 201, 4) + .22 * step(-up, -.3, .6) + .10 * (fine - .5), .42, .60), 0, .92))
 soot = np.maximum(soot, cabin * np.clip(.45 + .35 * grime + .4 * step(U, 1.5, 2.3), 0, .97) * (1 - .7 * np.clip(ash, 0, 1)))
 soot = np.maximum(soot, hollow * np.clip(.62 + .34 * grime, 0, .95) * (1 - .6 * np.clip(ash, 0, 1)))
-soot = np.maximum(soot, engine * np.clip(.40 + .45 * grime + .4 * step(1 - ao, .4, .8), 0, .95))
+soot = np.maximum(soot, engine * np.clip(.12 + .45 * grime + .5 * step(1 - ao, .4, .8), 0, .95))
 soot = np.maximum(soot, inside * (.50 + .35 * grime))
 soot = np.maximum(soot, gun * np.clip(1.0 - 1.1 * step(U + .5 * tongue, 2.95, 3.35) + .9 * (fbm(P, .25, 109, 3) - .5), .05, .95))
 soot = np.maximum(soot, barrel * np.clip(.35 + 1.2 * (fbm(P, .28, 113, 3) - .5) + .6 * step(F, 6.2, 6.8), .05, .9))
@@ -157,6 +167,10 @@ soot = np.where(below, soot * low, soot)
 soot = np.clip(soot + .32 * step(1 - ao, .55, 1.0) * np.where(bottom > .5, .4, 1), 0, 1) * (.94 + .12 * (fine - .5))
 coal = np.array((0.0098, 0.0091, 0.0087)) * (.7 + .9 * fine)[:, None]
 col = mix(col, coal, np.clip(soot, 0, 1) * .955)
+
+# A burst of bare, heat-bleached metal right at the edge of each hole.
+bare = step(ragged + .5 * (fine - .5), -.06, .10) * ((1 - step(hit, .60, .74)) * (LS < -1.0) * (U < 1.0) + (1 - step(shot, .36, .46)) * (LS < -.95)) * (hull & (out > .3) | house | plate) * ~cabin * ~hollow
+col = mix(col, (0.135, 0.118, 0.102), .55 * np.clip(bare, 0, 1))
 
 # Torn edges at the hits show clean steel that has begun to rust.
 torn = np.maximum(step(edge + .25 * (fine - .5), .16, .34) * ((hit < 1.1) | (shot < .55)) * (hull | house | plate | named("strake_rail_r")), named("flap_") * .9 * step(edge + .3 * (fine - .5), .16, .36))
