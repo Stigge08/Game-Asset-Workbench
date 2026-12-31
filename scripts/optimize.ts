@@ -34,7 +34,7 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMeshQuantization } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, quantize, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { compactPrimitive, dedup, meshopt, prune, quantize, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { ktx2 } from 'ktx2-encoder/gltf-transform';
 import sharp from 'sharp';
@@ -187,6 +187,22 @@ function keepClips(doc: import('@gltf-transform/core').Document, spec: string) {
   if (want.size) throw new Error(`--clips-of: ${key} lacks ${[...want].join(', ')}`);
 }
 
+/** Simplify around the vertices whose `_LOCK` attribute is 1 (vehicle template, `lods.lock`). False when the file has none. */
+function simplifyLocked(doc: import('@gltf-transform/core').Document): boolean {
+  const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
+  if (!prims.some((p) => p.getAttribute('_LOCK'))) return false;
+  for (const p of prims) {
+    const at = p.getAttribute('POSITION')!, index = p.getIndices()!, mark = p.getAttribute('_LOCK'), n = at.getCount();
+    const lock = Uint8Array.from({ length: n }, (_, i) => (mark && mark.getScalar(i) > 0.5 ? 1 : 0));
+    const [kept] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(index.getArray()!), new Float32Array(at.getArray()!), 3, new Float32Array(n), 1, [0], lock,
+      Math.floor((index.getCount() * simplifyRatio) / 3) * 3, simplifyError);
+    p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(kept)).setBuffer(index.getBuffer()));
+    p.setAttribute('_LOCK', null);
+    compactPrimitive(p);
+  }
+  return true;
+}
+
 async function main() {
   await MeshoptDecoder.ready;
   await MeshoptEncoder.ready;
@@ -212,7 +228,8 @@ async function main() {
   if (animQuantize) quantizeAnimations(doc);
   const trisIn = triangles(doc);
   if (simplifyRatio < 1) {
-    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: simplifyRatio, error: simplifyError, lockBorder: false }));
+    await doc.transform(weld());
+    if (!simplifyLocked(doc)) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: simplifyRatio, error: simplifyError, lockBorder: false }));
   }
   await doc.transform(
     // Resize only; leave encoding to KTX2 below (or keep PNG with --no-ktx2). Ambient occlusion is

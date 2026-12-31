@@ -29,7 +29,7 @@ The order is the owner's, of 31 December.
 ### 1. Boats
 
 - **Amphibious transport:** done and approved, with its wreck. Carries people, has one machine gun, and drives on land too. Thank you.
-- **Attack boat** (on `feat/attack-boat`): works like the tank, but on water. A turret with two barrels, and a machine gun. With its wreck, as for the amphibious transport.
+- **Attack boat:** **done**, approved by the owner and in `main` on 31 December, with its wreck. See [reports.md](reports.md).
 
 ### 2. A place for the flashlight on the chest
 
@@ -41,7 +41,7 @@ In place of the first stand-in, which is one flat, light colour without a textur
 
 ### 4. Grappling hook: aiming to the left (`grapple_aim_l`)
 
-**Done**, approved by the owner and in `main` on 31 December. See the top of [reports.md](reports.md).
+**Done**, approved by the owner and in `main` on 31 December. See [reports.md](reports.md).
 
 ### 5. Grenade launcher closer to the rebel Assault's back
 

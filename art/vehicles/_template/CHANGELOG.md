@@ -1,8 +1,17 @@
 # Vehicle template changelog
 
+## 1.10.3
+- `vehicle_lib.py`, `sheet`: faces always point away from `inward`, also when `to3d` mirrors the outline. Before, such a sheet came out inside out: invisible as a fault in Blender's pictures, black in the browser once the shading was baked. No rebuild needed; an older vehicle changes only where it had the fault.
+- New level setting `lock` (`export.py`, `scripts/optimize.ts`): parts whose corners the optimizer leaves alone. With `reshade`, parts in both `lock` and `hold` also keep their paint as it is. Nothing changes for vehicles without it.
+- `wreck_lib.py`: `petals` (torn skin bent out of a hole), `split` (gives parts a bone of their own), `shift`, `named` and `pick` for a vehicle's `wreck.py`. New wreck setting `settleSteps` (400 when left out): more steps for a hull that rolls far before it lies still. The other wrecks are unchanged.
+
 ## 1.10.2
 - New texture setting `cull`: `false` keeps the backs of faces visible although `mirror` is set, for open pipes and rims of single thickness. Nothing changes for the other vehicles. No rebuild needed.
-- 1.10.1 comes with the attack boat (`feat/attack-boat`).
+
+## 1.10.1
+- `render.py`: a view with a pose works on every vehicle, also one without tracks, rotors or tyres.
+- `motion_check.py`: lists how far the gun may point down at each turret angle for every vehicle whose gun joint has `overHull`, not only the tank. A turret that does not turn all the way round is measured every 5 degrees.
+- No rebuild needed.
 
 ## 1.10.0
 - New `boat_parts.py`, shared by the boats: water jets with reversing scoops, cleats, whip aerials, smoke tubes, lifebuoy, rope coil, searchlight.

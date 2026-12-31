@@ -1,0 +1,598 @@
+{
+  "manifestVersion": 1,
+  "id": "vehicle.attack_boat_generic",
+  "type": "vehicle",
+  "version": "0.1.0",
+  "vehicleClass": "attack_boat",
+  "skeleton": {
+    "root": "root",
+    "boneCount": 68
+  },
+  "nodes": [
+    "entry_door",
+    "entry_side_l",
+    "entry_side_r",
+    "entry_stern",
+    "eye_driver",
+    "eye_gunner",
+    "foot_throttle",
+    "hand_mg_l",
+    "hand_mg_r",
+    "hand_wheel_l",
+    "hand_wheel_r",
+    "hand_yoke_l",
+    "hand_yoke_r",
+    "handle_door",
+    "light_mast",
+    "light_nav_l",
+    "light_nav_r",
+    "light_search_l",
+    "light_search_r",
+    "light_tail_l",
+    "light_tail_r",
+    "seat_driver",
+    "seat_gunner",
+    "seat_machine_gunner",
+    "socket_case_l",
+    "socket_case_r",
+    "socket_fire_engine",
+    "socket_jet_l",
+    "socket_jet_r",
+    "socket_mg_muzzle",
+    "socket_muzzle_l",
+    "socket_muzzle_r",
+    "socket_sight",
+    "socket_smoke_exhaust_l",
+    "socket_smoke_exhaust_r",
+    "socket_smoke_l",
+    "socket_smoke_r"
+  ],
+  "vehicle": {
+    "body": "body",
+    "bounds": {
+      "fwd": [
+        -6.985,
+        7.15
+      ],
+      "up": [
+        -0.78,
+        4.697
+      ],
+      "left": [
+        -2.06,
+        2.06
+      ]
+    },
+    "boat": {
+      "waterline": 0,
+      "jets": [
+        {
+          "nozzle": "jet_l",
+          "bucket": "jet_l_bucket",
+          "outlet": "socket_jet_l",
+          "yawDeg": 25,
+          "bucketDeg": 70
+        },
+        {
+          "nozzle": "jet_r",
+          "bucket": "jet_r_bucket",
+          "outlet": "socket_jet_r",
+          "yawDeg": 25,
+          "bucketDeg": 70
+        }
+      ]
+    },
+    "guns": [
+      {
+        "bone": "barrel_l",
+        "recoil": 0.12,
+        "muzzle": "socket_muzzle_l"
+      },
+      {
+        "bone": "barrel_r",
+        "recoil": 0.12,
+        "muzzle": "socket_muzzle_r"
+      }
+    ],
+    "joints": [
+      {
+        "bone": "turret",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -140,
+        "maxDeg": 140,
+        "kind": "turret"
+      },
+      {
+        "bone": "gun",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -20,
+        "maxDeg": 15,
+        "kind": "gun",
+        "overHull": {
+          "fromDeg": -45,
+          "toDeg": 45,
+          "maxDeg": 4
+        },
+        "lowest": [
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            20,
+            7
+          ],
+          [
+            30,
+            9
+          ],
+          [
+            40,
+            13
+          ],
+          [
+            50,
+            15
+          ]
+        ]
+      },
+      {
+        "bone": "sight_gunner",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "sensor",
+        "continuous": true
+      },
+      {
+        "bone": "mg_ring",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "turret",
+        "continuous": true,
+        "minDeg": -180,
+        "maxDeg": 180
+      },
+      {
+        "bone": "mg_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -10,
+        "maxDeg": 10,
+        "kind": "turret"
+      },
+      {
+        "bone": "mg_pitch",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 10,
+        "kind": "gun"
+      },
+      {
+        "bone": "door_rear",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -105,
+        "maxDeg": 0,
+        "kind": "door"
+      },
+      {
+        "bone": "steering_wheel",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -450,
+        "maxDeg": 450,
+        "kind": "steering"
+      },
+      {
+        "bone": "wiper_1",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 70,
+        "kind": "wiper"
+      },
+      {
+        "bone": "wiper_2",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "wiper"
+      },
+      {
+        "bone": "wiper_3",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 70,
+        "kind": "wiper"
+      },
+      {
+        "bone": "radar_dish",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "kind": "radar",
+        "continuous": true,
+        "rpm": 24
+      },
+      {
+        "bone": "jet_l",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 25,
+        "kind": "jet"
+      },
+      {
+        "bone": "jet_r",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 25,
+        "kind": "jet"
+      },
+      {
+        "bone": "jet_l_bucket",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "bucket"
+      },
+      {
+        "bone": "jet_r_bucket",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "bucket"
+      }
+    ],
+    "secondary": [
+      {
+        "bones": [
+          "antenna_1",
+          "antenna_1_2",
+          "antenna_1_3",
+          "antenna_1_4",
+          "antenna_1_5"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.4,
+        "damping": 0.07,
+        "leverM": 1.0,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "antenna_1",
+          "antenna_1_2",
+          "antenna_1_3",
+          "antenna_1_4",
+          "antenna_1_5"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 5.0,
+        "damping": 0.06,
+        "leverM": 0.45,
+        "maxDeg": 12
+      },
+      {
+        "bones": [
+          "antenna_2",
+          "antenna_2_2",
+          "antenna_2_3",
+          "antenna_2_4",
+          "antenna_2_5"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.4,
+        "damping": 0.07,
+        "leverM": 1.0,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "antenna_2",
+          "antenna_2_2",
+          "antenna_2_3",
+          "antenna_2_4",
+          "antenna_2_5"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 5.0,
+        "damping": 0.06,
+        "leverM": 0.45,
+        "maxDeg": 12
+      },
+      {
+        "bones": [
+          "radar"
+        ],
+        "kind": "mount",
+        "hz": 4.5,
+        "damping": 0.08,
+        "leverM": 0.25,
+        "maxDeg": 2
+      }
+    ],
+    "breakable": [
+      {
+        "bone": "radar",
+        "massKg": 38,
+        "box": {
+          "centre": [
+            0.0,
+            0.3028,
+            -0.005
+          ],
+          "size": [
+            1.1152,
+            0.6817,
+            0.27
+          ],
+          "yawDeg": 0
+        }
+      }
+    ],
+    "seats": [
+      {
+        "name": "driver",
+        "node": "seat_driver",
+        "door": "door_rear",
+        "entry": "entry_door",
+        "eye": "eye_driver",
+        "controls": true
+      },
+      {
+        "name": "gunner",
+        "node": "seat_gunner",
+        "door": "door_rear",
+        "entry": "entry_door",
+        "eye": "eye_gunner"
+      },
+      {
+        "name": "machine_gunner",
+        "node": "seat_machine_gunner",
+        "door": "door_rear",
+        "entry": "entry_door"
+      }
+    ],
+    "collision": [
+      {
+        "name": "hull",
+        "bone": "body",
+        "centre": [
+          0,
+          0.15,
+          -1.7
+        ],
+        "size": [
+          3.9,
+          1.8,
+          9.2
+        ]
+      },
+      {
+        "name": "bow",
+        "bone": "body",
+        "centre": [
+          0,
+          0.55,
+          4.4
+        ],
+        "size": [
+          3,
+          1.7,
+          3
+        ]
+      },
+      {
+        "name": "stem",
+        "bone": "body",
+        "centre": [
+          0,
+          1.05,
+          6.4
+        ],
+        "size": [
+          1.2,
+          1,
+          1.2
+        ]
+      },
+      {
+        "name": "house",
+        "bone": "body",
+        "centre": [
+          0,
+          1.6,
+          -1.1
+        ],
+        "size": [
+          2.8,
+          1.1,
+          3.9
+        ]
+      },
+      {
+        "name": "cabin",
+        "bone": "body",
+        "centre": [
+          0,
+          2.5,
+          -1.45
+        ],
+        "size": [
+          2.4,
+          0.72,
+          2.9
+        ]
+      },
+      {
+        "name": "turret",
+        "bone": "turret",
+        "centre": [
+          0,
+          1.96,
+          2.75
+        ],
+        "size": [
+          2.3,
+          0.62,
+          2.9
+        ]
+      },
+      {
+        "name": "guns",
+        "bone": "gun",
+        "centre": [
+          0,
+          1.92,
+          5.6
+        ],
+        "size": [
+          0.7,
+          0.2,
+          3.1
+        ]
+      }
+    ],
+    "tuning": {
+      "massKg": 19000,
+      "cogUp": 0.55,
+      "waterTopSpeed": 15,
+      "waterReverseSpeed": 4,
+      "waterTurnDegPerS": 32,
+      "powerW": 1200000,
+      "turretDegPerS": 60,
+      "gunDegPerS": 40
+    }
+  },
+  "triangles": [
+    61486,
+    33995,
+    7997
+  ],
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/vehicles/attack_boat_generic/scripts)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Our own fictional design; geometry, textures and paint patterns are generated by our own scripts."
+    ]
+  },
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "attack_boat_generic_lod0.glb",
+        "screenHeightMin": 0.3
+      },
+      {
+        "level": 1,
+        "file": "attack_boat_generic_lod1.glb",
+        "screenHeightMin": 0.09
+      },
+      {
+        "level": 2,
+        "file": "attack_boat_generic_lod2.glb"
+      }
+    ],
+    "paintSchemes": [
+      {
+        "name": "olive",
+        "default": true
+      }
+    ]
+  }
+}

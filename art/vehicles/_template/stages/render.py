@@ -73,5 +73,5 @@ LINKS = [k for k in json.loads(base.read_text())["vehicle"].get("links", []) if 
 DROOP = VL.load_spec(Path(asset).resolve()).get("rotor", {}).get("droopDeg", 0)
 TRACKED = VL.load_spec(Path(asset).resolve()).get("running")
 REST = VL.load_spec(Path(asset).resolve()).get("restPose", {})
-has_poses = bool(TRACKED) or any(b.name.endswith(("_blur", "_flat")) for b in rig.pose.bones)
+has_poses = bool(TRACKED) or any(b.name.endswith(("_blur", "_flat")) for b in rig.pose.bones) or any(len(VIEWS[n]) > 4 for n in names.split(","))
 v.render_views(tag, {n: VIEWS[n] for n in names.split(",")}, pose=pose if has_poses else None)

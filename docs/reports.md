@@ -1,5 +1,42 @@
 # Reports to the game
 
+## 2026-12-31 · Attack boat and its wreck · approved, in main
+
+The owner ordered it in chat on 30 December 2026 and approved the boat and the wreck on 31 December.
+
+**What it is:** a fast 14 m boat for three that works like the tank on water. The gunner aims a turret with two cannons from inside, the driver sits beside, and a third soldier has a machine gun on the roof. It only floats.
+
+Packages: `vehicle.attack_boat_generic` 0.1.0, 4.0 MB to download, and `vehicle.attack_boat_generic_wreck` 0.1.0, 2.1 MB.
+
+| | Near | Middle | Far |
+|---|---|---|---|
+| Boat: triangles | 61,486 | 33,995 | 7,997 |
+| meshes / materials | 4 / 4 | 4 / 4 | 3 / 3 |
+| texture memory | 16.0 MB | 3.3 MB | 0.8 MB |
+| Wreck: triangles | 44,318 | 14,662 | 3,913 |
+| meshes / materials | 1 / 1 | 1 / 1 | 1 / 1 |
+| texture memory | 3.0 MB | 0.4 MB | 0.1 MB |
+
+Texture memory is reckoned at one byte for each pixel, with the smaller copies. To keep it down, left and right share their paint, the far levels have no normal maps, and small parts leave from the middle level on. The wreck uses one material and textures of half the size.
+
+**What the game has to do** (asset contract 0.45, section on vehicles, "Boats")
+
+1. Floating, waves and speed are the game's. The root is on the waterline (`boat.waterline` 0). `tuning` has starting values: 15 m/s ahead, 4 m/s astern.
+2. The turret turns 140° to each side. Over the bow the guns point down only 4°; limit them with `lowest` on the `gun` joint.
+3. Slide `barrel_l` and `barrel_r` back when they fire; `guns[]` has the distance and the muzzles.
+4. The roof gun's ring is `mg_ring`, not `turret`.
+5. Turn `radar_dish` 24 times a minute. `radar` can break off.
+6. When it is destroyed, hide the boat and show the wreck in the same frame. Six parts can come loose, among them the turret of 1,500 kg; masses and boxes are in `wreck.loose[]`. It rests 20° over on its left side, on land and on the bottom. Fire and smoke go at `wreck.effects[]`.
+
+Try it on `/boat.html` in the workbench.
+
+**Known**
+
+- The turret hides part of the view ahead from the driver's and gunner's seats. Check this in first person.
+- The pictures on the screens do not move.
+
+**Checked:** `npm run validate` 65 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All three seats tried with a person. Both looked at in Chrome on Windows, all three levels; the wreck on land and sunk. Not tried in the game or in a separate scene: the one we have needs wheels. Frame rate not measured on the MacBook or with 32 soldiers.
+
 ## 2026-12-31 · Grappling hook: aiming to the left · in `main`, approved by the owner
 
 Job 4 of the list. Animations only: no model, texture or bone changed.

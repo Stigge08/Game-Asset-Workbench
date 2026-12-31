@@ -35,7 +35,7 @@ for b in WR.get("hang", []):                                                    
 for b in loose:
     for c in [b, *WR.get("carries", {}).get(b, [])]:                                     # what hangs on a loose part goes with it
         body &= ~idx[c]
-drop, pitch, roll = WS.settle(fwd[body], WR["com"])
+drop, pitch, roll = WS.settle(fwd[body], WR["com"], WR.get("settleSteps", 400))
 print(f"[settle {state}] drop {-drop:.3f} pitch {math.degrees(pitch):.2f} roll {math.degrees(roll):.2f}", flush=True)
 if state == "off" and "stands" in WR:                                                                      # ground clearance of what still hangs together
     stands = np.any([idx[b] for b in WR["stands"]], axis=0)

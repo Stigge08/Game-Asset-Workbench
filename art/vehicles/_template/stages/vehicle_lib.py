@@ -268,6 +268,9 @@ class Vehicle:
         for e in boundary:
             a, b = e.verts
             bm.faces.new((a, b, back[b], back[a]))
+        bm.normal_update()
+        if sum(f.normal.dot(inv) * f.calc_area() for f in front) > 0:                      # to3d mirrors the outline: turn the faces the right way out
+            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         o = self._add(name, bm, bone, colour, bevel)
         if colour == "glass":
             o.data.materials.append(self.mats["glass_in"])
