@@ -12,7 +12,7 @@ Package: `animations.male_operator` 1.21.0, 170 clips. The character packages ar
 **What the game has to do** (asset contract 0.46, section 15)
 
 1. Mix the two neighbours in `aimDirection`: right (-88), ahead (-1), half left (45), left (87). No longer right with left.
-2. Between about 10 and 35 degrees left his arm changes to the other side of the rope and touches it. If you can, let the body pass that part quickly.
+2. Between about 10 and 35 degrees left his arm changes to the other side of the rope and touches it. When the aim rests there, fade the body in 0.2 s to the nearer pose; from far away the plain mix will do.
 3. Up and down are used as before.
 
 `workbench/src/grapple.ts` shows it; try it on `/grapple.html?what=try` in the workbench: F for the pistol, then the arrows.
