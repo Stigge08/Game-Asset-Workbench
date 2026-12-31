@@ -1,0 +1,6 @@
+{
+  "name": "hangar_ship_generic",
+  "version": "0.1.0",
+  "stage": "grey shape",
+  "changelog": [{"version": "0.1.0", "notes": "Plain grey shape, true to size, for trying size and speed in the game. No textures."}]
+}

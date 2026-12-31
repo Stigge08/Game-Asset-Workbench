@@ -1,5 +1,47 @@
 # Reports to the game
 
+## 2026-12-31 · Hangar ship, plain grey shape · in `main`, to try in the game
+
+Job 6, first part. `ship.hangar_ship_generic` 0.1.0: true to size, no textures. For trying size, ways and speed. The owner wants the textures afterwards.
+
+**What the game has to do** (asset contract 0.48, new section 17)
+
+1. Show `files.lods` by distance: near, from 180 m the middle one, from 600 m the far one.
+2. Use `files.walk` for movement: ramps in place of steps, closed windows. Use the near level for bullets.
+3. Add the aircraft lift as a moving floor. It is not in `files.walk`; without it people fall through the hole.
+4. Hide the parts in `inside` when the camera is outside and far off. Keep `inside_boat_hangar` when looking from the stern.
+5. Turn, lift and recoil the guns from `guns`, each from its command post. In `blockedYawDeg` the barrels would point into the tower or another gun: do not fire there.
+6. Put people and vehicles at `places`: spawns, pads, boats, transports, parking, anti-air guns, fuel.
+
+**Triangles**
+
+| Part | Near | Middle | Far |
+|---|---|---|---|
+| Hull with deck | 447 | 424 | 262 |
+| Tower, outside | 233 | 207 | 161 |
+| Boat hangar | 356 | 22 | – |
+| Lower deck with spawn room | 404 | – | – |
+| Aircraft hangar | 256 | – | – |
+| Tower, inside | 619 | – | – |
+| Strip | 98 | 20 | 2 |
+| Three helicopter pads, together | 222 | 6 | – |
+| Three gun turrets, together | 204 | 150 | 132 |
+| Lift, radar, fuel station | 36 | 24 | 14 |
+| **Whole ship** | **2,875** | **853** | **571** |
+| Goal for the finished ship | 15,000 | 5,000 | 1,000 |
+
+Walking surface: 1,283. One material, no textures, 25 meshes near, 21 middle and 17 far; the whole package is 0.4 MB. Without the insides the near level is 1,228.
+
+**Ways on board:** spawn room, a way on each side to the boat hangar, stairs on both sides up to the aircraft hangar, stairs from there into the tower and up to the bridge, two doors to the deck, and stairs from the boat hangar straight to the deck behind the strip. The three command posts stand side by side and look out over the strip.
+
+**Known**
+
+- No railings and no glass in the windows yet. One can walk off the deck.
+- The hole of the stairs behind the strip and the one of the lift are open.
+- Fighters, bomber and anti-air guns do not exist yet; only their places are there.
+
+**Checked:** `npm run validate` 66 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. A script walked the whole walking surface as a soldier 0.7 m wide and 1.9 m tall: every place can be reached. Looked at in the workbench in Chrome with two attack helicopters, a transport helicopter, two boats, two transports and soldiers in place. Speed is not measured. Not tried in the game. Pictures: `docs/hangar_ship_grey.jpg`, `docs/hangar_ship_grey_inside.jpg`. Try it: `ship.html` in the workbench.
+
 ## 2026-12-31 · Everything else lying down · in `main`, approved by the owner
 
 Job 5.1 of the list. 19 new clips in `animations.male_operator` 1.22.0, for all soldiers of both sides. No model, texture or bone changed.

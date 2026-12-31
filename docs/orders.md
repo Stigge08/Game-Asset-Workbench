@@ -24,7 +24,7 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Next: job 6, the plain grey hangar ship**, then 5.2 and 5.3.
+The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the plain grey hangar ship is in `main` to try; its textures come next**, then 5.2 and 5.3.
 
 ### 1. Boats
 
@@ -52,6 +52,8 @@ For the shared skeleton, in this order:
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
 ### 6. Hangar ship: plain grey shape first
+
+**The grey shape is in `main`** since 31 December, to try in the game: see [reports.md](reports.md). The owner wants the textures next.
 
 The base of each side on the coming Ocean map. One ship, later in two paints. It lies still off an island; the game rocks it for looks only.
 

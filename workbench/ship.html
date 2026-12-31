@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hangar ship</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b1e21;color:#e8eaec;font:13px/1.45 system-ui,sans-serif;touch-action:none}
+  #bar{position:fixed;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#14171acc;padding:8px 10px;border-radius:6px}
+  #info{position:fixed;left:8px;bottom:8px;background:#14171acc;padding:6px 10px;border-radius:6px;white-space:pre-wrap;max-width:calc(100vw - 150px)}
+  #go{position:fixed;right:14px;bottom:20px;width:92px;height:92px;border-radius:50%;font-size:16px;display:none;user-select:none}
+  select,label,button{font:inherit} input[type=range]{width:90px}
+</style>
+</head>
+<body>
+<div id="bar">
+<label>View <select id="view"></select></label>
+<label>Walk from <select id="walk"></select></label>
+<label>Distance <select id="level"><option value="auto">auto</option><option value="0">near</option><option value="1">middle</option><option value="2">far</option></select></label>
+<label><input type="checkbox" id="inside" checked> Insides</label>
+<label><input type="checkbox" id="fill" checked> Vehicles and soldiers</label>
+<label>Gun <select id="gun"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+<label>Turn <input type="range" id="turn" min="-180" max="180" value="0"></label>
+<label>Lift <input type="range" id="tilt" min="0" max="45" value="5"></label>
+<button id="fire">Fire</button>
+<label>Aircraft lift <input type="range" id="lift" min="0" max="100" value="0"></label>
+</div>
+<div id="info">Loading…</div>
+<button id="go">Walk</button>
+<script type="module" src="./src/ship.ts"></script>
+</body>
+</html>

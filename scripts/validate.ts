@@ -44,6 +44,8 @@ const BUDGET = {
   building: { nearTris: 500, farTris: 90, burstTris: 300, materials: 2, tex: 1024, modelBytes: 1024 * 1024, packageBytes: 12 * 1024 * 1024 },
   /** Fixed gun, whole or destroyed, near to far. One material each. */
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
+  /** Whole ship with its insides, near to far, and the surface one walks on. */
+  ship: { tris: [15_000, 5_000, 1_000], walkTris: 3_000, materials: 2, tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
   equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 2 * 1024 * 1024 },
   /** Rappelling rope with hook and sling, near to far, for each part. One material for all of it. */
@@ -77,7 +79,7 @@ const WEAPON_NODES: Record<string, string[]> = {
   mount: ['grip', 'beam'],
 };
 const LOCOMOTION = /^(walk|run|sprint|jog|crouch_walk)/;
-const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement|equipment)\.[a-z0-9_]+$/;
+const ID_RE = /^(character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement|equipment|ship)\.[a-z0-9_]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9a-z.-]+)?$/i;
 
 /** Does version satisfy range? Supports an exact version and the caret form "^x.y.z" (npm rules:
@@ -159,7 +161,7 @@ interface Wearer { clip?: Place & { bone: string }; launcher?: Place & { bone: s
 interface Manifest {
   manifestVersion: number;
   id: string;
-  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building' | 'emplacement' | 'equipment';
+  type: 'character' | 'weapon' | 'vehicle' | 'animations' | 'ground' | 'tree' | 'effect' | 'rock' | 'plant' | 'sounds' | 'building' | 'emplacement' | 'equipment' | 'ship';
   /** Fixed gun (docs/asset-contract.md section 12). */
   kind?: string;
   joints?: Record<string, { axis: number[]; continuous?: boolean; minDeg?: number; maxDeg?: number }>;
@@ -302,6 +304,28 @@ async function load(where: string, dir: string, file: string | undefined, what: 
   }
 }
 
+/** Ship (asset-contract §17): three levels, the walking surface, and every node the manifest names. */
+async function checkShip(m: Manifest, where: string, dir: string, bytes: number) {
+  const S = m as unknown as { inside: string[]; damage: string[]; guns: { turn: string; tilt: string; barrels: string[]; muzzles: string[]; post: string }[]; lift: { node: string }; radar: { node: string }; places: Record<string, Place> }, B = BUDGET.ship, see = 'Run scripts/build.py of the ship (asset-contract §17).';
+  if (m.files.lods?.length !== B.tris.length) report('error', where, `files.lods needs ${B.tris.length} levels`, see);
+  const moving = [...(S.guns ?? []).flatMap((g) => [g.turn, g.tilt, ...g.barrels, ...g.muzzles]), S.lift?.node, S.radar?.node];
+  for (const [i, lod] of (m.files.lods ?? []).entries()) {
+    const s = await load(where, dir, lod.file, `lods ${i}`), at = `${where} lods ${i}`;
+    if (!s) continue;
+    for (const n of new Set([...moving, ...(i === 0 ? [...(S.inside ?? []), ...(S.damage ?? [])] : [])])) if (!s.nodes.has(n)) report('error', at, `node '${n}' missing`, see);
+    const said = (lod as { triangles?: number }).triangles;
+    if (said !== s.tris) report('error', at, `manifest says ${said} triangles, the file has ${s.tris}`, see);
+    budget(at, 'triangles', s.tris, B.tris[i] ?? 0);
+    budget(at, 'materials', s.materials, B.materials);
+    budget(at, 'max texture size', s.maxTexture, B.tex, 'px');
+  }
+  const walk = await load(where, dir, (m.files as { walk?: string }).walk, 'walk');
+  if (walk) budget(where, 'walking surface triangles', walk.tris, B.walkTris);
+  for (const g of S.guns ?? []) if (!S.places?.[g.post]) report('error', where, `${g.turn}: its command post '${g.post}' is not in places`, see);
+  for (const [n, p] of Object.entries(S.places ?? {})) if (p.position?.length !== 3 || p.quaternion?.length !== 4 || Math.abs(Math.hypot(...p.quaternion) - 1) > 1e-3) report('error', where, `places.${n} is not a position and a unit quaternion`, see);
+  budget(where, 'package size', Math.round(bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
+}
+
 function checkShape(m: Manifest, where: string): boolean {
   let ok = true;
   const need = (cond: boolean, msg: string, fix: string) => {
@@ -312,7 +336,7 @@ function checkShape(m: Manifest, where: string): boolean {
   };
   need(m.manifestVersion === 1, `manifestVersion is ${m.manifestVersion}, expected 1`, 'Set "manifestVersion": 1.');
   need(typeof m.id === 'string' && ID_RE.test(m.id), `id '${m.id}' does not match <type>.<snake_name>`, 'Use e.g. "character.rugged_operator".');
-  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building', 'emplacement', 'equipment'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement|equipment`, 'Fix "type".');
+  need(['character', 'weapon', 'vehicle', 'animations', 'ground', 'tree', 'effect', 'rock', 'plant', 'sounds', 'building', 'emplacement', 'equipment', 'ship'].includes(m.type), `type '${m.type}' is not character|weapon|vehicle|animations|ground|tree|effect|rock|plant|sounds|building|emplacement|equipment|ship`, 'Fix "type".');
   need(typeof m.id === 'string' && m.id.startsWith(`${m.type}.`), `id '${m.id}' does not start with type '${m.type}.'`, 'Make id prefix match type.');
   need(typeof m.version === 'string' && SEMVER_RE.test(m.version), `version '${m.version}' is not semver`, 'Use MAJOR.MINOR.PATCH.');
   need(typeof m.files === 'object' && m.files !== null, 'files is missing', 'Add a "files" object.');
@@ -812,6 +836,8 @@ async function validatePackage(path: string, m: Manifest): Promise<Checked> {
       if (!j || (!j.continuous && !((j.minDeg ?? 0) < (j.maxDeg ?? 0)))) report('error', where, `joints.${n} has no range`, 'Give minDeg and maxDeg, or continuous.');
     }
     budget(where, 'package size', Math.round(out.bytes / 1024), Math.round(B.packageBytes / 1024), ' KB');
+  } else if (m.type === 'ship') {
+    await checkShip(m, where, dir, out.bytes);
   } else if (m.type === 'equipment') {
     const kind = (m as { kind?: string }).kind, rope = kind === 'rope' || kind === 'grapple' ? kind : null;
     await (rope ? checkRope(m, where, dir, rope) : checkEquipment(m, where, dir));
