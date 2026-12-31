@@ -45,7 +45,7 @@ const BUDGET = {
   /** Fixed gun, whole or destroyed, near to far. One material each. */
   emplacement: { tris: [9_000, 3_000, 2_200], tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Whole ship with its insides, near to far, and the surface one walks on. */
-  ship: { tris: [15_000, 5_000, 1_000], walkTris: 3_000, materials: 2, tex: 2048, packageBytes: 10 * 1024 * 1024 },
+  ship: { tris: [15_000, 5_000, 1_000], walkTris: 3_000, materials: 3, tex: 2048, packageBytes: 10 * 1024 * 1024 },
   /** Parachute: canopy with lines, and one pack with harness, near to far. One material for all of it. */
   equipment: { canopyTris: [4_000, 1_700, 400], groundTris: [1_800, 600, 150], harnessTris: [3_000, 700, 250], tex: 1024, packageBytes: 2 * 1024 * 1024 },
   /** Rappelling rope with hook and sling, near to far, for each part. One material for all of it. */
@@ -319,6 +319,7 @@ async function checkShip(m: Manifest, where: string, dir: string, bytes: number)
     budget(at, 'materials', s.materials, B.materials);
     budget(at, 'max texture size', s.maxTexture, B.tex, 'px');
   }
+  for (const [k, f] of Object.entries((m.files as { textures?: Record<string, string> }).textures ?? {})) if (!existsSync(join(dir, f))) report('error', where, `missing texture '${f}' (files.textures.${k})`, 'Run npm run ship:textures.');
   const walk = await load(where, dir, (m.files as { walk?: string }).walk, 'walk');
   if (walk) budget(where, 'walking surface triangles', walk.tris, B.walkTris);
   for (const g of S.guns ?? []) if (!S.places?.[g.post]) report('error', where, `${g.turn}: its command post '${g.post}' is not in places`, see);

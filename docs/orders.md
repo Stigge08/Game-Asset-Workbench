@@ -24,7 +24,7 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the plain grey hangar ship is in `main` to try; its textures come next**, then 5.2 and 5.3.
+The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is in `main`, textured and approved**, then 5.2 and 5.3.
 
 ### 1. Boats
 
@@ -53,7 +53,7 @@ For the shared skeleton, in this order:
 
 ### 6. Hangar ship: plain grey shape first
 
-**The grey shape is in `main`** since 31 December, to try in the game: see [reports.md](reports.md). The owner wants the textures next.
+**The grey shape is in `main`** since 31 December, to try in the game: see [reports.md](reports.md). Textures, railings and the team's line are in `main` too, approved the same day. Left as orders of their own: damaged parts and the wreck.
 
 **Changed by the owner on 31 December:** no spawn room; two spawn areas, in the boat hangar and on deck by the tower, with a quick way between. Tower in the middle, aircraft hangar straight below, planes and helicopters on each side of it, two big guns instead of three, one at the bow and one at the stern, with two command posts. This goes before the table below.
 
