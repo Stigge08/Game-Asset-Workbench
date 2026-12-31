@@ -268,6 +268,44 @@ def split(s):
     return parts
 
 
+LINE = (4.4, 7.0)                                   # the team's line round the hull, height over the water
+NAMES = ((-36.0, 22.0), (38.0, 22.0))               # where its name stands on each side: from y, length
+
+
+def team_line(hull):
+    """Cuts the line out of the hull as a part of its own and lays its name on the flat of each side."""
+    keep = {i for i, m in enumerate(hull.data.materials) if m.name == "hull|hull"}
+    bm = bmesh.new(); bm.from_mesh(hull.data)
+    for z in LINE:
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1), dist=1e-4)
+    inline = [f for f in bm.faces if f.material_index in keep and LINE[0] < f.calc_center_median().z < LINE[1]]
+    v, f = [], []
+    for q in inline:
+        f.append(tuple(range(len(v), len(v) + len(q.verts)))); v += [tuple(p.co) for p in q.verts]
+    bmesh.ops.delete(bm, geom=inline, context="FACES"); bm.to_mesh(hull.data); bm.free()
+    me = bpy.data.meshes.new("team_line"); me.from_pydata(v, [], f); me.materials.append(mat("ship_team"))
+    o = bpy.data.objects.new("team_line", me); bpy.context.collection.objects.link(o)
+    tidy(o)
+    return o
+
+
+def team_look(o):
+    """The line's place in its texture, and the names."""
+    me, k = o.data, (LINE[1] - LINE[0])
+    v, f = [tuple(p.co) for p in me.vertices], [tuple(p.vertices) for p in me.polygons]
+    n, t = [p.normal.copy() for p in me.polygons], []
+    for p, d in zip(f, n):
+        t += [((v[i][1] if abs(d.x) > abs(d.y) else v[i][0]) / 22, .01 + .48 * (v[i][2] - LINE[0]) / k) for i in p]
+    for y, w in NAMES:
+        for s in (-1, 1):
+            a = len(v); q = [(s * 16.04, y if (s > 0) == (e == 0) else y + w, z) for e, z in ((0, LINE[0]), (1, LINE[0]), (1, LINE[1]), (0, LINE[1]))]
+            v += q; f += [(a, a + 1, a + 2), (a, a + 2, a + 3)]; r = [(0.002, .502), (.998, .502), (.998, .998), (.002, .998)]; t += [r[0], r[1], r[2], r[0], r[2], r[3]]
+    new = bpy.data.meshes.new("team_line"); new.from_pydata(v, [], f); new.materials.append(mat("ship_team"))
+    uv, col = new.uv_layers.new(name="UVMap"), new.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
+    for i, q in enumerate(t): uv.data[i].uv = q; col.data[i].color = (1, 1, 1, 1)
+    new.attributes.active_color = col; o.data = new
+
+
 def join(a, *others):
     with bpy.context.temp_override(active_object=a, object=a, selected_objects=[a, *others], selected_editable_objects=[a, *others]):
         bpy.ops.object.join()
@@ -509,6 +547,7 @@ def level(n, walk=False):
         fuel = box(-9.8, -8.2, 39, 44, DOCK - .01, DOCK + 2.2, "fuel_station|fuel")
         parts["fuel_station"] = fuel
     if walk: return parts
+    parts["team_line"] = team_line(parts["hull"])
     k = {0: 8, 1: 5, 2: 3}[n]
     mast = prism([(-16.4 + .7 * math.cos(2 * math.pi * j / k), 5 + .7 * math.sin(2 * math.pi * j / k)) for j in range(k)], 25.6, 31.5, "tower|tower", "z")
     join(parts["tower"], mast)
@@ -568,6 +607,7 @@ def main():
         t = {}
         for name, o in parts.items():
             if o.type != "MESH": continue
+            if name == "team_line": team_look(o); t[name] = len(o.data.polygons); continue
             tidy(o); colours(o, name); t[name] = len(o.data.polygons)
         if n == 0:
             for name, k in details().items(): parts[name] = flat(name, k); t[name] = 2 * len(k)
@@ -596,11 +636,11 @@ def main():
     guns = [{"node": f"turret_{i + 1}", "turn": f"turret_{i + 1}_turn", "tilt": f"turret_{i + 1}_tilt", "barrels": [f"turret_{i + 1}_barrel_l", f"turret_{i + 1}_barrel_r"], "muzzles": [f"turret_{i + 1}_muzzle_l", f"turret_{i + 1}_muzzle_r"],
              "post": f"post_{i + 1}", "restYawDeg": r, "tiltDeg": [0, 45], "recoilMetres": 1.2, "blockedYawDeg": b} for i, ((x, y, r), b) in enumerate(zip(GUNS, blocked()))]
     inside_ = sorted(k for k in tris[0] if k.startswith("inside_")) + ["fuel_station"]
-    tex = {k: f"textures/ship_{k}.ktx2" for k in ("plates_colour", "plates_normal", "plates_orm", "detail_colour")}
+    tex = {k: f"textures/ship_{k}.ktx2" for k in ("plates_colour", "plates_normal", "plates_orm", "detail_colour", "team_iron", "team_rebels")}
     m = {"manifestVersion": 1, "id": f"ship.{N}", "type": "ship", "version": SPEC["version"], "stage": SPEC["stage"], "units": {"length": "metre", "up": "+Y", "bow": "+Z", "left": "+X", "origin": "still water, middle of the ship"},
          "files": {"lods": [{"level": f["level"], "file": f["file"], "triangles": f["triangles"], "fromMetres": (0, 180, 600)[f["level"]]} for f in files], "walk": f"{N}_walk.glb", "textures": tex},
          "size": {"length": 180, "deckWidth": 40, "hullWidth": 32, "deckHeight": DECK, "draught": -KEEL, "top": 33.7}, "floors": {"boatHangar": DOCK, "aircraftHangar": HANGAR, "deck": DECK, "tower": list(TOWER)},
-         "materials": ["ship", "ship_detail"], "triangles": tris, "inside": inside_, "damage": ["strip", "pad_1", "pad_2", "pad_3", "inside_boat_hangar", "turret_1_turn", "turret_2_turn"],
+         "team": {"node": "team_line", "textures": {"iron": "team_iron", "rebels": "team_rebels"}}, "materials": ["ship", "ship_detail", "ship_team"], "triangles": tris, "inside": inside_, "damage": ["strip", "pad_1", "pad_2", "pad_3", "inside_boat_hangar", "turret_1_turn", "turret_2_turn"],
          "guns": guns, "lift": {"node": "lift", "travel": round(HANGAR - DECK, 3)}, "radar": {"node": "radar", "axis": "+Y"}, "places": {k: gl(v) for k, v in FRAMES.items()},
          "provenance": {"sources": ["Built by script in this repo"], "license": "Original work of this project", "authoredWith": f"Blender {bpy.app.version_string}"}, "notes": " ".join(f"{c['version']}: {c['notes']}" for c in SPEC["changelog"])}
     (out / "manifest.json").write_text(json.dumps(m, indent=1) + "\n")

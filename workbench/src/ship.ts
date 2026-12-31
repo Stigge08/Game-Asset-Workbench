@@ -32,7 +32,8 @@ const lods = [lod0, lod1, lod2]; scene.add(...lods);
 const files = import.meta.glob('../../art/ships/*/export/textures/*.ktx2', { eager: true, query: '?url', import: 'default' }) as Record<string, string>, ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer), map = async (n: string, colour = false) => { const t = await ktx.loadAsync(Object.entries(files).find(([k]) => k.endsWith(M.files.textures[n]))![1]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const [plates, bumps, orm, sheet] = await Promise.all([map('plates_colour', true), map('plates_normal'), map('plates_orm'), map('detail_colour', true)]);
 const steel = new THREE.MeshStandardMaterial({ map: plates, normalMap: bumps, roughnessMap: orm, vertexColors: true, metalness: 0 }), detail = new THREE.MeshStandardMaterial({ map: sheet, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7 });
-for (const l of lods) l.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.Material).name === 'ship_detail' ? detail : steel; });
+const [iron, rebels] = await Promise.all([map('team_iron', true), map('team_rebels', true)]), team = new THREE.MeshStandardMaterial({ map: iron, roughness: 0.7 });
+for (const l of lods) l.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.Material).name === 'ship_detail' ? detail : (m.material as THREE.Material).name === 'ship_team' ? team : steel; });
 walkable.updateMatrixWorld(true);
 const solids: THREE.Mesh[] = []; walkable.traverse((o) => { if ((o as THREE.Mesh).isMesh) solids.push(o as THREE.Mesh); });
 lod0.updateMatrixWorld(true); lod0.getObjectByName(M.lift.node)!.traverse((o) => { if ((o as THREE.Mesh).isMesh) solids.push(o as THREE.Mesh); });
@@ -85,11 +86,11 @@ function measure() {
 }
 
 // ---- views and places
-const VIEWS: Record<string, [string, number[], number[]]> = { front: ['Front, left', [95, 48, 130], [0, 6, 5]], right: ['Front, right', [-105, 38, 125], [0, 8, 10]], stern: ['Stern', [32, 18, -150], [0, 6, -50]], deck: ['Over the deck', [70, 75, -45], [-3, 12, -22]], tower: ['Tower', [26, 32, 48], [-14, 17, -2]], dock: ['Boat hangar', [3, 5.5, -96], [0, 1, -30]], above: ['From above', [0.01, 175, 0], [0, 0, 0]], pass: ['Along the strip', [10, 19, 84], [6, 13, 0]], far: ['From 700 m', [430, 60, 550], [0, 8, 0]] };
+const VIEWS: Record<string, [string, number[], number[]]> = { front: ['Front, left', [95, 48, 130], [0, 6, 5]], right: ['Front, right', [-105, 38, 125], [0, 8, 10]], stern: ['Stern', [32, 18, -150], [0, 6, -50]], deck: ['Over the deck', [70, 75, -45], [-3, 12, -22]], tower: ['Tower', [26, 32, 48], [-14, 17, -2]], dock: ['Boat hangar', [3, 5.5, -96], [0, 1, -30]], above: ['From above', [0.01, 175, 0], [0, 0, 0]], pass: ['Along the strip', [10, 19, 84], [6, 13, 0]], side: ['Side, left', [105, 14, 25], [0, 9, 5]], far: ['From 700 m', [430, 60, 550], [0, 8, 0]] };
 const STARTS: Record<string, string> = { '': 'not walking', spawn_boats_2: 'spawn area: boats', spawn_deck_2: 'spawn area: deck', hangar_floor: 'aircraft hangar', landing_start: 'deck, stern', place_commander: "commander's bridge", post_1: 'command post 1', post_2: 'command post 2' };
 const options = (id: string, list: [string, string][], v: string) => { const e = $<HTMLSelectElement>(id); for (const [a, b] of list) e.add(new Option(b, a)); e.value = v; return e; };
 const view = options('view', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), q.get('view') ?? 'front'), start = options('walk', Object.entries(STARTS), q.get('walk') ?? '');
-for (const id of ['level', 'flying', 'run', 'gun', 'turn', 'tilt', 'lift']) if (q.has(id)) $<HTMLInputElement>(id).value = id === 'gun' ? String(+q.get(id)! - 1) : q.get(id)!;
+for (const id of ['level', 'team', 'flying', 'run', 'gun', 'turn', 'tilt', 'lift']) if (q.has(id)) $<HTMLInputElement>(id).value = id === 'gun' ? String(+q.get(id)! - 1) : q.get(id)!;
 for (const id of ['inside', 'fill', 'planes']) if (q.get(id) === '0') $<HTMLInputElement>(id).checked = false;
 const man = new THREE.Vector3(); let yaw = 0, pitch = 0, fall = 0, walking = false;
 const look = () => { walking = false; start.value = ''; $('go').style.display = 'none'; controls.enabled = true; camera.position.fromArray(VIEWS[view.value][1]); controls.target.fromArray(VIEWS[view.value][2]); controls.update(); };
@@ -127,6 +128,7 @@ function frame() {
     l.getObjectByName('radar')!.rotation.y = time * 0.8; const lift = l.getObjectByName(M.lift.node)!; lift.position.y = 12 + M.lift.travel * num('lift') / 100;
     M.guns.forEach((g, i) => { l.getObjectByName(g.turn)!.rotation.set(0, THREE.MathUtils.degToRad(aim[i][0]), 0); l.getObjectByName(g.tilt)!.rotation.set(-THREE.MathUtils.degToRad(aim[i][1]), 0, 0); const back = i === +gun.value ? (shot < 0.08 ? shot / 0.08 : Math.max(0, 1 - (shot - 0.08) / 1.2)) : 0; for (const b of g.barrels) l.getObjectByName(b)!.position.z = -g.recoilMetres * back; });
   }
+  team.map = $<HTMLSelectElement>('team').value === 'rebels' ? rebels : iron;
   planes.visible = $<HTMLInputElement>('planes').checked; for (const k in flying) { flying[k].visible = $<HTMLSelectElement>('flying').value === k; flying[k].position.z = num('run'); }
   if (walking) { step(dt); camera.position.set(man.x, man.y + 1.7, man.z); camera.lookAt(man.x + Math.sin(yaw) * Math.cos(pitch), man.y + 1.7 + Math.sin(pitch), man.z + Math.cos(yaw) * Math.cos(pitch)); }
   else controls.update();

@@ -6,15 +6,16 @@
 
 **What the game has to do** (asset contract 0.48, section 17, "Materials")
 
-1. Load the four textures in `files.textures` once and make the two materials, `ship` and `ship_detail`. `workbench/src/ship.ts` shows how.
+1. Load the four textures in `files.textures` once and make the materials `ship` and `ship_detail`. `workbench/src/ship.ts` shows how.
 2. Take the new `files.walk`: the railings are walls in it. The strip's side and the bow are still open.
-3. Hide `inside_detail` together with the other parts in `inside`.
+3. Give `team_line` the texture of the side that owns the ship: `team_iron` (steel blue, "IRON DIVISION") or `team_rebels` (orange-red, "REBELS"). Material `ship_team`, in all levels; load only the one you need. The game's own blue and red for ours and theirs are not touched by it.
+4. Hide `inside_detail` together with the other parts in `inside`.
 
-**Weight:** 2,721 triangles near (204 of them flat pieces), 666 middle, 400 far; walking surface 1,100. Two materials, 22 meshes near. Three textures of 1024 and one of 512, 0.8 MB; the whole package 1.3 MB.
+**Weight:** 2,819 triangles near (204 of them flat pieces), 764 middle, 484 far; walking surface 1,100. The team's line takes 98, 98 and 84 of them. Three materials, 23 meshes near. For one side four textures of 1024 and one of 512; the whole package with both sides 1.5 MB.
 
-**Known:** no glass in the windows; no hull number; speed not measured; not tried in the game.
+**Known:** no glass in the windows; speed not measured; not tried in the game.
 
-**Checked:** `npm run validate`, type check, tests and build pass; the script walked to every place. Reviewed once, all findings fixed. Pictures: `docs/hangar_ship_textures.jpg`, `docs/hangar_ship_textures_inside.jpg`.
+**Checked:** `npm run validate`, type check, tests and build pass; the script walked to every place. Reviewed once, all findings fixed. Pictures: `docs/hangar_ship_textures.jpg`, `docs/hangar_ship_textures_inside.jpg`, `docs/hangar_ship_team_line.jpg`.
 
 ## 2026-12-31 · Hangar ship, new layout, still plain grey · in `main`, approved by the owner
 

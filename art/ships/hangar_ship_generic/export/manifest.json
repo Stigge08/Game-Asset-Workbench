@@ -16,19 +16,19 @@
    {
     "level": 0,
     "file": "hangar_ship_generic_lod0.glb",
-    "triangles": 2721,
+    "triangles": 2819,
     "fromMetres": 0
    },
    {
     "level": 1,
     "file": "hangar_ship_generic_lod1.glb",
-    "triangles": 666,
+    "triangles": 764,
     "fromMetres": 180
    },
    {
     "level": 2,
     "file": "hangar_ship_generic_lod2.glb",
-    "triangles": 400,
+    "triangles": 484,
     "fromMetres": 600
    }
   ],
@@ -37,7 +37,9 @@
    "plates_colour": "textures/ship_plates_colour.ktx2",
    "plates_normal": "textures/ship_plates_normal.ktx2",
    "plates_orm": "textures/ship_plates_orm.ktx2",
-   "detail_colour": "textures/ship_detail_colour.ktx2"
+   "detail_colour": "textures/ship_detail_colour.ktx2",
+   "team_iron": "textures/ship_team_iron.ktx2",
+   "team_rebels": "textures/ship_team_rebels.ktx2"
   }
  },
  "size": {
@@ -59,13 +61,21 @@
    22.5
   ]
  },
+ "team": {
+  "node": "team_line",
+  "textures": {
+   "iron": "team_iron",
+   "rebels": "team_rebels"
+  }
+ },
  "materials": [
   "ship",
-  "ship_detail"
+  "ship_detail",
+  "ship_team"
  ],
  "triangles": [
   {
-   "hull": 337,
+   "hull": 381,
    "inside_boat_hangar": 620,
    "inside_hangar": 267,
    "inside_tower": 599,
@@ -76,6 +86,7 @@
    "pad_3": 74,
    "lift": 12,
    "fuel_station": 12,
+   "team_line": 54,
    "radar": 12,
    "turret_1_turn": 12,
    "turret_1_tilt": 12,
@@ -89,7 +100,7 @@
    "inside_detail": 102
   },
   {
-   "hull": 310,
+   "hull": 354,
    "inside_boat_hangar": 22,
    "tower": 184,
    "strip": 20,
@@ -97,6 +108,7 @@
    "pad_2": 2,
    "pad_3": 2,
    "lift": 12,
+   "team_line": 54,
    "radar": 12,
    "turret_1_turn": 12,
    "turret_1_tilt": 12,
@@ -108,10 +120,11 @@
    "turret_2_barrel_r": 13
   },
   {
-   "hull": 156,
+   "hull": 194,
    "tower": 140,
    "strip": 2,
    "lift": 2,
+   "team_line": 46,
    "radar": 12,
    "turret_1_turn": 12,
    "turret_1_tilt": 12,
@@ -746,5 +759,5 @@
   "license": "Original work of this project",
   "authoredWith": "Blender 5.3.1"
  },
- "notes": "0.1.0: Plain grey shape, true to size, for trying size and speed in the game. No textures. 0.2.0: New layout: tower in the middle, helicopters and planes on each side of it, two guns, bow and stern; two spawn areas joined by one straight staircase; no spawn room. 0.3.0: First textures: steel plates over everything, and a sheet of flat pieces for railings, window frames, pipes, doors and marks. Railings also stop people from walking off the right side."
+ "notes": "0.1.0: Plain grey shape, true to size, for trying size and speed in the game. No textures. 0.2.0: New layout: tower in the middle, helicopters and planes on each side of it, two guns, bow and stern; two spawn areas joined by one straight staircase; no spawn room. 0.3.0: First textures: steel plates over everything, and a sheet of flat pieces for railings, window frames, pipes, doors and marks. Railings also stop people from walking off the right side. A line round the hull in the team's colour with its name."
 }

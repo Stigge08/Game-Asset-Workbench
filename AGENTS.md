@@ -77,6 +77,18 @@ game owns gameplay rules, network replication and physics simulation.
 - Once the first-person view exists in the workbench, check new work in
   both views.
 
+## Team marks
+
+- The owner's rule of 31 December: every new asset that belongs to a side has a
+  clear mark that shows which team it is, readable at the distance where
+  players meet it. For example armbands on soldiers, flags on cars, a line with
+  the team's name round a ship.
+- Build one model for both sides. The mark is a part or texture of its own that
+  the game switches, so it costs no second model.
+- Names as in the game: Iron Division and Rebels. Colours so far, from the
+  hangar ship: steel blue `#23507f` and burnt orange-red `#a8421c`.
+- Keep the mark on every level of detail, and describe it in the asset contract.
+
 ## Asset pairings
 
 - Define attachment frames and animation marker conventions in the asset

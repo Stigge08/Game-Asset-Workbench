@@ -64,4 +64,13 @@ const { data: d } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({
 for (let y = 0; y < 2048; y++) for (let x = 0; x < 2048; x++) { const k = 4 * (y * 2048 + x), w = 1 - 0.22 * (0.6 * mid(x % N, y % N) + 0.4 * small(x % N, y % N)); if (d[k + 3] < 128) { d[k] = d[k + 1] = 140; d[k + 2] = 142; } else for (let i = 0; i < 3; i++) d[k + i] = Math.round(d[k + i] * w); }
 await sharp(d, { raw: { width: 2048, height: 2048, channels: 4 } }).png().toFile(join(master, 'detail_colour.png'));
 
-for (const [n, kind, size] of [['plates_colour', 'color', 1024], ['plates_normal', 'normal', 1024], ['plates_orm', 'mask', 512], ['detail_colour', 'color', 1024]] as const) await texture(dir, repo, 'ship', n, kind, size);
+// ---- the line round the hull, one texture for each side: above its name (22 x 2.6 m), below the plain line
+for (const [side, name, colour] of [['iron', 'IRON DIVISION', '#23507f'], ['rebels', 'REBELS', '#a8421c']] as const) {
+  const edge = (y: number) => box(0, y, 1024, 30, '#e4e4de') + box(0, y + 482, 1024, 30, '#e4e4de');
+  const t = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">${box(0, 0, 1024, 1024, colour)}${edge(0)}${edge(512)}<g transform="translate(512 397) scale(.255 1)"><text text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="400" letter-spacing="24" fill="#ecece6">${name}</text></g></svg>`;
+  const { data: p } = await sharp(Buffer.from(t)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) { const k = y * 1024 + x, w = 0.97 - 0.3 * Math.max(0, dirt[k] - 0.3), r = Math.min(0.7, Math.max(0, small(x, y) + fine(x, y) * 0.3 - 0.98) * 3); for (let i = 0; i < 3; i++) p[3 * k + i] = Math.round((p[3 * k + i] * (1 - r) + [112, 116, 120][i] * r) * w); }
+  await sharp(p, { raw: { width: 1024, height: 1024, channels: 3 } }).png().toFile(join(master, `team_${side}.png`));
+}
+
+for (const [n, kind, size] of [['plates_colour', 'color', 1024], ['plates_normal', 'normal', 1024], ['plates_orm', 'mask', 512], ['detail_colour', 'color', 1024], ['team_iron', 'color', 1024], ['team_rebels', 'color', 1024]] as const) await texture(dir, repo, 'ship', n, kind, size);
