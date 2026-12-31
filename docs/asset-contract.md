@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.43 (draft) · Manifest version: 1**
+**Contract version: 0.44 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -44,6 +44,7 @@
 0.41: swimming and diving (section 16): eleven clips `swim_*` and `dive_*` in the second clip file, clip fields `surface`, `pivot` and `edge`, and `rootPath` as in section 14. An addition: nothing that existed changed.
 0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 0.43: in through a window (section 6, "Windows"): clips `vault_window`, `vault_window_run` and `break_window`, markers `window_break` and `window_clear`. An addition: nothing that existed changed.
+0.44: boats ("Boats" in the section on vehicles): the `boat` record, joint kinds `jet`, `bucket`, `steer` and `ramp`, slides of kind `wheel`, suspension type `strut`, `steerSign` and `faces`; and `pitchDeg` on a vehicle's collision box, which a reader must apply where it is present. Existing packages do not change.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 

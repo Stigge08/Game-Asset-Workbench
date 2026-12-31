@@ -1,5 +1,41 @@
 # Reports to the game
 
+## 2026-12-31 · Amphibious transport and its wreck · in `main`
+
+The owner ordered two boats in chat on 30 December 2026 and approved this one, with its wreck, on 31 December. The attack boat is being built on `feat/attack-boat`.
+
+**What it is:** an open transport on four wheels that drives on land and floats. Driver, gunner on the roof gun and eight passengers on side benches who leave over the bow ramp (joint `ramp`). On the water the wheels are pulled up and two water jets drive and steer it.
+
+Packages: `vehicle.amphib_transport_generic` 0.1.0 and `vehicle.amphib_transport_generic_wreck` 0.1.0.
+
+| | Near | Middle | Far |
+|---|---|---|---|
+| Transport: triangles | 83,190 | 33,998 | 8,000 |
+| meshes / materials | 4 / 4 | 4 / 4 | 3 / 3 |
+| texture memory | 16.0 MB | 3.3 MB | 0.8 MB |
+| Wreck: triangles | 42,745 | 14,498 | 3,898 |
+| meshes / materials | 1 / 1 | 1 / 1 | 1 / 1 |
+| texture memory | 3.0 MB | 0.4 MB | 0.1 MB |
+
+Texture memory is reckoned at one byte for each pixel, with the smaller copies. Download: 4.6 MB for the transport, 2.1 MB for the wreck. To keep it down, open rails leave the far level, and the wreck uses one material and textures of half the size.
+
+**What the game has to do** (asset contract 0.44, section on vehicles, "Boats")
+
+1. Floating, waves and speed are the game's. `boat.waterline` is 1.12 m above the root; `tuning` has starting values (16 m/s on land, 6 m/s on water).
+2. The passenger floor is below the waterline. Draw the shape in `boat.dry` after the vehicle and before the water, writing depth only, or water shows inside.
+3. Move each wheel by its `carrier` bone: travel on land, `retract` in the water. The rear wheels steer the other way.
+4. When it is destroyed, change to the wreck in the same frame. Five parts can fly off: roof gun, engine cover, two side plates and a rear wheel. The wreck has its own collision boxes, with the ramp down. On water, let it sink.
+5. Collision boxes can now have `pitchDeg`, a turn about +X.
+
+`workbench/src/vehicle/boat.ts` shows all of it; try it on `/boat.html` in the workbench (B blows it up).
+
+**Known**
+
+- Inside the wreck, the engine bay is simple and the passenger floor has no debris. From straight ahead, the torn metal looks like thin spikes.
+- Six of the eight passenger seats (`l2` to `l4`, `r1` to `r3`) were not tried with a person.
+
+**Checked:** `npm run validate` 63 packages, 0 errors (one known warning, radio voices); type check, tests, build and `vehicle-check` pass. Looked at in Chrome on Windows, on land and water, all three levels. Not tried in the game or in a separate scene. Frame rate not measured on the MacBook.
+
 ## 2026-12-30 · In through a window · in `main`
 
 Three clips for every character on the shared skeleton. The owner approved the movements on 30 December 2026 and asked for the breaking of the window. Animations only: no model, texture or bone changed, and no older clip.
