@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.44 (draft) · Manifest version: 1**
+**Contract version: 0.46 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -45,6 +45,7 @@
 0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 0.43: in through a window (section 6, "Windows"): clips `vault_window`, `vault_window_run` and `break_window`, markers `window_break` and `window_clear`. An addition: nothing that existed changed.
 0.44: boats ("Boats" in the section on vehicles): the `boat` record, joint kinds `jet`, `bucket`, `steer` and `ramp`, slides of kind `wheel`, suspension type `strut`, `steerSign` and `faces`; and `pitchDeg` on a vehicle's collision box, which a reader must apply where it is present. Existing packages do not change.
+0.46: aiming on the grappling hook (section 15): new clips `grapple_aim_ahead` and `grapple_aim_half_l`; each direction is mixed with its neighbour, no longer right with left. An addition: the older clip names, lengths and directions are unchanged.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -719,7 +720,7 @@ A small launcher every soldier carries, the folding hook it shoots, and its thin
   - `grapple_climb`, loop of 0.8 s: hand over hand, feet on the wall. The game lifts his root `climbSpeed` m/s. Play it backwards to go down.
   - `grapple_hang`, loop of 4 s: hangs still. Fade 0.2 s from any moment of the climb.
   - `grapple_side_l`, `grapple_side_r`, loops of 0.87 s: runs along the wall, `sideSpeed` m/s to his left (- to his right). Set the playing speed from his real speed.
-  - `grapple_aim_r`, `_up`, `_l`, `_down`, loops of 4 s in step: hangs by the clamp and one hand and points the pistol `aimDirection` degrees (to his left, up). Mix them for the directions between. `grapple_pistol_draw` and `grapple_pistol_stow`, once, 1 s, between `grapple_hang` and `grapple_aim_r`; `grapple_pistol_reload`, once, 2.2 s, from and to `grapple_aim_r`. Markers as for the other pistol clips.
+  - `grapple_aim_r`, `_ahead`, `_half_l`, `_l`, `_up`, `_down`, loops of 4 s in step: hangs by the clamp and one hand and points the pistol `aimDirection` degrees (to his left, up). Mix the two neighbours in `aimDirection` for the directions between: right, ahead, half left, left. Right mixed with left puts the pistol on the rope. Between ahead and half left his arm changes to the other side of the rope and touches it at about 10 to 35 degrees: do not let him stop there long. `grapple_pistol_draw` and `grapple_pistol_stow`, once, 1 s, between `grapple_hang` and `grapple_aim_r`; `grapple_pistol_reload`, once, 2.2 s, from and to `grapple_aim_r`. Markers as for the other pistol clips.
   - `grapple_window`, once, 2.1 s: up on both hands, a grip on the sides of the frame, both boots into the middle of the window, in behind them, down into `crouch_idle` inside. Made for the village's window with its pane out: 1.05 m wide and 1.13 m high inside the frame. Start it when his root is `sillAbove` under the top of the sill and the window's middle is `windowLeft` to his left. Markers `hand_on_sill`, `window_break`, `feet_down`. If the window is whole, change it to `window_open` at `window_break`, when his boot meets the pane, and start the burst (section 11). If it is open already, that marker means nothing.
   - `grapple_roof`, once: over the roof's edge into `crouch_idle` on the slope (34° is what it is made for). Start it when his root is `edgeAbove` under the edge; the edge is `edgeAhead` from his root. Markers `hand_on_edge`, `foot_on_roof`, `feet_down`.
   - Hit while he hangs: fade 0.1 s to `rappel_shot`.

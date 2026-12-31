@@ -36,7 +36,7 @@ MC = importlib.import_module("motion_curves")
 N8 = importlib.import_module("08n_parachute")
 RP = importlib.import_module("08r_rappel")
 
-PASS = "08t-4"
+PASS = "08t-6"
 FPS, SIDES, V, T3, X, Y, Z = 30, M.SIDES, Vector, Matrix.Translation, M.X, M.Y, M.Z
 KIT = C.REPO / "art" / "equipment" / "grapple_generic"
 SPEC = json.loads((KIT / "equipment.json").read_text())
@@ -471,11 +471,17 @@ AIM = dict(HANG, pt_l=(0.0, -ROPE, 1.55), gun=1.0, on_r=0.0, foot_l=(0.20, 1.05,
 AIMS = {
     "r": dict(AIM, Q=(-20.0, 0.0, -26.0), twist=-34.0, flex=6.0, lean=0.0, neck=0.0, head_z=-30.0, head_x=0.0, gun_at=(-0.57, -0.06, 1.455), gun_way=(-90.0, 0.0), pole_r=(-0.1, 0.5, -0.8), clav_r=8.0),
     "up": dict(AIM, Q=(-30.0, 0.0, -8.0), twist=-12.0, flex=2.0, neck=-14.0, head_x=-34.0, head_z=6.0, gun_at=(-0.20, -0.16, 1.67), gun_way=(0.0, 66.0), pole_r=(-0.8, 0.2, -0.4), clav_r=16.0),
-    "l": dict(AIM, hip=(0.0, HIP - 0.04, -0.05), Q=(-22.0, 0.0, 16.0), twist=26.0, flex=8.0, neck=0.0, head_z=38.0, head_x=0.0, gun_at=(0.02, -0.395, 1.375), gun_way=(90.0, 0.0), pole_r=(-0.7, 0.1, -0.7), clav_r=10.0),
+    # the right arm goes under the raised left elbow, out past his side: from behind the pistol is clear of him
+    "l": dict(AIM, hip=(0.03, 0.08, -0.05), Q=(-14.0, 0.0, 19.0), twist=44.0, flex=8.0, neck=0.0, head_z=25.0, head_x=0.0, gun_at=(0.49, -0.075, 1.36), gun_way=(88.0, 0.0), pole_r=(-0.2, 0.3, -0.9), clav_r=14.0, clav_l=16.0, elb_l=(1.0, 0.1, 0.05),
+              foot_l=(0.22, 1.0, 2.0, 12.0, 0.0), foot_r=(0.20, 0.92, 5.0, 8.0, 0.0)),
+    # drawn in behind the rope, which runs from his left hand to his belt
+    "half_l": dict(AIM, hip=(0.03, 0.10, -0.05), Q=(-20.0, 0.0, 14.0), twist=34.0, flex=8.0, neck=0.0, head_z=20.0, head_x=0.0, gun_at=(0.32, -0.18, 1.38), gun_way=(45.0, 0.0), pole_r=(-0.3, 0.5, -0.9), clav_r=12.0, clav_l=14.0, elb_l=(1.0, 0.1, -0.1)),
+    # right of the rope; half way between right and left the pistol would be on it
+    "ahead": dict(AIM, hip=(0.0, 0.10, -0.05), Q=(-22.0, 0.0, -4.0), twist=-6.0, flex=8.0, neck=0.0, head_z=4.0, head_x=-4.0, gun_at=(-0.22, -0.30, 1.46), gun_way=(0.0, -4.0), pole_r=(-0.6, 0.2, -0.8), clav_r=10.0),
     "down": dict(AIM, Q=(-16.0, 0.0, -24.0), twist=-38.0, flex=18.0, lean=-8.0, neck=16.0, head_x=20.0, head_z=-34.0, gun_at=(-0.52, 0.02, 0.88), gun_way=(-105.0, -66.0), pole_r=(-0.8, 0.5, 0.3), clav_r=0.0),
 }
 
-POINTS = {"r": (-88.0, 0.0), "up": (-10.0, 55.0), "l": (87.0, 0.0), "down": (-68.0, -66.0)}      # where the barrel ends up: the wrist gives less than gun_way asks
+POINTS = {"r": (-88.0, 0.0), "up": (-10.0, 55.0), "l": (87.0, 0.0), "half_l": (45.0, 0.0), "ahead": (-1.0, 4.0), "down": (-68.0, -66.0)}      # where the barrel ends up: the wrist gives less than gun_way asks
 
 
 def define_clips(rig):
