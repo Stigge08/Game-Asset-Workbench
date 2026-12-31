@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-31 · Hangar ship, first textures · waits for the owner
+## 2026-12-31 · Hangar ship with textures and team line · in `main`, approved by the owner
 
 `ship.hangar_ship_generic` 0.3.0. Same shape, sizes and places as 0.2.0.
 
