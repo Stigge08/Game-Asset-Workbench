@@ -5,7 +5,8 @@
  * character this finds the small shift and turn that lay each medium weapon, and the launcher over it,
  * as close to the back as they go without sinking in, in standing, walking and running poses together.
  * The pistol gets one fixed shift into the shared holster.
- * A gun that the search cannot place well has its own fit in the character's character.json, under `stow_fit`; it is used as it stands.
+ * A gun that the search cannot place well has its own fit in the character's character.json, under `stow_fit`; it is used as it stands;
+ * `launcherTip` there sets how far the launcher over it is tipped (degrees).
  * --write stores the result as `stowFit` in the character's export manifest (asset contract, section 3).
  * Run it after exporting a character or a long gun.
  */
@@ -158,7 +159,7 @@ for (const { dir, m } of manifests('characters')) {
     backs.push(field(triangles(doc), inv, false));
     toMedium = inv.multiply(mat(node('socket_back_heavy')));                 // both sockets ride on spine_03: the same in every pose
   }
-  const spec = join(dir, '..', 'character.json'), given: Record<string, Fit> = existsSync(spec) ? JSON.parse(readFileSync(spec, 'utf8')).stow_fit ?? {} : {};
+  const spec = join(dir, '..', 'character.json'), given: Record<string, Fit & { launcherTip?: number }> = existsSync(spec) ? JSON.parse(readFileSync(spec, 'utf8')).stow_fit ?? {} : {};
   const fit: Record<string, Fit & { over?: Record<string, Fit> }> = {}, over: Record<string, Fit> = {};
   for (const g of guns) {
     const set = given[g.m.id];
@@ -170,7 +171,7 @@ for (const { dir, m } of manifests('characters')) {
     const under = field(mesh.get(g.m.id)!, M, false), covers = backs.map((x) => highest(x, under));
     const L = mesh.get(heavy.m.id)!;
     let h = { cost: Infinity, move: new THREE.Matrix4(), float: 0, lift: 0, turn: 0 };
-    for (let turn = -14; turn <= 14; turn += 2) {                            // tips the tube's ends toward or away from the back
+    for (let turn = set?.launcherTip ?? -14; turn <= (set?.launcherTip ?? 14); turn += 2) {                            // tips the tube's ends toward or away from the back
       const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(new THREE.Quaternion()).cross(new THREE.Vector3(0, 0, 1).transformDirection(toMedium)).normalize();
       const at = new THREE.Vector3().setFromMatrixPosition(toMedium);
       const R = new THREE.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(new THREE.Matrix4().makeRotationAxis(axis, THREE.MathUtils.degToRad(turn))).multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));

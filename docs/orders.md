@@ -41,7 +41,7 @@ In place of the first stand-in, which is one flat, light colour without a textur
 
 ### 4. Grenade launcher closer to the rebel Assault's back
 
-Stowed, it stands off his back. Bring it in with that outfit's `stowFit`, without it going into the body or the pack when he runs and crouches.
+**Done** and in `main` on 31 December. One belt pouch had to move, with the owner's yes. See [reports.md](reports.md).
 
 ### 5. Animations the game waits for
 

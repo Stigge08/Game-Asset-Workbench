@@ -56,6 +56,7 @@ stages read and write only that folder (`source/`, `renders/`, `textures_master/
 
 After stage 09 run `npm run stow:fit -- --write <character>`: it lays the stowed guns against this character's
 back and writes `stowFit` into the manifest (asset contract, section 3). Stage 09 writes the manifest anew without it.
+The search does not see the shoulders. Where a gun goes into them, give it its own place under `stow_fit` in `character.json` (example: `rebel_assault`).
 
 Build order: 01 → 02 → 03 → 04 → 06 → 07 → 08 → 08b → 08c → 08d → 08e → 08f → 08g → 05 → 09 → 10. Stage 05 makes
 the textures and renders them on the animated character, so it runs after the 08 stages.
@@ -148,6 +149,7 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.26.1** (2026-12-31): rebel Assault: the pouch at the back left of the belt moved to the left side (`rebel_class.py`), clear of the long guns on the back. No other outfit changes. New setting `stow_fit`: a fixed place for one stowed gun.
 - **1.26.0** (2026-12-31): stage `08t_grapple`: `grapple_aim_l` again, now with the trunk turned and the arm stretched out under the raised left arm, and two new ones, `grapple_aim_ahead` and `grapple_aim_half_l`. `animations.male_operator` 1.21.0.
 - **1.25.0** (2026-12-30): new stage `08v_window_vault`: `vault_window`, `vault_window_run` and `break_window`. It sets `WA.LIMITS`, so the arm solver keeps the arms within their joint limits.
   `animations.male_operator` 1.20.0; every character has a new patch version for its carbine pairing.

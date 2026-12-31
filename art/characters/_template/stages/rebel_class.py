@@ -494,7 +494,7 @@ def assault(kit):
     charges(kit)
     shoulders(kit)
     RG.belt_pouches(kit, (("pouch_0", -40, 1.034, .088, .090, .034, "charge"), ("pouch_1", 44, 1.034, .088, .090, .034, "hide"),
-                          ("pouch_2", 146, 1.024, .094, .098, .028, "charge"), ("pouch_3", -146, 1.024, .094, .098, .028, "hide")))
+                          ("pouch_2", 104, 1.028, .094, .098, .028, "charge"), ("pouch_3", -146, 1.024, .094, .098, .028, "hide")))
     holders(kit)
     helmet(kit)
 
