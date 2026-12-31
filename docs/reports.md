@@ -13,7 +13,7 @@ Packages: `vehicle.attack_boat_generic` 0.1.0, 4.0 MB to download, and `vehicle.
 | Boat: triangles | 61,486 | 33,995 | 7,997 |
 | meshes / materials | 4 / 4 | 4 / 4 | 3 / 3 |
 | texture memory | 16.0 MB | 3.3 MB | 0.8 MB |
-| Wreck: triangles | 44,318 | 14,598 | 3,913 |
+| Wreck: triangles | 44,318 | 14,662 | 3,913 |
 | meshes / materials | 1 / 1 | 1 / 1 | 1 / 1 |
 | texture memory | 3.0 MB | 0.4 MB | 0.1 MB |
 

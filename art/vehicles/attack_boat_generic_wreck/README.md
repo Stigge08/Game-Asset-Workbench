@@ -4,7 +4,7 @@ The burnt-out version of [attack_boat_generic](../attack_boat_generic/README.md)
 
 | | LOD0 | LOD1 | LOD2 | Budget |
 |---|---|---|---|---|
-| Triangles | 44,318 | 14,598 | 3,913 | 45,000 / 15,000 / 4,000 |
+| Triangles | 44,318 | 14,662 | 3,913 | 45,000 / 15,000 / 4,000 |
 | Largest texture | 1024 | 512 | 256 | 1024 / 1024 / 512 |
 
 - **Loose parts:** the turret with both cannons (`turret`, 1,500 kg), the roof gun with its ring and shields (`mg_ring`), the radar (`radar`), the engine cover (`cover`), the rear door (`door_rear`) and a side plate (`plate_r2`). Each has a mass and a physics box in the manifest. The cover and the plate have bones of their own that the intact boat lacks.

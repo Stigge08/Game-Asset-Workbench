@@ -94,8 +94,9 @@ wl = U - .07 - .012 * (mid - .5)
 bottom = below * (1 - step(wl, -.008, .008))
 hull_low = mix(flat((0.026, 0.034, 0.026)), (0.044, 0.062, 0.034), .75 * step(fbm(P, .42, 133, 4) + .5 * np.exp(-np.clip(-wl, 0, 3) / .16), .50, .78))
 scrape = step(fbm(np.stack([P[:, 0], P[:, 1] / 9, P[:, 2]], 1).astype(np.float32), .06, 211, 3) + .50 * (fbm(P, .9, 213, 2) - .5) + .10 * step(-U, .25, .60), .69, .75)      # where it slid over the ground
+scrape = scrape * step(-U + .5 * (fbm(P, .9, 217, 2) - .5), .46, .56) * step(fbm(P, 1.3, 219, 2), .46, .56)
 hull_low = mix(hull_low, (0.105, 0.075, 0.052), .60 * scrape)
-hull_low = mix(hull_low, (0.095, 0.045, 0.022), (.15 + .55 * np.exp(-((F - HF) / .9) ** 2) * (LS < 0)) * run * step(-wl, -.02, .10) * (1 - step(-wl, .35, .75)))              # rust that ran down past the waterline
+hull_low = mix(hull_low, (0.095, 0.045, 0.022), (.15 + .80 * np.exp(-((F - HF) / .9) ** 2) * (LS < 0)) * run * step(-wl, -.02, .10) * (1 - step(-wl, .35, .75)))              # rust that ran down past the waterline
 old = mix(old, hull_low, bottom)
 old = mix(old, (0.200, 0.195, 0.180), .55 * below * np.exp(-((wl - .035) / .022) ** 2) * step(mid, .35, .60) * (1 - step(fire, .1, .4)))
 old = old * (.78 + .45 * mid)[:, None]
@@ -162,6 +163,7 @@ grime = step(fbm(P, .30, 97, 3) + .35 * ragged, .40, .60)
 soot = np.maximum(soot, turret * ~barrel * np.clip(.80 * step(fbm(P, .45, 201, 4) + .22 * step(-up, -.3, .6) + .10 * (fine - .5), .42, .60), 0, .92))
 soot = np.maximum(soot, cabin * np.clip(.45 + .35 * grime + .4 * step(U, 1.5, 2.3), 0, .97) * (1 - .7 * np.clip(ash, 0, 1)))
 soot = np.maximum(soot, hollow * np.clip(.62 + .34 * grime, 0, .95) * (1 - .6 * np.clip(ash, 0, 1)))
+soot = np.maximum(soot, hull * hollow * (np.hypot(F - WELL, LS) < .90) * (.86 + .10 * grime))
 soot = np.maximum(soot, engine * np.clip(.18 + .30 * tone + .45 * grime + .5 * step(1 - ao, .4, .8), 0, .95))
 soot = np.maximum(soot, named("flap_") * (.62 + .30 * grime))
 soot = np.maximum(soot, inside * (.50 + .35 * grime))
@@ -176,8 +178,8 @@ col = mix(col, coal, np.clip(soot, 0, 1) * .955)
 col = mix(col, coal * .62, np.where(below, ring * low, ring) * .97)
 
 # A burst of bare, heat-bleached metal right at the edge of each hole.
-bare = step(.5 * ragged + .5 * (fine - .5), -.08, .06) * ((1 - step(hit, .58, .67)) * (LS < -1.0) * (U < 1.0) + (1 - step(shot, .33, .40)) * (LS < -.95)) * (hull & (out > .3) | house | plate) * ~cabin * ~hollow
-col = mix(col, (0.135, 0.118, 0.102), .55 * np.clip(bare, 0, 1))
+bare = step(.5 * ragged, -.10, .04) * ((1 - step(hit, .58, .67)) * (LS < -1.0) * (U < 1.0) + (1 - step(shot, .33, .40)) * (LS < -.95)) * (hull & (out > .3) | house | plate) * ~cabin * ~hollow
+col = mix(col, (0.105, 0.090, 0.078), .50 * np.clip(bare, 0, 1))
 
 # Torn edges at the hits show clean steel that has begun to rust.
 torn = np.maximum(step(edge + .25 * (fine - .5), .16, .34) * ((hit < 1.1) | (shot < .55)) * (hull | house | plate | named("strake_rail_r")), named("flap_") * .8 * step(edge + .3 * (fine - .5), .40, .58))
