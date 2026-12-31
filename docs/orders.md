@@ -55,7 +55,7 @@ For the shared skeleton, in this order:
 
 **The grey shape is in `main`** since 31 December, to try in the game: see [reports.md](reports.md). The owner wants the textures next.
 
-**Changed by the owner on 31 December:** no spawn room; two spawn areas, in the boat hangar and on deck by the tower, with a quick way between. Tower in the middle, aircraft hangar straight below, planes and helicopters on each side of it, guns at the stern. This goes before the table below.
+**Changed by the owner on 31 December:** no spawn room; two spawn areas, in the boat hangar and on deck by the tower, with a quick way between. Tower in the middle, aircraft hangar straight below, planes and helicopters on each side of it, two big guns instead of three, one at the bow and one at the stern, with two command posts. This goes before the table below.
 
 The base of each side on the coming Ocean map. One ship, later in two paints. It lies still off an island; the game rocks it for looks only.
 

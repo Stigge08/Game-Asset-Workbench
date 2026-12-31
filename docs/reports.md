@@ -9,36 +9,36 @@
 1. No spawn room. Two spawn areas: `spawn_boats_1` to `8` in the boat hangar and `spawn_deck_1` to `8` on deck by the tower. The old `spawn_` and `spawn_hangar_` places are gone.
 2. One wide straight staircase joins them, with a door to the aircraft hangar half way.
 3. The tower stands in the middle, the aircraft hangar straight below it. Helicopter pads next to it towards the stern, planes and lift towards the bow.
-4. The three guns stand at the stern. All three can fire to either side of the ship. `blockedYawDeg` and `restYawDeg` are new.
+4. Two big guns instead of three: `turret_1` at the bow, `turret_2` at the stern. Both turn all the way round; `blockedYawDeg` is empty. So there are two command posts, `post_1` and `post_2`.
 5. The part `inside_lower` is gone; there is a new place `hangar_floor`. Load all files and the manifest together.
 
 **Ways, in metres of walking**
 
 | To | From the deck | From the boats |
 |---|---|---|
-| The other spawn area | 48 | 48 |
-| Middle command post | 53 | 77 |
-| Aircraft hangar | 47 | 34 |
-| Nearest helicopter pad | 24 | 47 |
-| Middle and far pad | 37 and 57 | 59 and 79 |
-| The two planes | 19 and 30 | 66 and 77 |
+| The other spawn area | 49 | 49 |
+| Command post | 51 | 75 |
+| Aircraft hangar | 49 | 34 |
+| Nearest helicopter pad | 24 | 45 |
+| Middle and far pad | 37 and 57 | 58 and 78 |
+| The two planes | 19 and 30 | 67 and 78 |
 
 **Triangles**
 
 | Part | Near | Middle | Far |
 |---|---|---|---|
-| Hull with deck | 394 | 362 | 240 |
-| Tower, outside | 236 | 206 | 152 |
-| Boat hangar with its stairs | 626 | 22 | – |
-| Aircraft hangar | 263 | – | – |
-| Tower, inside | 613 | – | – |
+| Hull with deck | 337 | 311 | 156 |
+| Tower and gun feet, outside | 202 | 184 | 136 |
+| Boat hangar with its stairs | 620 | 22 | – |
+| Aircraft hangar | 267 | – | – |
+| Tower, inside | 599 | – | – |
 | Strip | 98 | 20 | 2 |
 | Three helicopter pads, together | 222 | 6 | – |
-| Three gun turrets, together | 204 | 150 | 132 |
+| Two gun turrets, together | 136 | 100 | 88 |
 | Lift, radar, fuel station | 36 | 24 | 14 |
-| **Whole ship** | **2,692** | **790** | **540** |
+| **Whole ship** | **2,517** | **667** | **396** |
 
-Walking surface: 1,103. One material, no textures, 24 meshes near, 21 middle, 17 far.
+Walking surface: 991. One material, no textures, 20 meshes near, 17 middle, 13 far.
 
 **Known:** no railings and no glass yet; the holes of the stairs and the lift are open; speed is not measured; not tried in the game.
 

@@ -17,11 +17,11 @@ GREY = dict(hull=.36, boot=.16, deck=.20, strip=.27, line=.80, pad=.15, tower=.4
 DECK, DOCK, HANGAR, TOWER = 12.0, 1.0, 5.2, (12.0, 15.5, 19.0, 22.5)
 STRIP = (1.0, 19.0, -75.0, 75.0)
 LIFT = (-13.8, 0.2, -54.0, -36.0)
-PADS = ((-7.5, 22.3, 6.3), (-7.5, 35.0, 6.3), (-7.5, 55.0, 8.0))      # the third has room for the big one's 27 m of blades
-GUNS = ((-20.5, 63.0, -90), (-6.0, 74.0, -90), (-20.5, 83.0, -90))      # x, y, rest: broadside to the right
-RING = 16.8                                         # top of a turret's foot
-AA = ((-13.5, -83.5), (21.6, -60.0), (-12.5, 86.5), (21.6, 82.0))
-POSTS = (-9.5, -5.0, -0.5)                       # along the bridge, y
+PADS = ((-7.5, 22.4, 5.8), (-7.5, 35.0, 5.8), (-7.5, 55.0, 8.0))      # the third has room for the big one's 27 m of blades
+GUNS = ((-8.0, -81.0, 0), (-8.0, 79.5, 180))      # x, y, rest: one at the bow, one at the stern
+RING = (16.8, 16.8)                                 # top of each turret's foot
+AA = ((-21.6, -60.0), (21.6, -60.0), (-21.6, 82.0), (21.6, 82.0))
+POSTS = (-7.0, -2.0)                                # along the bridge, y
 HULL = [(-90, -82, .3, .8, 9.5), (-76, -76, 4, 8, 19.6), (-62, -62, 10.5, 14, 20), (-44, -44, 15, 16, 20), (70, 70, 16, 16, 20), (90, 90, 15, 15.6, 19)]      # y of deck and of water, half widths at the water, at 7.5, at the deck
 KEEL = -4.0
 
@@ -123,15 +123,8 @@ def outside(level):
     bm = bmesh.new(); bm.from_mesh(s.data)
     bmesh.ops.triangulate(bm, faces=[x for x in bm.faces if len(x.verts) == 4 and abs((x.verts[0].co - x.verts[1].co).cross(x.verts[2].co - x.verts[1].co).normalized().dot(x.verts[3].co - x.verts[1].co)) > 1e-4])
     bm.to_mesh(s.data); bm.free()
-    for x, y, _ in GUNS:                                 # bulges that carry the turrets
-        if x > -15: continue                             # stands on the deck itself
-        w, e, g = 15.4, min(y + 9, 89), min(y + 10, 89.5)
-        o = solid("bulge", [(-w + .5, y - 9, 2.5), (-w + .5, e, 2.5), (-w, y - 10, DECK), (-w, g, DECK), (x - 4.6, y - 3.4, DECK), (x - 4.6, y + 3.4, DECK), (x - 4.6, y - 3.4, 11), (x - 4.6, y + 3.4, 11)],
-                  [(0, 2, 4, 6), (1, 7, 5, 3), (0, 6, 7, 1), (6, 4, 5, 7), (2, 3, 5, 4), (0, 1, 3, 2)], "hull|hull")
-        boolean(s, o, "UNION")
     if level < 2:
         for x, y in AA:
-            if x < 0 < y: continue                       # on the deck itself
             sx = 1 if x > 0 else -1
             a, b = (sx * abs(abs(x) - 5), x + sx * 2.8)
             o = solid("stand", [(a, y - 4.5, DECK), (a, y + 4.5, DECK), (b, y - 2, DECK), (b, y + 2, DECK), (b, y - 2, 11.5), (b, y + 2, 11.5), (a, y - 4, 8), (a, y + 4, 8)],
@@ -142,9 +135,9 @@ def outside(level):
     boolean(s, box(-21, -12, -14, 10, 11.9, 22.0, T), "UNION")
     boolean(s, box(-22, -10.8, -14, 9.6, 22.0, 25.6, T), "UNION")
     boolean(s, box(-19.4, -13.4, 0, 8.6, 25.5, 28.2, T), "UNION")            # the radar's house
-    for x, y, _ in GUNS:
+    for (x, y, _), top in zip(GUNS, RING):
         k = 12 if level == 0 else 8 if level == 1 else 6
-        boolean(s, prism([(x + 4.3 * math.cos(2 * math.pi * (i + .5) / k), y + 4.3 * math.sin(2 * math.pi * (i + .5) / k)) for i in range(k)], 11.9, RING, T, "z"), "UNION")
+        boolean(s, prism([(x + 4.3 * math.cos(2 * math.pi * (i + .5) / k), y + 4.3 * math.sin(2 * math.pi * (i + .5) / k)) for i in range(k)], 11.9, top, T, "z"), "UNION")
     return s
 
 
@@ -179,12 +172,12 @@ def inside(s, level, walk=False):
     cut(box(*LIFT, HANGAR - .4, HANGAR + .1, H + "floor"))
     cut(box(*LIFT, 11.3, DECK + .5, H + "wall"))
     # the quick way: from the boats straight up to the deck beside the tower, with a door to the aircraft hangar half way
-    boolean(s, box(-14.2, -11.2, 10.6, 29.5, HANGAR - .1, 11.6, H + "wall"), "UNION")
-    cut(box(-13.9, -9.9, 29.95, 32.6, DOCK, DOCK + 2.6, B + "wall"))
-    q = Stairs(-13.9, -11.5, 30, DOCK, HANGAR, -1, "inside_boat_hangar", head=2.6, roof=True)
+    boolean(s, box(-14.2, -11.2, 11.8, 29.5, HANGAR - .1, 11.6, H + "wall"), "UNION")
+    cut(box(-13.9, -9.9, 31.15, 33.8, DOCK, DOCK + 2.6, B + "wall"))
+    q = Stairs(-13.9, -11.5, 31.2, DOCK, HANGAR, -1, "inside_boat_hangar", head=2.6, roof=True)
     cut(box(-13.9, -11.5, q.y1 + .05, q.y1 - 1.55, HANGAR, HANGAR + 2.6, H + "wall"))
     cut(box(-11.6, -11.0, q.y1 - .05, q.y1 - 1.45, HANGAR, HANGAR + 2.3, H + "wall"))
-    flights += [q, Stairs(-13.9, -11.5, q.y1 - 1.5, HANGAR, DECK, -1, "inside_hangar", head=2.6)]
+    flights += [q, Stairs(-13.9, -11.5, q.y1 - 1.5, HANGAR, DECK, -1, "inside_hangar")]
     # on the left side up to the aircraft hangar
     cut(box(9.9, 13.9, 29.95, 32.6, DOCK, DOCK + 2.6, B + "wall"))
     flights.append(Stairs(12, 13.9, 30, DOCK, HANGAR, -1, "inside_boat_hangar"))
@@ -385,14 +378,14 @@ def frame(name, x, y, z, yaw=0.0):
 
 
 def frames():
-    for i, (x, y, r) in enumerate(PADS): frame(f"place_pad_{i + 1}", x, y, DECK)
-    frame("place_fighter_1", -8, -19.4, DECK, 90); frame("place_fighter_2", -8, -30.4, DECK, 90); frame("place_bomber", -8, -66, DECK, 30)
+    for i, (x, y, r) in enumerate(PADS): frame(f"place_pad_{i + 1}", x, y, DECK, 90 if i < 2 else 0)       # the two small ones across, nose to the strip
+    frame("place_fighter_1", -8, -19.4, DECK, 90); frame("place_fighter_2", -8, -30.4, DECK, 90); frame("place_bomber", -8, -64.5, DECK, 30)
     for i, (x, y) in enumerate(AA): frame(f"place_aa_{i + 1}", x, y, DECK, 0 if y < 0 else 180)
     for i, y in enumerate(POSTS): frame(f"post_{i + 1}", -12.0, y, 22.5, 90)
     frame("place_commander", -15.5, -11, 22.5, 0)
     for i, x in enumerate((-4.4, 4.4)): frame(f"place_boat_{i + 1}", x, 74, 0, 180); frame(f"place_transport_{i + 1}", x * .75, 38.5, DOCK, 180)
     frame("place_fuel", -7.2, 41.5, DOCK, 0)
-    for i in range(8): frame(f"spawn_boats_{i + 1}", -5.6 + 1.6 * i, 31.6, DOCK, 180)
+    for i in range(8): frame(f"spawn_boats_{i + 1}", -5.6 + 1.6 * i, 31.6, DOCK, -90)
     for i in range(8): frame(f"spawn_deck_{i + 1}", -8.5 + 2.5 * (i % 2), -3.5 + 2.5 * (i // 2), DECK, 90)
     frame("hangar_floor", 4, 14, HANGAR, 0)
     frame("catapult_start", 10, -21, DECK); frame("catapult_end", 10, -75, DECK); frame("landing_start", 10, 75, DECK)
@@ -409,7 +402,7 @@ def blocked():
             t = math.radians(a)
             fwd, side = V((math.sin(t), -math.cos(t))), V((math.cos(t), math.sin(t)))
             pts = [V((x, y)) + fwd * d + side * s for d in [k * .5 for k in range(-9, 33)] for s in ((-4.3, 0, 4.3) if d < 5 else (-1.9, 1.9))]
-            hit = any(r[0] - .3 < p.x < r[1] + .3 and r[2] - .3 < p.y < r[3] + .3 for r in rects for p in pts) or any((p - V(g[:2])).length < 5.4 for j, g in enumerate(GUNS) if j != i for p in pts)
+            hit = any(r[0] - .3 < p.x < r[1] + .3 and r[2] - .3 < p.y < r[3] + .3 for r in rects for p in pts) or any((p - V(g[:2])).length < (5.4 if RING[j] == RING[i] else 4.7) for j, g in enumerate(GUNS) if j != i and RING[j] >= RING[i] for p in pts)
             if hit: bad.append(a)
         runs = []
         for a in bad:
@@ -443,7 +436,7 @@ def level(n, walk=False):
     mast = prism([(-16.4 + .7 * math.cos(2 * math.pi * j / k), 5 + .7 * math.sin(2 * math.pi * j / k)) for j in range(k)], 25.6, 31.5, "tower|tower", "z")
     join(parts["tower"], mast)
     parts["radar"] = box(-4.5, 4.5, -.25, .25, 0, 2.2, "radar|glass")
-    for i in range(3): parts.update(turret(i, n))
+    for i in range(len(GUNS)): parts.update(turret(i, n))
     return parts
 
 
@@ -459,7 +452,7 @@ def place(parts):
     parts["lift"].data.transform(Matrix.Translation(-c)); parts["lift"].matrix_local = Matrix.Translation(c)
     for i, (x, y, rest) in enumerate(GUNS):
         a, b = parts[f"turret_{i + 1}_turn"], parts[f"turret_{i + 1}_tilt"]
-        a.matrix_local = Matrix.Translation((x, y, RING)) @ Matrix.Rotation(math.radians(rest), 4, "Z")
+        a.matrix_local = Matrix.Translation((x, y, RING[i])) @ Matrix.Rotation(math.radians(rest), 4, "Z")
         b.parent = a; b.matrix_local = Matrix.Translation(TILT)
         for q in "lr":
             g = parts[f"turret_{i + 1}_barrel_{q}"]
@@ -523,7 +516,7 @@ def main():
     m = {"manifestVersion": 1, "id": f"ship.{N}", "type": "ship", "version": SPEC["version"], "stage": SPEC["stage"], "units": {"length": "metre", "up": "+Y", "bow": "+Z", "left": "+X", "origin": "still water, middle of the ship"},
          "files": {"lods": [{"level": f["level"], "file": f["file"], "triangles": f["triangles"], "fromMetres": (0, 180, 600)[f["level"]]} for f in files], "walk": f"{N}_walk.glb"},
          "size": {"length": 180, "deckWidth": 40, "hullWidth": 32, "deckHeight": DECK, "draught": -KEEL, "top": 33.7}, "floors": {"boatHangar": DOCK, "aircraftHangar": HANGAR, "deck": DECK, "tower": list(TOWER)},
-         "materials": ["ship"], "triangles": tris, "inside": inside_, "damage": ["strip", "pad_1", "pad_2", "pad_3", "inside_boat_hangar", "turret_1_turn", "turret_2_turn", "turret_3_turn"],
+         "materials": ["ship"], "triangles": tris, "inside": inside_, "damage": ["strip", "pad_1", "pad_2", "pad_3", "inside_boat_hangar", "turret_1_turn", "turret_2_turn"],
          "guns": guns, "lift": {"node": "lift", "travel": round(HANGAR - DECK, 3)}, "radar": {"node": "radar", "axis": "+Y"}, "places": {k: gl(v) for k, v in FRAMES.items()},
          "provenance": {"sources": ["Built by script in this repo"], "license": "Original work of this project", "authoredWith": f"Blender {bpy.app.version_string}"}, "notes": " ".join(f"{c['version']}: {c['notes']}" for c in SPEC["changelog"])}
     (out / "manifest.json").write_text(json.dumps(m, indent=1) + "\n")

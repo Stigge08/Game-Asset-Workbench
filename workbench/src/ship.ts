@@ -40,7 +40,7 @@ async function fill() {
   const models = new Map<string, Promise<THREE.Group>>(), car = (n: string) => { if (!models.has(n)) { const v = find(`vehicle.${n}`); models.set(n, get(v.url(v.manifest.files.lods![1].file))); } return models.get(n)!; };
   await Promise.all(cars.map(async ([n, p]) => { crew.add(at(clone(await car(n)), M.places[p])); }));
   const clip = (await loader.loadAsync(clipUrls(anim)[0])).animations.find((a) => a.name === 'idle')!;
-  await Promise.all(['post_1', 'post_2', 'post_3', 'place_commander', ...[1, 4, 7].flatMap((i) => [`spawn_boats_${i}`, `spawn_deck_${i}`])].map(async (p) => {
+  await Promise.all(['post_1', 'post_2', 'place_commander', ...[1, 4, 7].flatMap((i) => [`spawn_boats_${i}`, `spawn_deck_${i}`])].map(async (p) => {
     const b = await get(c.url(c.manifest.files.lods![1].file)); for (const n of c.manifest.defaultHidden ?? []) { const o = b.getObjectByName(n); if (o) o.visible = false; }
     b.traverse((o) => { o.frustumCulled = false; }); const m = new THREE.AnimationMixer(b); m.clipAction(clip).play(); m.update(0.5); mixers.push(m); b.name = p; crew.add(at(b, M.places[p]));
   }));
@@ -48,7 +48,7 @@ async function fill() {
 
 // ---- views and places
 const VIEWS: Record<string, [string, number[], number[]]> = { front: ['Front, left', [95, 48, 130], [0, 6, 5]], right: ['Front, right', [-105, 38, 125], [0, 8, 10]], stern: ['Stern', [32, 18, -150], [0, 6, -50]], deck: ['Over the deck', [70, 75, -45], [-3, 12, -22]], tower: ['Tower', [26, 32, 48], [-14, 17, -2]], dock: ['Boat hangar', [3, 5.5, -96], [0, 1, -30]], far: ['From 700 m', [430, 60, 550], [0, 8, 0]] };
-const STARTS: Record<string, string> = { '': 'not walking', spawn_boats_2: 'spawn area: boats', spawn_deck_2: 'spawn area: deck', hangar_floor: 'aircraft hangar', landing_start: 'deck, stern', place_commander: "commander's bridge", post_1: 'command post 1', post_2: 'command post 2', post_3: 'command post 3' };
+const STARTS: Record<string, string> = { '': 'not walking', spawn_boats_2: 'spawn area: boats', spawn_deck_2: 'spawn area: deck', hangar_floor: 'aircraft hangar', landing_start: 'deck, stern', place_commander: "commander's bridge", post_1: 'command post 1', post_2: 'command post 2' };
 const options = (id: string, list: [string, string][], v: string) => { const e = $<HTMLSelectElement>(id); for (const [a, b] of list) e.add(new Option(b, a)); e.value = v; return e; };
 const view = options('view', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), q.get('view') ?? 'front'), start = options('walk', Object.entries(STARTS), q.get('walk') ?? '');
 for (const id of ['level', 'gun', 'turn', 'tilt', 'lift']) if (q.has(id)) $<HTMLInputElement>(id).value = id === 'gun' ? String(+q.get(id)! - 1) : q.get(id)!;
