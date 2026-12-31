@@ -295,7 +295,7 @@ if mode == "measure":
     print("  back behind hip, cm by height above hip:", " ".join(f"{k * 10:+d}:{-v * 100:.0f}" for k, v in sorted(back.items()) if -1 <= k <= 9))
     if "roof" in CHECK:                                                          # straight up from the crown of the helmet
         above = [h[0].z for n in CHECK["roof"][seat] for h in [trees[n][0].ray_cast(Vector((hip.x, eye.y, eye.z)), Vector((0, 0, 1)))] if h[0]]
-        roof = Vector((0, 0, min(above)))
+        roof = Vector((0, 0, min(above, default=99)))                                # nothing above: he sits or stands in the open
     else:
         roof = trees["body_shell"][0].ray_cast(W(0.1, 1.5, hip.x), Vector((0, 0, 1)))[0]
     print(f"  top of helmet {top:.3f}, headroom {100 * (roof.z - top):.1f} cm" if seat != "gunner" or "roof" in CHECK else f"  top of helmet {top:.3f}")

@@ -66,6 +66,5 @@ In this order, for the shared skeleton (the grenade throw lying down, 1.10.0, th
 ## Not yet
 
 - Fuel drop: not tried in the game yet.
-- Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, motocross bikes, a transport boat with a machine gun,
-  an attack boat, horses. No work on these until the game has tried them and they are ordered here.
+- Planned for much later, so that you know of them: a short-barrelled shotgun as another sidearm, motocross bikes, horses. No work on these until the game has tried them and they are ordered here.
 - The transport plane is fine as it is. Cut pieces of house blocks.

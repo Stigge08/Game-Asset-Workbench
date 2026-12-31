@@ -1,0 +1,827 @@
+{
+  "manifestVersion": 1,
+  "id": "vehicle.amphib_transport_generic",
+  "type": "vehicle",
+  "version": "0.1.0",
+  "vehicleClass": "amphibious_transport",
+  "skeleton": {
+    "root": "root",
+    "boneCount": 94
+  },
+  "nodes": [
+    "entry_cab",
+    "entry_ramp",
+    "entry_side_l",
+    "entry_side_r",
+    "eye_driver",
+    "foot_brake",
+    "foot_throttle",
+    "hand_mg_l",
+    "hand_mg_r",
+    "hand_wheel_l",
+    "hand_wheel_r",
+    "light_head_l",
+    "light_head_r",
+    "light_nav_l",
+    "light_nav_r",
+    "light_search",
+    "light_tail_l",
+    "light_tail_r",
+    "seat_driver",
+    "seat_gunner",
+    "seat_l1",
+    "seat_l2",
+    "seat_l3",
+    "seat_l4",
+    "seat_r1",
+    "seat_r2",
+    "seat_r3",
+    "seat_r4",
+    "socket_jet_l",
+    "socket_jet_r",
+    "socket_mg_muzzle",
+    "socket_ramp_edge",
+    "socket_smoke_exhaust_l",
+    "socket_smoke_exhaust_r",
+    "socket_smoke_l",
+    "socket_smoke_r",
+    "socket_turret_weapon",
+    "stand_l1",
+    "stand_l2",
+    "stand_r1",
+    "stand_r2"
+  ],
+  "vehicle": {
+    "body": "body",
+    "wheelbase": 4.65,
+    "track": 2.76,
+    "bounds": {
+      "fwd": [
+        -4.74,
+        4.528
+      ],
+      "up": [
+        -0.001,
+        4.557
+      ],
+      "left": [
+        -1.699,
+        1.699
+      ]
+    },
+    "wheels": [
+      {
+        "name": "fl",
+        "wheel": "wheel_fl",
+        "upright": "upright_fl",
+        "carrier": "carrier_fl",
+        "side": 1,
+        "steer": true,
+        "steerSign": 1,
+        "drive": true,
+        "handbrake": false,
+        "centre": [
+          1.38,
+          0.62,
+          2.2
+        ],
+        "radius": 0.62,
+        "width": 0.42,
+        "tyre": "wheel_fl_tyre",
+        "flat": "wheel_fl_flat",
+        "flatRadius": 0.48,
+        "rimRadius": 0.372
+      },
+      {
+        "name": "fr",
+        "wheel": "wheel_fr",
+        "upright": "upright_fr",
+        "carrier": "carrier_fr",
+        "side": -1,
+        "steer": true,
+        "steerSign": 1,
+        "drive": true,
+        "handbrake": false,
+        "centre": [
+          -1.38,
+          0.62,
+          2.2
+        ],
+        "radius": 0.62,
+        "width": 0.42,
+        "tyre": "wheel_fr_tyre",
+        "flat": "wheel_fr_flat",
+        "flatRadius": 0.48,
+        "rimRadius": 0.372
+      },
+      {
+        "name": "rl",
+        "wheel": "wheel_rl",
+        "upright": "upright_rl",
+        "carrier": "carrier_rl",
+        "side": 1,
+        "steer": true,
+        "steerSign": -1,
+        "drive": true,
+        "handbrake": true,
+        "centre": [
+          1.38,
+          0.62,
+          -2.45
+        ],
+        "radius": 0.62,
+        "width": 0.42,
+        "tyre": "wheel_rl_tyre",
+        "flat": "wheel_rl_flat",
+        "flatRadius": 0.48,
+        "rimRadius": 0.372
+      },
+      {
+        "name": "rr",
+        "wheel": "wheel_rr",
+        "upright": "upright_rr",
+        "carrier": "carrier_rr",
+        "side": -1,
+        "steer": true,
+        "steerSign": -1,
+        "drive": true,
+        "handbrake": true,
+        "centre": [
+          -1.38,
+          0.62,
+          -2.45
+        ],
+        "radius": 0.62,
+        "width": 0.42,
+        "tyre": "wheel_rr_tyre",
+        "flat": "wheel_rr_flat",
+        "flatRadius": 0.48,
+        "rimRadius": 0.372
+      }
+    ],
+    "suspension": {
+      "type": "strut",
+      "bump": 0.15,
+      "droop": 0.12,
+      "retract": 0.45,
+      "steerMaxDeg": 16,
+      "steering": {
+        "wheel": "steering_wheel",
+        "wheelRatio": 18
+      }
+    },
+    "links": [
+      {
+        "bone": "ram_l",
+        "target": "ram_rod_l"
+      },
+      {
+        "bone": "ram_rod_l",
+        "target": "ram_l"
+      },
+      {
+        "bone": "ram_r",
+        "target": "ram_rod_r"
+      },
+      {
+        "bone": "ram_rod_r",
+        "target": "ram_r"
+      }
+    ],
+    "boat": {
+      "waterline": 1.12,
+      "dry": [
+        {
+          "half": 0.9,
+          "profile": [
+            [
+              -2.07,
+              0.845
+            ],
+            [
+              3.391,
+              0.845
+            ],
+            [
+              4.479,
+              2.012
+            ],
+            [
+              -2.07,
+              2.012
+            ]
+          ]
+        }
+      ],
+      "jets": [
+        {
+          "nozzle": "jet_l",
+          "bucket": "jet_l_bucket",
+          "outlet": "socket_jet_l",
+          "yawDeg": 25,
+          "bucketDeg": 70
+        },
+        {
+          "nozzle": "jet_r",
+          "bucket": "jet_r_bucket",
+          "outlet": "socket_jet_r",
+          "yawDeg": 25,
+          "bucketDeg": 70
+        }
+      ]
+    },
+    "joints": [
+      {
+        "bone": "ramp",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 75.4,
+        "kind": "ramp",
+        "levelDeg": 47.5
+      },
+      {
+        "bone": "turret",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -180,
+        "maxDeg": 180,
+        "kind": "turret",
+        "continuous": true
+      },
+      {
+        "bone": "mg_yaw",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -10,
+        "maxDeg": 10,
+        "kind": "turret"
+      },
+      {
+        "bone": "mg_pitch",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 10,
+        "kind": "gun"
+      },
+      {
+        "bone": "steering_wheel",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -450,
+        "maxDeg": 450,
+        "kind": "steering"
+      },
+      {
+        "bone": "wiper_l",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "wiper"
+      },
+      {
+        "bone": "wiper_r",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": 0,
+        "maxDeg": 70,
+        "kind": "wiper"
+      },
+      {
+        "bone": "upright_fl",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -16,
+        "maxDeg": 16,
+        "kind": "steer"
+      },
+      {
+        "bone": "upright_fr",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -16,
+        "maxDeg": 16,
+        "kind": "steer"
+      },
+      {
+        "bone": "upright_rl",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -16,
+        "maxDeg": 16,
+        "kind": "steer"
+      },
+      {
+        "bone": "upright_rr",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -16,
+        "maxDeg": 16,
+        "kind": "steer"
+      },
+      {
+        "bone": "jet_l",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 25,
+        "kind": "jet"
+      },
+      {
+        "bone": "jet_r",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "minDeg": -25,
+        "maxDeg": 25,
+        "kind": "jet"
+      },
+      {
+        "bone": "jet_l_bucket",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "bucket"
+      },
+      {
+        "bone": "jet_r_bucket",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "minDeg": -70,
+        "maxDeg": 0,
+        "kind": "bucket"
+      }
+    ],
+    "slides": [
+      {
+        "bone": "carrier_fl",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "min": -0.12,
+        "max": 0.45,
+        "kind": "wheel"
+      },
+      {
+        "bone": "carrier_fr",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "min": -0.12,
+        "max": 0.45,
+        "kind": "wheel"
+      },
+      {
+        "bone": "carrier_rl",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "min": -0.12,
+        "max": 0.45,
+        "kind": "wheel"
+      },
+      {
+        "bone": "carrier_rr",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "min": -0.12,
+        "max": 0.45,
+        "kind": "wheel"
+      }
+    ],
+    "secondary": [
+      {
+        "bones": [
+          "antenna_1",
+          "antenna_1_2",
+          "antenna_1_3",
+          "antenna_1_4",
+          "antenna_1_5"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.4,
+        "damping": 0.07,
+        "leverM": 1.0,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "antenna_1",
+          "antenna_1_2",
+          "antenna_1_3",
+          "antenna_1_4",
+          "antenna_1_5"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 5.0,
+        "damping": 0.06,
+        "leverM": 0.45,
+        "maxDeg": 12
+      },
+      {
+        "bones": [
+          "antenna_2",
+          "antenna_2_2",
+          "antenna_2_3",
+          "antenna_2_4",
+          "antenna_2_5"
+        ],
+        "weights": [
+          0.1,
+          0.16,
+          0.22,
+          0.26,
+          0.26
+        ],
+        "kind": "whip",
+        "hz": 1.4,
+        "damping": 0.07,
+        "leverM": 1.0,
+        "maxDeg": 50
+      },
+      {
+        "bones": [
+          "antenna_2",
+          "antenna_2_2",
+          "antenna_2_3",
+          "antenna_2_4",
+          "antenna_2_5"
+        ],
+        "weights": [
+          0.5,
+          0.35,
+          -0.35,
+          -0.75,
+          -0.75
+        ],
+        "kind": "whip",
+        "hz": 5.0,
+        "damping": 0.06,
+        "leverM": 0.45,
+        "maxDeg": 12
+      },
+      {
+        "bones": [
+          "mirror_l"
+        ],
+        "kind": "mount",
+        "hz": 9.0,
+        "damping": 0.1,
+        "leverM": 0.2,
+        "maxDeg": 1.6
+      },
+      {
+        "bones": [
+          "mirror_r"
+        ],
+        "kind": "mount",
+        "hz": 9.0,
+        "damping": 0.1,
+        "leverM": 0.2,
+        "maxDeg": 1.6
+      },
+      {
+        "bones": [
+          "shackle_fl"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.055,
+        "maxDeg": 40
+      },
+      {
+        "bones": [
+          "shackle_fr"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.055,
+        "maxDeg": 40
+      },
+      {
+        "bones": [
+          "shackle_rl"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.055,
+        "maxDeg": 40
+      },
+      {
+        "bones": [
+          "shackle_rr"
+        ],
+        "kind": "hang",
+        "hz": 2.1,
+        "damping": 0.22,
+        "leverM": 0.055,
+        "maxDeg": 40
+      }
+    ],
+    "seats": [
+      {
+        "name": "driver",
+        "node": "seat_driver",
+        "entry": "entry_cab",
+        "eye": "eye_driver",
+        "controls": true
+      },
+      {
+        "name": "gunner",
+        "node": "seat_gunner",
+        "entry": "entry_cab"
+      },
+      {
+        "name": "l1",
+        "node": "seat_l1",
+        "entry": "entry_ramp",
+        "faces": "right"
+      },
+      {
+        "name": "l2",
+        "node": "seat_l2",
+        "entry": "entry_ramp",
+        "faces": "right"
+      },
+      {
+        "name": "l3",
+        "node": "seat_l3",
+        "entry": "entry_ramp",
+        "faces": "right"
+      },
+      {
+        "name": "l4",
+        "node": "seat_l4",
+        "entry": "entry_ramp",
+        "faces": "right"
+      },
+      {
+        "name": "r1",
+        "node": "seat_r1",
+        "entry": "entry_ramp",
+        "faces": "left"
+      },
+      {
+        "name": "r2",
+        "node": "seat_r2",
+        "entry": "entry_ramp",
+        "faces": "left"
+      },
+      {
+        "name": "r3",
+        "node": "seat_r3",
+        "entry": "entry_ramp",
+        "faces": "left"
+      },
+      {
+        "name": "r4",
+        "node": "seat_r4",
+        "entry": "entry_ramp",
+        "faces": "left"
+      }
+    ],
+    "collision": [
+      {
+        "name": "bottom",
+        "bone": "body",
+        "centre": [
+          0,
+          0.68,
+          -0.4
+        ],
+        "size": [
+          2.6,
+          0.34,
+          7.6
+        ]
+      },
+      {
+        "name": "side_l",
+        "bone": "body",
+        "centre": [
+          1.27,
+          1.42,
+          0.05
+        ],
+        "size": [
+          0.66,
+          1.16,
+          8.7
+        ]
+      },
+      {
+        "name": "side_r",
+        "bone": "body",
+        "centre": [
+          -1.27,
+          1.42,
+          0.05
+        ],
+        "size": [
+          0.66,
+          1.16,
+          8.7
+        ]
+      },
+      {
+        "name": "stern",
+        "bone": "body",
+        "centre": [
+          0,
+          1.6,
+          -3.2
+        ],
+        "size": [
+          1.88,
+          1.5,
+          2.2
+        ]
+      },
+      {
+        "name": "cab",
+        "bone": "body",
+        "centre": [
+          0,
+          2.42,
+          -1.28
+        ],
+        "size": [
+          2.1,
+          0.84,
+          1.7
+        ]
+      },
+      {
+        "name": "cab_low",
+        "bone": "body",
+        "centre": [
+          0.35,
+          1.43,
+          -1.15
+        ],
+        "size": [
+          1.18,
+          1.16,
+          1.9
+        ]
+      },
+      {
+        "name": "ramp",
+        "bone": "ramp",
+        "centre": [
+          0,
+          1.4,
+          3.96
+        ],
+        "size": [
+          1.81,
+          0.07,
+          1.66
+        ],
+        "pitchDeg": -47.5
+      },
+      {
+        "name": "shield",
+        "bone": "turret",
+        "centre": [
+          0,
+          3.08,
+          -1.45
+        ],
+        "size": [
+          0.96,
+          0.44,
+          0.8
+        ]
+      }
+    ],
+    "tuning": {
+      "massKg": 12000,
+      "cogUp": 1.15,
+      "rideHz": 1.4,
+      "dampingBump": 0.4,
+      "dampingRebound": 0.7,
+      "tyreStiffness": 900000,
+      "friction": 0.8,
+      "driveForceN": 42000,
+      "powerW": 260000,
+      "brakeG": 0.6,
+      "engineBrakeG": 0.06,
+      "topSpeed": 16,
+      "waterTopSpeed": 6,
+      "waterTurnDegPerS": 22
+    }
+  },
+  "triangles": [
+    83190,
+    33998,
+    8000
+  ],
+  "provenance": {
+    "sources": [
+      "Authored in this repo by script (art/vehicles/amphib_transport_generic/scripts)"
+    ],
+    "license": "Project-owned",
+    "authoredWith": "Blender 5.3.1",
+    "notes": [
+      "Our own fictional design; geometry, textures and paint patterns are generated by our own scripts."
+    ]
+  },
+  "files": {
+    "lods": [
+      {
+        "level": 0,
+        "file": "amphib_transport_generic_lod0.glb",
+        "screenHeightMin": 0.3
+      },
+      {
+        "level": 1,
+        "file": "amphib_transport_generic_lod1.glb",
+        "screenHeightMin": 0.09
+      },
+      {
+        "level": 2,
+        "file": "amphib_transport_generic_lod2.glb"
+      }
+    ],
+    "paintSchemes": [
+      {
+        "name": "olive",
+        "default": true
+      }
+    ]
+  }
+}

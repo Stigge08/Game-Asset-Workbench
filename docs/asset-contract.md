@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.43 (draft) · Manifest version: 1**
+**Contract version: 0.44 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -44,6 +44,7 @@
 0.41: swimming and diving (section 16): eleven clips `swim_*` and `dive_*` in the second clip file, clip fields `surface`, `pivot` and `edge`, and `rootPath` as in section 14. An addition: nothing that existed changed.
 0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 0.43: in through a window (section 6, "Windows"): clips `vault_window`, `vault_window_run` and `break_window`, markers `window_break` and `window_clear`. An addition: nothing that existed changed.
+0.44: boats ("Boats" in the section on vehicles): the `boat` record, joint kinds `jet`, `bucket`, `steer` and `ramp`, slides of kind `wheel`, suspension type `strut`, `steerSign` and `faces`; and `pitchDeg` on a vehicle's collision box, which a reader must apply where it is present. Existing packages do not change.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -555,7 +556,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `rotors[]` | `bone` spins about `axis` (bone-local) at up to `rpm`; `radius` in metres. `blades` are the bones of the still blades and `blur` the bone of the blurred disc. The main rotor also has `tilt` (bone to lean the disc, at most `tiltDeg`), `droopDeg` (blade tips down at rest) and `coneDeg` (tips up under load) |
 | `joints[]` | Extra kinds: `turret` and `gun` (nose gun: turn, then pitch, + is down), `sensor`, `gear` (landing leg, + lets the body sink) and `caster` (free tail wheel) |
 | `wheels[]` | `wheel`, its leg `arm` and, on the tail, `caster` |
-| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
+| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. `pitchDeg`, if present, turns the box about +X through its centre (− raises the front), as on a ramp that is shut. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
 | `gear` | `bump` and `droop`: metres of wheel travel up and down from rest, the same range as the `gear` joints |
 | `seats[]` | Also `eye` (the crew member's eye point), `controls` (true on the one seat that flies; list order means nothing) and `pose`: the checked sitting pose in degrees, + leaning forward, with a node for each hand and foot. `fingers` and `thumb` are directions in root axes; a foot node is the heel |
 
@@ -593,6 +594,21 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 **Tank materials and levels.** One material, `M_<name>_body`, one-sided. Four levels, up to 100,000, 35,000, 8,000 and 1,500 triangles, switch heights 0.30, 0.09 and 0.03. LOD0 and LOD1 have two skinned meshes on the same skeleton: the body, and `<name>_tracks`, the only one with the shape keys. LOD2 and LOD3 are one mesh with a plain belt that follows the road wheels but has no shape keys, so skip the rolling there. Every level keeps every bone.
 
 **Road wheels.** For wheel travel *t*, turn the arm about +X by asin(`armRise` / *r*) − asin((`armRise` − *t*) / *r*), with *r* = √(`armLength`² + `armRise`²), take the same angle off the wheel's roll, and move the `track` bone up by *t*. The links between two wheels follow both. `workbench/src/vehicle/tank.ts` is a reference player.
+
+**Boats (draft).** `vehicleClass` is `amphibious_transport` (drives and floats) or `attack_boat` (floats only). Bones, materials, wheels, seats, guns and secondary motion follow the rules above. The `boat` record adds:
+
+| Field | Meaning |
+|---|---|
+| `boat.waterline` | Height of the still water above the root, in metres, with crew and load. A vehicle that also drives has its root on the ground between the axles, so this is above 0 (1.12 for the transport). A boat that only floats has its root on the waterline: 0 |
+| `boat.jets[]` | One water jet each. `nozzle` turns about +Y to steer, up to `yawDeg` each way: + sends the water to the right, which swings the stern left and the bow right. `bucket` is the scoop for going astern: 0 is up and clear, −`bucketDeg` about +X covers the outlet. `outlet` is where the water leaves, for spray and wake |
+| `boat.dry[]` | Open rooms with their floor below the waterline: a side outline `profile` of [z, y] points, `half` wide to each side. The water's surface would show in there, so draw this shape after the vehicle and before the water, writing depth only |
+| `joints[]` | Extra kinds: `jet`, `bucket`, `steer` (a wheel's upright) and `ramp` (0 shut, `levelDeg` level with the floor, `maxDeg` on the ground) |
+| `slides[]` of kind `wheel` | A wheel's carriage (`carrier` in `wheels[]`, above the upright) that moves straight up and down: `min` is full droop, `max` is pulled up for the water |
+| `suspension.type` `strut` | No arms and no kinematics table: move the `carrier` bone by the wheel's travel. `bump` and `droop` on land, `retract` in the water. Steer only while the wheels are down |
+| `wheels[].steerSign` | +1 front, −1 rear: the rear wheels steer the other way |
+| `seats[]` | `faces`: `left` or `right` for a passenger who sits sideways |
+
+The game owns floating, waves and speed. The numbers in `tuning` (`waterTopSpeed`, `waterTurnDegPerS`) are starting values. Nodes: `socket_jet_<l|r>`, `light_nav_<l|r>` (red left, green right), `light_search`, `stand_*` (feet of someone standing in the open well), `entry_ramp`, `entry_side_<l|r>`.
 
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 
