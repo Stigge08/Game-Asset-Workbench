@@ -16,7 +16,7 @@
    {
     "level": 0,
     "file": "hangar_ship_generic_lod0.glb",
-    "triangles": 2727,
+    "triangles": 2721,
     "fromMetres": 0
    },
    {
@@ -85,7 +85,7 @@
    "turret_2_tilt": 12,
    "turret_2_barrel_l": 22,
    "turret_2_barrel_r": 22,
-   "detail": 108,
+   "detail": 102,
    "inside_detail": 102
   },
   {

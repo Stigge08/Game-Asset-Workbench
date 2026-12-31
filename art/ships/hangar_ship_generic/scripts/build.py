@@ -12,8 +12,8 @@ from mathutils import Matrix, Vector as V
 
 HERE = Path(__file__).resolve().parents[1]
 SPEC = json.loads((HERE / "ship.json").read_text())
-GREY = dict(hull=.36, boot=.16, deck=.17, strip=.215, line=.80, pad=.12, tower=.46, glass=.035, gun=.30, lift=.33, floor=.30, wall=.52, stair=.62, dock=.38, fuel=.24, console=.22, screen=.70)
-TINT = dict(boot=(1.75, .62, .5), line=(1, .99, .95), fuel=(.8, 1, .85), console=(.95, 1, 1))      # everything else: a cool grey
+GREY = dict(hull=.36, boot=.16, deck=.17, strip=.215, line=.80, pad=.12, tower=.46, glass=.035, gun=.30, lift=.33, floor=.19, wall=.52, stair=.62, dock=.25, fuel=.24, console=.22, screen=.70)
+TINT = dict(floor=(.72, 1, .98), boot=(1.75, .62, .5), line=(1, .99, .95), fuel=(.8, 1, .85), console=(.95, 1, 1))      # everything else: a cool grey
 TILE = 12.0                                         # metres that one square of plates covers
 # ------------------------------------------------------------------ sizes, metres
 DECK, DOCK, HANGAR, TOWER = 12.0, 1.0, 5.2, (12.0, 15.5, 19.0, 22.5)
@@ -399,7 +399,7 @@ def details():
           (V((-20.4, -13.85, 16.5)), X, Z, 7.8, 1.7, "frames"), (V((-12.15, -13, 16.5)), Y, Z, 12.5, 1.7, "frames")]
     # the tower from outside
     for y, z in ((-9, 13.2), (-4, 13.2), (1, 19.2)): o.append((V((-21.04, y, z)), Y, Z, 1.8, 1.8, "vent"))
-    for i in range(4): o.append((V((-21.05, 6, DECK + 2.5 * i)), Y, Z, 2.5, 2.5, "ladder"))
+    o.append((V((-19.44, 5.5, 25.6)), Y, Z, 2.6, 2.6, "ladder"))
     o += [(V((-19.6, -14.04, DECK)), X, Z, 2.3, 2.3, "door"), (V((-19.9, 10.04, DECK)), X, Z, 2.3, 2.3, "door"), (V((-14.4, 10.04, DECK + 1)), X, Z, 1, 1, "hose"), (V((-11.96, 7.5, DECK + 1)), Y, Z, 1, 1, "hose"), (V((-11.96, -6.5, DECK)), Y, Z, 2.3, 2.3, "door"),
           (V((-11.96, -11, 19.6)), Y, Z, 1.8, 1.8, "vent"), (V((-11.96, 5, 19.6)), Y, Z, 1.8, 1.8, "vent"), (V((-18, 8.65, 26)), X, Z, 1.8, 1.8, "vent"), (V((-13.36, 2, 25.7)), Y, Z, 2.3, 2.3, "door")]
     for x, y, _ in GUNS: o += [(V((x + 4.2, y - 1.1, DECK)), Y, Z, 2.2, 2.3, "door"), (V((x - 4.2, y - 1.1, DECK)), Y, Z, 2.2, 2.4, "ladder"), (V((x - 4.2, y - 1.1, DECK + 2.4)), Y, Z, 2.2, 2.4, "ladder")]
@@ -409,7 +409,7 @@ def details():
     o += [(V((x0 - .6, y0 - .6, DECK + .04)), X, Y, x1 - x0 + 1.2, .6, "hazard"), (V((x0 - .6, y1, DECK + .04)), X, Y, x1 - x0 + 1.2, .6, "hazard"), (V((x0, y0, DECK + .04)), Y, -X, y1 - y0, .6, "hazard"), (V((x1 + .6, y0, DECK + .04)), Y, -X, y1 - y0, .6, "hazard")]
     # inside: boat hangar
     for x in (-9.95, 9.95): n += [(V((x, 34.5, 6)), Y, Z, 55, 2, "pipes"), (V((x, 47, DOCK + .9)), Y, Z, 1, 1, "hose"), (V((x, 52, DOCK + .7)), Y, Z, 1.6, 1.6, "board")]
-    n += [(V((-5 + 2.3 * i, 30.05, DOCK)), X, Z, 2.2, 2.2, "lockers") for i in range(4)] + [(V((-7.6, 46.4, DOCK + .04)), X, -Y, 15.2, .5, "hazard"), (V((-3, 30.05, 5.2)), X, Z, 2.6, 2.6, "vent"), (V((1, 30.05, 5.2)), X, Z, 2.6, 2.6, "vent")]
+    n += [(V((-5 + 2.3 * i, 30.05, DOCK)), X, Z, 2.2, 2.2, "lockers") for i in range(4)] + [(V((-7.6, 46, DOCK + .04)), X, -Y, 15.2, .5, "hazard"), (V((-3, 30.05, 5.2)), X, Z, 2.6, 2.6, "vent"), (V((1, 30.05, 5.2)), X, Z, 2.6, 2.6, "vent")]
     # aircraft hangar
     n += [(V((13.95, -54, 9)), Y, Z, 83, 2, "pipes"), (V((-13.95, -36, 9)), Y, Z, 47.6, 2, "pipes"), (V((-11.15, 12, 9)), Y, Z, 17.3, 2, "pipes")]
     n += [(V((13.95, y, HANGAR)), Y, Z, 2.4, 2.4, "lockers") for y in (-20, -17.5, -15)] + [(V((13.95, y, HANGAR + .7)), Y, Z, 1.8, 1.8, "board") for y in (-30, 0)] + [(V((-13.95, y, HANGAR + .7)), Y, Z, 1.8, 1.8, "board") for y in (-30, 2)] + [(V((-11.15, 19, HANGAR + .9)), Y, Z, 1, 1, "hose"), (V((-13.95, -34, HANGAR + .9)), Y, Z, 1, 1, "hose")]
@@ -417,7 +417,7 @@ def details():
     # tower
     n += [(V((-20.65, y, DECK)), Y, Z, 2.2, 2.2, "lockers") for y in (-12, -9.7, -7.4)] + [(V((-20.65, y, 15.5 + .5)), Y, Z, 2, 2, "board") for y in (-12.5, -10.4, -8.3, -6.2)] + [(V((-20.6, y, 15.5 + 1)), Y, Z, 1.5, 1.2, "screen") for y in (-4, -2.3)] + [(V((-20.65, y, 19)), Y, Z, 2.2, 2.2, "lockers") for y in (-12, -9.7)]
     n += [(V((-12.35, -8, 19.5)), Y, Z, 1.8, 1.8, "board"), (V((-17.35, 3, 12.9)), Y, Z, 1, 1, "hose"), (V((-12.35, -10, 12.5)), Y, Z, 1.8, 1.8, "board")]
-    for y in POSTS: n += [(V((-11.61, y - .55, 23.47)), Y, V((.4, 0, .16)).normalized(), 1.1, .43, "screen"), (V((-11.63, y - .7, 22.55)), Y, Z, .8, .8, "board"), (V((-11.63, y - .05, 22.55)), Y, Z, .8, .8, "board")]
+    for y in POSTS: n += [(V((-11.61, y - .55, 23.47)), Y, V((.4, 0, .16)).normalized(), 1.1, .43, "screen"), (V((-11.63, y - .76, 22.6)), Y, Z, .74, .74, "board"), (V((-11.63, y + .02, 22.6)), Y, Z, .74, .74, "board")]
     return {"detail": o, "inside_detail": n}
 
 

@@ -28,7 +28,7 @@ for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
   const weld = Math.exp(-((d / 1.3) ** 2)), bow = Math.min(1, d / 60);                      // a bead of weld; the plate sinks a little between its frames
   height[k] = weld * 1.0 - bow * 1.6 + (big(x, y) - 0.5) * 5 + (fine(x, y) - 0.5) * 0.05;
   rust[k] = Math.max(0, mid(x, y) * 0.6 + small(x, y) * 0.55 - 0.8) * 2.4 * Math.exp(-d / 14) + Math.max(0, small(x, y) + fine(x, y) * 0.35 - 1.2) * 1.2;
-  dirt[k] = 0.55 * big(x, y) + 0.3 * mid(x, y) + 0.25 * run(x, y) + 0.3 * Math.exp(-d / 9);
+  dirt[k] = 0.55 * big(x, y) + 0.3 * mid(x, y) + 0.08 * run(x, y) + 0.08 + 0.3 * Math.exp(-d / 9);
   shade[k] = 0.95 + 0.06 * tone[r * 2 + c] - 0.12 * dirt[k] + 0.02 * (fine(x, y) - 0.5) - 0.1 * weld;
 }
 const col = Buffer.alloc(N * N * 3), nor = Buffer.alloc(N * N * 3), orm = Buffer.alloc(N * N * 3), byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
@@ -57,7 +57,7 @@ const ring = `<circle cx="256" cy="256" r="232" fill="none" stroke="#d8d9d6" str
 const screen = box(0, 0, 512, 512, '#0b1a1c') + many(9, (i) => `<path d="M${i * 64} 0v512M0 ${i * 64}h512" stroke="#1d4a4d" stroke-width="3"/>`) + `<path d="M150 90q90-60 190 10t60 190q-70 110-190 70t-120-120q10-90 60-150z" fill="#2f6a4c" stroke="#7fd6a0" stroke-width="6"/><circle cx="256" cy="256" r="190" fill="none" stroke="#6fd4d8" stroke-width="4"/><path d="M256 30v452M30 256h452" stroke="#6fd4d8" stroke-width="3"/><circle cx="300" cy="210" r="14" fill="#ff7a4d"/>`;
 const ladder = box(150, 0, 34, 512, '#8b9094') + box(328, 0, 34, 512, '#8b9094') + many(6, (i) => box(170, 34 + i * 85, 172, 20, '#a5aaad'));
 const board = box(24, 24, 464, 464, '#5d6469', 'rx="10"') + box(44, 44, 424, 424, '#7e868b') + box(70, 70, 170, 120, '#2a2f32') + many(5, (i) => box(280, 74 + i * 34, 60, 16, ['#d05a3c', '#d9b23a', '#5fae5a', '#5fae5a', '#d9b23a'][i]) + box(360, 74 + i * 34, 80, 16, '#3b4145')) + many(3, (i) => box(80 + i * 125, 290, 90, 130, '#6a7277') + box(116 + i * 125, 310, 18, 60, '#2b3033'));
-const hose = box(40, 40, 432, 432, '#7c231b', 'rx="16"') + box(60, 60, 392, 392, '#a8352a') + [150, 112, 74].map((r) => `<circle cx="256" cy="256" r="${r}" fill="none" stroke="#c9b89a" stroke-width="26"/>`).join('') + `<circle cx="256" cy="256" r="34" fill="#4a1510"/>`;
+const hose = box(30, 20, 452, 472, '#6d7479', 'rx="12"') + box(48, 38, 416, 436, '#33393d') + many(6, (i) => `<ellipse cx="246" cy="${262 + i * 5}" rx="${74 + i * 17}" ry="${104 + i * 17}" fill="none" stroke="${i % 2 ? '#b7ab90' : '#cfc4a8'}" stroke-width="15"/>`) + box(206, 60, 84, 60, '#a8352a', 'rx="8"') + `<path d="M404 330l18 92h-36z" fill="#b98f3e"/>` + box(394, 296, 20, 40, '#8f6d2c');
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048">${rail}${frames}${pipes}${hazard}${cell(0, 0, door)}${cell(1, 0, vent)}${cell(2, 0, lockers)}${cell(3, 0, ring)}${cell(0, 1, screen)}${cell(1, 1, ladder)}${cell(2, 1, board)}${cell(3, 1, hose)}</svg>`;
 // wear over all of it, and the colour carried on under the holes so that no dark edge shows
 const { data: d } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
