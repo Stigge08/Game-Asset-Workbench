@@ -5,6 +5,7 @@
  * character this finds the small shift and turn that lay each medium weapon, and the launcher over it,
  * as close to the back as they go without sinking in, in standing, walking and running poses together.
  * The pistol gets one fixed shift into the shared holster.
+ * A gun that the search cannot place well has its own fit in the character's character.json, under `stow_fit`; it is used as it stands.
  * --write stores the result as `stowFit` in the character's export manifest (asset contract, section 3).
  * Run it after exporting a character or a long gun.
  */
@@ -157,9 +158,12 @@ for (const { dir, m } of manifests('characters')) {
     backs.push(field(triangles(doc), inv, false));
     toMedium = inv.multiply(mat(node('socket_back_heavy')));                 // both sockets ride on spine_03: the same in every pose
   }
+  const spec = join(dir, '..', 'character.json'), given: Record<string, Fit> = existsSync(spec) ? JSON.parse(readFileSync(spec, 'utf8')).stow_fit ?? {} : {};
   const fit: Record<string, Fit & { over?: Record<string, Fit> }> = {}, over: Record<string, Fit> = {};
   for (const g of guns) {
-    const b = best(mesh.get(g.m.id)!, backs), M = turned(b.lift, b.pitch, b.roll, b.along, b.up);
+    const set = given[g.m.id];
+    const b = set ? null : best(mesh.get(g.m.id)!, backs);
+    const M = b ? turned(b.lift, b.pitch, b.roll, b.along, b.up) : new THREE.Matrix4().compose(new THREE.Vector3().fromArray(set.position), new THREE.Quaternion().fromArray(set.quaternion), new THREE.Vector3(1, 1, 1));
     const now = backs.map((x) => rest(field(mesh.get(g.m.id)!, new THREE.Matrix4(), true), x)), was = now.reduce((s, x) => s + x.float - x.lift, 0) / now.length;
     fit[g.m.id] = asFit(M);
     // The launcher lies over the back and this gun; its left axis points away from the back too.
@@ -176,7 +180,7 @@ for (const { dir, m } of manifests('characters')) {
     }
     over[g.m.id] = asFit(toMedium.clone().invert().multiply(h.move).multiply(toMedium));
     const mm = (x: number) => Math.round(x * 1000);
-    console.log(`${m.id} ${g.m.id}: moved ${mm(b.lift)} mm, up the back ${-mm(b.along)}, across ${mm(b.up)}, tipped ${b.pitch.toFixed(1)}, rolled ${b.roll.toFixed(1)} deg; off the back ${mm(was)} -> ${mm(b.float)} mm | launcher over it: moved ${mm(h.lift)} mm, tipped ${h.turn}`);
+    console.log(`${m.id} ${g.m.id}: ${b ? `moved ${mm(b.lift)} mm, up the back ${-mm(b.along)}, across ${mm(b.up)}, tipped ${b.pitch.toFixed(1)}, rolled ${b.roll.toFixed(1)} deg; off the back ${mm(was)} -> ${mm(b.float)} mm` : 'as set in character.json'} | launcher over it: moved ${mm(h.lift)} mm, tipped ${h.turn}`);
   }
   fit[heavy.m.id] = { ...over['weapon.rifle_generic'], over };
   for (const { m: w } of manifests('weapons')) if (w.slot === 'light') fit[w.id] = HOLSTERED;

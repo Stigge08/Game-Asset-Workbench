@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "character.rebel_assault",
   "type": "character",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.17.0",
   "animations": {
@@ -398,19 +398,19 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.1.2: Pairings only: clips for taking the breach pack from the left thigh and putting it back. The model is unchanged. 0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the rebels' assault class, approved as a drawing (2026-12-29)",
+  "notes": "0.1.3: Grenade launcher on the back: it hangs steeper, with the stock flat between the shoulder plates, and no longer goes into the belt pouch when he runs. Only stowFit changed (this gun, and the rocket launcher over it). 0.1.2: Pairings only: clips for taking the breach pack from the left thigh and putting it back. The model is unchanged. 0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the rebels' assault class, approved as a drawing (2026-12-29)",
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [
-        0.0037,
-        0.04,
-        0.02
+        -0.0034,
+        0.0492,
+        -0.1254
       ],
       "quaternion": [
-        0.00038,
-        0.04362,
-        0.00872,
-        0.99901
+        0.18078,
+        0.0619,
+        -0.00158,
+        0.98157
       ]
     },
     "weapon.lmg_generic": {
@@ -480,15 +480,15 @@
       "over": {
         "weapon.grenadier_generic": {
           "position": [
-            -0.0364,
-            0.0133,
+            -0.0272,
+            0.0099,
             0
           ],
           "quaternion": [
-            0.03574,
-            0.09823,
+            0.0298,
+            0.0819,
             0,
-            0.99452
+            0.99619
           ]
         },
         "weapon.lmg_generic": {
