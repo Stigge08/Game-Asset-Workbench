@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.47 (draft) · Manifest version: 1**
+**Contract version: 0.48 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -48,6 +48,7 @@
 0.45: the attack boat ("Boats" in the section on vehicles): `guns[]` with two barrels, `lowest` on a gun joint, the roof gun's ring under the name `mg_ring`, and the nodes `light_search_<l|r>`. An addition: nothing that existed changed.
 0.46: aiming on the grappling hook (section 15): new clips `grapple_aim_ahead` and `grapple_aim_half_l`; each direction is mixed with its neighbour, no longer right with left. An addition: the older clip names, lengths and directions are unchanged.
 0.47: tools lying down (section 6, "Prone"): 19 new clips for the long gun, the items of the left thigh, charges, mending, detonator and binoculars, all in the later clip file. `held` is also used for binoculars, in `socket_hand_r`. An addition: nothing that existed changed.
+0.48: new type `ship` (section 17): a ship in three levels with its insides as own parts, a walking surface, guns with command posts, lift, radar and named places. Nothing else changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -777,3 +778,16 @@ Swimming and diving for every character on the shared skeleton. Animations only,
 - **`swim_shot`**, 3.2 s, holds its last frame: hit at the surface; he goes limp and floats face down. Fade 0.1 s from any clip at the surface. No blood. Under water use the ragdoll with the water's lift, or let `dive_idle` stop.
 - **Guns on the back:** they stay clear of arms, legs and head as well as in running or better (`npm run stow:check -- <clips>`).
 - **Not ours:** splashes, rings, bubbles and wet cloth are effects. Good moments for a splash: the hand goes in at 0.0 s (right) and 0.8 s (left) of `swim_fast`, the kick at 1.5 s of `swim_slow`.
+
+## 17. Ship (type `ship`)
+
+A ship that lies still. Units and axes as everywhere: `+Z` is the bow, `+X` the ship's left. The origin is in the middle of the ship on still water. For looks the game may rock it; then the walking surface and everyone on board must rock with it.
+
+- **Files:** `files.lods`, near to far, each with `fromMetres` (0, 180 and 600 m from the origin). `files.walk` is the surface for movement: ramps in place of steps, closed windows, no lift. Use the near level for bullets.
+- **Insides:** `inside` names the nodes of the near level that only show from inside or through openings. Hide them when the camera is outside and more than about 60 m away. The boat hangar can be seen into from the stern: keep `inside_boat_hangar` there. The middle and far levels have no rooms.
+- **Lift:** `lift.node` stands at deck height; move it by `lift.travel` metres (down is negative). It is not in `files.walk`: add it as a moving floor, or people fall through the hole.
+- **Guns:** for each, `turn` turns about its own Y, `tilt` about its own X (negative is up, within `tiltDeg`), and each of `barrels` slides back along its own Z by `recoilMetres`. `muzzles` are where the shot leaves, `+Z` out. All yaws are counted from the bow, positive to the ship's left; `restYawDeg` is where it rests. In `blockedYawDeg` the barrels would point into the tower or another gun: let it turn past, but not stop or fire there. `post` is its command post.
+- **Radar:** turn `radar.node` about its own Y.
+- **Damage:** `damage` names the parts that can be put out of use one by one. They are nodes of their own in the near level.
+- **Places:** `places` has position and quaternion, `+Z` forward, on the floor there: `place_pad_1` to `3`, `place_fighter_1` and `2`, `place_bomber`, `place_aa_1` to `4`, `post_1` to `3`, `place_commander`, `place_boat_1` and `2` (on the water), `place_transport_1` and `2`, `place_fuel`, `spawn_1` to `16`, `spawn_hangar_1` to `8`, `catapult_start` and `catapult_end`, `landing_start`, `wire_1` to `4`. The near file has them as empty nodes too.
+- **Budget:** 15,000 / 5,000 / 1,000 triangles, walking surface 3,000, two materials, textures 2048, package 10 MB. Lower is better.
