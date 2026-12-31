@@ -69,7 +69,7 @@ The base of each side on the coming Ocean map. One ship, later in two paints. It
 | Defence | Four places for the bases' anti-air gun (job 7), two at the bow and two at the stern |
 | Damage, later | Helicopter pads, strip, boat hangar and each turret can be put out of use one by one, then the whole ship is lost. Build them as separate parts from the start |
 
-**Light:** both ships are often in the picture beside a full battle. Build from repeated pieces, few materials, three distances. Goal for one finished ship: 60,000 triangles near, 20,000 in the middle, 4,000 far. Say in the report if that can't be held.
+**Triangles to an absolute minimum (the owner, 31 December).** The ship should act almost as one big background piece: a strong outline, large plain surfaces, and nearly all detail (plates, seams, hatches, pipes, railings, windows) in textures and normal maps, never in the shape. Only what one walks on, drives into or uses gets a shape of its own, and that as plainly as possible. Repeated pieces, one or two materials, three distances. Goal for one finished ship with its insides: 15,000 triangles near, 5,000 in the middle, 1,000 far; lower is better. The insides are parts of their own, so the game can leave them out from outside. Write the count for each part in the report, also for the grey shape.
 
 ### 7. Anti-air gun of the bases
 
