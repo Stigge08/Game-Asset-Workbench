@@ -19,16 +19,33 @@
 | The other spawn area | 49 | 49 |
 | Command post | 51 | 75 |
 | Aircraft hangar | 49 | 34 |
-| Nearest helicopter pad | 24 | 45 |
-| Middle and far pad | 37 and 57 | 58 and 78 |
-| The two planes | 19 and 30 | 67 and 78 |
+| Nearest helicopter pad | 25 | 44 |
+| Middle and far pad | 37 and 57 | 57 and 77 |
+| The two planes | 21 and 32 | 67 and 78 |
+
+**Room for the planes, measured with plain mockups**
+
+The planes do not exist yet. Assumed: fighter 10 m wide, 15 m long, 4.5 m high; bomber 18 m wide, 17 m long, 4.8 m high. Room between the wing tip and the nearest point, with the plane on the middle of the strip and all blades and the turning gun houses counted in.
+
+| Past | Bomber | Fighter |
+|---|---|---|
+| Small helicopters | 4.3 m | 8.3 m |
+| Big helicopter with its blades | 3.3 m | 7.3 m |
+| Guns, turned any way | 3.8 m | 7.8 m |
+| Parked fighters | 3.5 m | 7.5 m |
+| Parked bomber | 2.6 m | 6.6 m |
+| Tower | 5.8 m | 9.8 m |
+
+- Keep the bomber at 18 m wide or less; every metre more takes half a metre from each figure.
+- Level gun barrels turned over the strip leave about 6 m under them. Better not to turn them over it while a plane uses it.
+- The lift is 14 m wide: the fighter fits, the bomber only with folded wings.
 
 **Triangles**
 
 | Part | Near | Middle | Far |
 |---|---|---|---|
-| Hull with deck | 337 | 311 | 156 |
-| Tower and gun feet, outside | 202 | 184 | 136 |
+| Hull with deck | 337 | 310 | 156 |
+| Tower and gun feet, outside | 202 | 184 | 140 |
 | Boat hangar with its stairs | 620 | 22 | – |
 | Aircraft hangar | 267 | – | – |
 | Tower, inside | 599 | – | – |
@@ -36,9 +53,9 @@
 | Three helicopter pads, together | 222 | 6 | – |
 | Two gun turrets, together | 136 | 100 | 88 |
 | Lift, radar, fuel station | 36 | 24 | 14 |
-| **Whole ship** | **2,517** | **667** | **396** |
+| **Whole ship** | **2,517** | **666** | **400** |
 
-Walking surface: 991. One material, no textures, 20 meshes near, 17 middle, 13 far.
+Walking surface: 992. One material, no textures, 20 meshes near, 17 middle, 13 far.
 
 **Known:** no railings and no glass yet; the holes of the stairs and the lift are open; speed is not measured; not tried in the game.
 

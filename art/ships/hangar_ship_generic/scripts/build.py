@@ -17,8 +17,8 @@ GREY = dict(hull=.36, boot=.16, deck=.20, strip=.27, line=.80, pad=.15, tower=.4
 DECK, DOCK, HANGAR, TOWER = 12.0, 1.0, 5.2, (12.0, 15.5, 19.0, 22.5)
 STRIP = (1.0, 19.0, -75.0, 75.0)
 LIFT = (-13.8, 0.2, -54.0, -36.0)
-PADS = ((-7.5, 22.4, 5.8), (-7.5, 35.0, 5.8), (-7.5, 55.0, 8.0))      # the third has room for the big one's 27 m of blades
-GUNS = ((-8.0, -81.0, 0), (-8.0, 79.5, 180))      # x, y, rest: one at the bow, one at the stern
+PADS = ((-9.3, 22.4, 5.8), (-9.3, 35.0, 5.8), (-9.3, 55.0, 8.0))      # the third has room for the big one's 27 m of blades
+GUNS = ((-9.0, -81.0, 0), (-9.0, 79.5, 180))      # x, y, rest: one at the bow, one at the stern
 RING = (16.8, 16.8)                                 # top of each turret's foot
 AA = ((-21.6, -60.0), (21.6, -60.0), (-21.6, 82.0), (21.6, 82.0))
 POSTS = (-7.0, -2.0)                                # along the bridge, y
@@ -379,7 +379,7 @@ def frame(name, x, y, z, yaw=0.0):
 
 def frames():
     for i, (x, y, r) in enumerate(PADS): frame(f"place_pad_{i + 1}", x, y, DECK, 90 if i < 2 else 0)       # the two small ones across, nose to the strip
-    frame("place_fighter_1", -8, -19.4, DECK, 90); frame("place_fighter_2", -8, -30.4, DECK, 90); frame("place_bomber", -8, -64.5, DECK, 30)
+    frame("place_fighter_1", -10, -19.9, DECK, 90); frame("place_fighter_2", -10, -31.0, DECK, 90); frame("place_bomber", -10.6, -64.5, DECK, 0)
     for i, (x, y) in enumerate(AA): frame(f"place_aa_{i + 1}", x, y, DECK, 0 if y < 0 else 180)
     for i, y in enumerate(POSTS): frame(f"post_{i + 1}", -12.0, y, 22.5, 90)
     frame("place_commander", -15.5, -11, 22.5, 0)

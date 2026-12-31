@@ -38,7 +38,7 @@ const crew = new THREE.Group(), mixers: THREE.AnimationMixer[] = []; scene.add(c
 async function fill() {
   const cars: [string, string][] = [['attack_heli_generic', 'place_pad_1'], ['attack_heli_generic', 'place_pad_2'], ['transport_heli_generic', 'place_pad_3'], ['amphib_transport_generic', 'place_transport_1'], ['amphib_transport_generic', 'place_transport_2'], ['attack_boat_generic', 'place_boat_1'], ['attack_boat_generic', 'place_boat_2']], c = find('character.rugged_operator'), anim = animationPackageOf(c.manifest)!;
   const models = new Map<string, Promise<THREE.Group>>(), car = (n: string) => { if (!models.has(n)) { const v = find(`vehicle.${n}`); models.set(n, get(v.url(v.manifest.files.lods![1].file))); } return models.get(n)!; };
-  await Promise.all(cars.map(async ([n, p]) => { crew.add(at(clone(await car(n)), M.places[p])); }));
+  await Promise.all(cars.map(async ([n, p]) => { const o = at(clone(await car(n)), M.places[p]); o.userData.at = p; crew.add(o); }));
   const clip = (await loader.loadAsync(clipUrls(anim)[0])).animations.find((a) => a.name === 'idle')!;
   await Promise.all(['post_1', 'post_2', 'place_commander', ...[1, 4, 7].flatMap((i) => [`spawn_boats_${i}`, `spawn_deck_${i}`])].map(async (p) => {
     const b = await get(c.url(c.manifest.files.lods![1].file)); for (const n of c.manifest.defaultHidden ?? []) { const o = b.getObjectByName(n); if (o) o.visible = false; }
@@ -46,13 +46,46 @@ async function fill() {
   }));
 }
 
+// ---- planes that do not exist yet: plain shapes with the size they may have, nose to +Z, middle on the origin
+const SIZES = { fighter: { span: 10, length: 15, height: 4.5 }, bomber: { span: 18, length: 17, height: 4.8 } };
+const planes = new THREE.Group(), flying: Record<string, THREE.Object3D> = {}; scene.add(planes);
+function plane(kind: keyof typeof SIZES) {
+  const { span: w, length: l, height: h } = SIZES[kind], g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: kind === 'bomber' ? 0xc98a3a : 0x3a86c9, roughness: 0.8, side: THREE.DoubleSide }), b = kind === 'bomber', r = b ? 1.1 : 0.8, y = b ? 2 : 1.7;
+  const flat = (p: number[][], at: number) => { const s = new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, z))), q = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: false }).rotateX(Math.PI / 2), m); q.position.y = at; g.add(q); };
+  const both = (p: number[][], at: number) => { flat(p, at); flat(p.map(([x, z]) => [-x, z]), at); };
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r, l * 0.72, 10).rotateX(Math.PI / 2), m), nose = new THREE.Mesh(new THREE.ConeGeometry(r * 0.75, l * 0.28, 10).rotateX(Math.PI / 2), m); body.position.set(0, y, -l * 0.14); nose.position.set(0, y, l * 0.36); g.add(body, nose);
+  both(b ? [[0, 3], [w / 2, -1], [w / 2, -3], [0, -2]] : [[0, 2.5], [w / 2, -2.6], [w / 2, -4], [0, -4.2]], y); both([[0, -l / 2 + 3], [w * 0.22, -l / 2 + 1.2], [w * 0.22, -l / 2], [0, -l / 2]], y + 0.2);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.2, h - y, 2.6), m); fin.position.set(0, y + (h - y) / 2, -l / 2 + 1.5); g.add(fin);
+  for (const [x, z] of [[0, l * 0.3], [1.6, -1.5], [-1.6, -1.5]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, y, 0.5), m); leg.position.set(x, y / 2, z); g.add(leg); }
+  return g;
+}
+for (const [k, p] of [['fighter', 'place_fighter_1'], ['fighter', 'place_fighter_2'], ['bomber', 'place_bomber']] as const) planes.add(at(plane(k), M.places[p]));
+for (const k of ['fighter', 'bomber'] as const) { flying[k] = plane(k); flying[k].position.set(M.places.landing_start.position[0], 12, 0); planes.add(flying[k]); }
+
+/** Every point of the things given, in metres on the ship. */
+function points(list: THREE.Object3D[]) {
+  const out: THREE.Vector3[] = [], v = new THREE.Vector3(); scene.updateMatrixWorld(true);
+  for (const o of list) o.traverse((c) => { const m = c as THREE.SkinnedMesh; if (!m.isMesh) return; const n = m.geometry.getAttribute('position').count; for (let i = 0; i < n; i++) out.push(m.localToWorld(m.getVertexPosition(i, v)).clone()); });
+  return out;
+}
+/** Room beside the wing tip when a plane runs down the middle of the strip, and room round the parked ones. */
+function measure() {
+  const strip = M.places.landing_start.position[0], out: Record<string, string> = {}, things: Record<string, THREE.Vector3[]> = {}, add = (n: string, o: THREE.Object3D[]) => { things[n] = points(o); };
+  const cars = crew.children.filter((o) => o.userData.at?.startsWith('place_pad')); for (const c of cars) add(c.userData.at.replace('place_pad_', 'helicopter '), [c]);
+  add('tower', [lod0.getObjectByName('tower')!]); planes.children.slice(0, 3).forEach((p, i) => add(['fighter 1', 'fighter 2', 'bomber'][i], [p]));
+  M.guns.forEach((g, i) => { const c = new THREE.Vector3().setFromMatrixPosition(lod0.getObjectByName(g.turn)!.matrixWorld), r = Math.hypot(4.3, 4.4); things[`gun ${i + 1}`] = Array.from({ length: 72 }, (_, k) => new THREE.Vector3(c.x + r * Math.cos(k * Math.PI / 36), 15, c.z + r * Math.sin(k * Math.PI / 36))); });
+  for (const [k, z] of Object.entries(SIZES)) for (const [n, p] of Object.entries(things)) { const near = p.filter((v) => v.y > 12.2 && v.y < 25 && (n !== 'tower' || v.x > -12)); out[`${k} on the strip past ${n}`] = (strip - z.span / 2 - Math.max(...near.map((v) => v.x))).toFixed(1); }
+  const gap = (a: string, b: string) => { let d = 1e9; const A = things[a].filter((v) => v.y > 12.2), B = things[b].filter((v) => v.y > 12.2); for (const p of A) for (const q of B) d = Math.min(d, Math.hypot(p.x - q.x, p.z - q.z)); out[`parked: ${a} to ${b}`] = d.toFixed(1); };
+  gap('fighter 1', 'fighter 2'); gap('fighter 1', 'tower'); gap('bomber', 'gun 1'); return out;
+}
+
 // ---- views and places
-const VIEWS: Record<string, [string, number[], number[]]> = { front: ['Front, left', [95, 48, 130], [0, 6, 5]], right: ['Front, right', [-105, 38, 125], [0, 8, 10]], stern: ['Stern', [32, 18, -150], [0, 6, -50]], deck: ['Over the deck', [70, 75, -45], [-3, 12, -22]], tower: ['Tower', [26, 32, 48], [-14, 17, -2]], dock: ['Boat hangar', [3, 5.5, -96], [0, 1, -30]], far: ['From 700 m', [430, 60, 550], [0, 8, 0]] };
+const VIEWS: Record<string, [string, number[], number[]]> = { front: ['Front, left', [95, 48, 130], [0, 6, 5]], right: ['Front, right', [-105, 38, 125], [0, 8, 10]], stern: ['Stern', [32, 18, -150], [0, 6, -50]], deck: ['Over the deck', [70, 75, -45], [-3, 12, -22]], tower: ['Tower', [26, 32, 48], [-14, 17, -2]], dock: ['Boat hangar', [3, 5.5, -96], [0, 1, -30]], above: ['From above', [0.01, 175, 0], [0, 0, 0]], pass: ['Along the strip', [10, 19, 84], [6, 13, 0]], far: ['From 700 m', [430, 60, 550], [0, 8, 0]] };
 const STARTS: Record<string, string> = { '': 'not walking', spawn_boats_2: 'spawn area: boats', spawn_deck_2: 'spawn area: deck', hangar_floor: 'aircraft hangar', landing_start: 'deck, stern', place_commander: "commander's bridge", post_1: 'command post 1', post_2: 'command post 2' };
 const options = (id: string, list: [string, string][], v: string) => { const e = $<HTMLSelectElement>(id); for (const [a, b] of list) e.add(new Option(b, a)); e.value = v; return e; };
 const view = options('view', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), q.get('view') ?? 'front'), start = options('walk', Object.entries(STARTS), q.get('walk') ?? '');
-for (const id of ['level', 'gun', 'turn', 'tilt', 'lift']) if (q.has(id)) $<HTMLInputElement>(id).value = id === 'gun' ? String(+q.get(id)! - 1) : q.get(id)!;
-for (const id of ['inside', 'fill']) if (q.get(id) === '0') $<HTMLInputElement>(id).checked = false;
+for (const id of ['level', 'flying', 'run', 'gun', 'turn', 'tilt', 'lift']) if (q.has(id)) $<HTMLInputElement>(id).value = id === 'gun' ? String(+q.get(id)! - 1) : q.get(id)!;
+for (const id of ['inside', 'fill', 'planes']) if (q.get(id) === '0') $<HTMLInputElement>(id).checked = false;
 const man = new THREE.Vector3(); let yaw = 0, pitch = 0, fall = 0, walking = false;
 const look = () => { walking = false; start.value = ''; $('go').style.display = 'none'; controls.enabled = true; camera.position.fromArray(VIEWS[view.value][1]); controls.target.fromArray(VIEWS[view.value][2]); controls.update(); };
 const board = () => { if (!start.value) return look(); const p = M.places[start.value], d = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion().fromArray(p.quaternion)); walking = true; controls.enabled = false; $('go').style.display = 'block'; man.fromArray(p.position); yaw = Math.atan2(d.x, d.z) + THREE.MathUtils.degToRad(+(q.get('look') ?? 0)); pitch = 0; fall = 0; };
@@ -89,6 +122,7 @@ function frame() {
     l.getObjectByName('radar')!.rotation.y = time * 0.8; const lift = l.getObjectByName(M.lift.node)!; lift.position.y = 12 + M.lift.travel * num('lift') / 100;
     M.guns.forEach((g, i) => { l.getObjectByName(g.turn)!.rotation.set(0, THREE.MathUtils.degToRad(aim[i][0]), 0); l.getObjectByName(g.tilt)!.rotation.set(-THREE.MathUtils.degToRad(aim[i][1]), 0, 0); const back = i === +gun.value ? (shot < 0.08 ? shot / 0.08 : Math.max(0, 1 - (shot - 0.08) / 1.2)) : 0; for (const b of g.barrels) l.getObjectByName(b)!.position.z = -g.recoilMetres * back; });
   }
+  planes.visible = $<HTMLInputElement>('planes').checked; for (const k in flying) { flying[k].visible = $<HTMLSelectElement>('flying').value === k; flying[k].position.z = num('run'); }
   if (walking) { step(dt); camera.position.set(man.x, man.y + 1.7, man.z); camera.lookAt(man.x + Math.sin(yaw) * Math.cos(pitch), man.y + 1.7 + Math.sin(pitch), man.z + Math.cos(yaw) * Math.cos(pitch)); }
   else controls.update();
   const d = camera.position.length(), pick = $<HTMLSelectElement>('level').value, n = pick === 'auto' ? (d > M.files.lods[2].fromMetres ? 2 : d > M.files.lods[1].fromMetres ? 1 : 0) : +pick, inn = $<HTMLInputElement>('inside').checked;
@@ -105,4 +139,4 @@ function frame() {
 if (start.value) board(); else look();
 if ($<HTMLInputElement>('fill').checked) { const f = fill(); if (still) await f; }
 else $('fill').addEventListener('change', () => void fill(), { once: true });
-frame(); if (still) { frame(); document.title = 'ready'; }
+frame(); if (still) { frame(); if (q.has('measure')) $('info').textContent = JSON.stringify(measure(), null, 1); document.title = 'ready'; }

@@ -22,13 +22,13 @@
    {
     "level": 1,
     "file": "hangar_ship_generic_lod1.glb",
-    "triangles": 667,
+    "triangles": 666,
     "fromMetres": 180
    },
    {
     "level": 2,
     "file": "hangar_ship_generic_lod2.glb",
-    "triangles": 396,
+    "triangles": 400,
     "fromMetres": 600
    }
   ],
@@ -80,7 +80,7 @@
    "turret_2_barrel_r": 22
   },
   {
-   "hull": 311,
+   "hull": 310,
    "inside_boat_hangar": 22,
    "tower": 184,
    "strip": 20,
@@ -100,7 +100,7 @@
   },
   {
    "hull": 156,
-   "tower": 136,
+   "tower": 140,
    "strip": 2,
    "lift": 2,
    "radar": 12,
@@ -184,7 +184,7 @@
  "places": {
   "place_pad_1": {
    "position": [
-    -7.5,
+    -9.3,
     12.0,
     -22.4
    ],
@@ -197,7 +197,7 @@
   },
   "place_pad_2": {
    "position": [
-    -7.5,
+    -9.3,
     12.0,
     -35.0
    ],
@@ -210,7 +210,7 @@
   },
   "place_pad_3": {
    "position": [
-    -7.5,
+    -9.3,
     12.0,
     -55.0
    ],
@@ -223,9 +223,9 @@
   },
   "place_fighter_1": {
    "position": [
-    -8.0,
+    -10.0,
     12.0,
-    19.4
+    19.9
    ],
    "quaternion": [
     0.0,
@@ -236,9 +236,9 @@
   },
   "place_fighter_2": {
    "position": [
-    -8.0,
+    -10.0,
     12.0,
-    30.4
+    31.0
    ],
    "quaternion": [
     0.0,
@@ -249,15 +249,15 @@
   },
   "place_bomber": {
    "position": [
-    -8.0,
+    -10.6,
     12.0,
     64.5
    ],
    "quaternion": [
     0.0,
-    0.2588,
     0.0,
-    0.9659
+    0.0,
+    1.0
    ]
   },
   "place_aa_1": {
