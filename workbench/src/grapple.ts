@@ -128,7 +128,7 @@ type Man = Awaited<ReturnType<typeof soldier>>;
 
 const FACE = 0.15, START = 'grapple_start', CLIMB = 'grapple_climb', AHEAD = info.get(CLIMB)!.ropeAhead!, WALL = info.get(CLIMB)!.wallAhead!, SPEED = info.get(CLIMB)!.climbSpeed!, HOLD = info.get(CLIMB)!.ropeGrip!, BACK = 3.2;
 /** What he does while he hangs: [clip, seconds]. */
-const SHOOT: [string, number][] = [['grapple_pistol_draw', len('grapple_pistol_draw')], ['grapple_aim_r', 1.3], ['grapple_aim_up', 1.6], ['grapple_aim_l', 1.6], ['grapple_aim_down', 1.6], ['grapple_aim_r', 0.9], ['grapple_pistol_reload', len('grapple_pistol_reload')], ['grapple_aim_r', 0.8], ['grapple_pistol_stow', len('grapple_pistol_stow')], ['grapple_hang', 0.5]], SHOT = SHOOT.reduce((s, x) => s + x[1], 0);
+const SHOOT: [string, number][] = [['grapple_pistol_draw', len('grapple_pistol_draw')], ['grapple_aim_r', 1.3], ['grapple_aim_ahead', 1.3], ['grapple_aim_half_l', 1.0], ['grapple_aim_l', 1.8], ['grapple_aim_up', 1.6], ['grapple_aim_down', 1.6], ['grapple_aim_r', 0.9], ['grapple_pistol_reload', len('grapple_pistol_reload')], ['grapple_aim_r', 0.8], ['grapple_pistol_stow', len('grapple_pistol_stow')], ['grapple_hang', 0.5]], SHOT = SHOOT.reduce((s, x) => s + x[1], 0);
 
 /** Try it yourself: where the rope hangs, between two rows of windows. */
 const ROPE_X = 1.15;
@@ -163,7 +163,7 @@ function set(m: Man, p: ReturnType<typeof plan>, s: number, level: number, live?
     if (s >= t.halt && s < t.go) {
       c = t.halt - t.climb; const h = s - t.halt, k = ease(h / 0.25) * ease((t.go - s) / 0.25), mix: Mix = [[CLIMB, c, 1 - k]]; let u = h - 0.25, i = 0; while (i < SHOOT.length - 1 && u > SHOOT[i][1]) u -= SHOOT[i++][1];
       name = h < 0.25 ? 'grapple_hang' : SHOOT[i][0]; now = Math.max(0, u); const prev = i ? SHOOT[i - 1][0] : 'grapple_hang', a = prev === name || i === 0 ? 1 : ease(now / (prev.startsWith('grapple_aim') && name.startsWith('grapple_aim') ? 0.35 : 0.08)); if (h < 0.25) mix.push(['grapple_hang', 0, k]); else mix.push([prev, len(prev) - 1e-3, k * (1 - a)], [name, now, k * a]);
-      pistol = i > 0 && i < 8 || (i === 0 && u >= mark('grapple_pistol_draw', 'attach_hand')) || (i === 8 && u < mark('grapple_pistol_stow', 'attach_stow')); m.pose(mix);
+      const away = SHOOT.findIndex((x) => x[0] === 'grapple_pistol_stow'); pistol = i > 0 && i < away || (i === 0 && u >= mark('grapple_pistol_draw', 'attach_hand')) || (i === away && u < mark('grapple_pistol_stow', 'attach_stow')); m.pose(mix);
     } else { if (s >= t.go && t.halt < Infinity) c -= t.go - t.halt; now = c; m.pose([[CLIMB, c, 1]]); }
     at.y = p.rise * c / (p.cycles * L);
   } else {
@@ -234,14 +234,14 @@ const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect 
 /** Try it yourself: what the game does with the clips. Keys: arrows or WASD, E goes in, F pistol, space shoots, R again. */
 function tryIt(p: ReturnType<typeof plan>) {
   const held = new Set<string>(), T = p.t, G = 9.81, SIDE = info.get('grapple_side_r')!.sideSpeed!, hop = len('grapple_side_r'), ROOF = info.get('grapple_roof')!.edgeAbove!, IN = info.get('grapple_window')!, el = (id: string) => $<HTMLButtonElement>(id);
-  let mode: 'shoot' | 'rope' | 'ease' | 'in' | 'done' = 'shoot', s = 0, L = 0, tilt = 0, turn = 0, climb = 0, wUp = 0, wSide = 0, step = 0, idle = 0, gun: 'away' | 'draw' | 'out' | 'stow' = 'away', g = 0, aims: Record<string, number> = { r: 1, up: 0, l: 0, down: 0 }, aim = 'r', kick = 0, hole: Hole | null = null, clip = '', now = 0, from = { at: V(), tilt: 0 }, broke = -1, wait: '' | 'go' = '', asked = 0, hint = '';
+  let mode: 'shoot' | 'rope' | 'ease' | 'in' | 'done' = 'shoot', s = 0, L = 0, tilt = 0, turn = 0, climb = 0, wUp = 0, wSide = 0, step = 0, idle = 0, gun: 'away' | 'draw' | 'out' | 'stow' = 'away', g = 0, aims: Record<string, number> = { r: 1 }, look = -1, lift = 0, kick = 0, hole: Hole | null = null, clip = '', now = 0, from = { at: V(), tilt: 0 }, broke = -1, wait: '' | 'go' = '', asked = 0, hint = '';
   const goal = V(), live: Live = { tilt: 0, at: V(), mix: [], name: '', now: 0, pistol: false, line: 1, clamp: true, kick: 0 };
   const ready = () => { mode = 'rope'; L = p.edge.y; tilt = turn = climb = wUp = wSide = 0; gun = 'away'; hole = null; broke = -1; for (const h of holes) { h.gone = false; shatter(h, -1, true); } };
   const root = () => V(p.x + L * Math.sin(tilt), p.edge.y - L * Math.cos(tilt), 0);
   /** The window within reach, or the roof. */
   const reach = (): { hole: Hole | null; at: THREE.Vector3 } | null => { const a = root(); for (const h of holes) { const to = V(h.x + IN.windowLeft!, h.floor + 1.012 - IN.sillAbove!, 0); if (Math.abs(to.x - a.x) < 0.5 && Math.abs(to.y - a.y) < 0.55) return { hole: h, at: to }; } return L < ROOF + 0.35 && Math.abs(tilt) < 0.2 ? { hole: null, at: V(p.x, p.edge.y - ROOF, 0) } : null; };
   const go = () => { if (mode !== 'rope') return; if (gun !== 'away') { wait = 'go'; if (gun === 'out') { gun = 'stow'; g = 0; } return; } const r = reach(); if (!r) { asked = 0.7; return; } asked = 0; hole = r.hole; goal.copy(r.at); from = { at: root(), tilt }; mode = 'ease'; now = 0; clip = !hole ? 'grapple_roof' : 'grapple_window'; };
-  const pistol = () => { if (mode !== 'rope') return; if (gun === 'away') { gun = 'draw'; g = 0; aim = 'r'; aims = { r: 1, up: 0, l: 0, down: 0 }; } else if (gun === 'out') { gun = 'stow'; g = 0; } };
+  const pistol = () => { if (mode !== 'rope') return; if (gun === 'away') { gun = 'draw'; g = 0; look = -1; lift = 0; aims = { r: 1 }; } else if (gun === 'out') { gun = 'stow'; g = 0; } };
   const press = (k: string) => { if (k === 'go') go(); else if (k === 'pistol') pistol(); else if (k === 'fire') { if (gun === 'out') kick = 1; } else if (k === 'again') { if (mode === 'shoot') s = T.climb; ready(); } else held.add(k); };
   const KEYS: Record<string, string> = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', e: 'go', Enter: 'go', f: 'pistol', ' ': 'fire', r: 'again' }, key = (e: KeyboardEvent) => KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   addEventListener('keydown', (e) => { const k = key(e); if (k) { e.preventDefault(); if (!e.repeat) press(k); } }); addEventListener('keyup', (e) => { const k = key(e); if (k) held.delete(k); }); addEventListener('blur', () => held.clear());
@@ -266,7 +266,10 @@ function tryIt(p: ReturnType<typeof plan>) {
       live.mix = [[CLIMB, climb, up], [side, phase * hop, wSide], ['grapple_hang', idle, rest]]; live.name = up > 0.5 ? CLIMB : wSide > 0.5 ? side : 'grapple_hang'; live.now = idle;
       if (armed) {
         g += d; const n = gun === 'draw' ? 'grapple_pistol_draw' : 'grapple_pistol_stow';
-        if (gun === 'out') { for (const k of ['up', 'down']) if (held.has(k)) aim = k; if (held.has('left')) aim = 'l'; if (held.has('right')) aim = 'r'; for (const k in aims) aims[k] = near(aims[k], +(k === aim), d, 0.13); const sum = Object.values(aims).reduce((a, b) => a + b, 0); live.mix = Object.entries(aims).map(([k, w]) => [`grapple_aim_${k}`, idle, w / sum] as [string, number, number]); live.name = `grapple_aim_${aim}`; live.pistol = true; }
+        if (gun === 'out') { // look: -1 to his right, 0 at the wall, 1 to his left; lift: -1 down, 1 up
+          const to = (v: number, way: number) => Math.min(1, Math.max(-1, v + way * 2.2 * d)); look = to(look, +held.has('left') - +held.has('right')); lift = to(lift, +held.has('up') - +held.has('down')); const flat = 1 - Math.abs(lift);
+          aims = { r: Math.max(0, -look) * flat, ahead: Math.max(0, look < 0 ? 1 + look : 1 - 2 * look) * flat, half_l: Math.max(0, 1 - Math.abs(2 * look - 1)) * flat, l: Math.max(0, 2 * look - 1) * flat, up: Math.max(0, lift), down: Math.max(0, -lift) };
+          live.mix = Object.entries(aims).map(([k, w]) => [`grapple_aim_${k}`, idle, w] as [string, number, number]); live.name = `grapple_aim_${Object.entries(aims).reduce((a, b) => (b[1] > a[1] ? b : a))[0]}`; live.pistol = true; }
         else {
           const k = ease(g / 0.15), a = gun === 'stow' ? Object.entries(aims).map(([x, w]) => [`grapple_aim_${x}`, idle, w * (1 - k)] as [string, number, number]) : [['grapple_hang', idle, 1 - k] as [string, number, number]]; live.mix = [...a, [n, g, 1 - a.reduce((x, y) => x + y[2], 0)]]; live.name = n; live.now = g; live.pistol = gun === 'draw' ? g >= mark(n, 'attach_hand') : g < mark(n, 'attach_stow');
           if (g >= len(n)) { gun = gun === 'draw' ? 'out' : 'away'; if (gun === 'away' && wait) { wait = ''; go(); } }

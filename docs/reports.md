@@ -1,5 +1,31 @@
 # Reports to the game
 
+## 2026-12-31 · Grappling hook: aiming to the left · in `main`, approved by the owner
+
+Job 4 of the list. Animations only: no model, texture or bone changed.
+
+- `grapple_aim_l` is made again. Torso and head turn left, and the right arm reaches out across the body, under the raised left arm. From behind, the pistol is well clear of him. Same name, length, `aimDirection` (87 degrees left), `ropeGrip` and `ropeAhead`; the left hand holds the rope at the same height.
+- `grapple_aim_ahead` and `grapple_aim_half_l` are new, 4 s loops in step with the others. With the new pose, right mixed with left put the pistol on the rope, and between ahead and left the forearm went through it.
+
+Package: `animations.male_operator` 1.21.0, 170 clips. The character packages are unchanged.
+
+**What the game has to do** (asset contract 0.46, section 15)
+
+1. Mix the two neighbours in `aimDirection`: right (-88), ahead (-1), half left (45), left (87). No longer right with left.
+2. Between about 10 and 35 degrees left his arm changes to the other side of the rope and touches it. When the aim rests there, fade the body in 0.2 s to the nearer pose; from far away the plain mix will do.
+3. Up and down are used as before.
+
+`workbench/src/grapple.ts` shows it; try it on `/grapple.html?what=try` in the workbench: F for the pistol, then the arrows.
+
+**Weight:** 0 triangles, 0 materials, 0 meshes, 0 texture memory. The first clip file is unchanged; the second grows by about 40 KB.
+
+**Known**
+
+- To the left the pistol is lower than his eyes, about at chest height.
+- Down to the left, the mix of left and down puts the pistol between his knees.
+
+**Checked:** `npm run validate` 63 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Every other clip compared with the last package, number for number: unchanged. All six aims loop without a jump. In `grapple_aim_half_l` the right shoulder is up to 3.8 degrees over its joint limit. Looked at in Chrome on Windows with three characters, as still pictures. Not tried in the game. Pictures: `docs/hook_aim_left.jpg`.
+
 ## 2026-12-31 · Amphibious transport and its wreck · in `main`
 
 The owner ordered two boats in chat on 30 December 2026 and approved this one, with its wreck, on 31 December. The attack boat is being built on `feat/attack-boat`.
