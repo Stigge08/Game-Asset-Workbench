@@ -24,7 +24,7 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-The order is the owner's, of 31 December.
+The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Next: job 6, the plain grey hangar ship**, then 5.2 and 5.3.
 
 ### 1. Boats
 
@@ -51,11 +51,31 @@ For the shared skeleton, in this order:
 2. **Vehicles:** getting in, sitting and getting out of helicopter, tank and boats; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 6. Anti-air gun of the bases
+### 6. Hangar ship: plain grey shape first
+
+The base of each side on the coming Ocean map. One ship, later in two paints. It lies still off an island; the game rocks it for looks only.
+
+**Now only the grey shape**, true to size, with simple blocks for everything below. **Show the owner**, and wait for a yes. It is also tried in the game for size and speed before anything is finished. After that, each as an order of its own: the finished outside, the finished inside, the damaged parts and the wreck. Fighter and bomber are ordered later; leave room for them.
+
+| Part | What |
+|---|---|
+| Size | 180 m long, hull 32 m wide, flight deck 40 m wide and 12 m above the water. Root on the waterline |
+| Stern | Boat hangar at the water, about 60 x 20 m, open gate and ramp. Two amphibious transports and two attack boats fit and can turn out. Fuel station |
+| Inside | Spawn room; stairs on both sides; ways between boat hangar, aircraft hangar, deck and bridge. All of it can be walked: doors at least 1.2 m wide, 2.2 m high |
+| Aircraft hangar | Under the deck, with one lift of about 18 x 14 m up to it |
+| Flight deck | Strip of 150 x 18 m with catapult and arrester wires; three helicopter pads; parking for two fighters and one bomber |
+| Tower | On the right side, clear of the strip: control room, turning radar, and on top the **commander's bridge** with a wide view |
+| Artillery | **Three big gun turrets** that fire at the island. Each is aimed from its own **command post on the bridge**, so three posts side by side: a console with a screen, and room for one soldier standing. The turrets stand along the tower's side of the ship, high enough to turn and fire over the deck to either side, clear of strip and pads. Turret and barrels turn, lift and recoil as parts of their own |
+| Defence | Four places for the bases' anti-air gun (job 7), two at the bow and two at the stern |
+| Damage, later | Helicopter pads, strip, boat hangar and each turret can be put out of use one by one, then the whole ship is lost. Build them as separate parts from the start |
+
+**Light:** both ships are often in the picture beside a full battle. Build from repeated pieces, few materials, three distances. Goal for one finished ship: 60,000 triangles near, 20,000 in the middle, 4,000 far. Say in the report if that can't be held.
+
+### 7. Anti-air gun of the bases
 
 Dark twin barrels in a dome that turns with them, like an observatory's. `feat/heavy-aa-gun` is only a reference. Plain shape first, **show the owner**, and wait for a yes before the finished model.
 
-### 7. Heat-seeking launcher
+### 8. Heat-seeking launcher
 
 A shoulder launcher against helicopters. Low priority: only when everything above is done or waits for an answer. Plain shape first, **show the owner**.
 
