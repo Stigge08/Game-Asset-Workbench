@@ -38,4 +38,4 @@ A gun with a `places.json` (where the flashlight hangs) needs `npm run places --
 - **Lenses.** Nodes listed in `glass` get their own small meshes with the glass material.
 - **Detail levels.** `<name>_close.glb` is for first person, `<name>.glb` for everyone else. Both share the atlas layout; the second is simplified to the budget.
 
-Status: the carbine, the pistol, the three class guns (medic, support, recon), the rocket launcher and the grenade launcher are built with this template. The hand grenade still comes from its blockout script (`<weapon>/scripts/build.py` and `_shared/weapon_lib.py`).
+Status: the carbine, the pistol, the three class guns (medic, support, recon), the rocket launcher, the grenade launcher and both grenades are built with this template. Small items set smaller textures with `textures` in `weapon.json`.

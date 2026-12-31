@@ -1,5 +1,10 @@
 # Weapon template changelog
 
+## 1.6.0
+
+- `textures: [close-up, everyone else]` in `weapon.json` sets smaller textures for small items. Without it they stay 2048 and 1024; no rebuild needed.
+- `weapon.grenade_generic` is built with this template; its blockout script and `_shared/weapon_lib.py`, which nothing else used, are gone.
+
 ## 1.5.0
 
 - Material setting `weave: [height mm, thread mm]`: woven cloth such as canvas and webbing. Without it nothing changes; no rebuild needed.

@@ -33,7 +33,7 @@ The order is the owner's, of 31 December.
 
 ### 2. A real hand grenade
 
-In place of the first stand-in, which is one flat, light colour without a texture. It hangs on the vest and is seen up close in the hand. Same size, origin and sockets as now.
+**Done**, approved by the owner and in `main` on 31 December. See [reports.md](reports.md).
 
 ### 3. Grappling hook: aiming to the left (`grapple_aim_l`)
 
