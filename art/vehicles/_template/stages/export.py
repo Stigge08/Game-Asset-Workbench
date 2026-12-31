@@ -112,7 +112,7 @@ def export(ob, path, rig=True, also=None):
     if rig:
         arm.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_animations=False, export_def_bones=False,
-                              export_influence_nb=4, export_vertex_color="NONE", export_image_format="AUTO")
+                              export_influence_nb=4, export_vertex_color="NONE", export_image_format="AUTO", export_attributes="_LOCK" in ob.data.attributes)
 
 
 def boxed(bm, part):
@@ -480,6 +480,14 @@ for lod in only:
             elif lod >= 2 and m is not blur and not CLEAR:
                 c.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 1.0
                 c.surface_render_method = "DITHERED"
+    lock = tuple(SPEC.get("lods", {}).get("lock", ())) if lod else ()                       # large flat shapes with paint on them: the optimizer leaves their corners alone
+    if lock:
+        q = ob.data
+        mark = np.zeros(len(q.vertices), np.float32)
+        for p, a in zip(q.polygons, q.attributes["part"].data):
+            if parts[a.value].startswith(lock):
+                mark[list(p.vertices)] = 1
+        q.attributes.new("_LOCK", "FLOAT", "POINT").data.foreach_set("value", mark)
     hold = o.name
     o.name, ob.name = "hidden", NAME
     raw = SRC / f"{NAME}_lod{lod}_raw.glb"

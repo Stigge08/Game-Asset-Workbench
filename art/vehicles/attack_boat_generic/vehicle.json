@@ -76,6 +76,7 @@
     "gunner_view": ["eye",[-0.5,2.53,-0.56],[0.5,2.15,-0.5],85],
     "crew_back": ["eye",[0.05,2.6,0],[-2.6,1.4,0.1],88]
   },
+  "lods": {"lock": ["hull_shell", "gunhouse", "front_plate", "cheek_", "engine_cover", "deck_grip"], "triangles": [null, 34000, 8000], "collapse": [null, null, 16000], "simplify": [[1.0, 0, 2048], [null, 0.0085, 1024], [null, 0.035, 512]], "hold": ["slot_visor", "door_rib", "cab_floor", "crew_floor", "hull_shell", "gunhouse", "front_plate", "cheek_", "engine_cover", "deck_grip", "side_plate_"], "boxes": ["mg_", "fore_hatch", "deck_hatch", "ammo_door_", "radar_foot", "radar_neck", "aerial_", "radar_bar", "radar_drive", "radar_post", "rear_box_", "tail_box", "roof_hatch_box", "roof_rail_front"]},
   "collision": [
     {"name":"hull","bone":"body","centre":[-1.7,0.15,0],"size":[9.2,1.8,3.9]},
     {"name":"bow","bone":"body","centre":[4.4,0.55,0],"size":[3,1.7,3]},

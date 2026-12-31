@@ -1,5 +1,39 @@
 # Reports to the game
 
+## 2026-12-31 · Attack boat · on `feat/attack-boat`, waiting for the owner
+
+The owner ordered it in chat on 30 December 2026 and has approved its shape and textures. The wreck comes next.
+
+**What it is:** a fast 14 m boat for three that works like the tank on water. The gunner aims a turret with two cannons from inside, the driver sits beside, and a third soldier has a machine gun on the roof. It only floats.
+
+Package: `vehicle.attack_boat_generic` 0.1.0, 4.0 MB to download.
+
+| | Near | Middle | Far |
+|---|---|---|---|
+| Triangles | 61,486 | 33,995 | 7,999 |
+| Meshes / materials | 4 / 4 | 4 / 4 | 3 / 3 |
+| Texture memory | 16.0 MB | 3.3 MB | 0.8 MB |
+
+Texture memory is reckoned at one byte for each pixel, with the smaller copies. To keep it down, left and right share their paint, the far levels have no normal maps, and small parts leave from the middle level on.
+
+**What the game has to do** (asset contract 0.45, section on vehicles, "Boats")
+
+1. Floating, waves and speed are the game's. The root is on the waterline (`boat.waterline` 0). `tuning` has starting values: 15 m/s ahead, 4 m/s astern.
+2. The turret turns 140° to each side. Over the bow the guns point down only 4°; limit them with `lowest` on the `gun` joint.
+3. Slide `barrel_l` and `barrel_r` back when they fire; `guns[]` has the distance and the muzzles.
+4. The roof gun's ring is `mg_ring`, not `turret`.
+5. Turn `radar_dish` 24 times a minute. `radar` can break off.
+
+Try it on `/boat.html` in the workbench.
+
+**Known**
+
+- The turret hides part of the view ahead from the driver's and gunner's seats. Check this in first person.
+- There is no wreck yet.
+- The pictures on the screens do not move.
+
+**Checked:** `npm run validate` 64 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All three seats tried with a person. Looked at in Chrome on Windows, all three levels. Not tried in the game or in a separate scene: the one we have needs wheels. Frame rate not measured on the MacBook or with 32 soldiers.
+
 ## 2026-12-31 · Amphibious transport and its wreck · in `main`
 
 The owner ordered two boats in chat on 30 December 2026 and approved this one, with its wreck, on 31 December. The attack boat is being built on `feat/attack-boat`.

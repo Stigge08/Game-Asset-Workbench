@@ -2,6 +2,7 @@
 
 ## 1.10.3
 - `vehicle_lib.py`, `sheet`: faces always point away from `inward`, also when `to3d` mirrors the outline. Before, such a sheet came out inside out: invisible as a fault in Blender's pictures, black in the browser once the shading was baked. No rebuild needed; an older vehicle changes only where it had the fault.
+- New level setting `lock` (`export.py`, `scripts/optimize.ts`): parts whose corners the optimizer leaves alone. Nothing changes for vehicles without it.
 
 ## 1.10.2
 - New texture setting `cull`: `false` keeps the backs of faces visible although `mirror` is set, for open pipes and rims of single thickness. Nothing changes for the other vehicles. No rebuild needed.

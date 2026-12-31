@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.44 (draft) · Manifest version: 1**
+**Contract version: 0.45 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -45,6 +45,7 @@
 0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 0.43: in through a window (section 6, "Windows"): clips `vault_window`, `vault_window_run` and `break_window`, markers `window_break` and `window_clear`. An addition: nothing that existed changed.
 0.44: boats ("Boats" in the section on vehicles): the `boat` record, joint kinds `jet`, `bucket`, `steer` and `ramp`, slides of kind `wheel`, suspension type `strut`, `steerSign` and `faces`; and `pitchDeg` on a vehicle's collision box, which a reader must apply where it is present. Existing packages do not change.
+0.45: the attack boat ("Boats" in the section on vehicles): `guns[]` with two barrels, `lowest` on a gun joint, the roof gun's ring under the name `mg_ring`, and the nodes `light_search_<l|r>`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -608,7 +609,11 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `wheels[].steerSign` | +1 front, −1 rear: the rear wheels steer the other way |
 | `seats[]` | `faces`: `left` or `right` for a passenger who sits sideways |
 
-The game owns floating, waves and speed. The numbers in `tuning` (`waterTopSpeed`, `waterTurnDegPerS`) are starting values. Nodes: `socket_jet_<l|r>`, `light_nav_<l|r>` (red left, green right), `light_search`, `stand_*` (feet of someone standing in the open well), `entry_ramp`, `entry_side_<l|r>`.
+The game owns floating, waves and speed. The numbers in `tuning` (`waterTopSpeed`, `waterTurnDegPerS`) are starting values.
+
+**Attack boat.** `turret` carries `gun`, which carries one bone for each barrel. `guns[]` lists them: `bone`, `muzzle` (socket) and `recoil` in metres along −Z of the barrel's bone; the two may fire together or in turn. How far the guns may point down depends on where the turret points. The `gun` joint's `lowest` lists it as [turret degrees from straight ahead, degrees down], the same for both sides; go in a straight line between the points, and keep the last value beyond them. `overHull` is a coarser form of the same limit; where `lowest` is present, use that. The roof gun's ring is `mg_ring`, because `turret` is the main one; its `mg_yaw` and `mg_pitch` are as on the patrol truck.
+
+Nodes: `socket_jet_<l|r>`, `light_nav_<l|r>` (red left, green right), `light_search` (attack boat: `light_search_<l|r>`), `stand_*` (feet of someone standing in the open well), `entry_ramp`, `entry_side_<l|r>`.
 
 **Preview packages.** A version such as `0.1.0-preview.1` is an unfinished model for early game work: one level, flat colours from `COLOR_0` in place of textures, and no wreck. Bone, node and seat names are meant to stay; shape, materials and places can still change.
 
