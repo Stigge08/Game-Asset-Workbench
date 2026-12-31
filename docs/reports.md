@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-31 · Hangar ship, new layout, still plain grey
+## 2026-12-31 · Hangar ship, new layout, still plain grey · in `main`, approved by the owner
 
 `ship.hangar_ship_generic` 0.2.0, as the owner asked after seeing 0.1.0: everything close together.
 
