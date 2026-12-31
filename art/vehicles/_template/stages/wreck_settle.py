@@ -14,13 +14,13 @@ def rot(pitch, roll):
     return P @ R
 
 
-def settle(co, com):
-    """Drop (m, down), pitch and roll (rad) that stand the points on flat ground."""
+def settle(co, com, steps=400):
+    """Drop (m, down), pitch and roll (rad) that stand the points on flat ground. A step tips 0.034 degrees: 400 reach 13.75."""
     # Walk the supporting plane of the lower hull that holds the centre of mass.
     low = co[co[:, 1] < np.percentile(co[:, 1], 40)]
     com = np.array(com)
     p = r = 0.0
-    for _ in range(400):
+    for _ in range(steps):
         q = low @ rot(p, r).T
         h = q[:, 1] - q[:, 1].min()
         s = q[h < 0.0015][:, [0, 2]]

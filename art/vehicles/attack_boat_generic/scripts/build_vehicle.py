@@ -46,6 +46,9 @@ for o in v.parts:
     g = o.name.split("_")[0].rstrip("0123456789-.")
     groups[g] = groups.get(g, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
 print("[triangles] " + ", ".join(f"{k} {n}" for k, n in sorted(groups.items(), key=lambda x: -x[1])[:24]), flush=True)
+if "wreck" in SPEC:                                                                      # burnt-out variant: strip, tear and bend the parts
+    import wreck
+    wreck.apply(v, SPEC)
 v.assemble()
 tris, bounds = v.triangles(), v.bounds()
 deg = lambda b, axis, lo, hi, kind, **k: {"bone": b, "axis": axis, "minDeg": lo, "maxDeg": hi, "kind": kind, **k}            # noqa: E731

@@ -138,6 +138,62 @@ class Wreck:
         bm.faces.new([rows[-1][i] for i in (0, 2, 3, 1)])
         return self.v._add(name, bm, bone, "paint")
 
+    def petals(self, hole, skin, reach=.42, name="flap"):
+        """Torn skin bent out of a hole: every strip grows from a piece of its edge, runs to a point and curls its own way.
+        hole: its outline as (fwd, up). skin(f, u, d): the place on the bodywork, d metres outside it."""
+        rnd, n, i, k = self.rnd, len(hole), 0, 0
+        mid = Vector((sum(p[0] for p in hole) / n, sum(p[1] for p in hole) / n, 0))
+        while i < n - 1:
+            step = 1 if rnd.random() < .45 else 2
+            a, b = Vector((*hole[i], 0)), Vector((*hole[min(i + step, n - 1)], 0))
+            i += step + (1 if rnd.random() < .30 else 0)
+            wide = (b - a).length
+            if wide < .05:
+                continue
+            c = (a + b) / 2
+            inward, along = (mid - c).normalized(), (b - a).normalized()
+            turn, long, skew = math.radians(rnd.uniform(55, 150)), min(reach, wide * rnd.uniform(.9, 1.9)), rnd.uniform(-.35, .35)
+            rows, p, h, m = [], c - inward * .012, .003, 5
+            for j in range(m + 1):
+                t = j / m
+                side = along * (wide / 2 * (1 - t ** 1.25) * (1 + rnd.uniform(-.18, .18) * (0 < j < m)) + .004)
+                q = p + along * skew * long * t * t
+                twist = rnd.uniform(-.018, .018) * t
+                rows.append([(q - side, h - twist), (q + side, h + twist)])
+                ang = turn * min(1, .25 + t)
+                p = p + inward * math.cos(ang) * long / m
+                h += math.sin(ang) * long / m
+            verts = [skin(x.x + e * inward.x * .003, x.y + e * inward.y * .003, d - e * .003) for r in rows for x, d in r for e in (-1, 1)]
+            faces = []
+            for j in range(m):
+                o, u = 4 * j, 4 * j + 4
+                faces += [[o, o + 2, u + 2, u], [o + 1, u + 1, u + 3, o + 3], [o, u, u + 1, o + 1], [o + 2, o + 3, u + 3, u + 2]]
+            faces += [[0, 1, 3, 2], [4 * m, 4 * m + 2, 4 * m + 3, 4 * m + 1]]
+            self.v.solid(f"{name}_{k}", verts, faces, "body", "paint")
+            k += 1
+
+    # ------------------------------------------------------------ helpers
+    def named(self, name):
+        return next(o for o in self.v.parts if o.name == name)
+
+    def pick(self, pattern):
+        return [o for o in self.v.parts if re.match(pattern, o.name)]
+
+    @staticmethod
+    def shift(parts, M, at=(0, 0, 0)):
+        """Move finished parts by a Blender matrix about a point (fwd, up, left)."""
+        at = VL.W(*at)
+        for o in parts:
+            o.data.transform(Matrix.Translation(at) @ M @ Matrix.Translation(-at))
+
+    def split(self, bone, parts):
+        """Give parts a bone of their own in the middle of the first one, so that they can come loose."""
+        pts = [(-p.co.y, p.co.z, p.co.x) for p in parts[0].data.vertices]
+        self.v.bone(bone, tuple(float(min(c) + max(c)) / 2 for c in zip(*pts)))
+        for o in parts:
+            for g in o.vertex_groups:
+                g.name = bone
+
     def finish(self):
         self.bend(self.v.parts)
         self.number()
@@ -219,7 +275,7 @@ def manifest(base, spec, co, bone_of, heads):
     fwd = np.stack([-co[:, 1], co[:, 2], co[:, 0]], 1)
 
     def pose(points):
-        drop, p, r = WS.settle(points, w["com"])
+        drop, p, r = WS.settle(points, w["com"], w.get("settleSteps", 400))
         a, b = p / 2, r / 2                                                             # turn about X (nose down), after a turn about Z (lean right)
         q = [math.sin(a) * math.cos(b), -math.sin(a) * math.sin(b), math.cos(a) * math.sin(b), math.cos(a) * math.cos(b)]
         return {"position": [0, round(-drop, 4), 0], "quaternion": [round(x, 5) for x in q], "noseDownDeg": round(math.degrees(p), 2), "leanRightDeg": round(math.degrees(r), 2)}
