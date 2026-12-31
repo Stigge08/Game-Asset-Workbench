@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-31 · A real hand grenade · on `feat/hand-grenade`
+## 2026-12-31 · A real hand grenade · in `main`, approved by the owner
 
 Job 2 of the list. `weapon.grenade_generic` 0.1.3 replaces the plain stand-in: a round olive steel body, a grey fuze, a lever and a pull ring, with worn paint and yellow lettering.
 
