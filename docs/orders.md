@@ -9,7 +9,7 @@ Read `AGENTS.md`, this file and the handover note for the kind of asset. Work fr
 **Answer in `docs/reports.md`** on your own branch: what is done, the commit, checks run and their results, what is missing, and questions to the game. The coordinator reads it on GitHub.
 Merge into `main` only on the owner's yes. Where a job says **show the owner**, put the pictures in the report and go on with the next job that does not depend on the answer.
 
-**Taken by the game since the last list:** the grappling hook, taking breach pack, bomb and repair tool from the leg, in through a window with the breaking glass, and the parachute with its harness are all in the game (workbench 9d4cb90). The game takes swimming and diving next. Thank you.
+**Taken by the game since the last list:** the grappling hook, taking breach pack, bomb and repair tool from the leg, in through a window with the breaking glass, and the parachute with its harness are all in the game (workbench 9d4cb90). Swimming and diving are in too. The flashlight on the chest is fine where the game places it (the owner, 31 December): `socket_flashlight_l` is no longer wanted. Thank you.
 
 ## Always: keep it light
 
@@ -31,23 +31,19 @@ The order is the owner's, of 31 December.
 - **Amphibious transport:** done and approved, with its wreck. Carries people, has one machine gun, and drives on land too. Thank you.
 - **Attack boat:** **done**, approved by the owner and in `main` on 31 December, with its wreck. See [reports.md](reports.md).
 
-### 2. A place for the flashlight on the chest
-
-`socket_flashlight_l` on all ten characters: on the left of the chest, by the strap and clear of the collar, facing ahead. The game places it by itself until then.
-
-### 3. A real hand grenade
+### 2. A real hand grenade
 
 In place of the first stand-in, which is one flat, light colour without a texture. It hangs on the vest and is seen up close in the hand. Same size, origin and sockets as now.
 
-### 4. Grappling hook: aiming to the left (`grapple_aim_l`)
+### 3. Grappling hook: aiming to the left (`grapple_aim_l`)
 
 **Done**, approved by the owner and in `main` on 31 December. See [reports.md](reports.md).
 
-### 5. Grenade launcher closer to the rebel Assault's back
+### 4. Grenade launcher closer to the rebel Assault's back
 
 Stowed, it stands off his back. Bring it in with that outfit's `stowFit`, without it going into the body or the pack when he runs and crouches.
 
-### 6. Animations the game waits for
+### 5. Animations the game waits for
 
 For the shared skeleton, in this order:
 
@@ -55,11 +51,11 @@ For the shared skeleton, in this order:
 2. **Vehicles:** getting in, sitting and getting out of helicopter, tank and boats; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 
-### 7. Anti-air gun of the bases
+### 6. Anti-air gun of the bases
 
 Dark twin barrels in a dome that turns with them, like an observatory's. `feat/heavy-aa-gun` is only a reference. Plain shape first, **show the owner**, and wait for a yes before the finished model.
 
-### 8. Heat-seeking launcher
+### 7. Heat-seeking launcher
 
 A shoulder launcher against helicopters. Low priority: only when everything above is done or waits for an answer. Plain shape first, **show the owner**.
 
