@@ -32,7 +32,7 @@ ASSET_DIR=art/vehicles/attack_boat_generic bash art/vehicles/_template/stages/se
 
 | | Near | Middle | Far |
 |---|---|---|---|
-| Triangles | 61,486 | 33,995 | 7,999 |
+| Triangles | 61,486 | 33,995 | 7,997 |
 | Meshes / materials | 4 / 4 | 4 / 4 | 3 / 3 |
 | Texture memory (one byte per pixel, with smaller copies) | 16.0 MB | 3.3 MB | 0.8 MB |
 

@@ -10,7 +10,7 @@ Package: `vehicle.attack_boat_generic` 0.1.0, 4.0 MB to download.
 
 | | Near | Middle | Far |
 |---|---|---|---|
-| Triangles | 61,486 | 33,995 | 7,999 |
+| Triangles | 61,486 | 33,995 | 7,997 |
 | Meshes / materials | 4 / 4 | 4 / 4 | 3 / 3 |
 | Texture memory | 16.0 MB | 3.3 MB | 0.8 MB |
 

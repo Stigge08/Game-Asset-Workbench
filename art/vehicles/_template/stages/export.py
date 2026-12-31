@@ -278,9 +278,10 @@ def rematch(q, px):
         a, b = T[1] - T[0], T[2] - T[0]
         return (abs(a[0] * b[1] - a[1] * b[0]) / max(1e-9, np.linalg.norm(np.cross(x, y)))) ** 0.5
     usual = {i: np.median([dense(np.array([points[v] for v in g.vertices[:3]]), uvs[g.loop_start:g.loop_start + 3]) for g in me.polygons if g.material_index == i and g.area > 0.01]) for i in pix}
+    still = tuple(x for x in SPEC["lods"].get("lock", ()) if x in SPEC["lods"].get("hold", ())) or ("\0",)    # not merged, so nothing to mend
     for p in q.polygons:
         k = (now[p.index], p.material_index)
-        if p.area < 0.004 or k not in mine:
+        if p.area < 0.004 or k not in mine or parts[now[p.index]].startswith(still):
             continue
         if k not in trees:
             trees[k] = BVHTree.FromPolygons(points, [tuple(g.vertices) for g in mine[k]])
