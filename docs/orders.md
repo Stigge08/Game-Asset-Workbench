@@ -47,7 +47,7 @@ The order is the owner's, of 31 December.
 
 For the shared skeleton, in this order:
 
-1. **Everything else lying down.** The game cannot finish lying down without these: stick on a charge, press the detonator, mend, look through the binoculars; the long gun onto the back and from it; taking the tools out and putting them away.
+1. **Everything else lying down.** **Done**, approved by the owner and in `main` on 31 December, see [reports.md](reports.md): stick on a charge, press the detonator, mend, look through the binoculars; the long gun onto the back and from it; taking the tools out and putting them away.
 2. **Vehicles:** getting in, sitting and getting out of helicopter, tank and boats; jumping out of a car at speed.
 3. Reload for `lmg_generic` (it borrows `reload_medium`, which does not suit its ammo box); stairs for treads of 26 cm.
 

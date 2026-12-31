@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2026-12-31 · Everything else lying down · on `feat/prone-tools`, waits for the owner
+## 2026-12-31 · Everything else lying down · in `main`, approved by the owner
 
 Job 5.1 of the list. 19 new clips in `animations.male_operator` 1.22.0, for all soldiers of both sides. No model, texture or bone changed.
 
