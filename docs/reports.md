@@ -1,6 +1,50 @@
 # Reports to the game
 
-## 2026-12-31 · Hangar ship, plain grey shape · in `main`, to try in the game
+## 2026-12-31 · Hangar ship, new layout, still plain grey
+
+`ship.hangar_ship_generic` 0.2.0, as the owner asked after seeing 0.1.0: everything close together.
+
+**What changed for the game**
+
+1. No spawn room. Two spawn areas: `spawn_boats_1` to `8` in the boat hangar and `spawn_deck_1` to `8` on deck by the tower. The old `spawn_` and `spawn_hangar_` places are gone.
+2. One wide straight staircase joins them, with a door to the aircraft hangar half way.
+3. The tower stands in the middle, the aircraft hangar straight below it. Helicopter pads next to it towards the stern, planes and lift towards the bow.
+4. The three guns stand at the stern. All three can fire to either side of the ship. `blockedYawDeg` and `restYawDeg` are new.
+5. The part `inside_lower` is gone; there is a new place `hangar_floor`. Load all files and the manifest together.
+
+**Ways, in metres of walking**
+
+| To | From the deck | From the boats |
+|---|---|---|
+| The other spawn area | 48 | 48 |
+| Middle command post | 53 | 77 |
+| Aircraft hangar | 47 | 34 |
+| Nearest helicopter pad | 24 | 47 |
+| Middle and far pad | 37 and 57 | 59 and 79 |
+| The two planes | 19 and 30 | 66 and 77 |
+
+**Triangles**
+
+| Part | Near | Middle | Far |
+|---|---|---|---|
+| Hull with deck | 394 | 362 | 240 |
+| Tower, outside | 236 | 206 | 152 |
+| Boat hangar with its stairs | 626 | 22 | – |
+| Aircraft hangar | 263 | – | – |
+| Tower, inside | 613 | – | – |
+| Strip | 98 | 20 | 2 |
+| Three helicopter pads, together | 222 | 6 | – |
+| Three gun turrets, together | 204 | 150 | 132 |
+| Lift, radar, fuel station | 36 | 24 | 14 |
+| **Whole ship** | **2,692** | **790** | **540** |
+
+Walking surface: 1,103. One material, no textures, 24 meshes near, 21 middle, 17 far.
+
+**Known:** no railings and no glass yet; the holes of the stairs and the lift are open; speed is not measured; not tried in the game.
+
+**Checked:** `npm run validate`, type check, tests and build pass. The script walked to every place. Pictures: `docs/hangar_ship_plan.jpg`, `docs/hangar_ship_grey.jpg`, `docs/hangar_ship_grey_inside.jpg`.
+
+## 2026-12-31 · Hangar ship, plain grey shape · replaced by the new layout above
 
 Job 6, first part. `ship.hangar_ship_generic` 0.1.0: true to size, no textures. For trying size, ways and speed. The owner wants the textures afterwards.
 
@@ -40,7 +84,7 @@ Walking surface: 1,283. One material, no textures, 25 meshes near, 21 middle and
 - The hole of the stairs behind the strip and the one of the lift are open.
 - Fighters, bomber and anti-air guns do not exist yet; only their places are there.
 
-**Checked:** `npm run validate` 66 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. A script walked the whole walking surface as a soldier 0.7 m wide and 1.9 m tall: every place can be reached. Looked at in the workbench in Chrome with two attack helicopters, a transport helicopter, two boats, two transports and soldiers in place. Speed is not measured. Not tried in the game. Pictures: `docs/hangar_ship_grey.jpg`, `docs/hangar_ship_grey_inside.jpg`. Try it: `ship.html` in the workbench.
+**Checked:** `npm run validate` 66 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. A script walked the whole walking surface as a soldier 0.7 m wide and 1.9 m tall: every place can be reached. Looked at in the workbench in Chrome with two attack helicopters, a transport helicopter, two boats, two transports and soldiers in place. Speed is not measured. Not tried in the game. Try it: `ship.html` in the workbench.
 
 ## 2026-12-31 · Everything else lying down · in `main`, approved by the owner
 

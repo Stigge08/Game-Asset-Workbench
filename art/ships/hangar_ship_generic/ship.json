@@ -1,6 +1,7 @@
 {
   "name": "hangar_ship_generic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "stage": "grey shape",
-  "changelog": [{"version": "0.1.0", "notes": "Plain grey shape, true to size, for trying size and speed in the game. No textures."}]
+  "changelog": [{"version": "0.1.0", "notes": "Plain grey shape, true to size, for trying size and speed in the game. No textures."},
+    {"version": "0.2.0", "notes": "New layout: tower in the middle, helicopters and planes on each side of it, guns at the stern; two spawn areas joined by one straight staircase; no spawn room."}]
 }

@@ -17,11 +17,11 @@ GREY = dict(hull=.36, boot=.16, deck=.20, strip=.27, line=.80, pad=.15, tower=.4
 DECK, DOCK, HANGAR, TOWER = 12.0, 1.0, 5.2, (12.0, 15.5, 19.0, 22.5)
 STRIP = (1.0, 19.0, -75.0, 75.0)
 LIFT = (-13.8, 0.2, -54.0, -36.0)
-PADS = ((-8.0, 34.5, 7.0), (-8.0, 50.5, 7.0), (-8.0, 71.0, 8.0))
-GUNS = ((-20.5, -68.0, 0), (-20.5, -46.0, 0), (-20.5, -3.0, 180))
+PADS = ((-7.5, 22.3, 6.3), (-7.5, 35.0, 6.3), (-7.5, 55.0, 8.0))      # the third has room for the big one's 27 m of blades
+GUNS = ((-20.5, 63.0, -90), (-6.0, 74.0, -90), (-20.5, 83.0, -90))      # x, y, rest: broadside to the right
 RING = 16.8                                         # top of a turret's foot
-AA = ((-13.5, -83.5), (21.6, -60.0), (-21.6, 82.0), (21.6, 82.0))
-POSTS = (-29.5, -25.0, -20.5)                       # along the bridge, y
+AA = ((-13.5, -83.5), (21.6, -60.0), (-12.5, 86.5), (21.6, 82.0))
+POSTS = (-9.5, -5.0, -0.5)                       # along the bridge, y
 HULL = [(-90, -82, .3, .8, 9.5), (-76, -76, 4, 8, 19.6), (-62, -62, 10.5, 14, 20), (-44, -44, 15, 16, 20), (70, 70, 16, 16, 20), (90, 90, 15, 15.6, 19)]      # y of deck and of water, half widths at the water, at 7.5, at the deck
 KEEL = -4.0
 
@@ -124,12 +124,14 @@ def outside(level):
     bmesh.ops.triangulate(bm, faces=[x for x in bm.faces if len(x.verts) == 4 and abs((x.verts[0].co - x.verts[1].co).cross(x.verts[2].co - x.verts[1].co).normalized().dot(x.verts[3].co - x.verts[1].co)) > 1e-4])
     bm.to_mesh(s.data); bm.free()
     for x, y, _ in GUNS:                                 # bulges that carry the turrets
-        w = 16.0 if y > -60 else 13.5
-        o = solid("bulge", [(-w + .5, y - 9, 2.5), (-w + .5, y + 9, 2.5), (-w, y - 10, DECK), (-w, y + 10, DECK), (x - 4.6, y - 3.4, DECK), (x - 4.6, y + 3.4, DECK), (x - 4.6, y - 3.4, 11), (x - 4.6, y + 3.4, 11)],
+        if x > -15: continue                             # stands on the deck itself
+        w, e, g = 15.4, min(y + 9, 89), min(y + 10, 89.5)
+        o = solid("bulge", [(-w + .5, y - 9, 2.5), (-w + .5, e, 2.5), (-w, y - 10, DECK), (-w, g, DECK), (x - 4.6, y - 3.4, DECK), (x - 4.6, y + 3.4, DECK), (x - 4.6, y - 3.4, 11), (x - 4.6, y + 3.4, 11)],
                   [(0, 2, 4, 6), (1, 7, 5, 3), (0, 6, 7, 1), (6, 4, 5, 7), (2, 3, 5, 4), (0, 1, 3, 2)], "hull|hull")
         boolean(s, o, "UNION")
     if level < 2:
         for x, y in AA:
+            if x < 0 < y: continue                       # on the deck itself
             sx = 1 if x > 0 else -1
             a, b = (sx * abs(abs(x) - 5), x + sx * 2.8)
             o = solid("stand", [(a, y - 4.5, DECK), (a, y + 4.5, DECK), (b, y - 2, DECK), (b, y + 2, DECK), (b, y - 2, 11.5), (b, y + 2, 11.5), (a, y - 4, 8), (a, y + 4, 8)],
@@ -137,9 +139,9 @@ def outside(level):
             boolean(s, o, "UNION")
     T = "tower|tower"
     e = .0
-    boolean(s, box(-21, -12, -34, -10, 11.9, 22.0, T), "UNION")
-    boolean(s, box(-22, -10.8, -34, -10.4, 22.0, 25.6, T), "UNION")
-    boolean(s, box(-19.4, -13.4, -20, -11.4, 25.5, 28.2, T), "UNION")            # the radar's house
+    boolean(s, box(-21, -12, -14, 10, 11.9, 22.0, T), "UNION")
+    boolean(s, box(-22, -10.8, -14, 9.6, 22.0, 25.6, T), "UNION")
+    boolean(s, box(-19.4, -13.4, 0, 8.6, 25.5, 28.2, T), "UNION")            # the radar's house
     for x, y, _ in GUNS:
         k = 12 if level == 0 else 8 if level == 1 else 6
         boolean(s, prism([(x + 4.3 * math.cos(2 * math.pi * (i + .5) / k), y + 4.3 * math.sin(2 * math.pi * (i + .5) / k)) for i in range(k)], 11.9, RING, T, "z"), "UNION")
@@ -148,7 +150,7 @@ def outside(level):
 
 def inside(s, level, walk=False):
     """Cuts everything out of the solid. Returns the flights of stairs."""
-    B, D, H, T = "inside_boat_hangar|", "inside_lower|", "inside_hangar|", "inside_tower|"
+    B, H, T = "inside_boat_hangar|", "inside_hangar|", "inside_tower|"
     cut = lambda o: boolean(s, o, "DIFFERENCE")          # noqa: E731
     flights = []
     void = "void|void"
@@ -160,7 +162,7 @@ def inside(s, level, walk=False):
     if level == 2:
         cut(box(-10, 10, 89.6, 95, .0, 8.6, "hull|glass"))
         cut(box(*LIFT, DECK - .3, DECK + 1, void))
-        for a in ((-22.5, -10.3, -34.5, -34 + .15), (-22.5, -10.3, -10.55, -10), (-10.95, -10.3, -34.5, -10), (-22.5, -21.85, -34.5, -10)):
+        for a in ((-22.5, -10.3, -14.5, -13.85), (-22.5, -10.3, 9.45, 10), (-10.95, -10.3, -14.5, 10), (-22.5, -21.85, -14.5, 10)):
             cut(box(*a, 23.2, 25, "tower|glass"))
         return flights
     # boat hangar: dry floor, ramp into the water, two quays
@@ -168,25 +170,24 @@ def inside(s, level, walk=False):
     cut(prism([(46, DOCK), (62, -3), (95, -3), (95, 1.5), (46, 1.5)], -7.6, 7.6, B + "dock"))
     if level == 1:
         cut(box(*LIFT, DECK - .3, DECK + 1, void))
-        for a in ((-22.5, -10.3, -34.5, -34 + .25), (-22.5, -10.3, -10.65, -10), (-11.05, -10.3, -34.5, -10), (-22.5, -21.75, -34.5, -10)):
+        for a in ((-22.5, -10.3, -14.5, -13.75), (-22.5, -10.3, 9.35, 10), (-11.05, -10.3, -14.5, 10), (-22.5, -21.75, -14.5, 10)):
             cut(box(*a, 23.0, 25.1, "tower|glass"))
-        cut(box(-20, -11, -34.5, -33.8, 16.6, 18.1, "tower|glass")); cut(box(-12.2, -11, -33, -20, 16.6, 18.1, "tower|glass"))
+        cut(box(-20, -11, -14.5, -13.8, 16.6, 18.1, "tower|glass")); cut(box(-12.2, -11, -13, 0, 16.6, 18.1, "tower|glass"))
         return flights
-    # lower deck: spawn room, a way on each side to the boat hangar
-    cut(box(-8, 8, -14, 8, DOCK, 4.2, D + "wall"))
-    for q in (-1, 1):
-        cut(box(q * 8.6, q * 11.4, -14, 30.2, DOCK, 3.8, D + "wall"))
-        cut(box(q * 11.3, q * 13.8, 26.9, 29.6, DOCK, 3.8, D + "wall"))
-        for y in (-9, 4):
-            cut(box(q * 7.9, q * 8.7, y - .8, y + .8, DOCK, 3.3, D + "wall"))
-        flights.append(Stairs(q * 11.8, q * 13.8, 26.95, DOCK, HANGAR, -1, "inside_lower"))
     # aircraft hangar and the lift's hole and pit
     cut(box(-14, 14, -55, 29.4, HANGAR, 11.4, H + "wall"))
-    boolean(s, box(-14.2, -12.0, -23.1, -11.6, HANGAR - .1, 11.6, H + "wall"), "UNION")
     cut(box(*LIFT, HANGAR - .4, HANGAR + .1, H + "floor"))
     cut(box(*LIFT, 11.3, DECK + .5, H + "wall"))
-    flights.append(Stairs(-13.9, -12.4, -11.95, HANGAR, DECK, -1, "inside_hangar"))
-    cut(box(-13.9, -12.4, -12.0, -11.0, HANGAR, HANGAR + 2.4, H + "wall"))
+    # the quick way: from the boats straight up to the deck beside the tower, with a door to the aircraft hangar half way
+    boolean(s, box(-14.2, -11.2, 10.6, 29.5, HANGAR - .1, 11.6, H + "wall"), "UNION")
+    cut(box(-13.9, -9.9, 29.95, 32.6, DOCK, DOCK + 2.6, B + "wall"))
+    q = Stairs(-13.9, -11.5, 30, DOCK, HANGAR, -1, "inside_boat_hangar", head=2.6, roof=True)
+    cut(box(-13.9, -11.5, q.y1 + .05, q.y1 - 1.55, HANGAR, HANGAR + 2.6, H + "wall"))
+    cut(box(-11.6, -11.0, q.y1 - .05, q.y1 - 1.45, HANGAR, HANGAR + 2.3, H + "wall"))
+    flights += [q, Stairs(-13.9, -11.5, q.y1 - 1.5, HANGAR, DECK, -1, "inside_hangar", head=2.6)]
+    # on the left side up to the aircraft hangar
+    cut(box(9.9, 13.9, 29.95, 32.6, DOCK, DOCK + 2.6, B + "wall"))
+    flights.append(Stairs(12, 13.9, 30, DOCK, HANGAR, -1, "inside_boat_hangar"))
     # stairs from the left quay to the deck, behind the strip
     p = "inside_boat_hangar"
     cut(box(9.9, 13.2, 62, 64.05, DOCK, DOCK + 2.4, B + "wall"))
@@ -197,21 +198,25 @@ def inside(s, level, walk=False):
     # tower: lobby, a room, the control room's floor, the bridge
     for i, (z, name) in enumerate(zip(TOWER, ("lobby", "control", "store", "bridge"))):
         if i < 3:
-            cut(box(-20.7, -12.3, -33.7, -18, z, z + 2.9, T + "wall"))
-            cut(box(-19.1, -12.3, -18.05, -10.3, z, z + 2.9, T + "wall"))
-            cut(box(-20.7, -19.0, -11.7, -10.3, z, z + 2.4, T + "wall"))
-            flights.append(Stairs(-20.7, -19.4, -11.65, z, TOWER[i + 1], -1, "inside_tower", roof=i < 2))
-            cut(box(-20.7, -19.4, -18.05, flights[-1].y1 + .02, TOWER[i + 1], TOWER[i + 1] + 2.4, T + "wall"))
+            cut(box(-20.7, -12.3, -13.7, 2, z, z + 2.9, T + "wall"))
+            cut(box(-17.4, -12.3, 1.95, 9.7, z, z + 2.9, T + "wall"))
+            # two flights side by side: up towards the bow on the first and third, back on the second
+            a, b = (-20.7, -19.2) if i != 1 else (-19.0, -17.5), i == 1
+            q = Stairs(*a, 2.75 if b else 8.35, z, TOWER[i + 1], 1 if b else -1, "inside_tower", roof=i < 2)
+            flights.append(q)
+            for w in ((z, 0), (TOWER[i + 1], 1)) if i < 2 else ((z, 0),):
+                if (w[1] == 0) != b: cut(box(-20.7, -17.35, 8.3, 9.7, w[0], w[0] + 2.4, T + "wall"))
+                else: cut(box(*a, 1.95, 2.8, w[0], w[0] + 2.4, T + "wall"))
         else:
-            cut(box(-21.8, -11.0, -33.8, -10.6, z, 25.2, T + "wall"))
+            cut(box(-21.8, -11.0, -13.8, 9.4, z, 25.2, T + "wall"))
     flights.append(None)
-    for x0, x1, y0, y1 in ((-12.4, -11.5, -29.4, -27.8), (-16.6, -15.0, -10.4, -9.5)):       # to the deck
+    for x0, x1, y0, y1 in ((-12.4, -11.5, 4.6, 7.0), (-16.6, -14.6, 9.6, 10.5), (-16.6, -14.6, -14.5, -13.6)):       # to the deck
         cut(box(x0, x1, y0, y1, DECK, DECK + 2.3, T + "wall"))
     if walk: return [x for x in flights if x]            # nobody falls out of a window
     # windows: the bridge has glass down to the floor on the side of the strip
-    for a in ((-21.7, -11.1, -34.5, -33.7, 23.4), (-21.7, -11.1, -10.7, -10, 23.4), (-11.05, -10.3, -33.7, -10.7, 22.62), (-22.5, -21.75, -33.7, -10.7, 23.4)):
+    for a in ((-21.7, -11.1, -14.5, -13.7, 23.4), (-21.7, -11.1, 9.3, 10, 23.4), (-11.05, -10.3, -13.7, 9.3, 22.62), (-22.5, -21.75, -13.7, 9.3, 23.4)):
         cut(box(*a[:4], a[4], 25.05, T + "wall"))
-    cut(box(-20.4, -12.6, -34.5, -33.6, 16.5, 18.2, T + "wall")); cut(box(-12.35, -11.5, -33, -20.5, 16.5, 18.2, T + "wall"))
+    cut(box(-20.4, -12.6, -14.5, -13.6, 16.5, 18.2, T + "wall")); cut(box(-12.35, -11.5, -13, -.5, 16.5, 18.2, T + "wall"))
     return [x for x in flights if x]
 
 
@@ -381,14 +386,15 @@ def frame(name, x, y, z, yaw=0.0):
 
 def frames():
     for i, (x, y, r) in enumerate(PADS): frame(f"place_pad_{i + 1}", x, y, DECK)
-    frame("place_fighter_1", -7.5, -76, DECK, 40); frame("place_fighter_2", -7.5, -62.5, DECK, 40); frame("place_bomber", -9.6, 13.5, DECK, 20)
+    frame("place_fighter_1", -8, -19.4, DECK, 90); frame("place_fighter_2", -8, -30.4, DECK, 90); frame("place_bomber", -8, -66, DECK, 30)
     for i, (x, y) in enumerate(AA): frame(f"place_aa_{i + 1}", x, y, DECK, 0 if y < 0 else 180)
     for i, y in enumerate(POSTS): frame(f"post_{i + 1}", -12.0, y, 22.5, 90)
-    frame("place_commander", -15.5, -31, 22.5, 0)
+    frame("place_commander", -15.5, -11, 22.5, 0)
     for i, x in enumerate((-4.4, 4.4)): frame(f"place_boat_{i + 1}", x, 74, 0, 180); frame(f"place_transport_{i + 1}", x * .75, 38.5, DOCK, 180)
     frame("place_fuel", -7.2, 41.5, DOCK, 0)
-    for i in range(16): frame(f"spawn_{i + 1}", -5.6 + 3.7 * (i % 4), -11 + 4.6 * (i // 4), DOCK, -90 if i % 4 > 1 else 90)
-    for i in range(8): frame(f"spawn_hangar_{i + 1}", 4 + 3 * (i % 2), 4 + 5 * (i // 2), HANGAR, 0)
+    for i in range(8): frame(f"spawn_boats_{i + 1}", -5.6 + 1.6 * i, 31.6, DOCK, 180)
+    for i in range(8): frame(f"spawn_deck_{i + 1}", -8.5 + 2.5 * (i % 2), -3.5 + 2.5 * (i // 2), DECK, 90)
+    frame("hangar_floor", 4, 14, HANGAR, 0)
     frame("catapult_start", 10, -21, DECK); frame("catapult_end", 10, -75, DECK); frame("landing_start", 10, 75, DECK)
     for i, y in enumerate((46, 52, 58, 64)): frame(f"wire_{i + 1}", 10, y + .15, DECK)
 
@@ -396,7 +402,7 @@ def frames():
 def blocked():
     """Turns at which a turret's barrels or house would come into the tower or another turret, looked at from above."""
     out = []
-    rects = [(-22, -10.8, -34, -10)]
+    rects = [(-22, -10.8, -14, 10)]
     for i, (x, y, rest) in enumerate(GUNS):
         bad = []
         for a in range(-180, 180):
@@ -434,7 +440,7 @@ def level(n, walk=False):
         parts["fuel_station"] = fuel
     if walk: return parts
     k = {0: 8, 1: 5, 2: 3}[n]
-    mast = prism([(-16.4 + .7 * math.cos(2 * math.pi * j / k), -15 + .7 * math.sin(2 * math.pi * j / k)) for j in range(k)], 25.6, 31.5, "tower|tower", "z")
+    mast = prism([(-16.4 + .7 * math.cos(2 * math.pi * j / k), 5 + .7 * math.sin(2 * math.pi * j / k)) for j in range(k)], 25.6, 31.5, "tower|tower", "z")
     join(parts["tower"], mast)
     parts["radar"] = box(-4.5, 4.5, -.25, .25, 0, 2.2, "radar|glass")
     for i in range(3): parts.update(turret(i, n))
@@ -447,7 +453,7 @@ def place(parts):
     bpy.context.collection.objects.link(root)
     for name, o in parts.items():
         o.parent = root
-    parts["radar"].matrix_local = Matrix.Translation((-16.4, -15, 31.5))
+    parts["radar"].matrix_local = Matrix.Translation((-16.4, 5, 31.5))
     x0, x1, y0, y1 = LIFT
     c = V(((x0 + x1) / 2, (y0 + y1) / 2, DECK))
     parts["lift"].data.transform(Matrix.Translation(-c)); parts["lift"].matrix_local = Matrix.Translation(c)
