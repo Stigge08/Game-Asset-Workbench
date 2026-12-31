@@ -228,7 +228,7 @@ def glass_poses(lie):
         m.translation += V((sx * g["side"], 0.0, 0.0))
         return sock(rig, s, at(v) @ m)
     look = lie.solve("glass", lambda v: hand("r", v), lambda v: hand("l", v), look=lambda v: lie.eyes() + V((0.0, -3.0, 3.0 * v["p"])),
-                     rest="LR", eyes=1.2, slack=22.0, extra={"p": (-0.12, 0.10, -0.03, 0.01), "al": (-0.03, 0.03, 0.01, 0.004), "ro": (20, 170, 110, 5.0), "sk": (-60, 60, 0, 6.0)}, extra_cost=lambda v: 0.5 * (abs(v["neck_z"]) + abs(v["head_z"]) + abs(v["lean"])), starts=({"ext": -30.0, "lean": 0.0}, {"ext": -34.0, "ro": 60.0, "lean": 0.0, "roll": 0.0, "clav_l": -6.0, "clav_r": -6.0}))
+                     rest="LR", eyes=1.2, slack=22.0, extra={"p": (-0.12, 0.10, -0.03, 0.01), "al": (0.014, 0.036, 0.020, 0.004), "ro": (95, 160, 115, 5.0), "sk": (-60, 60, 0, 6.0)}, extra_cost=lambda v: 0.5 * (abs(v["neck_z"]) + abs(v["head_z"]) + abs(v["lean"])), starts=({"ext": -24.0, "lean": 0.0}, {"ext": -34.0, "ro": 140.0, "lean": 0.0, "roll": 0.0, "clav_l": -6.0, "clav_r": -6.0}))
     H.pose(rig, look.b)
     return {"glass": (look, None, at(look.v), None)}
 
@@ -402,12 +402,15 @@ def gun_clips(lie, bag, slot, idle, W0, sup):
     base, hub = dict(idle, floor=1.0), dict(lie.idle)
     flat, R0, L0 = side["l"], ("g", lie.R0), ("g", lie.L0)
     over = WA.lerp_m(side["W"], back["W"], 0.5)
-    over.translation += V((-0.05, 0.02, 0.10))
+    over.translation += V((-0.12, 0.0, 0.06))
     hub_ = dict(hub, curl_r=1.4, curl_l=1.4)
+    grip = back["W"].inverted() @ back["r"][1]
+    near_b, near_ = via(lie, "gun near " + slot, WA.mix(side["b"], back["b"], 0.85), "r", shift(back["r"], -0.17, 0.0, 0.11), flat)      # beside him, turned as it will lie: it slides in under the launcher
+    near = near_[1] @ grip.inverted()
     free, off_ = via(lie, "gun off " + slot, back["b"], "r", shift(back["r"], -0.05, 0.0, 0.06), flat)
     home, on_ = via(lie, "gun home " + slot, WA.mix(back["b"], hub, 0.55), "r", between(back["r"], R0, 0.55, -0.20, 0.0, 0.08), flat)
     keys = [k(0.0, base, W0, ("w", sup)), k(0.30, dict(WA.mix(base, side["b"], 0.45), curl_l=0.9), WA.lerp_m(W0, side["W"], 0.35), flat), k(0.62, dict(side["b"], curl_l=0.8, curl_r=2.7), side["W"], flat),
-            k(0.90, dict(WA.mix(side["b"], back["b"], 0.55), curl_l=0.8, curl_r=2.7), over, flat), k(1.14, dict(back["b"], curl_l=0.8, curl_r=2.7), back["W"], flat),
+            k(0.84, dict(WA.mix(side["b"], back["b"], 0.5), curl_l=0.8, curl_r=2.7), over, flat), k(1.00, dict(near_b, curl_l=0.8, curl_r=2.7), near, flat), k(1.16, dict(back["b"], curl_l=0.8, curl_r=2.7), back["W"], flat),
             k(1.24, dict(back["b"], curl_l=0.8, curl_r=2.5), back["W"], flat), k(1.38, dict(free, curl_l=0.8, curl_r=0.7), back["W"], flat, off_),
             k(1.68, dict(home, curl_l=0.8, curl_r=1.0), back["W"], flat, on_), k(1.98, hub_, back["W"], L0, R0), k(2.10, hub, back["W"], L0, R0)]
     T = keys[-1].t
@@ -437,15 +440,22 @@ def leg_clips(lie, bag, item, ready):
     r3b = between(palm, meet["r"], 0.8, -0.03, 0.01, 0.0)
     b3b, l3b = via(lie, "leg front " + w, dict(WA.mix(leg["b"], meet["b"], 0.78), curl_l=1.9, curl_r=1.3), "l", between(leg["l"], meet["l"], 0.78, 0.31, -0.04, 0.05), r3b)
     W4 = WA.lerp_m(meet["W"], end["W"], 0.5)
-    b4, l4 = via(lie, "leg clear " + w, WA.mix(meet["b"], end["b"], 0.5), "l", between(meet["l"], end["l"], 0.5, 0.09, 0.03, 0.03), ("g", WA.grip_target(lie.rig, W4)))
+    if w == "breach":
+        W4.translation += V((0.0, -0.05, -0.02))      # clear of his face
+    b4, l4 = via(lie, "leg clear " + w, WA.mix(meet["b"], end["b"], 0.5), "l", between(meet["l"], end["l"], 0.5, 0.17, -0.03, -0.02), ("g", WA.grip_target(lie.rig, W4)))
     keys = [k(0.0, hub, leg["W"], L0, R0), k(0.13, dict(b0, curl_l=1.0, curl_r=1.2), leg["W"], l0, between(R0, palm, 0.5)), k(0.24, dict(b1, curl_l=0.7, curl_r=1.0), leg["W"], l1, palm), k(0.34, dict(b1b, curl_l=0.6, curl_r=1.0), leg["W"], l1b, palm),
             k(0.44, dict(b1c, curl_l=0.6, curl_r=1.0), leg["W"], l1c, palm), k(0.52, grab, leg["W"], leg["l"], palm), k(0.68, b2, leg["W"], l2, palm),
             k(0.90, b3, leg["W"], l3, r3), k(1.05, b3b, leg["W"], l3b, r3b), k(1.19, dict(meet["b"], curl_l=1.9, curl_r=1.6), meet["W"], ("g", meet["l"][1]), meet["r"]),
             k(1.28, dict(meet["b"], curl_l=1.7, curl_r=2.6), meet["W"], S), k(1.50, dict(b4, curl_l=0.6, curl_r=2.6), W4, l4),
             k(1.72, dict(end["b"], curl_r=2.6, curl_l=1.0), end["W"], end["lw"]), k(1.84, end["base"], end["W"], end["lw"])]
+    # first his weight goes over to the right arm, the left one barely moves: without it the elbow jumps off the ground
+    late, slow = 1.0 / 6.0, 2.0 / 15.0             # and the reach back takes this much longer, the way to the front 0.2 s
+    when = lambda t: late + t + slow * min(1.0, t / 0.44) + 0.2 * min(1.0, max(0.0, (t - 0.68) / 0.51))            # noqa: E731
+    keys = [keys[0], k(0.13, dict(WA.mix(hub, b0, 0.12), curl_l=1.9, curl_r=1.5), leg["W"], between(L0, l0, 0.05), between(R0, palm, 0.04))] + [J.key(round(when(q.t), 4), q.body, q.W, q.left, q.right) for q in keys[1:]]
     T = keys[-1].t
-    up = J.Lie(f"draw_prone_{w}", keys, markers=[("attach_hand_l", 0.5), ("attach_hand", 1.2333)], meta={"note": f"from prone_idle_light's first pose with empty hands to {end['clip']}"})
-    down = J.Lie(f"stow_prone_{w}", turn_back(keys, T), markers=[("attach_hand_l", round(T - 1.2333, 4)), ("attach_stow", round(T - 0.5, 4))], meta={"note": f"from {end['clip']} to prone_idle_light's first pose with empty hands"})
+    grab_at, over_at = when(0.5), when(1.2333)
+    up = J.Lie(f"draw_prone_{w}", keys, markers=[("attach_hand_l", round(grab_at, 4)), ("attach_hand", round(over_at, 4))], meta={"note": f"from prone_idle_light's first pose with empty hands to {end['clip']}"})
+    down = J.Lie(f"stow_prone_{w}", turn_back(keys, T), markers=[("attach_hand_l", round(T - over_at, 4)), ("attach_stow", round(T - grab_at, 4))], meta={"note": f"from {end['clip']} to prone_idle_light's first pose with empty hands"})
     for c in (up, down):
         c.item8, c.up, c.wpn = item, c is up, tool
     up.join_in = down.join_out = lie.first
@@ -471,8 +481,10 @@ def use_repair(lie, end, tool):
            (1.80, -0.022, -0.004), (2.04, -0.012, 0.003), (2.28, -0.003, -0.003), (2.50, 0.007, 0.002), (2.72, 0.007, 0.016), (3.0, 0.0, 0.0)]
     keys = []
     for t, x, z in run:
-        off = max(0.0, z - 0.005)
-        b = dict(end["base"], twist=end["base"]["twist"] + 40.0 * x, lean=end["base"]["lean"] + 20.0 * x, head_z=end["base"]["head_z"] + 70.0 * x, ext=end["base"]["ext"] - 60.0 * off)
+        x, z = 1.5 * x, 1.5 * z
+        off = max(0.0, z - 0.008)
+        b = dict(end["base"], twist=end["base"]["twist"] + 75.0 * x, lean=end["base"]["lean"] + 35.0 * x, head_z=end["base"]["head_z"] + 110.0 * x, neck_z=end["base"]["neck_z"] + 50.0 * x, ext=end["base"]["ext"] - 90.0 * off,
+                 head_x=end["base"]["head_x"] + 130.0 * off, clav_r=end["base"]["clav_r"] + 60.0 * off)
         keys.append(J.key(t, b if 0 < t < 3 else end["base"], H.moved(end["W"], x, 0.9 * off, z, pitch=-150.0 * off, yaw=110.0 * x), end["lw"]))
     c = J.Lie("use_prone_repair", keys, loop=True)
     c.wpn = tool
@@ -483,10 +495,11 @@ def press_clip(lie, bag, tool):
     k, a, b_ = J.key, bag["ready_det"], bag["press_det"]
     away = b_["base"]
     look = dict(away, head_x=away["head_x"] + 9.0, neck=away["neck"] + 4.0)
-    duck = dict(away, ext=away["ext"] + 5.0, head_x=away["head_x"] + 9.0, neck=away["neck"] + 6.0, clav_r=min(16.0, away["clav_r"] + 4.0), clav_l=away["clav_l"] + 5.0, curl_r=2.95)
-    dip = H.moved(b_["W"], 0.0, 0.010, -0.022, pitch=8.0)
+    duck = dict(away, ext=away["ext"] + 13.0, head_x=away["head_x"] + 22.0, neck=away["neck"] + 18.0, neck_z=away["neck_z"] + 7.0, head_z=away["head_z"] + 9.0, twist=away["twist"] + 4.0,
+                clav_r=min(16.0, away["clav_r"] + 6.0), clav_l=away["clav_l"] + 8.0, curl_r=2.95, curl_l=1.6)
+    dip = H.moved(b_["W"], 0.02, 0.045, -0.055, pitch=14.0)
     flat = a["l"]
-    c = J.Lie("press_prone_detonator", [k(0.0, a["base"], a["W"], flat), k(0.34, look, b_["W"], flat), k(0.64, away, b_["W"], flat), k(0.77, duck, dip, flat), k(0.98, duck, dip, flat), k(1.25, away, b_["W"], flat), k(1.80, a["base"], a["W"], flat)],
+    c = J.Lie("press_prone_detonator", [k(0.0, a["base"], a["W"], flat), k(0.34, look, b_["W"], flat), k(0.64, away, b_["W"], flat), k(0.73, WA.mix(away, duck, 0.15), H.moved(b_["W"], 0.0, 0.004, -0.004), flat), k(0.86, duck, dip, flat), k(1.10, duck, dip, flat), k(1.42, WA.mix(look, duck, 0.15), b_["W"], flat), k(1.80, a["base"], a["W"], flat)],
               markers=[("detonate", 0.7333)])
     c.wpn, c.thumb = tool, [[0.10, 0.0], [0.34, -34.0], [0.64, -34.0], [0.73, 14.0], [0.98, 14.0], [1.30, 0.0]]
     return c
@@ -527,12 +540,12 @@ def glass_clips(lie, bag):
     at = V((MID - 0.05, chest.y - 0.31, 0.12))                                  # under the chin, where they hang when he lies down
     H.pose(rig, low, None, lie.L0, lie.R0)
     low, r_low = via(lie, "glass low", low, "r", ("g", T8.neutral(rig, low, lie.L0, at)), L0)
-    grip = dict(g["b"], curl_r=1.5, curl_l=1.5)
+    grip = dict(g["b"], curl_r=1.8, curl_l=1.8)
     g["base"] = grip
-    half = dict(WA.mix(low, grip, 0.6), curl_l=0.8)
+    half = dict(WA.mix(low, grip, 0.6), curl_l=1.5, curl_r=1.8)
     l5 = between(L0, g["l"], 0.5, 0.05, 0.0, 0.0)
     half, r5 = via(lie, "glass half", half, "r", between(r_low, g["r"], 0.6, -0.02, -0.05, 0.0), l5)
-    up = [k(0.0, hub, g["W"], L0, R0), k(0.30, dict(low, curl_r=1.0, head_x=hub["head_x"] + 6.0), g["W"], L0, r_low), k(0.42, dict(low, curl_r=1.6, head_x=hub["head_x"] + 6.0), g["W"], L0, r_low),
+    up = [k(0.0, hub, g["W"], L0, R0), k(0.30, dict(low, curl_r=1.0, curl_l=2.0, head_x=hub["head_x"] + 6.0), g["W"], L0, r_low), k(0.42, dict(low, curl_r=1.8, curl_l=2.0, head_x=hub["head_x"] + 6.0), g["W"], L0, r_low),
           k(0.74, half, g["W"], l5, r5), k(1.02, grip, g["W"], g["l"], g["r"]), k(1.16, grip, g["W"], g["l"], g["r"])]
     T = up[-1].t
     raise_ = J.Lie("raise_prone_binoculars", up, markers=[("attach_hand", 0.4)], meta={"note": "from prone_idle_light's first pose with empty hands to look_prone_binoculars"})

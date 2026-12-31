@@ -1,5 +1,41 @@
 # Reports to the game
 
+## 2026-12-31 · Everything else lying down · on `feat/prone-tools`, waits for the owner
+
+Job 5.1 of the list. 19 new clips in `animations.male_operator` 1.22.0, for all soldiers of both sides. No model, texture or bone changed.
+
+| What | Clips |
+|---|---|
+| Long gun onto the back and from it | `stow_prone_medium`, `draw_prone_medium` |
+| Breach pack, proximity bomb and repair tool from the left thigh and back | `draw_prone_` and `stow_prone_` with `breach`, `bomb`, `repair` |
+| Charge on a wall or on the ground | `ready_prone_charge`, `stick_prone_charge_wall`, `stick_prone_charge_ground` |
+| Mending | `ready_prone_repair`, `aim_prone_repair`, `use_prone_repair` |
+| Detonator | `ready_prone_detonator`, `press_prone_detonator` |
+| Binoculars | `raise_prone_binoculars`, `look_prone_binoculars`, `lower_prone_binoculars` |
+
+**What the game has to do** (asset contract 0.47, section 6, "Prone"; times and markers are there)
+
+1. Load the second clip file (`files.animationsLater`): all of these are in it. The first file is unchanged.
+2. Change item lying down by way of `prone_idle_light` with empty hands. Every clip starts or ends there, so any item can follow any other: for example `stow_prone_medium`, `draw_prone_breach`, `stick_prone_charge_wall`, `draw_prone_medium`.
+3. Handle the items exactly as in the standing clips: same markers, and the fields `held` and `placed`.
+4. For the wall, put the soldier so that the wall is 1.06 m ahead of his origin. The pack goes on turned 60 degrees.
+5. Binoculars have no model yet. `held` says where their middle is in the right hand; the clips are made for a pair about 12 cm long.
+
+**Not in it**
+
+- The rocket launcher onto the back lying down: put it on its socket directly.
+- The detonator is not on the body, so it has no clip for taking it out, just as standing: fade in 0.2 s.
+- A model of the binoculars. It is on the list under "Later".
+
+**Weight:** 0 triangles, 0 materials, 0 meshes, 0 texture memory. The first clip file is unchanged; the second grows from 1.19 to 1.59 MB.
+
+**Known**
+
+- With the binoculars his head leans about 30 degrees down behind them: his neck is limited to 30 degrees by helmet and collar.
+- When he reaches for the thigh, the free left elbow leaves the ground quickly; the other one carries him.
+
+**Checked:** `npm run validate` 65 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. All 170 older clips compared with the last package, number for number: unchanged. Every new join and loop is inside the limits of `npm run blend-check`. Reviewed twice, no high or medium finding left. Looked at in the workbench in Chrome on five soldiers of both sides, as still pictures. Not tried in the game. Picture: `docs/prone_tools.jpg`.
+
 ## 2026-12-31 · Grenade launcher closer to the rebel Assault's back · in `main`
 
 `character.rebel_assault` 0.1.3. A new `stowFit` was not enough: the canvas pouch at the back left of his belt held the launcher off. With the owner's yes it now sits on the left side of the belt, under the smoke cans, and all long guns were fitted again.

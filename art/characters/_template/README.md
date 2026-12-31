@@ -91,6 +91,7 @@ the textures and renders them on the animated character, so it runs after the 08
 | `08t_grapple` | up a wall on the rope of the grappling hook: hooking up, climbing, hanging, running along the wall, six aims, draw, put away, reload, in through a window boots first, over the roof, the launcher from the thigh and back; its pictures need `source/grapple.blend` of `equipment.grapple_generic`; `PROBE=1` shows the keys only, `ONLY=<clips>`, `VIEWS=<views>`, `CLEAR=only` measures how deep body and guns go into the wall or the window |
 | `08w_swim` | swimming and diving: treading water, breaststroke, front crawl, under water, the ways between them, climbing out over an edge, hit in the water; `PROBE=1` draws the keys only, `VIEWS`, `FR`, `ONLY=<clips>` (does not save), `ANGLES=<bone>` prints that joint against its limits |
 | `08v_window_vault` | in through the village's window, from walking and from running, and breaking it with the butt first; runs after `08w_swim`; measures body and stowed guns against wall, sill and frame on every frame; `ONLY=<clips>` (does not save), `LOOK=<views>`, `DIAG=1`, `NO_RENDER=1` |
+| `08x_prone_tools` | everything else lying down: long gun onto the back and from it, tools from the thigh and back, sticking charges, mending, detonator, binoculars; the key poses are searched and kept in `renders/08x_solved.json`, `FAST=1` uses them again; `ONLY=<clips>` (does not save), `LOOK=<views>`, `FR=<frames>`, `NO_RENDER=1` |
 | `05_texture` | procedural base colour and ORM maps |
 | `09_lod_export` | LODs, GLB export, optimisation, manifest, ragdoll profile; for the class's reference character also the class animation package |
 | `10_pairing` | weapon fit on the hand and stow sockets |
@@ -149,6 +150,7 @@ bumps `animations.version` in the class file; rebuild the reference character fr
 
 ## Changelog
 
+- **1.27.0** (2026-12-31): new stage `08x_prone_tools`, 19 clips lying down with tools, charges, detonator, binoculars and the long gun. `animations.male_operator` 1.22.0.
 - **1.26.1** (2026-12-31): rebel Assault: the pouch at the back left of the belt moved to the left side (`rebel_class.py`), clear of the long guns on the back. No other outfit changes. New setting `stow_fit`: a fixed place for one stowed gun.
 - **1.26.0** (2026-12-31): stage `08t_grapple`: `grapple_aim_l` again, now with the trunk turned and the arm stretched out under the raised left arm, and two new ones, `grapple_aim_ahead` and `grapple_aim_half_l`. `animations.male_operator` 1.21.0.
 - **1.25.0** (2026-12-30): new stage `08v_window_vault`: `vault_window`, `vault_window_run` and `break_window`. It sets `WA.LIMITS`, so the arm solver keeps the arms within their joint limits.

@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "character.iron_support",
   "type": "character",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "bodyClass": "male_operator",
   "template": "humanoid_base@1.17.0",
   "animations": {
     "id": "animations.male_operator",
-    "versions": "^1.17.0"
+    "versions": "^1.22.0"
   },
   "files": {
     "lods": [
@@ -168,7 +168,9 @@
         "grenade_throw_prone",
         "throw_pack_medium",
         "throw_pack_crouch_medium",
-        "throw_pack_prone"
+        "throw_pack_prone",
+        "stow_prone_medium",
+        "draw_prone_medium"
       ],
       "offset": null,
       "magazine": "mag_out: parent node 'magazine' to socket_hand_l keeping its world transform; mag_in: return it to the weapon at its own local transform"
@@ -302,7 +304,12 @@
         "draw_repair",
         "stow_repair",
         "draw_crouch_repair",
-        "stow_crouch_repair"
+        "stow_crouch_repair",
+        "ready_prone_repair",
+        "aim_prone_repair",
+        "use_prone_repair",
+        "draw_prone_repair",
+        "stow_prone_repair"
       ],
       "offset": null
     },
@@ -313,7 +320,9 @@
       "handSocket": "socket_hand_r",
       "clips": [
         "ready_detonator",
-        "press_detonator"
+        "press_detonator",
+        "ready_prone_detonator",
+        "press_prone_detonator"
       ],
       "offset": null
     },
@@ -330,7 +339,11 @@
         "draw_breach",
         "stow_breach",
         "draw_crouch_breach",
-        "stow_crouch_breach"
+        "stow_crouch_breach",
+        "ready_prone_charge",
+        "stick_prone_charge_wall",
+        "draw_prone_breach",
+        "stow_prone_breach"
       ],
       "offset": null
     },
@@ -347,7 +360,10 @@
         "draw_bomb",
         "stow_bomb",
         "draw_crouch_bomb",
-        "stow_crouch_bomb"
+        "stow_crouch_bomb",
+        "stick_prone_charge_ground",
+        "draw_prone_bomb",
+        "stow_prone_bomb"
       ],
       "offset": null
     },
@@ -402,7 +418,7 @@
     "license": "Original work of this project; MakeHuman-derived data is CC0",
     "authoredWith": "Blender 5.3.1"
   },
-  "notes": "0.1.2: Pairings only: the new clips that take the breach pack, the proximity bomb and the repair tool from the thigh. The model is unchanged. 0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the Iron Division support class, approved as a drawing (2026-12-29), without shoulder guards",
+  "notes": "0.1.3: Pairings only: the clips for tools, charges and the long gun lying down. The model is unchanged. 0.1.2: Pairings only: the new clips that take the breach pack, the proximity bomb and the repair tool from the thigh. The model is unchanged. 0.1.1: Pairings: weapon.pistol_generic with its clips for shooting when downed (animations 1.15.0). Meshes, textures and nodes are unchanged. 0.1.0: first build: the Iron Division support class, approved as a drawing (2026-12-29), without shoulder guards",
   "stowFit": {
     "weapon.grenadier_generic": {
       "position": [

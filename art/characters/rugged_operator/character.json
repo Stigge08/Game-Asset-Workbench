@@ -3,8 +3,9 @@
   "body_class": "male_operator",
   "references": "Image Reference Library/Charachters/Rugged operator/",
   "package": {
-    "version": "0.9.8",
+    "version": "0.9.9",
     "changelog": [
+      {"version": "0.9.9", "notes": "Pairings only: the clips for tools, charges and the long gun lying down. The model is unchanged."},
       {
         "version": "0.9.8",
         "notes": "Pairings only: clips for taking the breach pack from the left thigh and putting it back. The model is unchanged."
