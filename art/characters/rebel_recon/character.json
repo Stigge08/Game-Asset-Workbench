@@ -21,8 +21,9 @@
     }
   },
   "package": {
-    "version": "0.2.8",
+    "version": "0.2.9",
     "changelog": [
+      {"version": "0.2.9", "notes": "Pairings only: the clips for tools, charges and the long gun lying down. The model is unchanged."},
       {
         "version": "0.2.8",
         "notes": "Pairings only: clips for taking the bomb from the left thigh and putting it back. carries names the lower bomb first, which is taken first. The model is unchanged."

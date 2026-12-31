@@ -67,8 +67,9 @@
     }
   },
   "package": {
-    "version": "0.1.2",
+    "version": "0.1.3",
     "changelog": [
+      {"version": "0.1.3", "notes": "Pairings only: the clips for tools, charges and the long gun lying down. The model is unchanged."},
       {
         "version": "0.1.2",
         "notes": "Pairings only: clips for taking the repair tool from the left thigh and putting it back. The model is unchanged."

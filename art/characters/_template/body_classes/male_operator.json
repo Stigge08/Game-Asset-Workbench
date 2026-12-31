@@ -15,9 +15,13 @@
     "socket_head": {"parent": "head", "origin_m": [0.0, -0.103, 1.721], "up": [0.0, 0.0, 1.0], "forward": [0.0, -1.0, 0.0]}
   },
   "animations": {
-    "version": "1.21.0",
-    "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_", "grapple_", "draw_grapple", "stow_grapple", "swim_", "dive_"],
+    "version": "1.22.0",
+    "laterClips": ["vehicle_", "skydive_", "parachute_", "rappel_", "grapple_", "draw_grapple", "stow_grapple", "swim_", "dive_", "ready_prone_", "aim_prone_repair", "use_prone_", "press_prone_", "stick_prone_", "raise_prone_", "look_prone_", "lower_prone_", "draw_prone_medium", "stow_prone_medium", "draw_prone_breach", "stow_prone_breach", "draw_prone_bomb", "stow_prone_bomb", "draw_prone_repair", "stow_prone_repair"],
     "changelog": [
+      {
+        "version": "1.22.0",
+        "notes": "Tools lying down, 19 new clips, all in the later clip file: the long gun onto the back and from it, breach pack, proximity bomb and repair tool from the left thigh and back, sticking a charge on a wall and on the ground, mending, the detonator, and looking through binoculars. No other clip is changed."
+      },
       {
         "version": "1.21.0",
         "notes": "On the grappling hook: grapple_aim_l is made again, with the trunk turned to the left and the right arm stretched out clear of him, and grapple_aim_ahead and grapple_aim_half_l are new, for aiming at the wall and half way to the left. No other clip is changed."

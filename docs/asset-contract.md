@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.46 (draft) · Manifest version: 1**
+**Contract version: 0.47 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -47,6 +47,7 @@
 0.44: boats ("Boats" in the section on vehicles): the `boat` record, joint kinds `jet`, `bucket`, `steer` and `ramp`, slides of kind `wheel`, suspension type `strut`, `steerSign` and `faces`; and `pitchDeg` on a vehicle's collision box, which a reader must apply where it is present. Existing packages do not change.
 0.45: the attack boat ("Boats" in the section on vehicles): `guns[]` with two barrels, `lowest` on a gun joint, the roof gun's ring under the name `mg_ring`, and the nodes `light_search_<l|r>`. An addition: nothing that existed changed.
 0.46: aiming on the grappling hook (section 15): new clips `grapple_aim_ahead` and `grapple_aim_half_l`; each direction is mixed with its neighbour, no longer right with left. An addition: the older clip names, lengths and directions are unchanged.
+0.47: tools lying down (section 6, "Prone"): 19 new clips for the long gun, the items of the left thigh, charges, mending, detonator and binoculars, all in the later clip file. `held` is also used for binoculars, in `socket_hand_r`. An addition: nothing that existed changed.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -418,6 +419,27 @@ Its animation package, shared by every character of the body class:
   - **Grenade launcher:** the carbine's prone clips, with `fire_prone_pump` (from `aim_prone_medium`) and `reload_prone_shell_start`, `_load` and `_end` (from `prone_idle`) for its own.
   - **Pistol:** `prone_idle_light`, `aim_prone_light`, `prone_crawl_light`, `crouch_to_prone_light`, `prone_to_crouch_light` and `reload_prone_light` work as the carbine's do, with `ready_light`'s upper body in the crouch and `reload_light`'s times. `fire_prone_light` is one shot from and to `aim_prone_light`'s first pose. `draw_prone_light` starts in `prone_idle_light`'s first pose with empty hands and ends in it with the pistol (`attach_hand` at the holster); `stow_prone_light` is the way back (`attach_stow`). Drawing covers the pistol only: a longer weapon in the hands goes to its stow socket before, by the game.
   - **Throwing a grenade:** `grenade_throw_prone` (carbine or grenade launcher in hand) and `grenade_throw_prone_light` (pistol), 2.8 s, start and end in the first pose of `prone_idle` and `prone_idle_light`. The weapon goes to `socket_hand_l` at `attach_hand_l` and back to `socket_hand_r` with the usual grip alignment at `attach_grip`. Between them the grenade is in `socket_hand_r`, from `grenade_spawn` to `grenade_release`, as in `grenade_throw`; hide the one at `socket_grenade_r` from `grenade_spawn`. The smoke grenade uses the same clips; the hand goes to the same place on the right. If the clip is broken off before `grenade_release`, no grenade is thrown.
+  - **Tools lying down.** All start and end in the first pose of `prone_idle_light` with empty hands (called *empty* here), or in the first pose of the clip named. Whole body, origin fixed, and all in `files.animationsLater`.
+
+    | Clip | From, to | Length | Markers |
+    |---|---|---|---|
+    | `stow_prone_medium` | `prone_idle`, empty | 2.1 s | `attach_stow` 1.233 |
+    | `draw_prone_medium` | empty, `prone_idle` | 2.1 s | `attach_hand` 0.867 |
+    | `draw_prone_breach`, `draw_prone_bomb` | empty, `ready_prone_charge` | 2.33 s | `attach_hand_l` 0.80, `attach_hand` 1.733 |
+    | `stow_prone_breach`, `stow_prone_bomb` | `ready_prone_charge`, empty | 2.33 s | `attach_hand_l` 0.607, `attach_stow` 1.54 |
+    | `draw_prone_repair` / `stow_prone_repair` | empty, `ready_prone_repair` / the way back | 2.33 s | as above |
+    | `ready_prone_charge`, `ready_prone_repair`, `ready_prone_detonator`, `aim_prone_repair` | loops | 4 s | |
+    | `stick_prone_charge_wall` | `ready_prone_charge`, empty | 2.2 s | `charge_stick` 0.733 |
+    | `stick_prone_charge_ground` | `ready_prone_charge`, empty | 1.93 s | `charge_stick` 0.933 |
+    | `use_prone_repair` | `aim_prone_repair`, a loop | 3 s | |
+    | `press_prone_detonator` | `ready_prone_detonator`, the same | 1.8 s | `detonate` 0.733 |
+    | `raise_prone_binoculars` / `lower_prone_binoculars` | empty, `look_prone_binoculars` / the way back | 1.17 s | `attach_hand` 0.40 / `attach_stow` 0.76 |
+    | `look_prone_binoculars` | a loop, the head sweeping slowly | 6 s | |
+
+    - The items are held, handed over, scaled and eased as in the standing clips of section 3 (`held`, `placed`, `handNode`).
+    - `stick_prone_charge_wall` is for a wall 1.06 m ahead of the origin, and turns the pack 60 degrees in the plane of the wall. `placed` gives the pack's place; move the character so that it meets the wall.
+    - Binoculars: `held` is the middle of the glasses in `socket_hand_r`, +Z along the view and +Y up. Made for glasses 12 cm long and 7 cm between the barrels.
+    - Between `ready_prone_repair` and `aim_prone_repair`, and from *empty* to `ready_prone_detonator`, fade in 0.2 s. A rocket launcher in the hands has no clip for going on the back lying down.
   - Markers: `hand_l_down` (the left hand meets the ground), `prone_down` (the chest is down), `foot_l_down`, `elbow_r_down`, `elbow_l_down`.
 - **Stairs** (`stairs_up`, `stairs_down`) are in place, one tread per step, and carry `stairs` (`rise`, `going` in metres, `stepsPerCycle`, `entryDistance`) and `referenceSpeed` (horizontal m/s). They match the stair standard in section 8. The game moves the entity along the pitch line through the middles of the treads (height = rise × (distance / going + 0.5) from the foot of the flight, going up) at `referenceSpeed`. To line the feet up with the treads, start the loop with the entity `entryDistance` before the first riser (up) or the first nosing (down); the left foot lands on the first tread at time 0. From a walk, hand over at phase 0.8 of both cycles (right foot planted, left foot high in its swing): start the stair loop at 0.8 × its duration, with the entity `entryDistance` + 0.2 × `stepsPerCycle` × `going` before the first riser or nosing, and the walk at 0.8 of its own cycle. Leave the flight the same way, at phase 0.8 after the right foot lands on the top landing or the floor, and resume the walk at the same phase. Blend the root height between the floor and the pitch line over the crossfade, so the planted foot stays put. Off the standard, the game may add foot IK.
 - **Vehicle clips** (`vehicle_enter_driver`, `vehicle_drive`, `vehicle_exit_driver`) carry `vehicle`: `class` (the vehicle class they fit, for example `light_4x4`), `seat`, `start` and `end` (where the character's root stands: a vehicle `node` or a point `fwdUpLeft` in metres from the vehicle's origin, with `headingDeg`, + to the vehicle's left), `door` (the vehicle's door bone) and `doorTrack`. They play in the vehicle's frame, so keep the character parented to the vehicle from the first frame of the enter clip to the last frame of the exit clip.

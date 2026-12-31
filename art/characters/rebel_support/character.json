@@ -82,8 +82,9 @@
     "class": "support"
   },
   "package": {
-    "version": "0.1.2",
+    "version": "0.1.3",
     "changelog": [
+      {"version": "0.1.3", "notes": "Pairings only: the clips for tools, charges and the long gun lying down. The model is unchanged."},
       {
         "version": "0.1.2",
         "notes": "Pairings only: the new clips that take the breach pack, the proximity bomb and the repair tool from the thigh. The model is unchanged."
