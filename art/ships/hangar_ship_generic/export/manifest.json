@@ -2,8 +2,8 @@
  "manifestVersion": 1,
  "id": "ship.hangar_ship_generic",
  "type": "ship",
- "version": "0.2.0",
- "stage": "grey shape",
+ "version": "0.3.0",
+ "stage": "first textures",
  "units": {
   "length": "metre",
   "up": "+Y",
@@ -16,7 +16,7 @@
    {
     "level": 0,
     "file": "hangar_ship_generic_lod0.glb",
-    "triangles": 2517,
+    "triangles": 2727,
     "fromMetres": 0
    },
    {
@@ -32,7 +32,13 @@
     "fromMetres": 600
    }
   ],
-  "walk": "hangar_ship_generic_walk.glb"
+  "walk": "hangar_ship_generic_walk.glb",
+  "textures": {
+   "plates_colour": "textures/ship_plates_colour.ktx2",
+   "plates_normal": "textures/ship_plates_normal.ktx2",
+   "plates_orm": "textures/ship_plates_orm.ktx2",
+   "detail_colour": "textures/ship_detail_colour.ktx2"
+  }
  },
  "size": {
   "length": 180,
@@ -54,7 +60,8 @@
   ]
  },
  "materials": [
-  "ship"
+  "ship",
+  "ship_detail"
  ],
  "triangles": [
   {
@@ -77,7 +84,9 @@
    "turret_2_turn": 12,
    "turret_2_tilt": 12,
    "turret_2_barrel_l": 22,
-   "turret_2_barrel_r": 22
+   "turret_2_barrel_r": 22,
+   "detail": 108,
+   "inside_detail": 102
   },
   {
    "hull": 310,
@@ -116,6 +125,7 @@
  ],
  "inside": [
   "inside_boat_hangar",
+  "inside_detail",
   "inside_hangar",
   "inside_tower",
   "fuel_station"
@@ -736,5 +746,5 @@
   "license": "Original work of this project",
   "authoredWith": "Blender 5.3.1"
  },
- "notes": "0.1.0: Plain grey shape, true to size, for trying size and speed in the game. No textures. 0.2.0: New layout: tower in the middle, helicopters and planes on each side of it, two guns, bow and stern; two spawn areas joined by one straight staircase; no spawn room."
+ "notes": "0.1.0: Plain grey shape, true to size, for trying size and speed in the game. No textures. 0.2.0: New layout: tower in the middle, helicopters and planes on each side of it, two guns, bow and stern; two spawn areas joined by one straight staircase; no spawn room. 0.3.0: First textures: steel plates over everything, and a sheet of flat pieces for railings, window frames, pipes, doors and marks. Railings also stop people from walking off the right side."
 }

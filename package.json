@@ -18,6 +18,7 @@
     "building:export": "tsx scripts/building-export.ts",
     "equipment:export": "tsx scripts/equipment-export.ts",
     "equipment:check": "tsx scripts/harness-check.ts",
+    "ship:textures": "tsx scripts/ship-textures.ts",
     "rope:export": "tsx scripts/rope-export.ts",
     "grapple:export": "tsx scripts/grapple-export.ts",
     "effect:encode": "tsx scripts/effect-encode.ts",

@@ -15,7 +15,7 @@ import { animationPackageOf, clipUrls, packages } from './packages';
 
 interface Place { position: number[]; quaternion: number[] }
 interface Gun { turn: string; tilt: string; barrels: string[]; restYawDeg: number; tiltDeg: number[]; recoilMetres: number; blockedYawDeg: number[][] }
-interface Ship { files: { lods: { level: number; file: string; triangles: number; fromMetres: number }[]; walk: string }; inside: string[]; guns: Gun[]; lift: { node: string; travel: number }; places: Record<string, Place>; version: string }
+interface Ship { files: { lods: { level: number; file: string; triangles: number; fromMetres: number }[]; walk: string; textures: Record<string, string> }; inside: string[]; guns: Gun[]; lift: { node: string; travel: number }; places: Record<string, Place>; version: string }
 const q = new URLSearchParams(location.search), $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T, still = q.has('still'), find = (id: string) => packages.find((p) => p.manifest.id === id)!;
 const pack = find('ship.hangar_ship_generic'), M = pack.manifest as unknown as Ship;
 
@@ -28,6 +28,11 @@ const loader = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath
 
 const [lod0, lod1, lod2, walkable] = await Promise.all([...M.files.lods.map((l) => get(pack.url(l.file))), get(pack.url(M.files.walk))]);
 const lods = [lod0, lod1, lod2]; scene.add(...lods);
+// the two materials; every level shares them (reference for the game)
+const files = import.meta.glob('../../art/ships/*/export/textures/*.ktx2', { eager: true, query: '?url', import: 'default' }) as Record<string, string>, ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer), map = async (n: string, colour = false) => { const t = await ktx.loadAsync(Object.entries(files).find(([k]) => k.endsWith(M.files.textures[n]))![1]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const [plates, bumps, orm, sheet] = await Promise.all([map('plates_colour', true), map('plates_normal'), map('plates_orm'), map('detail_colour', true)]);
+const steel = new THREE.MeshStandardMaterial({ map: plates, normalMap: bumps, roughnessMap: orm, vertexColors: true, metalness: 0 }), detail = new THREE.MeshStandardMaterial({ map: sheet, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7 });
+for (const l of lods) l.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.Material).name === 'ship_detail' ? detail : steel; });
 walkable.updateMatrixWorld(true);
 const solids: THREE.Mesh[] = []; walkable.traverse((o) => { if ((o as THREE.Mesh).isMesh) solids.push(o as THREE.Mesh); });
 lod0.updateMatrixWorld(true); lod0.getObjectByName(M.lift.node)!.traverse((o) => { if ((o as THREE.Mesh).isMesh) solids.push(o as THREE.Mesh); });

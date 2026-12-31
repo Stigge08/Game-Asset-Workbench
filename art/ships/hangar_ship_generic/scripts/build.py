@@ -12,7 +12,9 @@ from mathutils import Matrix, Vector as V
 
 HERE = Path(__file__).resolve().parents[1]
 SPEC = json.loads((HERE / "ship.json").read_text())
-GREY = dict(hull=.36, boot=.16, deck=.20, strip=.27, line=.80, pad=.15, tower=.46, glass=.035, gun=.30, lift=.33, floor=.30, wall=.52, stair=.62, dock=.38, fuel=.24, console=.22, screen=.70)
+GREY = dict(hull=.36, boot=.16, deck=.17, strip=.215, line=.80, pad=.12, tower=.46, glass=.035, gun=.30, lift=.33, floor=.30, wall=.52, stair=.62, dock=.38, fuel=.24, console=.22, screen=.70)
+TINT = dict(boot=(1.75, .62, .5), line=(1, .99, .95), fuel=(.8, 1, .85), console=(.95, 1, 1))      # everything else: a cool grey
+TILE = 12.0                                         # metres that one square of plates covers
 # ------------------------------------------------------------------ sizes, metres
 DECK, DOCK, HANGAR, TOWER = 12.0, 1.0, 5.2, (12.0, 15.5, 19.0, 22.5)
 STRIP = (1.0, 19.0, -75.0, 75.0)
@@ -230,6 +232,7 @@ def colours(o, name):
     """Material names to vertex colours; one material for the whole ship."""
     me = o.data
     at = me.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
+    uv = me.uv_layers.new(name="UVMap")
     zone = [m.name.split("|")[1] for m in me.materials]
     for p in me.polygons:
         z, n, c = zone[p.material_index], p.normal, p.center
@@ -238,7 +241,9 @@ def colours(o, name):
         elif z in ("wall", "dock") and n.z > .7: z = "floor" if z == "wall" else "dock"
         elif z == "dock": z = "wall"
         for i in p.loop_indices:
-            at.data[i].color = (*(GREY[z] ** 1.7,) * 3, 1)
+            at.data[i].color = (*(min(1, GREY[z] ** 1.7 * t) for t in TINT.get(z, (.84, 1, 1.12))), 1)
+            v = me.vertices[me.loops[i].vertex_index].co         # laid on from the side it faces most
+            uv.data[i].uv = (v.x / TILE, v.y / TILE) if abs(n.z) > .7 else (v.y / TILE, v.z / TILE) if abs(n.x) > abs(n.y) else (v.x / TILE, v.z / TILE)
     me.materials.clear()
     me.materials.append(mat("ship"))
     for p in me.polygons: p.material_index = 0
@@ -369,6 +374,78 @@ def console(y):
     return [o, q]
 
 
+# ------------------------------------------------------------------ flat pieces from the detail sheet (scripts/ship-textures.ts)
+SHEET = dict(rail=(0, 256), frames=(256, 512), pipes=(512, 768), hazard=(768, 896))      # strips that repeat, pixels from the top, 8 m across
+CELLS = dict(door=(0, 0), vent=(1, 0), lockers=(2, 0), ring=(3, 0), screen=(0, 1), ladder=(1, 1), board=(2, 1), hose=(3, 1))
+X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
+
+
+def rails():
+    """The ways of the railings: the right side of the deck, the hole of the quick stairs, the hole in the bridge."""
+    r = [[(-9.6, -89.7), (-19.45, -76), (-19.85, -62), (-19.85, -63.3), (-24.2, -61.9), (-24.2, -58.1), (-19.85, -56.7), (-19.85, -14)], [(-19.85, 10), (-19.85, 70), (-19.4, 78.7), (-24.2, 80.1), (-24.2, 83.9), (-19.1, 85.5), (-18.9, 89.8), (-10, 89.8)],
+         [(-14, 12.1), (-14, 16.1), (-11.4, 16.1), (-11.4, 12.1)]]
+    r[0].pop(2)
+    return [(DECK, k) for k in r] + [(TOWER[3], [(-19.1, 2.8), (-19.1, 6.7), (-20.7, 6.7)])]
+
+
+def details():
+    """{part: [(corner, along, up, wide, high, what)]}; the corner is the lower left one."""
+    o, n = [], []
+    for z, k in rails():
+        for a, b in zip(k, k[1:]):
+            a, b = V((*a, z)), V((*b, z)); o.append((a, (b - a).normalized(), Z, (b - a).length, 1.1, "rail"))
+    # window frames
+    o += [(V((-10.92, -13.7, 22.62)), Y, Z, 23, 2.43, "frames"), (V((-21.88, -13.7, 23.4)), Y, Z, 23, 1.65, "frames"), (V((-21.7, -13.9, 23.4)), X, Z, 10.6, 1.65, "frames"), (V((-21.7, 9.5, 23.4)), X, Z, 10.6, 1.65, "frames"),
+          (V((-20.4, -13.85, 16.5)), X, Z, 7.8, 1.7, "frames"), (V((-12.15, -13, 16.5)), Y, Z, 12.5, 1.7, "frames")]
+    # the tower from outside
+    for y, z in ((-9, 13.2), (-4, 13.2), (1, 19.2)): o.append((V((-21.04, y, z)), Y, Z, 1.8, 1.8, "vent"))
+    for i in range(4): o.append((V((-21.05, 6, DECK + 2.5 * i)), Y, Z, 2.5, 2.5, "ladder"))
+    o += [(V((-19.6, -14.04, DECK)), X, Z, 2.3, 2.3, "door"), (V((-19.9, 10.04, DECK)), X, Z, 2.3, 2.3, "door"), (V((-14.4, 10.04, DECK + 1)), X, Z, 1, 1, "hose"), (V((-11.96, 7.5, DECK + 1)), Y, Z, 1, 1, "hose"), (V((-11.96, -6.5, DECK)), Y, Z, 2.3, 2.3, "door"),
+          (V((-11.96, -11, 19.6)), Y, Z, 1.8, 1.8, "vent"), (V((-11.96, 5, 19.6)), Y, Z, 1.8, 1.8, "vent"), (V((-18, 8.65, 26)), X, Z, 1.8, 1.8, "vent"), (V((-13.36, 2, 25.7)), Y, Z, 2.3, 2.3, "door")]
+    for x, y, _ in GUNS: o += [(V((x + 4.2, y - 1.1, DECK)), Y, Z, 2.2, 2.3, "door"), (V((x - 4.2, y - 1.1, DECK)), Y, Z, 2.2, 2.4, "ladder"), (V((x - 4.2, y - 1.1, DECK + 2.4)), Y, Z, 2.2, 2.4, "ladder")]
+    # marks on deck
+    for x, y in AA: o.append((V((x - 2.3, y - 2.3, DECK + .04)), X, Y, 4.6, 4.6, "ring"))
+    x0, x1, y0, y1 = LIFT
+    o += [(V((x0 - .6, y0 - .6, DECK + .04)), X, Y, x1 - x0 + 1.2, .6, "hazard"), (V((x0 - .6, y1, DECK + .04)), X, Y, x1 - x0 + 1.2, .6, "hazard"), (V((x0, y0, DECK + .04)), Y, -X, y1 - y0, .6, "hazard"), (V((x1 + .6, y0, DECK + .04)), Y, -X, y1 - y0, .6, "hazard")]
+    # inside: boat hangar
+    for x in (-9.95, 9.95): n += [(V((x, 34.5, 6)), Y, Z, 55, 2, "pipes"), (V((x, 47, DOCK + .9)), Y, Z, 1, 1, "hose"), (V((x, 52, DOCK + .7)), Y, Z, 1.6, 1.6, "board")]
+    n += [(V((-5 + 2.3 * i, 30.05, DOCK)), X, Z, 2.2, 2.2, "lockers") for i in range(4)] + [(V((-7.6, 46.4, DOCK + .04)), X, -Y, 15.2, .5, "hazard"), (V((-3, 30.05, 5.2)), X, Z, 2.6, 2.6, "vent"), (V((1, 30.05, 5.2)), X, Z, 2.6, 2.6, "vent")]
+    # aircraft hangar
+    n += [(V((13.95, -54, 9)), Y, Z, 83, 2, "pipes"), (V((-13.95, -36, 9)), Y, Z, 47.6, 2, "pipes"), (V((-11.15, 12, 9)), Y, Z, 17.3, 2, "pipes")]
+    n += [(V((13.95, y, HANGAR)), Y, Z, 2.4, 2.4, "lockers") for y in (-20, -17.5, -15)] + [(V((13.95, y, HANGAR + .7)), Y, Z, 1.8, 1.8, "board") for y in (-30, 0)] + [(V((-13.95, y, HANGAR + .7)), Y, Z, 1.8, 1.8, "board") for y in (-30, 2)] + [(V((-11.15, 19, HANGAR + .9)), Y, Z, 1, 1, "hose"), (V((-13.95, -34, HANGAR + .9)), Y, Z, 1, 1, "hose")]
+    n += [(V((-8 + 6 * i, y, 7.4)), X, Z, 2.4, 2.4, "vent") for i in range(3) for y in (-54.95, 29.35)]
+    # tower
+    n += [(V((-20.65, y, DECK)), Y, Z, 2.2, 2.2, "lockers") for y in (-12, -9.7, -7.4)] + [(V((-20.65, y, 15.5 + .5)), Y, Z, 2, 2, "board") for y in (-12.5, -10.4, -8.3, -6.2)] + [(V((-20.6, y, 15.5 + 1)), Y, Z, 1.5, 1.2, "screen") for y in (-4, -2.3)] + [(V((-20.65, y, 19)), Y, Z, 2.2, 2.2, "lockers") for y in (-12, -9.7)]
+    n += [(V((-12.35, -8, 19.5)), Y, Z, 1.8, 1.8, "board"), (V((-17.35, 3, 12.9)), Y, Z, 1, 1, "hose"), (V((-12.35, -10, 12.5)), Y, Z, 1.8, 1.8, "board")]
+    for y in POSTS: n += [(V((-11.61, y - .55, 23.47)), Y, V((.4, 0, .16)).normalized(), 1.1, .43, "screen"), (V((-11.63, y - .7, 22.55)), Y, Z, .8, .8, "board"), (V((-11.63, y - .05, 22.55)), Y, Z, .8, .8, "board")]
+    return {"detail": o, "inside_detail": n}
+
+
+def flat(name, pieces):
+    v, f, t = [], [], []
+    for p, a, u, w, h, what in pieces:
+        k = len(v); v += [p, p + a * w, p + a * w + u * h, p + u * h]; f.append((k, k + 1, k + 2)); f.append((k, k + 2, k + 3))
+        if what in SHEET: r = (0, w / 8, *(1 - q / 2048 for q in SHEET[what]))
+        else: c, d = CELLS[what]; e = .002; r = (c / 4 + e, (c + 1) / 4 - e, .5 - d / 4 - e, .25 - d / 4 + e)
+        q = [(r[0], r[3]), (r[1], r[3]), (r[1], r[2]), (r[0], r[2])]; t += [q[0], q[1], q[2], q[0], q[2], q[3]]
+    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.materials.append(mat("ship_detail"))
+    uv, col = me.uv_layers.new(name="UVMap"), me.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
+    for i, q in enumerate(t): uv.data[i].uv = q; col.data[i].color = (1, 1, 1, 1)
+    me.attributes.active_color = col
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    return o
+
+
+def fences():
+    """The railings as something to walk against."""
+    out = []
+    for z, k in rails():
+        for a, b in zip(k, k[1:]):
+            a, b = V(a), V(b); s = (b - a).normalized().orthogonal() * .04; p = [a + s, b + s, b - s, a - s]
+            out.append(solid("fence", [(*q, h) for h in (z - .02, z + 1.1) for q in p], [(0, 1, 2, 3), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], "rails|wall"))
+    return join(*out)
+
+
 FRAMES = {}
 
 
@@ -469,7 +546,7 @@ def clear():
 
 
 def write(path):
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_apply=False, export_animations=False, export_texcoords=False, export_normals=True,
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_apply=False, export_animations=False, export_texcoords=True, export_normals=True,
                               export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT", export_extras=False, export_cameras=False, export_lights=False)
 
 
@@ -492,10 +569,14 @@ def main():
         for name, o in parts.items():
             if o.type != "MESH": continue
             tidy(o); colours(o, name); t[name] = len(o.data.polygons)
+        if n == 0:
+            for name, k in details().items(): parts[name] = flat(name, k); t[name] = 2 * len(k)
         parts = dict(parts); place(parts)
         m = bpy.data.materials["ship"]; m.use_nodes = True
         nt = m.node_tree; bs = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"); bs.inputs["Roughness"].default_value = .8
         ca = nt.nodes.new("ShaderNodeVertexColor"); ca.layer_name = "Color"; nt.links.new(ca.outputs[0], bs.inputs["Base Color"])
+        if n == 0: k = mat("ship_detail"); k.use_backface_culling = False
+        m.use_backface_culling = True
         if n == 0:
             for k, mtx in FRAMES.items():
                 e = bpy.data.objects.new(k, None); bpy.context.collection.objects.link(e); e.parent = bpy.data.objects["hangar_ship"]; e.matrix_local = mtx
@@ -508,15 +589,18 @@ def main():
     for y in POSTS: join(walk["inside_tower"], *console(y))
     join(walk["inside_boat_hangar"], box(-9.8, -8.2, 39, 44, DOCK - .01, DOCK + 2.2, "fuel_station|fuel"))
     for name, o in walk.items(): tidy(o); colours(o, name)
+    walk["rails"] = fences()
+    colours(walk["rails"], "rails")
     o = join(*walk.values()); o.name = "walk"
     write(out / f"{N}_walk.glb"); print("WALK", len(o.data.polygons))
     guns = [{"node": f"turret_{i + 1}", "turn": f"turret_{i + 1}_turn", "tilt": f"turret_{i + 1}_tilt", "barrels": [f"turret_{i + 1}_barrel_l", f"turret_{i + 1}_barrel_r"], "muzzles": [f"turret_{i + 1}_muzzle_l", f"turret_{i + 1}_muzzle_r"],
              "post": f"post_{i + 1}", "restYawDeg": r, "tiltDeg": [0, 45], "recoilMetres": 1.2, "blockedYawDeg": b} for i, ((x, y, r), b) in enumerate(zip(GUNS, blocked()))]
     inside_ = sorted(k for k in tris[0] if k.startswith("inside_")) + ["fuel_station"]
+    tex = {k: f"textures/ship_{k}.ktx2" for k in ("plates_colour", "plates_normal", "plates_orm", "detail_colour")}
     m = {"manifestVersion": 1, "id": f"ship.{N}", "type": "ship", "version": SPEC["version"], "stage": SPEC["stage"], "units": {"length": "metre", "up": "+Y", "bow": "+Z", "left": "+X", "origin": "still water, middle of the ship"},
-         "files": {"lods": [{"level": f["level"], "file": f["file"], "triangles": f["triangles"], "fromMetres": (0, 180, 600)[f["level"]]} for f in files], "walk": f"{N}_walk.glb"},
+         "files": {"lods": [{"level": f["level"], "file": f["file"], "triangles": f["triangles"], "fromMetres": (0, 180, 600)[f["level"]]} for f in files], "walk": f"{N}_walk.glb", "textures": tex},
          "size": {"length": 180, "deckWidth": 40, "hullWidth": 32, "deckHeight": DECK, "draught": -KEEL, "top": 33.7}, "floors": {"boatHangar": DOCK, "aircraftHangar": HANGAR, "deck": DECK, "tower": list(TOWER)},
-         "materials": ["ship"], "triangles": tris, "inside": inside_, "damage": ["strip", "pad_1", "pad_2", "pad_3", "inside_boat_hangar", "turret_1_turn", "turret_2_turn"],
+         "materials": ["ship", "ship_detail"], "triangles": tris, "inside": inside_, "damage": ["strip", "pad_1", "pad_2", "pad_3", "inside_boat_hangar", "turret_1_turn", "turret_2_turn"],
          "guns": guns, "lift": {"node": "lift", "travel": round(HANGAR - DECK, 3)}, "radar": {"node": "radar", "axis": "+Y"}, "places": {k: gl(v) for k, v in FRAMES.items()},
          "provenance": {"sources": ["Built by script in this repo"], "license": "Original work of this project", "authoredWith": f"Blender {bpy.app.version_string}"}, "notes": " ".join(f"{c['version']}: {c['notes']}" for c in SPEC["changelog"])}
     (out / "manifest.json").write_text(json.dumps(m, indent=1) + "\n")

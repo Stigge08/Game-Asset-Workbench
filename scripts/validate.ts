@@ -319,6 +319,7 @@ async function checkShip(m: Manifest, where: string, dir: string, bytes: number)
     budget(at, 'materials', s.materials, B.materials);
     budget(at, 'max texture size', s.maxTexture, B.tex, 'px');
   }
+  for (const [k, f] of Object.entries((m.files as { textures?: Record<string, string> }).textures ?? {})) if (!existsSync(join(dir, f))) report('error', where, `missing texture '${f}' (files.textures.${k})`, 'Run npm run ship:textures.');
   const walk = await load(where, dir, (m.files as { walk?: string }).walk, 'walk');
   if (walk) budget(where, 'walking surface triangles', walk.tris, B.walkTris);
   for (const g of S.guns ?? []) if (!S.places?.[g.post]) report('error', where, `${g.turn}: its command post '${g.post}' is not in places`, see);
