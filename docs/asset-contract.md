@@ -1,6 +1,6 @@
 # Asset contract
 
-**Contract version: 0.43 (draft) · Manifest version: 1**
+**Contract version: 0.44 (draft) · Manifest version: 1**
 
 0.2: standard loadout (heavy, medium and light weapon, grenades, optional tool) with its sockets, stow rules, clips and markers.
 0.3: character mesh nodes by role, `meshNodes` / `defaultHidden` / `removable` in the manifest; LOD1 textures 512 and AO at half size (package budget).
@@ -44,6 +44,7 @@
 0.41: swimming and diving (section 16): eleven clips `swim_*` and `dive_*` in the second clip file, clip fields `surface`, `pivot` and `edge`, and `rootPath` as in section 14. An addition: nothing that existed changed.
 0.42: a window that breaks (section 11): the blocks `window_open`, `glass_bit` and `wood_bit` and the list `files.windowBreak` in a building kit. An addition: nothing that existed changed.
 0.43: in through a window (section 6, "Windows"): clips `vault_window`, `vault_window_run` and `break_window`, markers `window_break` and `window_clear`. An addition: nothing that existed changed.
+0.44: boats ("Boats" in the section on vehicles): the `boat` record, joint kinds `jet`, `bucket`, `steer` and `ramp`, slides of kind `wheel`, suspension type `strut`, `steerSign` and `faces`; and `pitchDeg` on a vehicle's collision box, which a reader must apply where it is present. Existing packages do not change.
 
 This contract defines what a runtime package in this repo contains and how the game is to read it. The game must be able to integrate assets from this document and the published files alone.
 
@@ -555,7 +556,7 @@ To repaint, load the named KTX2 files and replace `map` on the materials with th
 | `rotors[]` | `bone` spins about `axis` (bone-local) at up to `rpm`; `radius` in metres. `blades` are the bones of the still blades and `blur` the bone of the blurred disc. The main rotor also has `tilt` (bone to lean the disc, at most `tiltDeg`), `droopDeg` (blade tips down at rest) and `coneDeg` (tips up under load) |
 | `joints[]` | Extra kinds: `turret` and `gun` (nose gun: turn, then pitch, + is down), `sensor`, `gear` (landing leg, + lets the body sink) and `caster` (free tail wheel) |
 | `wheels[]` | `wheel`, its leg `arm` and, on the tail, `caster` |
-| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
+| `collision[]` | Boxes: `bone` to attach to, `centre` in root space and `size`, [x, y, z] in metres. `pitchDeg`, if present, turns the box about +X through its centre (− raises the front), as on a ramp that is shut. The rotor disc has none. `glass: true` marks a window area: bullets may pass, larger things meet the closed body |
 | `gear` | `bump` and `droop`: metres of wheel travel up and down from rest, the same range as the `gear` joints |
 | `seats[]` | Also `eye` (the crew member's eye point), `controls` (true on the one seat that flies; list order means nothing) and `pose`: the checked sitting pose in degrees, + leaning forward, with a node for each hand and foot. `fingers` and `thumb` are directions in root axes; a foot node is the heel |
 

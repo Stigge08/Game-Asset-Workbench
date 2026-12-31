@@ -9,11 +9,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { packages } from '../packages';
 import { VehicleRig, type Joint, type VehicleDef, type WheelState } from './rig';
+import { WreckPreview, type WreckDef, type WreckRecord } from './wreck';
 
 declare const __REPO__: string;
 interface Jet { nozzle: string; bucket: string; outlet: string; yawDeg: number; bucketDeg: number }
 interface Boat { waterline: number; jets: Jet[]; dry?: { half: number; profile: [number, number][] }[] }
-type BoatDef = Omit<VehicleDef, 'tuning'> & { boat: Boat; bounds: Record<'fwd' | 'up' | 'left', [number, number]>; tuning: { cogUp: number; topSpeed?: number; waterTopSpeed: number; waterTurnDegPerS: number } };
+type BoatDef = Omit<VehicleDef, 'tuning'> & { boat: Boat; collision?: { bone: string; centre: number[]; size: number[]; pitchDeg?: number }[]; bounds: Record<'fwd' | 'up' | 'left', [number, number]>; tuning: { cogUp: number; topSpeed?: number; waterTopSpeed: number; waterTurnDegPerS: number } };
 interface BoatManifest { id: string; version: string; vehicle: BoatDef; triangles: number | number[] }
 /** Boats still being built, offered by the dev server. */
 const BUILDS = ['amphib_transport_generic', 'attack_boat_generic'];
@@ -139,12 +140,13 @@ function moveDrops(dt: number) {
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), euler = new THREE.Euler(0, 0, 0, 'YXZ'), hull = new THREE.Matrix4();
 let def: BoatDef, model: THREE.Object3D, rig: VehicleRig, draught = 0.6, bottom = 0;
 let floats: { x: number; z: number }[] = [];
-const outlets: THREE.Object3D[] = [], bows: THREE.Vector3[] = [], helpers = new THREE.Group(), lines = new THREE.Group(), sliders = new Map<string, HTMLInputElement>();
+const boxes: THREE.Object3D[] = [], outlets: THREE.Object3D[] = [], bows: THREE.Vector3[] = [], helpers = new THREE.Group(), lines = new THREE.Group(), sliders = new Map<string, HTMLInputElement>();
 let wheels: WheelState[] = [];
+let wreck: WreckPreview | null = null;
 
 async function load() {
   const query = new URLSearchParams(location.search), which = $('which') as HTMLSelectElement;
-  const ready = packages.filter((p) => 'boat' in ((p.manifest as { vehicle?: object }).vehicle ?? {}));
+  const ready = packages.filter((p) => !('wreck' in p.manifest) && 'boat' in ((p.manifest as { vehicle?: object }).vehicle ?? {}));
   const builds: string[] = [];
   if (__REPO__) for (const b of BUILDS) { const r = await fetch(`/@fs/${__REPO__}/art/vehicles/${b}/source/manifest_base.json`).catch(() => null); if (r?.ok && r.headers.get('content-type')?.includes('json')) builds.push(b); }
   const list = [...ready.map((p) => ({ key: p.manifest.id, text: p.manifest.id })), ...builds.map((b) => ({ key: `build:${b}`, text: `${b} (work in progress)` }))];
@@ -194,7 +196,11 @@ async function load() {
     const lid = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, transparent: true }));
     lid.renderOrder = 2; model.add(lid); lines.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), amber));
   }
-  model.add(lines); scene.add(model, helpers);
+  model.add(lines); scene.add(model, helpers); model.updateWorldMatrix(true, true);
+  for (const c of def.collision ?? []) {
+    const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...(c.size as [number, number, number]))), new THREE.LineBasicMaterial({ color: 0xffb020 }));
+    b.position.fromArray(c.centre); b.rotation.x = degToRad(c.pitchDeg ?? 0); model.getObjectByName(c.bone)!.attach(b); boxes.push(b);
+  }
   if (!def.wheels.length) { $('wheels-row').style.display = 'none'; $('auto').textContent = 'Show me: a round on the water'; }
   for (const j of def.joints as Joint[]) if (/^(turret|gun|ramp|door|hatch)$/.test(j.kind)) {
     // Right on the slider is right for a turret, up for a gun and open for the rest.
@@ -202,6 +208,14 @@ async function load() {
     Object.assign(s, { type: 'range', step: 'any', min: String(flip ? -j.maxDeg : j.minDeg), max: String(flip ? -j.minDeg : j.maxDeg), value: '0' });
     s.dataset.sign = flip ? '-1' : '1'; l.append(`${j.bone.replaceAll('_', ' ')} `, s); $('parts').append(l); sliders.set(j.bone, s);
   }
+  const w = packages.find((x) => (x.manifest as { wreck?: WreckRecord }).wreck?.of === m.id), burnt = w?.url(w.manifest.files.lods?.[lod]?.file);
+  if (w && burnt) {
+    const gone = (await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).loadAsync(burnt)).scene, r = w.manifest as unknown as { wreck: WreckRecord; vehicle: WreckDef; triangles: number[] };
+    gone.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh) { mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; } });
+    scene.add(gone);
+    wreck = new WreckPreview(gone, r.wreck, r.vehicle, ground);                                 // in deep water it ends on the bottom
+    $('wreck-info').textContent = `${w.manifest.id} ${w.manifest.version} · ${r.triangles[lod].toLocaleString('en')} triangles · ${r.wreck.loose.length} loose parts. On the water it sinks to the bottom.`;
+  } else { $('wreck-info').textContent = 'No wreck package yet.'; ($('blow') as HTMLButtonElement).disabled = true; }
   $('info').textContent = `${m.id} ${m.version} · ${[m.triangles].flat()[lod].toLocaleString('en')} triangles${key.startsWith('build:') ? ' · work in progress' : ''}`;
 }
 
@@ -209,7 +223,17 @@ const keys = new Set<string>();
 const S = { x: 0, z: 0, yaw: 0, v: 0, w: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, steer: 0, lift: 0, bucket: 0, wet: 0, dry: 1, spin: 0, side: 0, foam: 0 };
 let auto = 0;
 const G3 = { vel: new THREE.Vector3(), acc: new THREE.Vector3(), w: new THREE.Vector3(), wa: new THREE.Vector3() };
+function repair() { wreck?.stop(); model.visible = true; $('blow').textContent = 'Blow it up (B)'; }
+/** Swap the boat for its wreck where it is, or bring it back. */
+function blow() {
+  if (!wreck) return;
+  if (wreck.active) { reset(); return; }
+  auto = 0; pose();
+  wreck.start(model, new THREE.Vector3(Math.sin(S.yaw) * S.v, 0, Math.cos(S.yaw) * S.v), input('throw').checked);
+  model.visible = false; $('blow').textContent = 'Repair (B)';
+}
 function reset() {
+  repair();
   const z = def.wheels.length ? -22 : 62;
   Object.assign(S, { x: 0, z, yaw: 0, v: 0, w: 0, y: def.wheels.length ? ground(0, z) : -def.boat.waterline, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, steer: 0, lift: 0, bucket: 0, spin: 0, side: 0 });
   auto = 0; G3.vel.set(0, 0, 0); G3.w.set(0, 0, 0); rig.resetSecondary();
@@ -310,6 +334,7 @@ function pose() {
   const steer = degToRad(def.suspension?.steerMaxDeg ?? 0) * S.steer * down;
   wheels.forEach((w) => { w.steer = steer; w.spin = S.spin; });
   if (def.wheels.length) rig.pose(wheels, steer); else rig.poseLinks();
+  for (const b of boxes) b.visible = input('boxes').checked;
   lines.visible = input('line').checked; helpers.visible = input('frames').checked;
   if (helpers.visible) for (const h of helpers.children) { const b = h.userData.at as THREE.Object3D; b.getWorldPosition(h.position); b.getWorldQuaternion(h.quaternion); }
 }
@@ -320,6 +345,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.repeat) return;
   if (e.code === 'KeyR') reset();
+  if (e.code === 'KeyB') blow();
   if (/^Key[WASD]$/.test(e.code)) auto = 0;
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -329,6 +355,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('#touch button')) {
   b.onpointerdown = () => { auto = 0; keys.add(b.dataset.key!); };
   b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys.delete(b.dataset.key!);
 }
+$('blow').onclick = blow;
 $('auto').onclick = () => { reset(); auto = 1; };
 
 let last = performance.now(), fps = 60, shown = 0;
@@ -336,7 +363,8 @@ const focus = new THREE.Vector3(), before = new THREE.Vector3(0, 1.3, 0);
 orbit.target.copy(before);
 function advance(dt: number) {
   const span = Math.min(dt, 0.1) * (input('slow').checked ? 0.25 : 1);
-  for (let t = span; t > 1e-6; t -= 1 / 120) step(Math.min(t, 1 / 120));
+  if (wreck?.active) { clock += span; wreck.update(span); Object.assign(S, { x: wreck.root.position.x, y: wreck.root.position.y, z: wreck.root.position.z, v: wreck.speed }); }
+  else for (let t = span; t > 1e-6; t -= 1 / 120) step(Math.min(t, 1 / 120));
   moveDrops(span); pose(); water(S.x, S.z);
   focus.set(S.x, S.y + 1.3, S.z);
   camera.position.add(v1.subVectors(focus, before)); orbit.target.copy(focus); before.copy(focus);
@@ -352,4 +380,4 @@ function frame(now: number) {
     $('stats').textContent = `Speed    ${(S.v * 3.6).toFixed(0)} km/h, ${place}\n${def.wheels.length ? `Wheels   ${Math.round(S.lift * 100)} % pulled up\n` : ''}Bow      ${(-radToDeg(S.pitch)).toFixed(1)}° up  lean ${(-radToDeg(S.roll)).toFixed(1)}°\nSits     ${(-S.y).toFixed(2)} m deep\nDraws    ${renderer.info.render.calls} (with shadows)\n${fps.toFixed(0)} frames/s`;
   }
 }
-load().then(() => { reset(); renderer.setAnimationLoop(frame); Object.assign(window, { boat: { S, camera, orbit, advance, keys, input, sliders, renderer, scene, frame, auto: () => { reset(); auto = 1; }, on: () => auto } }); }).catch(fail);
+load().then(() => { reset(); renderer.setAnimationLoop(frame); Object.assign(window, { boat: { S, camera, orbit, advance, keys, input, sliders, renderer, scene, frame, blow, wreck: () => wreck, auto: () => { reset(); auto = 1; }, on: () => auto } }); }).catch(fail);
