@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-31 · Attack boat and its wreck · on `feat/attack-boat`, waiting for the owner
+## 2026-12-31 · Attack boat and its wreck · approved, in main
 
-The owner ordered it in chat on 30 December 2026 and has approved the boat. The wreck waits for approval.
+The owner ordered it in chat on 30 December 2026 and approved the boat and the wreck on 31 December.
 
 **What it is:** a fast 14 m boat for three that works like the tank on water. The gunner aims a turret with two cannons from inside, the driver sits beside, and a third soldier has a machine gun on the roof. It only floats.
 

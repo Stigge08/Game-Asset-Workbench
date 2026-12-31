@@ -10,8 +10,8 @@ Conventions and the manifest's `vehicle` record: [asset-contract section 10](../
 | [attack_heli_generic_wreck](attack_heli_generic_wreck/README.md) | Burnt-out version, done, 0.1.0 |
 | [transport_heli_generic](transport_heli_generic/README.md) | Done, 0.2.0 |
 | [transport_heli_generic_wreck](transport_heli_generic_wreck/README.md) | Burnt-out version, done, 0.1.0 |
-| [attack_boat_generic](attack_boat_generic/README.md) | In review, 0.1.0 |
-| [attack_boat_generic_wreck](attack_boat_generic_wreck/README.md) | Burnt-out version, in review, 0.1.0 |
+| [attack_boat_generic](attack_boat_generic/README.md) | Done, 0.1.0 |
+| [attack_boat_generic_wreck](attack_boat_generic_wreck/README.md) | Burnt-out version, done, 0.1.0 |
 | [amphib_transport_generic](amphib_transport_generic/README.md) | Done, 0.1.0 |
 | [amphib_transport_generic_wreck](amphib_transport_generic_wreck/README.md) | Burnt-out version, in review, 0.1.0 |
 

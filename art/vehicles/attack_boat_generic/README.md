@@ -1,6 +1,6 @@
 # vehicle.attack_boat_generic
 
-Attack boat for three: the tank on water. A turret with two fast-firing cannons on the foredeck, a machine gun on the roof, a spinning radar and two water jets. Our own fictional design: no real type, maker or marking. **Stage: game package, in review.** Shape and textures are approved. The approved sketch is [docs/boats/attack_boat_sketch_2.jpg](../../../docs/boats/attack_boat_sketch_2.jpg).
+Attack boat for three: the tank on water. A turret with two fast-firing cannons on the foredeck, a machine gun on the roof, a spinning radar and two water jets. Our own fictional design: no real type, maker or marking. **Stage: done, approved 31 December 2026.** The approved sketch is [docs/boats/attack_boat_sketch_2.jpg](../../../docs/boats/attack_boat_sketch_2.jpg).
 
 - **Size:** 14.0 m long with its jets, 4.0 m wide (4.1 over the rubber strakes), roof 2.86 m over the water, draught 0.78 m.
 - **Origin:** on the still water (`boat.waterline` 0), a little aft of the wheelhouse's front. Front is +Z.

@@ -1,6 +1,6 @@
 # vehicle.attack_boat_generic_wreck
 
-The burnt-out version of [attack_boat_generic](../attack_boat_generic/README.md): hit in the right side and through the wheelhouse, burnt from the engines to the turret, lying on its left side. It has the same origin, scale, bone names and bone places, so a game can hide one and show the other in the same frame. **Stage: in review.**
+The burnt-out version of [attack_boat_generic](../attack_boat_generic/README.md): hit in the right side and through the wheelhouse, burnt from the engines to the turret, lying on its left side. It has the same origin, scale, bone names and bone places, so a game can hide one and show the other in the same frame. **Stage: done, approved 31 December 2026.**
 
 | | LOD0 | LOD1 | LOD2 | Budget |
 |---|---|---|---|---|
