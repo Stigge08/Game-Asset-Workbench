@@ -41,12 +41,7 @@ In place of the first stand-in, which is one flat, light colour without a textur
 
 ### 4. Grappling hook: aiming to the left (`grapple_aim_l`)
 
-The owner tried the hook in the game. Aiming left, "the arm is barely moving".
-
-- **Now:** the pistol points the right way (87 degrees left), but the right arm stays bent across the chest and the torso hardly turns.
-- **Wanted:** torso and head turn left, and the right arm reaches out across the body with the pistol well clear of the chest. Seen from behind it should read as clearly as `grapple_aim_r` does.
-- **Keep:** the same length and `aimDirection`, and the left hand on the rope at the same `ropeGrip` and `ropeAhead`.
-- **Check the middle:** straight at the wall the game mixes `_r` and `_l`. If that looks odd with the new pose, add a `grapple_aim_ahead` as well.
+**Done**, approved by the owner and in `main` on 31 December. See the top of [reports.md](reports.md).
 
 ### 5. Grenade launcher closer to the rebel Assault's back
 

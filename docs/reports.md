@@ -1,8 +1,8 @@
 # Reports to the game
 
-## 2026-12-31 · Grappling hook: aiming to the left · on `feat/hook-aim-left`
+## 2026-12-31 · Grappling hook: aiming to the left · in `main`, approved by the owner
 
-Job 1 of the list. Animations only: no model, texture or bone changed.
+Job 4 of the list. Animations only: no model, texture or bone changed.
 
 - `grapple_aim_l` is made again. Torso and head turn left, and the right arm reaches out across the body, under the raised left arm. From behind, the pistol is well clear of him. Same name, length, `aimDirection` (87 degrees left), `ropeGrip` and `ropeAhead`; the left hand holds the rope at the same height.
 - `grapple_aim_ahead` and `grapple_aim_half_l` are new, 4 s loops in step with the others. With the new pose, right mixed with left put the pistol on the rope, and between ahead and left the forearm went through it.
