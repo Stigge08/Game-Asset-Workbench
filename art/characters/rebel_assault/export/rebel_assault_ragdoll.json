@@ -14,14 +14,14 @@
    "mass": 12.21,
    "shape": "box",
    "center": [
-    -0.0025,
+    0.0045,
     0.0114,
-    0.0163
+    0.0223
    ],
    "halfExtents": [
-    0.1778,
-    0.0978,
-    0.164
+    0.1848,
+    0.0975,
+    0.1571
    ]
   },
   {
@@ -39,7 +39,7 @@
     0.0515
    ],
    "halfExtents": [
-    0.1771,
+    0.1772,
     0.0795,
     0.1479
    ]
@@ -93,8 +93,8 @@
     0.1693,
     0.0
    ],
-   "radius": 0.1134,
-   "halfHeight": 0.0559
+   "radius": 0.1127,
+   "halfHeight": 0.0565
   },
   {
    "name": "lowerarm_l",
@@ -144,8 +144,8 @@
     0.2235,
     0.0
    ],
-   "radius": 0.1381,
-   "halfHeight": 0.0855
+   "radius": 0.1391,
+   "halfHeight": 0.0844
   },
   {
    "name": "calf_l",
@@ -160,8 +160,8 @@
     0.2298,
     0.0
    ],
-   "radius": 0.0772,
-   "halfHeight": 0.1526
+   "radius": 0.0775,
+   "halfHeight": 0.1523
   },
   {
    "name": "foot_l",
@@ -195,8 +195,8 @@
     0.1693,
     0.0
    ],
-   "radius": 0.1159,
-   "halfHeight": 0.0534
+   "radius": 0.1157,
+   "halfHeight": 0.0536
   },
   {
    "name": "lowerarm_r",
@@ -211,8 +211,8 @@
     0.135,
     0.0
    ],
-   "radius": 0.0486,
-   "halfHeight": 0.0865
+   "radius": 0.0492,
+   "halfHeight": 0.0858
   },
   {
    "name": "hand_r",
@@ -246,8 +246,8 @@
     0.2235,
     0.0
    ],
-   "radius": 0.1455,
-   "halfHeight": 0.078
+   "radius": 0.1457,
+   "halfHeight": 0.0778
   },
   {
    "name": "calf_r",
@@ -262,8 +262,8 @@
     0.2298,
     0.0
    ],
-   "radius": 0.0785,
-   "halfHeight": 0.1512
+   "radius": 0.0776,
+   "halfHeight": 0.1521
   },
   {
    "name": "foot_r",

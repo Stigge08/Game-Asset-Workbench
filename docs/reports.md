@@ -1,5 +1,16 @@
 # Reports to the game
 
+## 2026-12-31 · Grenade launcher closer to the rebel Assault's back · in `main`
+
+`character.rebel_assault` 0.1.3. A new `stowFit` was not enough: the canvas pouch at the back left of his belt held the launcher off. With the owner's yes it now sits on the left side of the belt, under the smoke cans, and all long guns were fitted again.
+
+- **Gap behind the launcher's body:** 22 mm, was 48. Behind the barrel about 35 mm, was 88 to 99.
+- **Walking, running, sprinting and crouching:** it goes at most 14 mm into clothes, was 32 mm into the pouch. It hangs a little steeper than on the others, clear of the shoulder guard.
+- **For the game:** load the new meshes and manifest together. Skeleton, sockets, clips and pairings are unchanged.
+- **Weight:** no new meshes, materials or textures; the near file is 9 KB smaller.
+
+**Checked:** `npm run validate` 65 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Reviewed twice, no high or medium finding left. Drawing and stowing looked at before the last small move of the launcher. Not tried in the game. Left: the launcher rests against the inner smoke can. Picture: `docs/assault_launcher.jpg`.
+
 ## 2026-12-31 · A real hand grenade · in `main`, approved by the owner
 
 Job 2 of the list. `weapon.grenade_generic` 0.1.3 replaces the plain stand-in: a round olive steel body, a grey fuze, a lever and a pull ring, with worn paint and yellow lettering.
