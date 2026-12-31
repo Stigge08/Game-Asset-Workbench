@@ -1,5 +1,30 @@
 # Reports to the game
 
+## 2026-12-31 · A real hand grenade · on `feat/hand-grenade`
+
+Job 2 of the list. `weapon.grenade_generic` 0.1.3 replaces the plain stand-in: a round olive steel body, a grey fuze, a lever and a pull ring, with worn paint and yellow lettering.
+
+**What the game has to do**
+
+1. Take the new package. Same id, size, origin, `grip` and `fuze`, so nothing else changes.
+2. New file: `files.closeUp` (`grenade_generic_close.glb`), for the player's own hand in first person.
+
+**Weight**
+
+| | Others see | Own hand |
+|---|---|---|
+| Triangles | 632 (stand-in: 400) | 1,680 |
+| Meshes, materials | 1, 1 (stand-in: 4, 2) | 1, 1 |
+| Textures | 512 px, occlusion 256 | 1024 px, occlusion 512 |
+| File | 216 KB | 666 KB |
+
+Kept down: half the texture size of the other weapons; the bead, holes and lettering are only in the textures.
+
+**Known:** the ring and lever are part of the one mesh, so they stay on when the pin is pulled and when it flies.
+In the hand the ring sits close to the thumb and may touch it; look at it in first person.
+
+**Checked:** `npm run validate` 65 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. Seen in Chrome on Windows on the vest and in the hand in `grenade_throw`, as still pictures. Not tried in the game or in a separate scene; frame rate not measured. Picture: `docs/hand_grenade.jpg`.
+
 ## 2026-12-31 · Attack boat and its wreck · approved, in main
 
 The owner ordered it in chat on 30 December 2026 and approved the boat and the wreck on 31 December.
@@ -666,9 +691,9 @@ Texture memory is worked out from the picture sizes at one byte per pixel, not m
 
 **Checks run:** type check, validator tests and build pass; `npm run validate`: 51 packages, 0 errors and the known warning about the length of the radio voices. `npm run places -- --check`: 25 poses standing, walking, running, crouched, lying and aiming on all five, nothing in the gun in the hand or in the ground. The 24 changed character and gun files compared with `main`: only the new nodes differ. Two reviews, no high or medium finding left (`art/weapons/medpack/reviews`). The workbench was tried in Chrome on `iron_medic`, before the last small changes to places and models. Not tried in the game.
 
-## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.2.0 · in `main`
+## 2026-12-29 · Transport helicopter, longer and with two rotors, package 0.1.3 · in `main`
 
-In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.2.0, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.
+In `main` since 29 December, on the owner's yes. **For the owner to look at:** [textures](transport-heli/textured.jpg), [plain shape](transport-heli/shape.jpg). The owner approved the shape. The owner approved the textures on 29 December. The package is there: `vehicle.transport_heli_generic` 0.1.3, four levels ([picture](transport-heli/levels.jpg): levels 0, 2 and 3 from above; the last row is levels 0 and 3 at the size where the game changes over). The burnt-out version is there too: `vehicle.transport_heli_generic_wreck` 0.1.0, three levels ([picture](transport-heli/wreck_textured.jpg), [levels](transport-heli/wreck_levels.jpg)), approved by the owner on 29 December.
 
 **The measures have changed.** The order said to keep them, but the owner asked on 29 December for a longer helicopter with two main rotors and wide side doors for rappelling. This replaces the shape of 26 December.
 
@@ -716,7 +741,7 @@ All nodes are in the asset's README.
 
 ## 2026-12-29 · Car with a machine gun on the roof · in `main`
 
-Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.2.0, contract 0.29.
+Job 4 in the orders. In `main` since 29 December, on the owner's yes. `vehicle.patrol_generic` 0.4.0 and `vehicle.patrol_generic_wreck` 0.1.3, contract 0.29.
 
 ![The car, the gun and the tyres](pictures/car-gun.jpg)
 ![The wreck](pictures/car-gun-wreck.jpg)
@@ -864,7 +889,7 @@ The commit is the newest one on the branch with this report in it. In `main` sin
 
 **Done**
 
-- `weapon.launcher_generic` 0.2.0: the finished rocket launcher in place of the blockout. Same hands, shoulder and muzzle; the older clips fit. The nozzle (`breech`) swings up and the rocket (`rocket`) is a part of its own.
+- `weapon.launcher_generic` 0.1.3: the finished rocket launcher in place of the blockout. Same hands, shoulder and muzzle; the older clips fit. The nozzle (`breech`) swings up and the rocket (`rocket`) is a part of its own.
 - `weapon.grenadier_generic` 0.1.0, new: a pump-action 40 mm grenade launcher, loaded like a shotgun, three rounds. It replaces the shortened rocket launcher.
 - `animations.male_operator` 1.6.0, 17 new clips; no older clip changed:
 

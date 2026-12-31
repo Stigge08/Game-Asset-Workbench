@@ -103,6 +103,5 @@ Paths come from the character being built, never from the script location.
 ## Other asset families
 
 Weapons and vehicles follow the same rule (AGENTS.md, Shared templates).
-Weapons already share `art/weapons/_shared/weapon_lib.py`; that becomes
-`art/weapons/_template/` when the weapon scripts are next reworked. Vehicles
+Weapons share `art/weapons/_template/`. Vehicles
 start with per-asset inputs from their first asset.

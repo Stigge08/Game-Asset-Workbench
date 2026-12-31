@@ -19,6 +19,7 @@ import common as C  # noqa: E402
 
 REPO = C.HERE.parents[3]
 TARGET = C.spec.get("triangles", 7800)
+TEX = C.spec.get("textures", [2048, 1024])                                  # close-up, everyone else; occlusion at half
 bpy.ops.wm.open_mainfile(filepath=str(C.SOURCE / "04_texture.blend"))
 for o in bpy.data.objects:
     if o.type == "MESH":
@@ -49,8 +50,8 @@ bpy.ops.export_scene.gltf(filepath=str(raw), export_format="GLB", use_selection=
 close, game, view = C.EXPORT / f"{C.NAME}_close.glb", C.EXPORT / f"{C.NAME}.glb", C.SOURCE / f"{C.NAME}_game_view.glb"
 ratio = f"{min(1, TARGET / tri):.4f}"
 SIMP = ["--simplify", ratio, "--simplify-error", str(C.spec.get("simplify_error", 0.003))]
-jobs = [[str(raw), str(close), "--tex", "2048", "--ao-tex", "1024"], [str(raw), str(game), "--tex", "1024", "--ao-tex", "512", *SIMP],
-        [str(raw), str(view), "--tex", "1024", *SIMP, "--raw"]]
+jobs = [[str(raw), str(close), "--tex", str(TEX[0]), "--ao-tex", str(TEX[0] // 2)], [str(raw), str(game), "--tex", str(TEX[1]), "--ao-tex", str(TEX[1] // 2), *SIMP],
+        [str(raw), str(view), "--tex", str(TEX[1]), *SIMP, "--raw"]]
 run = [subprocess.Popen(["node", "node_modules/tsx/dist/cli.mjs", "scripts/optimize.ts", *j], cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8") for j in jobs]
 for p in run:
     out = p.communicate()[0]
