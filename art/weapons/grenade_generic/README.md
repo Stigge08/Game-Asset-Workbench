@@ -1,6 +1,7 @@
 # weapon.grenade_generic
 
-Generic fragmentation hand grenade blockout: the **grenade** slot (asset contract §3), stowed on `socket_grenade_l` / `socket_grenade_r`.
+Fragmentation hand grenade: a round olive steel body with a bead round its middle, a grey fuze, a lever and a pull ring. 6.4 cm across and 9.2 cm high. Held by its middle, fuze up. Slot `grenade`.
 
-- Build: `npm run blender -- art/weapons/grenade_generic/scripts/build.py`
-- Body 6.4 cm × 9 cm with fuze, lever and pull ring. `grip` is the body centre. Version 0.1.2: the fuze points along the node's up axis (it was forward), so a stowed grenade sits fuze-up on the cummerbund.
+Our own design, no real make or marks. One model for both views: `grenade_generic_close.glb` for first person, `grenade_generic.glb` for everyone else. Built with [the weapon template](../_template/README.md): `weapon.json` and `model.py`. Reviews in `reviews/`. Where it is carried: asset contract section 3, "What is carried on the body".
+
+0.1.3 replaces the plain stand-in. Size, origin, `grip` and `fuze` are the same.
