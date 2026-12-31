@@ -11,7 +11,7 @@ FAR_NOT = ("_ring_fixed", "_band", "_foot", "_web", "_arm_", "_frame", "_sill", 
 MG_FAR = ("mg_fork_", "mg_hider", "mg_trunnion_block", "mg_fork_base", "mg_receiver", "mg_barrel", "mg_can_out", "mg_can_front", "mg_can_back", "mg_can_in", "mg_can_floor")
 
 # the burnt boat: thin bits go first; far away the shell with its holes, the guns, the bent rails and mast
-WRECK_THIN = ("wire", "_pipe_", "engine_stub", "_hinge", "_latch", "_catch", "cleat", "_foot", "inner_case", "_grip", "_slot", "_collar_", "_clamp", "_pin", "_vane", "_gusset", "_arm_", "vent_", "rail_mid_foot", "smoke_l_base", "smoke_r_base")
+WRECK_THIN = ("wire", "_pipe_", "engine_stub", "_hinge", "_latch", "_catch", "cleat", "_foot", "inner_case", "_grip", "_slot", "_collar_", "_clamp", "_pin", "_vane", "_gusset", "_arm_", "vent_", "rail_mid_foot")
 WRECK_FAR = ("hull_shell", "house_shell", "house_skirt", "gunhouse", "plinth", "front_plate", "cheek_", "wall_", "gun_barrel_", "gun_brake_", "cradle", "slot_back", "sight_head", "engine_cover", "engine_block", "side_plate_", "platform", "cab_floor", "crew_floor", "dash", "door_panel", "mast_leg_", "mast_top", "radar_bar", "radar_drive", "radar_post", "radar_foot", "radar_neck",
              "shield_", "rail_top_", "rail_post_", "turret_ring", "flap_", "jet_l_nozzle", "jet_r_nozzle", "jet_l_housing", "jet_r_housing", "jet_l_bucket", "jet_r_bucket", "scoop_l", "scoop_r", "inner_wall_ring", "tail_box", "exhaust_l", "exhaust_r", "roof_hatch_box") + MG_FAR
 

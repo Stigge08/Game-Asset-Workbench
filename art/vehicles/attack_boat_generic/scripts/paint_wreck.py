@@ -93,9 +93,9 @@ old = mix(flat(olive * .46 + olive.mean() * .24 + np.array((.010, .003, -.001), 
 wl = U - .07 - .012 * (mid - .5)
 bottom = below * (1 - step(wl, -.008, .008))
 hull_low = mix(flat((0.026, 0.034, 0.026)), (0.044, 0.062, 0.034), .75 * step(fbm(P, .42, 133, 4) + .5 * np.exp(-np.clip(-wl, 0, 3) / .16), .50, .78))
-scrape = step(fbm(np.stack([P[:, 0], P[:, 1] / 9, P[:, 2]], 1).astype(np.float32), .06, 211, 3) + .22 * (fbm(P, .6, 213, 2) - .5), .60, .66)      # where it slid over the ground
+scrape = step(fbm(np.stack([P[:, 0], P[:, 1] / 9, P[:, 2]], 1).astype(np.float32), .06, 211, 3) + .50 * (fbm(P, .9, 213, 2) - .5) + .10 * step(-U, .25, .60), .69, .75)      # where it slid over the ground
 hull_low = mix(hull_low, (0.105, 0.075, 0.052), .60 * scrape)
-hull_low = mix(hull_low, (0.095, 0.045, 0.022), .28 * run * step(-wl, -.02, .10) * (1 - step(-wl, .35, .75)))              # rust that ran down past the waterline
+hull_low = mix(hull_low, (0.095, 0.045, 0.022), (.15 + .55 * np.exp(-((F - HF) / .9) ** 2) * (LS < 0)) * run * step(-wl, -.02, .10) * (1 - step(-wl, .35, .75)))              # rust that ran down past the waterline
 old = mix(old, hull_low, bottom)
 old = mix(old, (0.200, 0.195, 0.180), .55 * below * np.exp(-((wl - .035) / .022) ** 2) * step(mid, .35, .60) * (1 - step(fire, .1, .4)))
 old = old * (.78 + .45 * mid)[:, None]
@@ -126,11 +126,14 @@ def black(who, d, reach):
     soot = np.maximum(soot, who * np.maximum(.96 * (1 - step(q, .08, .24)), (.38 + .5 * scorch) * (1 - step(q, .3 * reach, reach))))
 
 
+ring = np.zeros(full, np.float32)
+
+
 def halo(who, d, f, u, r):
-    """A blast: solid black round the hole, then streaks thrown outwards."""
+    """A blast: an unbroken black ring round the hole, then a brown haze."""
     global soot
-    ray = fbm(np.stack([np.arctan2(U - u, F - f) * .55, d * .12, np.zeros(full)], 1).astype(np.float32), .085, 151, 3)
-    soot = np.maximum(soot, who * np.maximum(1 - step(d + .7 * ragged, r * 1.2, r * 1.6), .88 * wall * (1 - step(d / (.75 + 1.5 * step(ray, .44, .62)) + .4 * ragged, r * 1.1, r * 1.8))))
+    ring[:] = np.maximum(ring, who * (1 - step(d + .30 * ragged, r * 1.16, r * 1.42)))
+    soot = np.maximum(soot, .75 * who * (1 - step(d + .5 * ragged, r * 1.3, r * 1.9)))
 
 
 black(skin & (F < -4.0), eng, .80)
@@ -147,8 +150,10 @@ halo(skin & (LS < -.95) & (U > 1.0), shot, SF, SU, .46)
 lick = fbm(P, (.15, .15, 2.6), 191, 3) - .5
 for who, f0, u0, wide, top in ((skin & (LS < -1.0) & (U < 2.0), HF, HU, .72, 2.1), (house & ~cabin & (LS < -.8), SF, SU, .40, 3.0)):
     rise = np.clip(U - u0, 0, None)
-    col_ = 1 - step(np.abs(F - f0 + .22 * rise) - wide * (1 - .30 * rise / (top - u0)) + 1.1 * lick + .5 * ragged, -.08, .22)
-    soot = np.maximum(soot, who * (U > u0) * .94 * col_ * (1 - .5 * step(rise / (top - u0), .6, 1.0)))
+    k = rise / (top - u0)
+    col_ = 1 - step(np.abs(F - f0 + .22 * rise) - wide * (1 - .42 * k) + .35 * lick * (.4 + k) + .20 * ragged, -.10, .12)
+    ring = np.maximum(ring, who * (U > u0) * col_ * (1 - .45 * step(k, .55, 1.0)))
+    soot = np.maximum(soot, who * (U > u0) * col_)
 soot = np.maximum(soot, house * ~cabin * .95 * (1 - step(win - .30 * np.clip(1.6 * lick, -.3, 1) + .4 * ragged - .20 * (U > 2.55), .05, .22)))
 stripe = step(fbm(P, (0.16, 0.16, 3.0), 95, 3) + .12 * (fine - .5), .50, .62) * wall
 soot = np.maximum(soot, .60 * stripe * (hull | plate) * (out > .2) * step(U + .6 * ragged, .45, .95) * (1 - step(F, 1.6, 3.4)))      # smoke that ran down from the deck edge
@@ -157,7 +162,8 @@ grime = step(fbm(P, .30, 97, 3) + .35 * ragged, .40, .60)
 soot = np.maximum(soot, turret * ~barrel * np.clip(.80 * step(fbm(P, .45, 201, 4) + .22 * step(-up, -.3, .6) + .10 * (fine - .5), .42, .60), 0, .92))
 soot = np.maximum(soot, cabin * np.clip(.45 + .35 * grime + .4 * step(U, 1.5, 2.3), 0, .97) * (1 - .7 * np.clip(ash, 0, 1)))
 soot = np.maximum(soot, hollow * np.clip(.62 + .34 * grime, 0, .95) * (1 - .6 * np.clip(ash, 0, 1)))
-soot = np.maximum(soot, engine * np.clip(.12 + .45 * grime + .5 * step(1 - ao, .4, .8), 0, .95))
+soot = np.maximum(soot, engine * np.clip(.18 + .30 * tone + .45 * grime + .5 * step(1 - ao, .4, .8), 0, .95))
+soot = np.maximum(soot, named("flap_") * (.62 + .30 * grime))
 soot = np.maximum(soot, inside * (.50 + .35 * grime))
 soot = np.maximum(soot, gun * np.clip(1.0 - 1.1 * step(U + .5 * tongue, 2.95, 3.35) + .9 * (fbm(P, .25, 109, 3) - .5), .05, .95))
 soot = np.maximum(soot, barrel * np.clip(.35 + 1.2 * (fbm(P, .28, 113, 3) - .5) + .6 * step(F, 6.2, 6.8), .05, .9))
@@ -167,13 +173,14 @@ soot = np.where(below, soot * low, soot)
 soot = np.clip(soot + .32 * step(1 - ao, .55, 1.0) * np.where(bottom > .5, .4, 1), 0, 1) * (.94 + .12 * (fine - .5))
 coal = np.array((0.0098, 0.0091, 0.0087)) * (.7 + .9 * fine)[:, None]
 col = mix(col, coal, np.clip(soot, 0, 1) * .955)
+col = mix(col, coal * .62, np.where(below, ring * low, ring) * .97)
 
 # A burst of bare, heat-bleached metal right at the edge of each hole.
-bare = step(ragged + .5 * (fine - .5), -.06, .10) * ((1 - step(hit, .60, .74)) * (LS < -1.0) * (U < 1.0) + (1 - step(shot, .36, .46)) * (LS < -.95)) * (hull & (out > .3) | house | plate) * ~cabin * ~hollow
+bare = step(.5 * ragged + .5 * (fine - .5), -.08, .06) * ((1 - step(hit, .58, .67)) * (LS < -1.0) * (U < 1.0) + (1 - step(shot, .33, .40)) * (LS < -.95)) * (hull & (out > .3) | house | plate) * ~cabin * ~hollow
 col = mix(col, (0.135, 0.118, 0.102), .55 * np.clip(bare, 0, 1))
 
 # Torn edges at the hits show clean steel that has begun to rust.
-torn = np.maximum(step(edge + .25 * (fine - .5), .16, .34) * ((hit < 1.1) | (shot < .55)) * (hull | house | plate | named("strake_rail_r")), named("flap_") * .9 * step(edge + .3 * (fine - .5), .16, .36))
+torn = np.maximum(step(edge + .25 * (fine - .5), .16, .34) * ((hit < 1.1) | (shot < .55)) * (hull | house | plate | named("strake_rail_r")), named("flap_") * .8 * step(edge + .3 * (fine - .5), .40, .58))
 torn = np.maximum(torn, .45 * step(edge + .45 * (fine - .5), .45, .62) * (cover | plate | turret | named("shield_", "rail", "cleat", "platform", "plinth")))
 col = mix(col, (0.265, 0.205, 0.160), np.clip(torn, 0, 1) * .62)
 col *= (.90 + .20 * fine)[:, None] * (.62 + .38 * step(ao, 0.0, .7))[:, None]

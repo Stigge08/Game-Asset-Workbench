@@ -15,7 +15,7 @@ from wreck_lib import smooth
 
 # What fire takes: glass, rubber, cloth, plastic, foam, light alloy trim; and small parts nobody misses.
 GONE = [r".*glass.*", r"shield_frame.*", r"strake_[lr]", r"(stem|platform)_fender", r"raft_([lr]|band.*|release.*)", r"buoy.*", r"rope.*", r"aerial_(spring_|tip_)?\d.*", r"wiper_.*", r"nav_lamp.*", r"tail_lamp.*", r"search_[lr]_lens", r"(deck|platform)_grip.*",
-        r"mast_lamp.*", r"radar_(cable|face|rib|foot_bolts).*", r"sat_dome", r"(seat_cushion|seat_back|seat_belt).*", r"steering_(rim|spoke|hub).*", r"gauge.*", r"switch.*", r"dash_panel", r"throttle_.*", r"pedal_.*", r"yoke_(grip|trigger|bar|head).*", r"radio_(?!locker).*", r"screen_.*",
+        r"mast_lamp.*", r"radar_(cable|face|rib|foot_bolts).*", r"sat_dome", r"(seat_cushion|seat_back|seat_belt|seat_frame).*", r"steering_(rim|spoke|hub).*", r"gauge.*", r"switch.*", r"dash_panel", r"throttle_.*", r"pedal_.*", r"yoke_(grip|trigger|bar|head).*", r"radio_(?!locker).*", r"screen_.*",
         r"locker_catch.*", r"gunner_(strap|sling|step_rib).*", r"door_(step_grip|handle_in|dog.*|core)", r"fire_bottle_band.*", r"anchor_(line|chock.*)", r".*bolts.*", r"sight_(lens.*|mouth)", r"exhaust_dark.*", r"engine_dark.*", r"scoop_(slat|mouth).*", r"vent_slat.*", r"intake_(bar|dark).*",
         r"gun_(brake_slot|sleeve_band).*", r"ammo_(grip|hinge).*", r"rear_box_latch.*", r"cleat_r1.*", r"jet_[lr]_(pin|vane|throat|ram).*", r"ladder.*", r"filler_.*", r"deck_hatch_grip", r"house_rail_r", r"house_rail_post_r.*",
         r"mg_(round|links|grip|carry|rivets|back_bolts|bolt_slot|buffer|can_(handle|rib|hinge|lid)|chute_mouth|trigger|sight_|cover_(latch|hinge)|tray_(link|arm)|feed|receiver_plate).*", r"mount_collar", r"shield_gusset.*"]
@@ -185,8 +185,6 @@ class Wreck(WL.Wreck):
         for i, a in enumerate((3.4, 4.1, 5.3)):
             c, d = math.cos(a), math.sin(a)
             v.pipe(f"wire_w{i}", [(RING.x + .74 * c, 1.36, .74 * d), (RING.x + .66 * c, 1.02, .68 * d), (RING.x + .52 * c, .72 - .1 * i, .60 * d), (RING.x + .55 * c, .45, .42 * d)], .014, colour="rubber", segs=4)
-        for k, l in (("driver", .545), ("gunner", -.545)):                                 # the tops of the seat frames
-            v.cyl(f"seat_frame_{k}_top", (-.86, 2.25, l - .24), (-.86, 2.25, l + .24), .018, colour="steel", segs=6)
         v.zone = "ext"
 
     def run(self):

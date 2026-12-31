@@ -45,6 +45,8 @@ ASSET_DIR=art/vehicles/attack_boat_generic bash art/vehicles/_template/stages/pa
 
 Try it: `npm run dev`, then `/boat.html`.
 
+**When it is destroyed:** swap it for [attack_boat_generic_wreck](../attack_boat_generic_wreck/README.md).
+
 ## Provenance
 
 Made by our own scripts with Blender 5.3.1. No reference photos were used.
