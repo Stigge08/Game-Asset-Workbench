@@ -24,7 +24,7 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is in `main`, textured and approved**, then 5.2 and 5.3.
+The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is done, and in the game's `main`.** Next: 5.2, 5.3, then 9 (palms).
 
 ### 1. Boats
 
@@ -83,10 +83,22 @@ Dark twin barrels in a dome that turns with them, like an observatory's. `feat/h
 
 A shoulder launcher against helicopters. Low priority: only when everything above is done or waits for an answer. Plain shape first, **show the owner**.
 
+### 9. Palms and tropical plants
+
+The first map with the sea, Ocean, is a small tropical island: pale sand, turquoise water. The game paints those itself, and already covers the ground with low leaf plants. Spruces stand there until the palms come. A map has 400 to 1,500 trees.
+
+| What | How |
+|---|---|
+| Coconut palm, three shapes | 7 to 12 m: one upright, one leaning, one young and short. Built like `trees/spruce`: same file layout, three distances and flat picture for far away, a trunk that breaks off when felled, no branches below 2.5 m so one sees and shoots under it. Fronds as cut-out cards that move in the wind |
+| Broad-leaved bush, two shapes | 1 to 1.6 m high and 1.5 to 2 m wide, dense enough to hide a crouching soldier. Banana or elephant-ear kind of leaves |
+| Fallen fronds and driftwood | One of each, flat on the sand |
+
+Aim, per palm: at most 1,200 triangles near, 350 in the middle, 60 far, then the flat picture. A bush: 300, 100, then the flat picture. One material and one texture for everything here, if it can be done. **Show the owner** one palm and one bush before the rest.
+
 ## Later, in no fixed order
 
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
-- Drone that drops bombs, binoculars, flare gun. More trees and ground textures.
+- Drone that drops bombs, binoculars, flare gun. More trees for the northern maps, and ground textures.
 - Buildings and furniture for the bases. The look on `feat/base-buildings` was **not** approved; the game has a new layout in grey, and new orders come when it is time.
 
 ## Not yet
