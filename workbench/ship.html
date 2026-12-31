@@ -17,7 +17,10 @@
 <label>Distance <select id="level"><option value="auto">auto</option><option value="0">near</option><option value="1">middle</option><option value="2">far</option></select></label>
 <label><input type="checkbox" id="inside" checked> Insides</label>
 <label><input type="checkbox" id="fill" checked> Vehicles and soldiers</label>
-<label>Gun <select id="gun"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+<label><input type="checkbox" id="planes" checked> Plane mockups</label>
+<label>On the strip <select id="flying"><option value="bomber">bomber</option><option value="fighter">fighter</option><option value="">none</option></select></label>
+<label>Along it <input type="range" id="run" min="-75" max="75" value="-20"></label>
+<label>Gun <select id="gun"><option value="0">1, bow</option><option value="1">2, stern</option></select></label>
 <label>Turn <input type="range" id="turn" min="-180" max="180" value="0"></label>
 <label>Lift <input type="range" id="tilt" min="0" max="45" value="5"></label>
 <button id="fire">Fire</button>

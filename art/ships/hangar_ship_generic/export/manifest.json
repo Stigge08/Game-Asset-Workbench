@@ -2,7 +2,7 @@
  "manifestVersion": 1,
  "id": "ship.hangar_ship_generic",
  "type": "ship",
- "version": "0.1.0",
+ "version": "0.2.0",
  "stage": "grey shape",
  "units": {
   "length": "metre",
@@ -16,19 +16,19 @@
    {
     "level": 0,
     "file": "hangar_ship_generic_lod0.glb",
-    "triangles": 2875,
+    "triangles": 2517,
     "fromMetres": 0
    },
    {
     "level": 1,
     "file": "hangar_ship_generic_lod1.glb",
-    "triangles": 853,
+    "triangles": 666,
     "fromMetres": 180
    },
    {
     "level": 2,
     "file": "hangar_ship_generic_lod2.glb",
-    "triangles": 571,
+    "triangles": 400,
     "fromMetres": 600
    }
   ],
@@ -58,12 +58,11 @@
  ],
  "triangles": [
   {
-   "hull": 447,
-   "inside_boat_hangar": 356,
-   "inside_hangar": 256,
-   "inside_lower": 404,
-   "inside_tower": 619,
-   "tower": 233,
+   "hull": 337,
+   "inside_boat_hangar": 620,
+   "inside_hangar": 267,
+   "inside_tower": 599,
+   "tower": 202,
    "strip": 98,
    "pad_1": 74,
    "pad_2": 74,
@@ -78,16 +77,12 @@
    "turret_2_turn": 12,
    "turret_2_tilt": 12,
    "turret_2_barrel_l": 22,
-   "turret_2_barrel_r": 22,
-   "turret_3_turn": 12,
-   "turret_3_tilt": 12,
-   "turret_3_barrel_l": 22,
-   "turret_3_barrel_r": 22
+   "turret_2_barrel_r": 22
   },
   {
-   "hull": 424,
+   "hull": 310,
    "inside_boat_hangar": 22,
-   "tower": 207,
+   "tower": 184,
    "strip": 20,
    "pad_1": 2,
    "pad_2": 2,
@@ -101,15 +96,11 @@
    "turret_2_turn": 12,
    "turret_2_tilt": 12,
    "turret_2_barrel_l": 13,
-   "turret_2_barrel_r": 13,
-   "turret_3_turn": 12,
-   "turret_3_tilt": 12,
-   "turret_3_barrel_l": 13,
-   "turret_3_barrel_r": 13
+   "turret_2_barrel_r": 13
   },
   {
-   "hull": 262,
-   "tower": 161,
+   "hull": 156,
+   "tower": 140,
    "strip": 2,
    "lift": 2,
    "radar": 12,
@@ -120,17 +111,12 @@
    "turret_2_turn": 12,
    "turret_2_tilt": 12,
    "turret_2_barrel_l": 10,
-   "turret_2_barrel_r": 10,
-   "turret_3_turn": 12,
-   "turret_3_tilt": 12,
-   "turret_3_barrel_l": 10,
-   "turret_3_barrel_r": 10
+   "turret_2_barrel_r": 10
   }
  ],
  "inside": [
   "inside_boat_hangar",
   "inside_hangar",
-  "inside_lower",
   "inside_tower",
   "fuel_station"
  ],
@@ -141,8 +127,7 @@
   "pad_3",
   "inside_boat_hangar",
   "turret_1_turn",
-  "turret_2_turn",
-  "turret_3_turn"
+  "turret_2_turn"
  ],
  "guns": [
   {
@@ -179,48 +164,13 @@
     "turret_2_muzzle_r"
    ],
    "post": "post_2",
-   "restYawDeg": 0,
-   "tiltDeg": [
-    0,
-    45
-   ],
-   "recoilMetres": 1.2,
-   "blockedYawDeg": [
-    [
-     -180,
-     -163
-    ],
-    [
-     134,
-     179
-    ]
-   ]
-  },
-  {
-   "node": "turret_3",
-   "turn": "turret_3_turn",
-   "tilt": "turret_3_tilt",
-   "barrels": [
-    "turret_3_barrel_l",
-    "turret_3_barrel_r"
-   ],
-   "muzzles": [
-    "turret_3_muzzle_l",
-    "turret_3_muzzle_r"
-   ],
-   "post": "post_3",
    "restYawDeg": 180,
    "tiltDeg": [
     0,
     45
    ],
    "recoilMetres": 1.2,
-   "blockedYawDeg": [
-    [
-     -29,
-     64
-    ]
-   ]
+   "blockedYawDeg": []
   }
  ],
  "lift": {
@@ -234,35 +184,35 @@
  "places": {
   "place_pad_1": {
    "position": [
-    -8.0,
+    -9.3,
     12.0,
-    -34.5
+    -22.4
    ],
    "quaternion": [
     0.0,
+    0.7071,
     0.0,
-    0.0,
-    1.0
+    0.7071
    ]
   },
   "place_pad_2": {
    "position": [
-    -8.0,
+    -9.3,
     12.0,
-    -50.5
+    -35.0
    ],
    "quaternion": [
     0.0,
+    0.7071,
     0.0,
-    0.0,
-    1.0
+    0.7071
    ]
   },
   "place_pad_3": {
    "position": [
-    -8.0,
+    -9.3,
     12.0,
-    -71.0
+    -55.0
    ],
    "quaternion": [
     0.0,
@@ -273,48 +223,48 @@
   },
   "place_fighter_1": {
    "position": [
-    -7.5,
+    -10.0,
     12.0,
-    76.0
+    19.9
    ],
    "quaternion": [
     0.0,
-    0.342,
+    0.7071,
     0.0,
-    0.9397
+    0.7071
    ]
   },
   "place_fighter_2": {
    "position": [
-    -7.5,
+    -10.0,
     12.0,
-    62.5
+    31.0
    ],
    "quaternion": [
     0.0,
-    0.342,
+    0.7071,
     0.0,
-    0.9397
+    0.7071
    ]
   },
   "place_bomber": {
    "position": [
-    -9.6,
+    -10.6,
     12.0,
-    -13.5
+    64.5
    ],
    "quaternion": [
     0.0,
-    0.1736,
     0.0,
-    0.9848
+    0.0,
+    1.0
    ]
   },
   "place_aa_1": {
    "position": [
-    -13.5,
+    -21.6,
     12.0,
-    83.5
+    60.0
    ],
    "quaternion": [
     0.0,
@@ -366,7 +316,7 @@
    "position": [
     -12.0,
     22.5,
-    29.5
+    7.0
    ],
    "quaternion": [
     0.0,
@@ -379,20 +329,7 @@
    "position": [
     -12.0,
     22.5,
-    25.0
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "post_3": {
-   "position": [
-    -12.0,
-    22.5,
-    20.5
+    2.0
    ],
    "quaternion": [
     0.0,
@@ -405,7 +342,7 @@
    "position": [
     -15.5,
     22.5,
-    31.0
+    11.0
    ],
    "quaternion": [
     0.0,
@@ -479,37 +416,11 @@
     1.0
    ]
   },
-  "spawn_1": {
+  "spawn_boats_1": {
    "position": [
     -5.6,
     1.0,
-    11.0
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_2": {
-   "position": [
-    -1.9,
-    1.0,
-    11.0
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_3": {
-   "position": [
-    1.8,
-    1.0,
-    11.0
+    -31.6
    ],
    "quaternion": [
     0.0,
@@ -518,11 +429,11 @@
     0.7071
    ]
   },
-  "spawn_4": {
+  "spawn_boats_2": {
    "position": [
-    5.5,
+    -4.0,
     1.0,
-    11.0
+    -31.6
    ],
    "quaternion": [
     0.0,
@@ -531,37 +442,11 @@
     0.7071
    ]
   },
-  "spawn_5": {
+  "spawn_boats_3": {
    "position": [
-    -5.6,
+    -2.4,
     1.0,
-    6.4
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_6": {
-   "position": [
-    -1.9,
-    1.0,
-    6.4
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_7": {
-   "position": [
-    1.8,
-    1.0,
-    6.4
+    -31.6
    ],
    "quaternion": [
     0.0,
@@ -570,11 +455,11 @@
     0.7071
    ]
   },
-  "spawn_8": {
+  "spawn_boats_4": {
    "position": [
-    5.5,
+    -0.8,
     1.0,
-    6.4
+    -31.6
    ],
    "quaternion": [
     0.0,
@@ -583,37 +468,11 @@
     0.7071
    ]
   },
-  "spawn_9": {
+  "spawn_boats_5": {
    "position": [
-    -5.6,
+    0.8,
     1.0,
-    1.8
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_10": {
-   "position": [
-    -1.9,
-    1.0,
-    1.8
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_11": {
-   "position": [
-    1.8,
-    1.0,
-    1.8
+    -31.6
    ],
    "quaternion": [
     0.0,
@@ -622,11 +481,11 @@
     0.7071
    ]
   },
-  "spawn_12": {
+  "spawn_boats_6": {
    "position": [
-    5.5,
+    2.4,
     1.0,
-    1.8
+    -31.6
    ],
    "quaternion": [
     0.0,
@@ -635,154 +494,141 @@
     0.7071
    ]
   },
-  "spawn_13": {
-   "position": [
-    -5.6,
-    1.0,
-    -2.8
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_14": {
-   "position": [
-    -1.9,
-    1.0,
-    -2.8
-   ],
-   "quaternion": [
-    0.0,
-    0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_15": {
-   "position": [
-    1.8,
-    1.0,
-    -2.8
-   ],
-   "quaternion": [
-    0.0,
-    -0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_16": {
-   "position": [
-    5.5,
-    1.0,
-    -2.8
-   ],
-   "quaternion": [
-    0.0,
-    -0.7071,
-    0.0,
-    0.7071
-   ]
-  },
-  "spawn_hangar_1": {
+  "spawn_boats_7": {
    "position": [
     4.0,
-    5.2,
+    1.0,
+    -31.6
+   ],
+   "quaternion": [
+    0.0,
+    -0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_boats_8": {
+   "position": [
+    5.6,
+    1.0,
+    -31.6
+   ],
+   "quaternion": [
+    0.0,
+    -0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_1": {
+   "position": [
+    -8.5,
+    12.0,
+    3.5
+   ],
+   "quaternion": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_2": {
+   "position": [
+    -6.0,
+    12.0,
+    3.5
+   ],
+   "quaternion": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_3": {
+   "position": [
+    -8.5,
+    12.0,
+    1.0
+   ],
+   "quaternion": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_4": {
+   "position": [
+    -6.0,
+    12.0,
+    1.0
+   ],
+   "quaternion": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_5": {
+   "position": [
+    -8.5,
+    12.0,
+    -1.5
+   ],
+   "quaternion": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_6": {
+   "position": [
+    -6.0,
+    12.0,
+    -1.5
+   ],
+   "quaternion": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ]
+  },
+  "spawn_deck_7": {
+   "position": [
+    -8.5,
+    12.0,
     -4.0
    ],
    "quaternion": [
     0.0,
+    0.7071,
     0.0,
-    0.0,
-    1.0
+    0.7071
    ]
   },
-  "spawn_hangar_2": {
+  "spawn_deck_8": {
    "position": [
-    7.0,
-    5.2,
+    -6.0,
+    12.0,
     -4.0
    ],
    "quaternion": [
     0.0,
+    0.7071,
     0.0,
-    0.0,
-    1.0
+    0.7071
    ]
   },
-  "spawn_hangar_3": {
-   "position": [
-    4.0,
-    5.2,
-    -9.0
-   ],
-   "quaternion": [
-    0.0,
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  "spawn_hangar_4": {
-   "position": [
-    7.0,
-    5.2,
-    -9.0
-   ],
-   "quaternion": [
-    0.0,
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  "spawn_hangar_5": {
+  "hangar_floor": {
    "position": [
     4.0,
     5.2,
     -14.0
-   ],
-   "quaternion": [
-    0.0,
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  "spawn_hangar_6": {
-   "position": [
-    7.0,
-    5.2,
-    -14.0
-   ],
-   "quaternion": [
-    0.0,
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  "spawn_hangar_7": {
-   "position": [
-    4.0,
-    5.2,
-    -19.0
-   ],
-   "quaternion": [
-    0.0,
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  "spawn_hangar_8": {
-   "position": [
-    7.0,
-    5.2,
-    -19.0
    ],
    "quaternion": [
     0.0,
@@ -890,5 +736,5 @@
   "license": "Original work of this project",
   "authoredWith": "Blender 5.3.1"
  },
- "notes": "0.1.0: Plain grey shape, true to size, for trying size and speed in the game. No textures."
+ "notes": "0.1.0: Plain grey shape, true to size, for trying size and speed in the game. No textures. 0.2.0: New layout: tower in the middle, helicopters and planes on each side of it, two guns, bow and stern; two spawn areas joined by one straight staircase; no spawn room."
 }

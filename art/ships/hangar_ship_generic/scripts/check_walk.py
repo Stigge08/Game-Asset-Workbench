@@ -2,8 +2,7 @@
 
   blender -b --factory-startup --python scripts/check_walk.py
 """
-import bpy, json, math, sys
-from collections import deque
+import bpy, heapq, json, math, sys
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
@@ -45,15 +44,28 @@ def near(p):
     return min(c)[1:] if c else None
 
 
-start = near(M["places"]["spawn_1"]["position"])
-seen, todo = {start}, deque([start])
-while todo:
-    i, j, z = todo.popleft()
-    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        for k in at(i + a, j + b):
-            q = (i + a, j + b, k)
-            if q not in seen and abs(k - z) <= STEP: seen.add(q); todo.append(q)
+def walk(place):
+    """Shortest way in metres from a place to every spot that can be reached."""
+    start = near(M["places"][place]["position"])
+    far, todo = {start: 0.0}, [(0.0, start)]
+    while todo:
+        d, (i, j, z) = heapq.heappop(todo)
+        if d > far[i, j, z]: continue
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                if not (a or b): continue
+                for k in at(i + a, j + b):
+                    q, e = (i + a, j + b, k), d + math.sqrt((a * a + b * b) * G * G + (k - z) ** 2)
+                    if abs(k - z) <= STEP and e < far.get(q, 1e9): far[q] = e; heapq.heappush(todo, (e, q))
+    return far
+
+
+seen = walk("spawn_boats_4")
+deck = walk("spawn_deck_4")
 bad = [n for n, p in M["places"].items() if not n.startswith("place_boat") and near(p["position"]) not in seen]
+for n in ("spawn_deck_4", "post_2", "hangar_floor", "place_pad_1", "place_pad_2", "place_pad_3", "place_fighter_1", "place_fighter_2", "place_bomber", "place_transport_1", "place_aa_1", "place_aa_2", "place_aa_3", "place_aa_4"):
+    k = near(M["places"][n]["position"])
+    print(f"METRES {n:20s} from the boats {seen.get(k, -1):5.0f}   from the deck {deck.get(k, -1):5.0f}")
 lv = {}
 for _, _, z in seen: lv[round(z, 1)] = lv.get(round(z, 1), 0) + 1
 print("WALKED", len(seen), "floors (m2)", {k: round(n * G * G) for k, n in sorted(lv.items()) if n * G * G > 20})

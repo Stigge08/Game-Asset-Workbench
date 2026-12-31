@@ -1,6 +1,67 @@
 # Reports to the game
 
-## 2026-12-31 · Hangar ship, plain grey shape · in `main`, to try in the game
+## 2026-12-31 · Hangar ship, new layout, still plain grey · in `main`, approved by the owner
+
+`ship.hangar_ship_generic` 0.2.0, as the owner asked after seeing 0.1.0: everything close together.
+
+**What changed for the game**
+
+1. No spawn room. Two spawn areas: `spawn_boats_1` to `8` in the boat hangar and `spawn_deck_1` to `8` on deck by the tower. The old `spawn_` and `spawn_hangar_` places are gone.
+2. One wide straight staircase joins them, with a door to the aircraft hangar half way.
+3. The tower stands in the middle, the aircraft hangar straight below it. Helicopter pads next to it towards the stern, planes and lift towards the bow.
+4. Two big guns instead of three: `turret_1` at the bow, `turret_2` at the stern. Both turn all the way round; `blockedYawDeg` is empty. So there are two command posts, `post_1` and `post_2`.
+5. The part `inside_lower` is gone; there is a new place `hangar_floor`. Load all files and the manifest together.
+
+**Ways, in metres of walking**
+
+| To | From the deck | From the boats |
+|---|---|---|
+| The other spawn area | 49 | 49 |
+| Command post | 51 | 75 |
+| Aircraft hangar | 49 | 34 |
+| Nearest helicopter pad | 25 | 44 |
+| Middle and far pad | 37 and 57 | 57 and 77 |
+| The two planes | 21 and 32 | 67 and 78 |
+
+**Room for the planes, measured with plain mockups**
+
+The planes do not exist yet. Assumed: fighter 10 m wide, 15 m long, 4.5 m high; bomber 18 m wide, 17 m long, 4.8 m high. Room between the wing tip and the nearest point, with the plane on the middle of the strip and all blades and the turning gun houses counted in.
+
+| Past | Bomber | Fighter |
+|---|---|---|
+| Small helicopters | 4.3 m | 8.3 m |
+| Big helicopter with its blades | 3.3 m | 7.3 m |
+| Guns, turned any way | 3.8 m | 7.8 m |
+| Parked fighters | 3.5 m | 7.5 m |
+| Parked bomber | 2.6 m | 6.6 m |
+| Tower | 5.8 m | 9.8 m |
+
+- Keep the bomber at 18 m wide or less; every metre more takes half a metre from each figure.
+- Level gun barrels turned over the strip leave about 6 m under them. Better not to turn them over it while a plane uses it.
+- The lift is 14 m wide: the fighter fits, the bomber only with folded wings.
+
+**Triangles**
+
+| Part | Near | Middle | Far |
+|---|---|---|---|
+| Hull with deck | 337 | 310 | 156 |
+| Tower and gun feet, outside | 202 | 184 | 140 |
+| Boat hangar with its stairs | 620 | 22 | – |
+| Aircraft hangar | 267 | – | – |
+| Tower, inside | 599 | – | – |
+| Strip | 98 | 20 | 2 |
+| Three helicopter pads, together | 222 | 6 | – |
+| Two gun turrets, together | 136 | 100 | 88 |
+| Lift, radar, fuel station | 36 | 24 | 14 |
+| **Whole ship** | **2,517** | **666** | **400** |
+
+Walking surface: 992. One material, no textures, 20 meshes near, 17 middle, 13 far.
+
+**Known:** no railings and no glass yet; the holes of the stairs and the lift are open; speed is not measured; not tried in the game.
+
+**Checked:** `npm run validate`, type check, tests and build pass. The script walked to every place. Pictures: `docs/hangar_ship_plan.jpg`, `docs/hangar_ship_grey.jpg`, `docs/hangar_ship_grey_inside.jpg`.
+
+## 2026-12-31 · Hangar ship, plain grey shape · replaced by the new layout above
 
 Job 6, first part. `ship.hangar_ship_generic` 0.1.0: true to size, no textures. For trying size, ways and speed. The owner wants the textures afterwards.
 
@@ -40,7 +101,7 @@ Walking surface: 1,283. One material, no textures, 25 meshes near, 21 middle and
 - The hole of the stairs behind the strip and the one of the lift are open.
 - Fighters, bomber and anti-air guns do not exist yet; only their places are there.
 
-**Checked:** `npm run validate` 66 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. A script walked the whole walking surface as a soldier 0.7 m wide and 1.9 m tall: every place can be reached. Looked at in the workbench in Chrome with two attack helicopters, a transport helicopter, two boats, two transports and soldiers in place. Speed is not measured. Not tried in the game. Pictures: `docs/hangar_ship_grey.jpg`, `docs/hangar_ship_grey_inside.jpg`. Try it: `ship.html` in the workbench.
+**Checked:** `npm run validate` 66 packages, 0 errors (one known warning, radio voices); type check, tests and build pass. A script walked the whole walking surface as a soldier 0.7 m wide and 1.9 m tall: every place can be reached. Looked at in the workbench in Chrome with two attack helicopters, a transport helicopter, two boats, two transports and soldiers in place. Speed is not measured. Not tried in the game. Try it: `ship.html` in the workbench.
 
 ## 2026-12-31 · Everything else lying down · in `main`, approved by the owner
 
