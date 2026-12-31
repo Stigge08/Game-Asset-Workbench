@@ -16,19 +16,19 @@
    {
     "level": 0,
     "file": "hangar_ship_generic_lod0.glb",
-    "triangles": 2867,
+    "triangles": 2875,
     "fromMetres": 0
    },
    {
     "level": 1,
     "file": "hangar_ship_generic_lod1.glb",
-    "triangles": 837,
+    "triangles": 853,
     "fromMetres": 180
    },
    {
     "level": 2,
     "file": "hangar_ship_generic_lod2.glb",
-    "triangles": 553,
+    "triangles": 571,
     "fromMetres": 600
    }
   ],
@@ -59,11 +59,11 @@
  "triangles": [
   {
    "hull": 447,
-   "inside_boat_hangar": 358,
-   "inside_hangar": 262,
+   "inside_boat_hangar": 356,
+   "inside_hangar": 256,
    "inside_lower": 404,
    "inside_tower": 619,
-   "tower": 217,
+   "tower": 233,
    "strip": 98,
    "pad_1": 74,
    "pad_2": 74,
@@ -87,7 +87,7 @@
   {
    "hull": 424,
    "inside_boat_hangar": 22,
-   "tower": 191,
+   "tower": 207,
    "strip": 20,
    "pad_1": 2,
    "pad_2": 2,
@@ -109,7 +109,7 @@
   },
   {
    "hull": 262,
-   "tower": 143,
+   "tower": 161,
    "strip": 2,
    "lift": 2,
    "radar": 12,

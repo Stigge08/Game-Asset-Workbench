@@ -139,6 +139,7 @@ def outside(level):
     e = .0
     boolean(s, box(-21, -12, -34, -10, 11.9, 22.0, T), "UNION")
     boolean(s, box(-22, -10.8, -34, -10.4, 22.0, 25.6, T), "UNION")
+    boolean(s, box(-19.4, -13.4, -20, -11.4, 25.5, 28.2, T), "UNION")            # the radar's house
     for x, y, _ in GUNS:
         k = 12 if level == 0 else 8 if level == 1 else 6
         boolean(s, prism([(x + 4.3 * math.cos(2 * math.pi * (i + .5) / k), y + 4.3 * math.sin(2 * math.pi * (i + .5) / k)) for i in range(k)], 11.9, RING, T, "z"), "UNION")
@@ -180,7 +181,7 @@ def inside(s, level, walk=False):
             cut(box(q * 7.9, q * 8.7, y - .8, y + .8, DOCK, 3.3, D + "wall"))
         flights.append(Stairs(q * 11.8, q * 13.8, 26.95, DOCK, HANGAR, -1, "inside_lower"))
     # aircraft hangar and the lift's hole and pit
-    cut(box(-14, 14, -55, 30, HANGAR, 11.4, H + "wall"))
+    cut(box(-14, 14, -55, 29.4, HANGAR, 11.4, H + "wall"))
     boolean(s, box(-14.2, -12.0, -23.1, -11.6, HANGAR - .1, 11.6, H + "wall"), "UNION")
     cut(box(*LIFT, HANGAR - .4, HANGAR + .1, H + "floor"))
     cut(box(*LIFT, 11.3, DECK + .5, H + "wall"))
@@ -338,7 +339,7 @@ def pad(i, x, y, r, level):
 def strip(level):
     x0, x1, y0, y1 = STRIP
     if level == 2: return plate("strip", x0, x1, y0, y1, [])
-    m = [(x0, x0 + .3, y0, y1, "line"), (x1 - .3, x1, y0, y1, "line"), (9.7, 10.3, -20, 70, "line"), (9.4, 10.6, y0, -20, "lift")]
+    m = [(x0, x0 + .3, y0, y1, "line"), (x1 - .3, x1, y0, y1, "line"), (9.7, 10.3, -20, 70, "line"), (9.4, 10.6, y0, -20, "pad")]
     if level == 0: m = [(x0 + .3, x1 - .3, y, y + .3, "line") for y in (46, 52, 58, 64)] + m
     return plate("strip", x0, x1, y0, y1, m)
 

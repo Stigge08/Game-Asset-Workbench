@@ -18,19 +18,19 @@ Job 6, first part. `ship.hangar_ship_generic` 0.1.0: true to size, no textures. 
 | Part | Near | Middle | Far |
 |---|---|---|---|
 | Hull with deck | 447 | 424 | 262 |
-| Tower, outside | 217 | 191 | 143 |
-| Boat hangar | 358 | 22 | – |
+| Tower, outside | 233 | 207 | 161 |
+| Boat hangar | 356 | 22 | – |
 | Lower deck with spawn room | 404 | – | – |
-| Aircraft hangar | 262 | – | – |
+| Aircraft hangar | 256 | – | – |
 | Tower, inside | 619 | – | – |
 | Strip | 98 | 20 | 2 |
 | Three helicopter pads, together | 222 | 6 | – |
 | Three gun turrets, together | 204 | 150 | 132 |
 | Lift, radar, fuel station | 36 | 24 | 14 |
-| **Whole ship** | **2,867** | **837** | **553** |
+| **Whole ship** | **2,875** | **853** | **571** |
 | Goal for the finished ship | 15,000 | 5,000 | 1,000 |
 
-Walking surface: 1,275. One material, no textures, 25 meshes near, 21 middle and 17 far; the whole package is 0.4 MB. Without the insides the near level is 1,212.
+Walking surface: 1,283. One material, no textures, 25 meshes near, 21 middle and 17 far; the whole package is 0.4 MB. Without the insides the near level is 1,228.
 
 **Ways on board:** spawn room, a way on each side to the boat hangar, stairs on both sides up to the aircraft hangar, stairs from there into the tower and up to the bridge, two doors to the deck, and stairs from the boat hangar straight to the deck behind the strip. The three command posts stand side by side and look out over the strip.
 
