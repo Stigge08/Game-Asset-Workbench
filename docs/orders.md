@@ -97,6 +97,8 @@ Aim, per palm: at most 1,200 triangles near, 350 in the middle, 60 far, then the
 
 ## Later, in no fixed order
 
+- **Better sandbags.** The wall of sandbags at the bases is now the main cover on the Ocean map, close to the player's eyes all the time. The owner likes it there and wants it to look better: sagging bags of coarse cloth, seams, dust, a torn one here and there. Same size and same file, no more triangles than today.
+
 - The knuckle guard on the glove of `rugged_operator` stretches when the hand is closed.
 - Drone that drops bombs, binoculars, flare gun. More trees for the northern maps, and ground textures.
 - Buildings and furniture for the bases. The look on `feat/base-buildings` was **not** approved; the game has a new layout in grey, and new orders come when it is time.
