@@ -43,7 +43,8 @@
     "turbulence": 1.2,
     "turbulenceSize": 2.2,
     "smoke": 0,
-    "smokeFade": 0.02
+    "smokeFade": 0.02,
+    "smokeThin": 0.17
   },
   "look": {
     "smokeThick": 6,

@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | `fire_front` | 5 x 2.5 m | 2.9 s | `heat` only | 0.23 MB | about 1.6 MB |
 | `fire_tree` | 3.5 x 7 m | 2.9 s | `heat` only | 0.23 MB | about 1.6 MB |
-| `smoke_wild` | 25 x 25 m | 6.4 s | `light` only | 1.4 MB | about 3.1 MB |
+| `smoke_wild` | 25 x 25 m | 6.4 s | `light` only | 1.5 MB | about 3.1 MB |
 
 **What the game has to do** (environment contract, section 5)
 
@@ -17,11 +17,11 @@
 3. The ground lies at 0.96 of the frame in all three, as `films.js` expects.
 4. `fire_front`: pieces about 4 m apart, every other one mirrored, each at its own time in the loop. `fire_tree`: the next piece about half a card higher.
 
-**Weight:** no new triangles or materials. About 6.3 MB more on the graphics card. With all eight films, and the three `heat` textures the game loads today, about 27 MB, worked out from the formats and not measured. That is a little over the 25 MB we agreed on. Part of each card used: fire_front 60 %, fire_tree 48 %, smoke_wild 88 %.
+**Weight:** no new triangles or materials. About 6.3 MB more on the graphics card. With all eight films, and the three `heat` textures the game loads today, about 27 MB, worked out from the formats and not measured. That is a little over the 25 MB we agreed on. Part of each card used: fire_front 60 %, fire_tree 48 %, smoke_wild 80 %.
 
 **Known:** not tried in the game, and speed not measured. Sparks are left to the game.
 
-**Checked:** `npm run validate`, type check, tests and build pass. The step from last to first picture is as small as the others in all three. Reviewed twice, all high and medium findings fixed. Pictures: `docs/fire_front.jpg`, `docs/fire_tree.jpg`, `docs/smoke_wild.jpg`.
+**Checked:** `npm run validate`, type check, tests and build pass. The step from last to first picture is as small as the others in all three. Reviewed three times, all high and medium findings fixed. Pictures: `docs/fire_front.jpg`, `docs/fire_tree.jpg`, `docs/smoke_wild.jpg`.
 
 ## 2026-12-31 · Hangar ship with textures and team line · in `main`, approved by the owner
 

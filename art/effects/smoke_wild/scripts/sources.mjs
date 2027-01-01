@@ -8,5 +8,5 @@ const ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))
 /** Thins out towards the top and the sides along lumps that climb once per loop. */
 export const shape = (k, x, z, part) => {
   const climb = z * 2 * Math.PI / 25 * 2 - part * 4 * Math.PI, lump = .9 * Math.sin(climb + 1.3 * Math.sin(x * .3)) + .6 * Math.sin(climb * 2 + x * .5) + .4 * Math.sin(x * .9 + climb);
-  return k * (1 - ease(13, 22.5, z + 1.3 * lump + 1.7 * Math.sin(x * .42 + climb * .5) + 1.0 * Math.sin(x * .27 - climb + 2))) * (1 - ease(-1.8, 1.4, Math.abs(x) + .8 * lump - Math.min(10, 5.2 + .32 * z))) * ease(-.6, 3.4, z + .5 * lump);
+  return k * (1 - ease(17, 23.5, z + .8 * lump)) * (1 - ease(-1.8, 1.4, Math.abs(x) + .8 * lump - Math.min(10, 5.2 + .32 * z))) * ease(-.6, 3.4, z + .5 * lump);
 };

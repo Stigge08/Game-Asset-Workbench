@@ -42,7 +42,7 @@ const code = {
     var v = textureLoad(V, i, 0).xyz; var q = max(textureLoad(Q, i, 0), vec4f(0.)); let m = vec3i(u.n.xyz) - 1; let x = vec3f((f32(i.x) + .5) - f32(u.n.x) * .5, (f32(i.y) + .5) - f32(u.n.y) * .5, f32(i.z) + .5) * u.h;
     // fuel burns from the outside in, where it has air
     let d = min(q.x, u.dt * u.burn * (u.edge + (1. - u.edge) * 4. * q.x * (1. - min(q.x, 1.)))); q.x -= d; q.y = min(q.y + d * u.heat, u.tMax); q.z += d * u.smoke; q.w = d / u.dt;
-    let t = q.y / u.tMax; q.y = max(0., q.y - u.dt * u.cool * (t * t * t * u.tMax + .15 * q.y)); q.z *= exp(-u.dt * u.smokeFade);
+    let t = q.y / u.tMax; q.y = max(0., q.y - u.dt * u.cool * (t * t * t * u.tMax + .15 * q.y)); q.z = max(0., q.z * exp(-u.dt * u.smokeFade) - u.dt * f32(u.n.w) * .001 * smoothstep(.35, .85, x.z / u.tall));      // thin parts go first, more of it higher up
     let c = textureLoad(C, i, 0); let g1 = vec3f(textureLoad(C, min(i + vec3i(1,0,0), m), 0).w - textureLoad(C, max(i - vec3i(1,0,0), vec3i(0)), 0).w, textureLoad(C, min(i + vec3i(0,1,0), m), 0).w - textureLoad(C, max(i - vec3i(0,1,0), vec3i(0)), 0).w, textureLoad(C, min(i + vec3i(0,0,1), m), 0).w - textureLoad(C, max(i - vec3i(0,0,1), vec3i(0)), 0).w);
     v += u.dt * (vec3f(0., 0., u.buoy * q.y) + u.vort * u.h * cross(g1 / (length(g1) + 1e-3), c.xyz));
     // uneven air that keeps changing, without wind of its own
@@ -80,7 +80,7 @@ const PI = {}; for (const k of Object.keys(code)) if (k !== 'press') PI[k] = awa
 const bind = (p, ...r) => dev.createBindGroup({ layout: PI[p].getBindGroupLayout(0), entries: [U, ...r].map((x, binding) => ({ binding, resource: x instanceof GPUBuffer ? { buffer: x } : x })) });
 const V = [tex(), tex(), tex()], Q = [tex(), tex(), tex()], C = tex(), px = job.picture, OUT = buf(px[0] * px[1] * 20), READ = dev.createBuffer({ size: px[0] * px[1] * 20, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
 const B = { carry: bind('carry', V[0], Q[0], V[1], Q[1], samp), correct: bind('correct', V[0], Q[0], V[1], Q[1], V[2], Q[2], samp), curl: bind('curl', V[2], C), burn: bind('burn', V[2], Q[2], C, V[1], Q[0], SRC), spread: bind('spread', V[1], Q[0], D), red: bind('red', P, D), black: bind('black', P, D), push: bind('push', V[1], V[0], P), look: bind('look', Q[0], samp, OUT) };
-const set = (time, omega) => { const d = new ArrayBuffer(128), L = job.look; new Uint32Array(d, 0, 4).set([nx, ny, nz, 0]); new Float32Array(d, 16).set([S.dt, time, H, S.buoyancy, S.vorticity, S.burn, S.cool, S.expand, S.drag, S.turbulence, S.turbulenceSize, S.smoke, S.smokeFade, S.edge, S.heat, job.sources[0].length / 12, L.soot ?? 0, L.tLow ?? .2, L.tHigh ?? .6, L.smokeThick ?? 0, S.tMax, S.seed ?? 0, job.size[0], job.size[1], job.ground, omega, px[0], px[1]]); dev.queue.writeBuffer(U, 0, d); };
+const set = (time, omega) => { const d = new ArrayBuffer(128), L = job.look; new Uint32Array(d, 0, 4).set([nx, ny, nz, Math.round((S.smokeThin ?? 0) * 1000)]); new Float32Array(d, 16).set([S.dt, time, H, S.buoyancy, S.vorticity, S.burn, S.cool, S.expand, S.drag, S.turbulence, S.turbulenceSize, S.smoke, S.smokeFade, S.edge, S.heat, job.sources[0].length / 12, L.soot ?? 0, L.tLow ?? .2, L.tHigh ?? .6, L.smokeThick ?? 0, S.tMax, S.seed ?? 0, job.size[0], job.size[1], job.ground, omega, px[0], px[1]]); dev.queue.writeBuffer(U, 0, d); };
 let time = 0; const t0 = performance.now();
 for (let f = 0; f < job.frames; f++) {
   dev.queue.writeBuffer(SRC, 0, new Float32Array(job.sources[f]));
