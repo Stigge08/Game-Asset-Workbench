@@ -1,6 +1,6 @@
 # Orders from the game
 
-Written by the Game03Coordinator session, 2026-12-31. Replaces the list from 30 December.
+Written by the Game03Coordinator session, 2026-12-31, job 10 added 2027-01-01. Replaces the list from 30 December.
 
 **How this works.** This file on `main` is always the current list, and it is the only way orders come: there are no messages between the sessions. Pull `main` before you start and
 again before each job. Work only when the owner says so in your session: assets are made at night, not during the day.
@@ -24,7 +24,25 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is done, and in the game's `main`.** Next: 5.2, 5.3, then 9 (palms).
+The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is done, and in the game's `main`.** Next: **10 (fire films), first of all by the owner's word of 1 January**, then 5.2, 5.3, then 9 (palms).
+
+### 10. Fire films for wildfires: first in the list
+
+The game's fires in grass and woods were made anew on 1 January (Game03 `main`, aa7f274): a line of flames that walks with the wind, flames up the trees, leaning smoke. The owner likes the look, but every flame is still the one film `fire`, a small camp fire, stretched and torn by a shader. Close up that shows. Wanted, at the level of a current big-studio shooter:
+
+| Film | What | Size of the frame | Loop |
+|---|---|---|---|
+| `fire_front` | A piece of a fire line in dry grass, seen from the side: wide and low, many tongues of different height along the whole width, torn off at the top. No round camp-fire shape and no bright ball at the foot. It fades out at both ends, so that pieces set side by side, overlapping and mirrored, read as one line | about 5 m wide, flames 1 to 2 m | 2.5 to 4 s |
+| `fire_tree` | Fire up the crown of a spruce: tall, narrow, licking upwards fast, with pieces that come loose. It must work in two or three pieces above one another | about 7 m, flames 5 to 6 m tall | 2.5 to 4 s |
+| `smoke_wild` | The column over a large fire: thick, rolling, slow, wider towards the top, thin at the upper edge and the sides so the card's shape never shows. No flames in it. It is drawn 15 to 35 m tall, and from under 10 to over 200 m away | about 25 m | 5 to 8 s |
+
+- **Same layout as the films there are** (asset contract, section 5): 8 x 8 frames of 192 px, `light` and `heat`, tight `bounds`, `origin` on the ground. They must lie in the same texture arrays. The loop must not show a jump.
+- **Upright, without wind.** The game leans them itself, and adds light from below at night.
+- **Memory:** the game reads only `heat` of a flame film, and only `light` of `smoke_wild`. Leave the other texture out if the contract allows it, and say so in the report. Write the megabytes of each film, and of all effects together.
+- **Cost is area, not triangles.** Keep each picture filled, with little empty space: smoke over smoke is what costs the M1 most.
+- Keep `fire` and `smoke_column`: burning wrecks still use them.
+
+**Show the owner** each film moving, beside a reference from a recent AAA game, before finishing all three. Begin with `fire_front`.
 
 ### 1. Boats
 
