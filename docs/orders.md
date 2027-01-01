@@ -24,9 +24,9 @@ The game must hold 60 frames a second on a MacBook Air M1 with 32 soldiers. Its 
 
 ## Now
 
-The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is done, and in the game's `main`.** Next: **10 (fire films), first of all by the owner's word of 1 January**, then 5.2, 5.3, then 9 (palms).
+The order is the owner's, of 31 December. Jobs 1 to 4 and 5.1 are done. **Job 6: the hangar ship is done, and in the game's `main`.** **Job 10 (fire films) and the five remade effects are done, and in the game's `main` (1770c96).** Next: 5.2, 5.3, then 9 (palms).
 
-### 10. Fire films for wildfires: first in the list
+### 10. Fire films for wildfires: done, in the game
 
 The game's fires in grass and woods were made anew on 1 January (Game03 `main`, aa7f274): a line of flames that walks with the wind, flames up the trees, leaning smoke. The owner likes the look, but every flame is still the one film `fire`, a small camp fire, stretched and torn by a shader. Close up that shows. Wanted, at the level of a current big-studio shooter:
 
