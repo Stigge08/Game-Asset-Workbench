@@ -1,6 +1,6 @@
 # Reports to the game
 
-## 2027-01-01 · The five older effects made again · on `feat/effects-remake`, waits for the owner
+## 2027-01-01 · The five older effects made again · in `main`, approved by the owner
 
 `effect.fire`, `effect.smoke_column`, `effect.explosion`, `effect.dust_ring` and `effect.water_burst`, all 0.2.0. The owner wanted them to match the new wildfire films. Same solver, same way of working.
 
@@ -25,7 +25,7 @@
 
 **Checked:** `npm run validate`, type check, tests and build pass. The two loops have no visible step from last to first picture. Reviewed three times; the one medium finding left after the third is fixed but not reviewed again. Compared with the old films in the viewer. Pictures: `docs/effects_remade.jpg`.
 
-## 2027-01-01 · Order 10: fire films for wildfires · on `feat/fire-films`, waits for the owner
+## 2027-01-01 · Order 10: fire films for wildfires · in `main`, approved by the owner
 
 `effect.fire_front`, `effect.fire_tree` and `effect.smoke_wild`, all 0.1.0. Made with our own gas solver. `fire` and `smoke_column` were made again after this, see above.
 
