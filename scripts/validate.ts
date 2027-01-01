@@ -166,7 +166,7 @@ interface Manifest {
   kind?: string;
   joints?: Record<string, { axis: number[]; continuous?: boolean; minDeg?: number; maxDeg?: number }>;
   /** Effect flipbook (docs/environment-contract.md §5). */
-  flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
+  flipbook?: { columns: number; rows: number; frames: number; framePixels: number; fps: number; loop: boolean; sizeMetres: number; heightMetres?: number; origin: number[]; heatEndFrame: number; bounds: number[][] };
   version: string;
   /** Character: the body class's animation package (contract 0.9). */
   animations?: { id: string; versions: string };
@@ -493,15 +493,18 @@ function checkGround(m: Manifest, where: string, dir: string) {
   if (!(typeof m.heightRangeMetres === 'number' && m.heightRangeMetres > 0)) report('error', where, 'heightRangeMetres is not set', 'Metres between height 0 and 1.');
 }
 
-/** Effect flipbooks (docs/environment-contract.md §5): two KTX2 sheets on the shared grid, and what the game needs to play them. */
+/** Effect flipbooks (docs/environment-contract.md §5): one or two KTX2 sheets on the shared grid (flames need only heat, smoke only light), and what the game needs to play them. */
 function checkEffect(m: Manifest, where: string, dir: string) {
   const B = BUDGET.effect, f = m.flipbook;
   if (!f) { report('error', where, 'flipbook is missing', 'Run npm run effect:encode.'); return; }
   if (f.columns !== B.columns || f.rows !== B.rows || f.framePixels !== B.framePixels) report('error', where, `flipbook is ${f.columns}x${f.rows} frames of ${f.framePixels} px`, `Use ${B.columns}x${B.rows} of ${B.framePixels} px, so all effects fit one texture array.`);
   if (f.frames !== f.columns * f.rows) report('error', where, `flipbook has ${f.frames} frames for ${f.columns * f.rows} cells`, 'Fill the grid.');
-  if (!(f.fps > 0 && f.sizeMetres > 0 && f.origin?.length === 2)) report('error', where, 'flipbook needs fps, sizeMetres and origin', 'Run npm run effect:encode.');
+  if (!(f.fps > 0 && f.sizeMetres > 0 && (f.heightMetres ?? 1) > 0 && f.origin?.length === 2)) report('error', where, 'flipbook needs fps, sizeMetres and origin', 'Run npm run effect:encode.');
   if (f.bounds?.length !== f.frames || f.bounds.some((b) => b.length !== 4 || b.some((x) => !(x >= 0 && x <= 1)) || b[2] < b[0] || b[3] < b[1])) report('error', where, 'flipbook.bounds needs one box from 0 to 1 per frame', 'Run the effect build again.');
-  for (const map of ['light', 'heat']) {
+  const maps = ['light', 'heat'].filter((x) => m.files.textures?.[x]);
+  if (!maps.length) report('error', where, 'has neither light nor heat', 'Run npm run effect:encode.');
+  if (!maps.includes('heat') && f.heatEndFrame > 0) report('error', where, 'heatEndFrame is set without a heat texture', 'Run npm run effect:encode.');
+  for (const map of maps) {
     const file = m.files.textures?.[map];
     if (!file || !existsSync(join(dir, file))) { report('error', where, `missing texture '${map}' (${file ?? 'not listed'})`, 'Run npm run effect:encode.'); continue; }
     const b = readFileSync(join(dir, file));

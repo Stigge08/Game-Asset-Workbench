@@ -135,6 +135,8 @@ async function main() {
     writeFileSync(join(snd, 'shot_1.m4a'), '\0\0\0\x20ftypM4A ');
     const fx = pkg(root, 'effects', 'good', { manifestVersion: 1, id: 'effect.good', type: 'effect', version: '0.1.0', files: { textures: sheets }, flipbook, provenance: { sources: ['test'] } });
     for (const f of Object.values(sheets)) ktx2(join(fx, f), 1536, 1536, 11);
+    const oneMap = pkg(root, 'effects', 'good_flame', { manifestVersion: 1, id: 'effect.good_flame', type: 'effect', version: '0.1.0', files: { textures: { heat: sheets.heat } }, flipbook: { ...flipbook, heightMetres: 2.5 }, provenance: { sources: ['test'] } });
+    ktx2(join(oneMap, sheets.heat), 1536, 1536, 11);
 
     const hull = { shape: 'hull', points: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]] }, box3 = { min: [0, 0, 0], max: [1, 1, 1] };
     const rockGlb = async (dir: string, names: string[], move = 0, colour = true) => {

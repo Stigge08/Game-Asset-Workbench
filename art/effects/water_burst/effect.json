@@ -1,27 +1,43 @@
 {
   "name": "water_burst",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "kind": "smoke",
   "columns": 8,
   "rows": 8,
+  "framePixels": 192,
   "fps": 30,
   "loop": false,
-  "framePixels": 192,
   "sizeMetres": 6.4,
   "groundOffset": 0.2,
-  "simResolution": 64,
-  "density": 2.5,
-  "fadeLast": 12,
-  "smokeColour": [
-    0.62,
-    0.66,
-    0.68
-  ],
+  "smokeColour": [0.8, 0.84, 0.86],
+  "simBox": [7.4, 4, 6.6],
   "sim": {
-    "vorticity": 0.3,
-    "alpha": -5,
-    "beta": 0,
-    "noise_strength": 1.6,
-    "dissolve_speed": 34
+    "cell": 0.042,
+    "steps": 4,
+    "pressure": 30,
+    "buoyancy": 0,
+    "vorticity": 3,
+    "burn": 1,
+    "edge": 1,
+    "heat": 0,
+    "tMax": 1.5,
+    "cool": 1,
+    "expand": 1,
+    "drag": 0.4,
+    "turbulence": 3,
+    "turbulenceSize": 0.3,
+    "stirHot": 0,
+    "smoke": 0,
+    "smokeFade": 0.6,
+    "smokeThin": 0.15,
+    "weight": 2.5
   },
-  "foot": 0.2
+  "look": {
+    "smokeThick": 2.2,
+    "haze": 0.015,
+    "shade": 0.025,
+    "tLow": 90,
+    "tHigh": 99,
+    "gravity": 16
+  }
 }

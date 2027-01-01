@@ -1,5 +1,5 @@
 /**
- * Encode one PNG to KTX2 in its own process: ktx-job.ts <in.png> <out.ktx2> <color|normal|data|mask|cutout:CxR>. Skips unchanged input.
+ * Encode one PNG to KTX2 in its own process: ktx-job.ts <in.png> <out.ktx2> <color|normal|data|mask|finemask|cutout:CxR>. Skips unchanged input.
  *
  * cutout:CxR is for leaves on an atlas of C by R cells. Averaging thins leaves out with every mip, because less and less
  * alpha stays above the alpha test. Each mip of each cell gets its alpha scaled so that the part above 0.5 stays equal to
@@ -22,6 +22,7 @@ const cells = /^cutout:(\d+)x(\d+)$/.exec(kind)?.slice(1).map(Number);
 const options = kind === 'color'
   ? { ...common, isUASTC: false, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, qualityLevel: 230, compressionLevel: 2 }
   : kind === 'mask' ? { ...common, isUASTC: false, isPerceptual: false, qualityLevel: 230, compressionLevel: 2 }
+  : kind === 'finemask' ? { ...common, isUASTC: false, isPerceptual: false, qualityLevel: 255, compressionLevel: 4, maxEndpointClusters: 16128, maxSelectorClusters: 16128 }   // same format on the card as mask, fewer blocks to see
   : cells ? { ...uastc, generateMipmap: false, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, ...(draft ? {} : { uastcLDRQualityLevel: 1 }) }
     : { ...uastc, isNormalMap: kind === 'normal' };
 const raw = (w: number, h: number, data: Uint8Array) => ({ ...options, imageDecoder: async () => ({ data, width: w, height: h }) });

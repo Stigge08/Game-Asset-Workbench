@@ -1,0 +1,61 @@
+{
+  "name": "fire_tree",
+  "version": "0.1.0",
+  "kind": "flame",
+  "columns": 8,
+  "rows": 8,
+  "framePixels": 192,
+  "fps": 22,
+  "loop": true,
+  "sizeMetres": 3.5,
+  "heightMetres": 7,
+  "groundOffset": 0.28,
+  "sceneSize": [7, 11],
+  "scene": [
+    {
+      "x": -1.7,
+      "z": 0.3
+    },
+    {
+      "x": 1.7,
+      "z": 0.3,
+      "mirror": true,
+      "shift": 0.4
+    },
+    {
+      "x": 1.7,
+      "z": 3.8,
+      "shift": 0.75,
+      "size": 0.85
+    }
+  ],
+  "warmup": 40,
+  "overlap": 16,
+  "simBox": [4.2, 3.2, 8],
+  "sim": {
+    "cell": 0.03,
+    "steps": 5,
+    "pressure": 36,
+    "buoyancy": 26,
+    "vorticity": 0.8,
+    "burn": 3.4,
+    "edge": 0.3,
+    "heat": 2.2,
+    "tMax": 1.5,
+    "cool": 3.2,
+    "expand": 0.3,
+    "drag": 0.3,
+    "turbulence": 1.2,
+    "turbulenceSize": 0.45,
+    "smoke": 0,
+    "smokeFade": 1
+  },
+  "look": {
+    "soot": 2.5,
+    "tLow": 0.25,
+    "tHigh": 1.1,
+    "white": 0.9995,
+    "gamma": 2.7,
+    "cut": 0.02
+  }
+}
