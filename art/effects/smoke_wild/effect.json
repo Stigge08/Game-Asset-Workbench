@@ -1,0 +1,54 @@
+{
+  "name": "smoke_wild",
+  "version": "0.1.0",
+  "kind": "smoke",
+  "columns": 8,
+  "rows": 8,
+  "framePixels": 192,
+  "fps": 10,
+  "loop": true,
+  "sizeMetres": 25,
+  "groundOffset": 1,
+  "smokeColour": [0.16, 0.15, 0.14],
+  "sceneSize": [60, 34],
+  "scene": [
+    {
+      "x": -15,
+      "z": 1
+    },
+    {
+      "x": 14,
+      "z": 1,
+      "mirror": true,
+      "shift": 0.5,
+      "size": 1.25
+    }
+  ],
+  "warmup": 60,
+  "overlap": 22,
+  "simBox": [30, 20, 29],
+  "sim": {
+    "cell": 0.15,
+    "steps": 4,
+    "pressure": 36,
+    "buoyancy": 8,
+    "vorticity": 2,
+    "burn": 1,
+    "edge": 1,
+    "heat": 1,
+    "tMax": 2,
+    "cool": 0.05,
+    "expand": 0,
+    "drag": 0.05,
+    "turbulence": 1.2,
+    "turbulenceSize": 2.2,
+    "smoke": 0,
+    "smokeFade": 0.02
+  },
+  "look": {
+    "smokeThick": 6,
+    "haze": 0.02,
+    "tLow": 90,
+    "tHigh": 99
+  }
+}

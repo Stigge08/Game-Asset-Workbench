@@ -1,0 +1,72 @@
+{
+  "name": "fire_front",
+  "version": "0.1.0",
+  "kind": "flame",
+  "columns": 8,
+  "rows": 8,
+  "framePixels": 192,
+  "fps": 22,
+  "loop": true,
+  "sizeMetres": 5,
+  "heightMetres": 2.5,
+  "groundOffset": 0.1,
+  "sceneSize": [12, 3.2],
+  "scene": [
+    {
+      "x": -4,
+      "z": 0.1
+    },
+    {
+      "x": 0,
+      "z": 0.1,
+      "mirror": true,
+      "shift": 0.37
+    },
+    {
+      "x": 4,
+      "z": 0.1,
+      "shift": 0.71
+    },
+    {
+      "x": 6.5,
+      "z": 0.1,
+      "mirror": true,
+      "shift": 0.15
+    },
+    {
+      "x": -6.5,
+      "z": 0.1,
+      "mirror": true,
+      "shift": 0.55
+    }
+  ],
+  "warmup": 36,
+  "overlap": 16,
+  "simBox": [6, 1.4, 3.2],
+  "sim": {
+    "cell": 0.016,
+    "steps": 4,
+    "pressure": 30,
+    "buoyancy": 18,
+    "vorticity": 0.8,
+    "burn": 3.6,
+    "edge": 0.3,
+    "heat": 2.2,
+    "tMax": 1.5,
+    "cool": 3.6,
+    "expand": 0.3,
+    "drag": 0.3,
+    "turbulence": 2,
+    "turbulenceSize": 0.5,
+    "smoke": 0,
+    "smokeFade": 1
+  },
+  "look": {
+    "soot": 6,
+    "tLow": 0.25,
+    "tHigh": 1.1,
+    "white": 0.9995,
+    "gamma": 1.9,
+    "cut": 0.03
+  }
+}

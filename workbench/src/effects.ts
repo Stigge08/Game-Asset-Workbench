@@ -10,8 +10,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 
-interface Flipbook { columns: number; rows: number; frames: number; fps: number; loop: boolean; duration: number; frameStarts?: number[]; sizeMetres: number; origin: [number, number]; heatEndFrame: number; smokeColourLinear?: number[]; bounds: number[][] }
-interface Effect { id: string; files: { textures: { light: string; heat: string } }; flipbook: Flipbook }
+interface Flipbook { columns: number; rows: number; frames: number; fps: number; loop: boolean; duration: number; frameStarts?: number[]; sizeMetres: number; heightMetres?: number; origin: [number, number]; heatEndFrame: number; smokeColourLinear?: number[]; bounds: number[][] }
+interface Effect { id: string; files: { textures: { light?: string; heat?: string } }; flipbook: Flipbook }
 const manifests = import.meta.glob('../../art/effects/*/export/manifest.json', { eager: true, import: 'default' }) as Record<string, Effect>;
 const urls = import.meta.glob('../../art/effects/*/export/*.ktx2', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -67,8 +67,9 @@ async function main() {
   if (!list.length) throw new Error('No effect package found under art/effects.');
   const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer);
   const load = async (u: string) => { const t = await ktx2.loadAsync(u); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t; };
+  const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
   await Promise.all(list.map(async (e) => {
-    const [light, heat] = await Promise.all([load(urls[e.path + e.m.files.textures.light]), load(urls[e.path + e.m.files.textures.heat])]);
+    const pick = (f?: string) => f ? load(urls[e.path + f]) : Promise.resolve(none), [light, heat] = await Promise.all([pick(e.m.files.textures.light), pick(e.m.files.textures.heat)]);      // a film may have only one of them
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(8), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const mesh = new THREE.Mesh(g, material(light, heat, e.m.flipbook)); mesh.frustumCulled = false;
     const outline = new THREE.LineLoop(g.clone().setIndex([0, 1, 2, 3]), new THREE.LineBasicMaterial({ color: 0xffd060 })); outline.geometry.setAttribute('position', g.attributes.position); outline.frustumCulled = false; mesh.add(outline);
@@ -84,7 +85,7 @@ async function main() {
     for (const c of cards) scene.remove(c.mesh); shown = cards.filter((c) => sel.value === 'all' || c.name === sel.value);
     const total = shown.reduce((s, c) => s + c.f.sizeMetres, 0); let x = -total / 2;
     for (const c of shown) { c.x = x + c.f.sizeMetres / 2; x += c.f.sizeMetres; scene.add(c.mesh); }
-    const tall = Math.max(...shown.map((c) => c.f.sizeMetres)); post.position.set(-total / 2 - .3, .9, 0); scene.add(post);
+    const tall = Math.max(...shown.map((c) => c.f.heightMetres ?? c.f.sizeMetres), ...shown.map((c) => c.f.sizeMetres * .5)); post.position.set(-total / 2 - .3, .9, 0); scene.add(post);
     const dist = Math.max(tall * 1.75, total * .85 / Math.max(innerWidth / innerHeight, .5) * 1.55); camera.position.set(0, 1.7, dist); controls.target.set(0, tall * .42, 0);
   };
   sel.onchange = show; show();
@@ -102,12 +103,12 @@ async function main() {
       const f = c.f, now = f.loop ? t % f.duration : t % (f.duration + .8), frame = still ?? frameAt(f, now), i = Math.min(Math.floor(frame), f.frames - 1), over = frame >= f.frames;
       const n = f.loop ? (i + 1) % f.frames : Math.min(i + 1, f.frames - 1), p = f.bounds[i], r = f.bounds[n], full = !el<HTMLInputElement>('tight').checked;
       const b = full ? [0, 0, 1, 1] : [Math.min(p[0], r[0]), Math.min(p[1], r[1]), Math.max(p[2], r[2]), Math.max(p[3], r[3])];   // cover both blended frames
-      const P = c.mesh.geometry.attributes.position as THREE.BufferAttribute, U = c.mesh.geometry.attributes.uv as THREE.BufferAttribute, s = f.sizeMetres;
-      ([[b[0], b[3]], [b[2], b[3]], [b[2], b[1]], [b[0], b[1]]] as const).forEach(([u, w], k) => { P.setXYZ(k, (u - f.origin[0]) * s, (f.origin[1] - w) * s, 0); U.setXY(k, u, w); }); P.needsUpdate = U.needsUpdate = true;
+      const P = c.mesh.geometry.attributes.position as THREE.BufferAttribute, U = c.mesh.geometry.attributes.uv as THREE.BufferAttribute, s = f.sizeMetres, t2 = f.heightMetres ?? s;
+      ([[b[0], b[3]], [b[2], b[3]], [b[2], b[1]], [b[0], b[1]]] as const).forEach(([u, w], k) => { P.setXYZ(k, (u - f.origin[0]) * s, (f.origin[1] - w) * t2, 0); U.setXY(k, u, w); }); P.needsUpdate = U.needsUpdate = true;
       c.mesh.position.set(c.x, 0, 0); v.copy(camera.position).setY(0); c.mesh.lookAt(v); c.mesh.updateMatrixWorld(); c.mesh.visible = !over; c.outline.visible = el<HTMLInputElement>('outline').checked;
       c.mesh.material.uniforms.uFrame.value = Math.min(frame, f.frames - .001); area += (b[2] - b[0]) * (b[3] - b[1]);
       shared.uRight.value.setFromMatrixColumn(c.mesh.matrixWorld, 0); shared.uUp.value.set(0, 1, 0);
-      info.push(`${c.name.replace('_', ' ')}: frame ${i + 1} of ${f.frames}, ${f.duration.toFixed(1)} s${f.loop ? ', loops' : ''}, ${f.sizeMetres} m, card ${Math.round((b[2] - b[0]) * (b[3] - b[1]) * 100)}% of the frame`);
+      info.push(`${c.name.replaceAll('_', ' ')}: frame ${i + 1} of ${f.frames}, ${f.duration.toFixed(1)} s${f.loop ? ', loops' : ''}, ${f.sizeMetres}${f.heightMetres ? ` x ${f.heightMetres}` : ''} m, card ${Math.round((b[2] - b[0]) * (b[3] - b[1]) * 100)}% of the frame`);
     }
     renderer.render(scene, camera); if (++drawn % 6 === 1) el('info').textContent = info.join('\n');
     if (drawn === 12) document.body.dataset.done = '1';

@@ -155,7 +155,7 @@ Asked for by Game03 on 2026-12-23. The whole set should stay within about 25 MB 
 
 | Type | ID example | Folder | Holds |
 |---|---|---|---|
-| `effect` | `effect.explosion` | `art/effects/<name>/export/` | One flipbook: two textures and a manifest |
+| `effect` | `effect.explosion` | `art/effects/<name>/export/` | One flipbook: one or two textures and a manifest |
 
 ### Flipbooks
 
@@ -171,6 +171,8 @@ Asked for by Game03 on 2026-12-23. The whole set should stay within about 25 MB 
 - **Colour conversion:** if the card is blended after tone mapping and sRGB conversion (the normal three.js path without post-processing), divide the lit smoke by coverage, convert it, then multiply by coverage again. Converting the premultiplied value gives thin smoke bright rims. In a linear HDR buffer, write the value as it is. Clamp the tone-mapped colour at 0 before the sRGB conversion, because three.js's neutral tone mapping can return tiny negative values.
 - **Heat:** 0 to 1. The game turns it into colour (dark red, orange, yellow-white) and adds it on top, so bloom and night use the same texture. Raise the card's alpha where the flame is bright, so it hides the sky behind it; flame that is only added turns pink by day. `workbench/src/effects.ts` holds the reference shader.
 - **One layout:** every flipbook has 8 x 8 frames of 192 px (1536 x 1536), so all of them can be layers of one texture array. Five take about 24 MB.
+- **Only one texture:** a film may leave out the texture that nobody reads. Flames of a wildfire (`fire_front`, `fire_tree`) have only `heat`; `smoke_wild` has only `light` and its `heatEndFrame` is 0. `files.textures` lists what there is. So the place of a film among the light textures is not always its place among the heat textures.
+- **Frames that are not square:** if `heightMetres` is there, the frame is `sizeMetres` wide and `heightMetres` high, squeezed into the same 192 x 192 pixels. Stretch the card back. That gives low and tall flames twice the detail for the same memory. Without it the frame is square.
 - **Direction:** right in the image is +U. Up is toward the top row, and V runs down, because files store the top row first. If the game spins a card, it turns the light direction the other way.
 - **Size and origin:** `sizeMetres` is the side of the whole frame and stays the same from first to last frame. `origin` is the point in the frame that sits on the ground or at the muzzle.
 - **Tight cards:** `bounds` lists the used part of each frame (left, top, right, bottom, from 0 to 1). Shrink the card to it: empty space costs as much as smoke. Game03 measured on 2026-12-23 that all smoke and fire together may cover about two full screens on the M1, so an explosion is one or two cards.
