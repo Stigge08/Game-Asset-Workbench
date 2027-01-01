@@ -1,8 +1,33 @@
 # Reports to the game
 
+## 2027-01-01 · The five older effects made again · on `feat/effects-remake`, waits for the owner
+
+`effect.fire`, `effect.smoke_column`, `effect.explosion`, `effect.dust_ring` and `effect.water_burst`, all 0.2.0. The owner wanted them to match the new wildfire films. Same solver, same way of working.
+
+**What the game has to do**
+
+1. Copy the new packages over the old ones. Names, size in metres, length, number of pictures and ground line are as in 0.1.0, so nothing has to change in `films.js`.
+2. `dust_ring` and `water_burst` no longer have a `heat` texture. It was empty, and `films.js` does not read it.
+3. Look at places with their own `tint` once. The own colours of dust and water have changed (`smokeColourLinear`).
+4. `dust_ring` and `explosion` bring their own clods. If the game adds some too, fewer may do.
+
+| Film | Files | On the graphics card |
+|---|---|---|
+| `fire` | 2.0 MB | about 4.7 MB |
+| `smoke_column` | 1.4 MB | about 4.7 MB |
+| `explosion` | 1.4 MB | about 4.7 MB |
+| `dust_ring` | 0.5 MB | about 3.1 MB |
+| `water_burst` | 0.9 MB | about 3.1 MB |
+
+**Weight:** no new triangles or materials, and the same memory as before. Downloads are larger because there is more detail in the pictures.
+
+**Known:** not tried in the game, and speed not measured. The water falls faster than in reality, so that it lands before the film ends.
+
+**Checked:** `npm run validate`, type check, tests and build pass. The two loops have no visible step from last to first picture. Reviewed three times; the one medium finding left after the third is fixed but not reviewed again. Compared with the old films in the viewer. Pictures: `docs/effects_remade.jpg`.
+
 ## 2027-01-01 · Order 10: fire films for wildfires · on `feat/fire-films`, waits for the owner
 
-`effect.fire_front`, `effect.fire_tree` and `effect.smoke_wild`, all 0.1.0. Made with our own gas solver. `fire` and `smoke_column` are untouched.
+`effect.fire_front`, `effect.fire_tree` and `effect.smoke_wild`, all 0.1.0. Made with our own gas solver. `fire` and `smoke_column` were made again after this, see above.
 
 | Film | Card, width x height | Loop | Texture | File | On the graphics card |
 |---|---|---|---|---|---|

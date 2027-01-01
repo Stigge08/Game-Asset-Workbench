@@ -23,7 +23,7 @@ if (over > covered * 0.005) throw new Error(`light.png is not premultiplied: lig
 mkdirSync(join(dir, 'export'), { recursive: true });
 const job = fileURLToPath(new URL('./ktx-job.ts', import.meta.url));
 const files: Record<string, string> = {};
-for (const [map, kind] of [['light', 'data'], ['heat', spec.kind ? 'finemask' : 'mask']].filter(([m]) => maps.includes(m))) {
+for (const [map, kind] of [['light', 'data'], ['heat', 'finemask']].filter(([m]) => maps.includes(m))) {
   files[map] = `${spec.name}_${map}.ktx2`;
   execFileSync(process.execPath, ['--import', 'tsx', job, join(dir, 'source', `${map}.png`), join(dir, 'source', files[map]), kind], { stdio: ['ignore', 'ignore', 'inherit'] });
   copyFileSync(join(dir, 'source', files[map]), join(dir, 'export', files[map]));
@@ -38,7 +38,7 @@ const manifest = {
     heatEndFrame: rep.heatEndFrame, ...(spec.smokeColour ? { smokeColourLinear: spec.smokeColour } : {}), bounds: rep.bounds,
   },
   channels: { ...(maps.includes('light') ? { light: { r: 'litFromRight', g: 'litFromLeft', b: 'litFromAbove', a: 'coverage' } } : {}), ...(maps.includes('heat') ? { heat: { r: 'heat' } } : {}), premultiplied: true, blend: 'ONE, ONE_MINUS_SRC_ALPHA', colourSpace: 'linear' },
-  provenance: { sources: ['Simulated and rendered in this repo; no footage or photos'], license: 'Own work', authoredWith: spec.kind ? 'Own gas solver (art/effects/_template/gas.js, WebGPU)' : 'Blender 5.3.1' },
+  provenance: { sources: ['Simulated and rendered in this repo; no footage or photos'], license: 'Own work', authoredWith: 'Own gas solver (art/effects/_template/gas.js, WebGPU)' },
 };
 writeFileSync(join(dir, 'export', 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(Object.values(files).map((f) => `${f} ${(statSync(join(dir, 'export', f)).size / 1024).toFixed(0)} KB`).join(' · '));
